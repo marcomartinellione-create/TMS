@@ -4,6 +4,19 @@
 
 ---
 
+### 2026-11-30 — TMS v1.1.48: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.47
+**Descrizione**:
+- App del telefono 1.12.0: nelle Impostazioni la sezione Smart band e orologi, dove scegli marca e modello del tuo dispositivo e parte un tutorial a passi fatto per quello. Collegamento completo come l Helio per la famiglia Amazfit Zepp OS, battito in diretta per gli orologi che lo trasmettono e le fasce cardio, Health Connect (Android 14 o piu recente) per sonno e dati del giorno di Samsung, Garmin, Fitbit, Oura, Whoop, Withings, Polar, Mi Fitness e altri. Ogni dispositivo ha il colore della sua categoria (Completo, Battito e giorno, Solo giorno, Solo battito, Non si collega) e un simbolo che dice se i dati restano sul telefono o passano dal produttore; ci sono la tabella dei dati che dà ogni dispositivo e i consigli su quale scegliere per qualità dei sensori (solo studi indipendenti), privacy e compatibilità col TMS. Gli allenamenti si avviano sempre dal TMS. App del telefono 1.12.0: la finestra mobile durante un allenamento mostra la scheda (battito, recupero che scende, esercizio attuale e tempo) e, toccandola, i comandi del recupero: Avvia, Pausa o Riprendi, +15 secondi, Ferma. Calorie bruciate: la digestione calcolata dalla dieta ora è la stessa sul PC e sul telefono, perché il PC manda al telefono i periodi della dieta.
+- PC: periodi della dieta al telefono, spiegazioni e guide per smart band e orologi
+- Telefono 1.12.0: smart band e orologi coi tutorial, Health Connect, finestra mobile con la scheda
+
+**Test**: suite completa passata dentro `npm run release`.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-11-30)
+
+---
+
 ### 2026-11-28 — TMS v1.1.47: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.46
