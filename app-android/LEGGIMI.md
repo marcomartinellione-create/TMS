@@ -156,6 +156,43 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   · **Digestione dalla dieta** (Marco: «sì, dalla dieta»; CVER 5.3, cache v41): `kcDietaDi` (uguale al PC) usa i macronutrienti
     di `SCHEDA.dieta.tot` (proteine 25 %, carboidrati 7,5 %, grassi 1,5 % della loro energia, `KC_TEF`) nei giorni dal
     `dal` del piano non segnati «no»; per oggi la parte del giorno passata; se no il 10 %. `kcGiorno` dice `digDa`.
+- **APK 1.12.0 (CVER 5.4, cache v42), 30/11/2026, richieste di Marco** («la floating window deve mostrare le informazioni
+  della scheda: esercizio attuale, battito, tempo e comandi (stop timer etc.)», «sistemiamo il discorso della digestione»):
+  · **Finestra mobile con la scheda** (`pipRender`): battito, recupero (`timerResta`, spento in pausa, verde a zero),
+    esercizio attuale (`pipRiga`: quello toccato per ultimo o il primo non fatto), tempo. **Comandi** = RemoteAction del PiP
+    (`MainActivity.azioni`, icone `tms_pip_play/pausa/piu/stop` da `patch-android.js`): la pagina dice quali con
+    `TmsSeduta.pip({attivo, azioni})` (`natPip`, a ogni cambio del recupero, con firma per non ripetersi); il tocco è un
+    broadcast privato (`AZIONE_PIP`, ricevitore registrato NON esportato) → evento «pipAzione» → `window.tmsPipAzione`
+    (avvia: `startTimer` col `rest` della riga; pausa/riprendi: `timerToggle`; piu: `timerAdjust(15)`; stop: `timerClose`).
+  · **Smart band e orologi** (Impostazioni, sezione nuova al posto di «Sensori»; Marco: «che si possa collegare con la
+    maggior parte dei dispositivi… si sceglie quale abbiamo e parte un tutorial, per ognuno il suo»; sì a Health Connect):
+    catalogo `DISP` (marca, app, frammento del pacchetto Health Connect, modelli coi modi, testo per accendere la
+    trasmissione del battito), scelta in `localStorage 'tms-dispositivo'` (senza scelta: chiave salvata = Helio Strap,
+    fascia salvata = fascia cardio), scheda `#disp-box`, pannello `#dispov` (marche › modelli › tutorial a passi,
+    `dispPassi`; gli stati e i comandi veri della fascia, del bracciale e di Health Connect si SPOSTANO nel passo che li
+    usa con `dispSposta` e tornano al loro posto con `dispRimetti`). Modi: `zepp` (stesso protocollo dell'Helio, nomi
+    `ZP_NOMI` anche per la Xiaomi Smart Band 7), `battito` (fascia cardio 0x180D), `hc` (Health Connect). I riquadri si
+    vedono solo se servono al dispositivo scelto (`dispVuole`). Fonti verificate il 30/11/2026: Gadgetbridge (Zepp OS,
+    chiave), pagine dei produttori (trasmissione del battito), developer.android.com (Health Connect).
+  · **Categorie, simboli, tabella e consigli** (Marco: «dai dei codici cromatici e crea una tabella… un simbolo accanto ad
+    ogni dispositivo per chiarire se i dati sono offline o vanno al produttore… un elenco di dispositivi consigliati per
+    prestazioni (solo qualità dei sensori), privacy e compatibilità»): `DISP_CAT` (5 categorie coi colori della palette:
+    verde, blu #2b7a9a, viola, ocra, grigio), `dispCatDi`/`dispPrivDi` (lucchetto `telefono` per Zepp OS e fasce, nuvola
+    `produttore` per gli altri; icona nuova `i-nuvola`), `DISP_DATI` + `dispDatiDi` (12 dati; per le app di Health Connect
+    `hcDati` coi dati confermati e quelli che non scrivono), segni disegnati `dispPunto` (pieno, mezzo, trattino),
+    `dispTabellaHtml` e `dispConsigliHtml` (`DISP_CONSIGLI`, fonti verificate su Europe PMC in `DISP_FONTI`).
+  · **Health Connect** (`nativo/TmsSalutePlugin.java`, `window.tmsSalute` in nativo.js): API del sistema da Android 14
+    (niente libreria Jetpack: vorrebbe Kotlin e compileSdk 36), SOLO lettura di battito, passi, sonno con le fasi, HRV,
+    SpO2, respirazione, battito a riposo; permessi e activity-alias `VIEW_PERMISSION_USAGE` (categoria
+    `HEALTH_PERMISSIONS`) da `patch-android.js`. La pagina (`hcSincronizza`, `hcUnisci`) rifà la finestra letta (7
+    giorni la prima volta, poi 3) nel formato dei campioni del bracciale: battito alla media del minuto, passi divisi sui
+    minuti, notti con le fasi (4 leggero, 5 profondo, 6 REM, 1/3/7 sveglio; senza fasi dettagliate nessuna fase), HRV in
+    73, SpO2 in 37 (e 38 dentro le notti), respirazione 56, battito a riposo 58; UNA fonte per tipo (`hcFonte`: quella del
+    produttore scelto, se no la più presente). `ZPD.fonte='hc'`. Si rilegge all'apertura dell'app (`hcSincAuto`) e con
+    «Aggiorna» nella Salute (`salFonte`). Da provare su un telefono vero: la richiesta dei permessi e i dati di ogni marca.
+  · **Digestione uguale al PC**: il PC manda `diete` (periodi degli ultimi 20 giorni coi totali del piano, `dietePerTelefono`
+    in 09g; nel collegamento dentro `telExtra`); `kcDietaDi` usa il periodo che copre il giorno come il PC; lista vuota =
+    10 %; senza il campo (PC vecchio) il piano attuale come nella 1.11.0.
 - **❤ Salute** (dalla 1.8.1; voce `#vai-sal` del menu, pagina `#sal`, funzioni `sal*`): battito adesso (`FC.bpm` della
   fascia collegata nella pagina, o `bpm` dello stato del servizio, aggiornato ogni 5 s), zona (`fcZona`), passi di oggi
   (`ZPD.passi`, ora dal cursore del tipo 1), batteria, ultimo campione di stress (19/18), SpO2 (37), pelle (46),
@@ -281,7 +318,7 @@ Funziona solo perché ogni versione è firmata con la **stessa chiave** (vedi so
 | `scripts/prepara-www.js` | copia `web/` in `www/` (senza `sw.js`) e applica 4 modifiche con **conteggio asserito**: via il service worker, `confirm(` → `await tmsConferma(` (5 punti), `delEsercizio` async, `nativo.js` dopo lo script. Se la PWA cambia lì, si ferma e lo dice. `--verifica` controlla senza scrivere |
 | `nativo/nativo.js` | lo strato nativo della pagina: avvisi/conferme in stile app, scelta foto, `window.tmsIndietro`, `window.tmsAggiorna` (aggiornamento dell'APK da GitHub: scarica e installa, plugin `TmsCartella`; `window.tmsCartella` non esiste più), `window.tmsAvvisi` (promemoria), `window.tmsBLE` (trasporto Bluetooth GENERICO delle pagine Bilancia e Fascia cardio: plugin `@capacitor-community/bluetooth-le` 6.1, MIT, chiamato senza bundler; servizio e caratteristiche li passa la pagina — `collega(id, cb, {servizio, notifiche})`, `scrivi(id, car, byte, servizio)`, senza parametri valgono quelli della bilancia — e gli ascolti sono tenuti per dispositivo, così bilancia e fascia possono stare collegate insieme; protocolli e formule stanno nella PWA). Sostituisce funzioni globali della PWA (`isStandalone`, `alert`) e avvolge `avvia` |
 | `nativo/TmsFilePlugin.java` | plugin Capacitor «TmsFile»: `info` (versione di Android) e tasto indietro |
-| `nativo/TmsSedutaPlugin.java` | plugin «TmsSeduta»: `avvia/ferma` del servizio della seduta, `campioni({da})` (i battiti presi a schermo spento), `pip({attivo})` (finestra mobile), `batteria/chiediBatteria`; evento «pip» verso la pagina |
+| `nativo/TmsSedutaPlugin.java` | plugin «TmsSeduta»: `avvia/ferma` del servizio della seduta, `campioni({da})` (i battiti presi a schermo spento), `pip({attivo, azioni})` (finestra mobile e i suoi pulsanti), `batteria/chiediBatteria`; eventi «pip» e «pipAzione» verso la pagina |
 | `nativo/TmsSedutaService.java` | servizio in primo piano della seduta: notifica fissa, collegamento Bluetooth Heart Rate proprio, buffer dei battiti, wake lock parziale |
 | `nativo/TmsCartellaPlugin.java` | plugin «TmsCartella»: la pagina lo usa solo per scaricare e installare l'APK nuovo con controllo dell'impronta; i metodi per la cartella condivisa (scelta, lettura, scrittura, elenco) restano nel Java ma non sono più chiamati |
 | `scripts/patch-android.js` | adatta il progetto generato da `cap add android`: sorgenti nativi, via «Apri con» dal manifest, fotocamera visibile (`<queries>`), permesso della fotocamera (sagoma), permesso di vibrare, Bluetooth della bilancia senza posizione (`BLUETOOTH_SCAN` con `neverForLocation`, posizione solo fino ad Android 11), servizio in primo piano della seduta (`FOREGROUND_SERVICE_CONNECTED_DEVICE`, `CHANGE_NETWORK_STATE`, `WAKE_LOCK`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `<service>` di tipo `connectedDevice`), finestra mobile (`supportsPictureInPicture` sull'attività), stile, firma, versione, compilazione fuori da OneDrive |

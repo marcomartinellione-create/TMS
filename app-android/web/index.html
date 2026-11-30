@@ -454,6 +454,73 @@
  .info-fonti ol{margin:4px 0 0;padding-left:18px}
  #infoclose{position:absolute;display:grid;place-items:center;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:var(--carta-3);color:var(--ink-2);padding:0}
  #infoclose .ic{width:22px;height:22px}
+ /* smart band e orologi (1.12.0): scheda del dispositivo, pannello di scelta e tutorial */
+ .disp-lista{list-style:none;margin:2px 0 8px;padding:0;display:grid;gap:5px}
+ .disp-lista li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;color:var(--ink-2);line-height:1.4}
+ .disp-lista .ic{flex:none;width:16px;height:16px;margin-top:2px;color:var(--ok)}
+ .disp-nota{font-size:12.5px;color:var(--ocra);background:var(--ocra-t);border-radius:var(--r-sm);padding:8px 10px;margin:4px 0 8px;line-height:1.45}
+ .disp-bottoni{display:grid;gap:8px;margin-top:6px}
+ #dispov{position:fixed;inset:0;background:rgba(20,10,2,.6);display:none;align-items:flex-end;justify-content:center;z-index:16;padding:12px}
+ .qr-panel.disp-panel{text-align:left;max-height:88vh;display:flex;flex-direction:column}
+ .qr-panel.disp-panel h3{text-align:left;padding-right:44px;margin-bottom:10px}
+ #disp-corpo{flex:1;overflow:auto}
+ #dispclose{position:absolute;display:grid;place-items:center;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:var(--carta-3);color:var(--ink-2);padding:0}
+ #dispclose .ic{width:22px;height:22px}
+ .disp-spieg{font-size:13.5px;color:var(--ink-3);margin:0 0 12px;line-height:1.45}
+ .disp-marche{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .disp-marca{min-height:52px;border:1px solid var(--filo);border-radius:var(--r-md);background:var(--carta);color:var(--ink);font-family:var(--serif);font-size:16px;font-weight:700;padding:8px 10px;text-align:center}
+ .disp-marca:active,.disp-mod:active{background:var(--carta-2)}
+ .disp-modelli{display:grid;gap:8px}
+ .disp-mod{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1px solid var(--filo);border-radius:var(--r-md);background:var(--carta);padding:11px 13px;text-align:left}
+ .disp-mod span{font-family:var(--serif);font-size:16px;font-weight:700;color:var(--ink)}
+ .disp-mod small{font-size:12px;color:var(--ink-3)}
+ .disp-passo h4{font-family:var(--serif);font-size:18px;color:var(--ink);margin:2px 0 8px}
+ .disp-passo p{font-size:14px;color:var(--ink-2);line-height:1.55;margin:0 0 10px}
+ .disp-n{font-size:12px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+ .disp-az{display:grid;gap:8px;margin-top:6px}
+ .disp-az .col-in{width:100%}
+ .disp-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--filo)}
+ .disp-nav .btn-big{margin:0;width:auto;flex:1}
+ .disp-cat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid currentColor;background:var(--carta)}
+ .disp-cat i{width:8px;height:8px;border-radius:50%}
+ .disp-priv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink-3)}
+ .disp-priv .ic{width:15px;height:15px}
+ .disp-priv.telefono{color:var(--ok)} .disp-priv.produttore{color:var(--ink-3)}
+ .disp-testa-cat{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 6px}
+ .disp-guide{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+ .disp-guide .btn-lite{margin:0;font-size:12.5px;padding:8px 6px}
+ .disp-marca{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+ .disp-marca-s{display:flex;align-items:center;gap:4px}
+ .disp-marca-s i{width:9px;height:9px;border-radius:50%}
+ .disp-marca-s .disp-priv .ic{width:13px;height:13px}
+ .disp-mod .disp-testa-cat{margin:2px 0 0}
+ .disp-tab-w{overflow-x:auto}
+ .disp-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+ .disp-tab th,.disp-tab td{padding:5px 4px;border-bottom:1px solid var(--filo);text-align:center}
+ .disp-tab tbody th{text-align:left;font-weight:600;color:var(--ink-2)}
+ .disp-tab thead th{font-family:var(--serif);font-size:14px}
+ .disp-tab thead th i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 2px}
+ .pt{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;flex:none;box-sizing:border-box}
+ .pt-s{background:var(--c)}
+ .pt-d{border:2px solid var(--c);background:linear-gradient(90deg,var(--c) 50%,transparent 50%)}
+ .pt-n{width:11px;height:2px;border-radius:1px;background:var(--ink-4)}
+ .disp-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-3);margin:10px 0 4px;line-height:1.4}
+ .disp-leg span{display:inline-flex;align-items:center;gap:5px}
+ .disp-leg .pt{margin-right:1px}
+ .disp-gruppo{margin-top:12px;padding-top:10px;border-top:1px solid var(--filo)}
+ .disp-gruppo-t{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:6px}
+ .disp-gruppo-t small{font-size:12px;color:var(--ink-3)}
+ .disp-gruppo ul,.disp-dati{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ .disp-gruppo li{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2)}
+ .disp-dati{grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0 8px}
+ .disp-dati li{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+ .disp-dati li .pt{margin:0 2px}
+ .disp-dati li.no{color:var(--ink-4)}
+ .disp-cons h4{font-family:var(--serif);font-size:16px;color:var(--ink);margin:14px 0 4px}
+ .disp-cons ol{margin:0;padding-left:20px;display:grid;gap:6px}
+ .disp-cons li{font-size:13.5px;color:var(--ink-2);line-height:1.45}
+ .disp-cons ol + .disp-spieg{margin-top:8px}
+ .disp-cons .disp-fonti{font-size:11.5px;color:var(--ink-3);margin-top:12px;padding-top:8px;border-top:1px solid var(--filo);line-height:1.45}
  .sal-ds{margin-top:12px;padding-top:10px;border-top:1px solid var(--filo)}
  .sal-ds-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-3);font-weight:600}
  .sal-ds-k{display:flex;align-items:baseline;gap:8px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
@@ -749,14 +816,16 @@
  body.in-pip>:not(#pip-vista){display:none!important}
  body.in-pip #pip-vista{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:fixed;inset:0;padding:8px;
    background:linear-gradient(155deg,#3d230b 0%,#1c0d02 72%);color:#fdf3dc;text-align:center;overflow:hidden}
- .pip-bpm{display:flex;align-items:center;gap:4vw;font-family:var(--serif);font-size:min(58vh,30vw);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
- .pip-bpm .ic{width:min(30vh,16vw);height:min(30vh,16vw);color:#f08a7a}
+ .pip-r1{display:flex;align-items:center;justify-content:center;gap:7vw;max-width:100%}
+ .pip-bpm{display:flex;align-items:center;gap:2vw;font-family:var(--serif);font-size:min(36vh,19vw);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+ .pip-bpm .ic{width:min(19vh,10vw);height:min(19vh,10vw);color:#f08a7a}
  .pip-bpm.z1 b{color:#a9bdd2} .pip-bpm.z2 b{color:#86c6de} .pip-bpm.z3 b{color:#8fe0ac} .pip-bpm.z4 b{color:#f2b483} .pip-bpm.z5 b{color:#f08a7a}
  .pip-zona{font-size:12px;color:var(--oro-t)}
- .pip-cosa{max-width:100%;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .pip-rec{display:flex;align-items:center;gap:5px;font-family:var(--serif);font-size:24px;font-weight:700;color:var(--oro);font-variant-numeric:tabular-nums}
- .pip-rec .ic{width:18px;height:18px}
- .pip-t{font-size:13px;color:var(--oro-t);font-variant-numeric:tabular-nums}
+ .pip-cosa{max-width:100%;font-size:min(12vh,7vw);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pip-rec{display:flex;align-items:center;gap:1.5vw;font-family:var(--serif);font-size:min(28vh,15vw);font-weight:700;line-height:1;color:var(--oro);font-variant-numeric:tabular-nums}
+ .pip-rec .ic{width:min(15vh,8vw);height:min(15vh,8vw)}
+ .pip-rec.pausa{opacity:.55} .pip-rec.finito b{color:#8fe0ac}
+ .pip-t{font-size:min(10vh,6vw);color:var(--oro-t);font-variant-numeric:tabular-nums}
  /* ── STESSE MISURE OVUNQUE, UN PO' PIÙ COMPATTE (APK 1.9.0, 27/11/2026, Marco: «sistema un po' la UI dell'APK, icone
        e blocchi leggermente più piccoli e stile unificato»). Colori, caratteri e forme (raggi degli angoli compresi)
        restano quelli dell'app: cambiano solo le DIMENSIONI, circa un 10 % in meno, e sono le stesse in tutte le
@@ -861,6 +930,7 @@
   <symbol id="i-appunti" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.2"/><path d="M9 4.5V3.4h6v1.1M8.6 10h6.8M8.6 13.5h6.8M8.6 17h4"/></symbol>
   <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.8" y="5.2" width="16.4" height="15" rx="2.2"/><path d="M3.8 9.8h16.4M8.2 3.4v3.4M15.8 3.4v3.4"/></symbol>
   <symbol id="i-fiamma" viewBox="0 0 24 24"><path d="M12 21c3.5 0 6-2.5 6-5.8 0-3.6-2.6-5.5-3.6-8.6-.7 1.6-1.6 2.6-2.6 3.1-.1-2.8-1.3-5.2-3.2-6.7.2 3.2-3.1 6.2-3.1 10.2C5.5 18.5 8.3 21 12 21z"/></symbol>
+  <symbol id="i-nuvola" viewBox="0 0 24 24"><path d="M7.4 18.6h9.9a3.8 3.8 0 0 0 .6-7.55A5.6 5.6 0 0 0 7.2 9.6a4.5 4.5 0 0 0 .2 9z"/></symbol>
   <symbol id="i-cuore" viewBox="0 0 24 24"><path d="M12 20.2s-7.6-4.6-7.6-10.4A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.6 2.6c0 5.8-7.6 10.4-7.6 10.4z"/><path d="M6 12.4h3.2l1.6-2.8 2.4 5.2 1.6-2.4H18"/></symbol>
   <symbol id="i-posizione" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/></symbol>
   <symbol id="i-passi" viewBox="0 0 24 24"><path d="M8.2 13.6c-1.7.2-2.9-1.6-3-4.1-.1-2.6.8-4.6 2.4-4.7 1.6-.1 2.6 1.9 2.7 4.4.1 1.6-.4 4.2-2.1 4.4zM6.4 16.2l3.4-.4c.4 1.6-.1 3.2-1.5 3.4-1.4.1-1.9-1.4-1.9-3z"/><path d="M15.8 10.6c1.7.2 2.9-1.6 3-4.1.1-2.6-.8-4.6-2.4-4.7-1.6-.1-2.6 1.9-2.7 4.4-.1 1.6.4 4.2 2.1 4.4zM17.6 13.2l-3.4-.4c-.4 1.6.1 3.2 1.5 3.4 1.4.1 1.9-1.4 1.9-3z"/></symbol>
@@ -875,6 +945,13 @@
 </header>
 <div id="pip-vista" hidden></div>
 
+<div id="dispov" role="dialog" aria-modal="true"><div class="qr-panel disp-panel">
+  <button type="button" id="dispclose" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+  <h3 id="disp-tit"></h3>
+  <div id="disp-corpo"></div>
+  <div class="disp-nav"><button type="button" class="btn-lite quieto" id="disp-ind" hidden><svg class="ic"><use href="#i-indietro"/></svg><span data-i18n>Indietro</span></button>
+    <button type="button" class="btn-big" id="disp-av" hidden><span data-i18n>Avanti</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+</div></div>
 <div id="infov" role="dialog" aria-modal="true"><div class="qr-panel info-panel">
   <button type="button" id="infoclose" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
   <div id="info-corpo"></div>
@@ -1042,7 +1119,15 @@
     <button type="button" class="btn-lite quieto" id="col-stacca" hidden data-i18n>Scollega</button>
     </div>
   </div>
-  <div class="imp-sez" id="imp-sez-sens" data-i18n>Sensori</div>
+  <div class="imp-sez" id="imp-sez-sens" data-i18n>Smart band e orologi</div>
+  <div class="box imp-box disp-box" id="disp-box" hidden>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-cuore"/></svg></span><span class="imp-tit"><span id="disp-nome"></span><small id="disp-sotto"></small></span></div>
+    <div id="disp-cosa"></div>
+    <div class="disp-bottoni">
+      <button type="button" class="btn-big" id="disp-scegli"><svg class="ic"><use href="#i-avanti"/></svg><span data-i18n>Scegli il tuo dispositivo</span></button>
+      <button type="button" class="btn-lite" id="disp-tutorial" hidden><svg class="ic"><use href="#i-appunti"/></svg><span data-i18n>Rivedi il tutorial</span></button>
+    </div>
+  </div>
   <div class="box imp-box" id="fc-imp" hidden>
     <div class="imp-testa"><span class="imp-ico rosso"><svg class="ic"><use href="#i-cuore"/></svg></span><span class="imp-tit"><span data-i18n>Fascia cardio</span><small data-i18n>il battito in diretta</small></span><span class="imp-pill" id="fc-pill"></span><button type="button" class="imp-apri" data-apri="fc-imp" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
     <p class="col-spieg" data-i18n-html>Fasce cardio Bluetooth (Polar, Garmin, Wahoo…) e bracciali che condividono il battito, come l’Amazfit Helio Strap con «Heart Rate Push» acceso in Zepp.</p>
@@ -1055,7 +1140,7 @@
     </div>
   </div>
   <div class="box imp-box" id="zp-box" hidden>
-    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-lucchetto"/></svg></span><span class="imp-tit"><span data-i18n>Bracciale</span><small data-i18n>Amazfit Helio Strap, con la chiave</small></span><span class="imp-pill" id="zp-pill"></span><button type="button" class="imp-apri" data-apri="zp-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-lucchetto"/></svg></span><span class="imp-tit"><span data-i18n>Bracciale</span><small data-i18n>Amazfit e Zepp OS, con la chiave</small></span><span class="imp-pill" id="zp-pill"></span><button type="button" class="imp-apri" data-apri="zp-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
     <p class="col-spieg" data-i18n-html>Con la <b>chiave del bracciale</b> l’app apre un collegamento cifrato, come Zepp. La chiave resta <b>solo su questo telefono</b>. Chiudi Zepp mentre l’app usa il bracciale.</p>
     <div class="bil-stato" id="zp-stato"></div><div class="bil-stato" id="zp-sotto"></div><div class="bil-stato" id="zp-sinc-stato"></div>
     <div class="imp-azioni">
@@ -1069,6 +1154,16 @@
     <button type="button" class="btn-lite" id="zp-prova"><svg class="ic"><use href="#i-link"/></svg><span data-i18n>Prova collegamento</span></button>
     <button type="button" class="btn-lite quieto" id="zp-togli" hidden data-i18n>Togli la chiave</button>
     <details class="zp-diag" id="zp-diag" hidden><summary data-i18n>Dettagli tecnici dell’ultimo collegamento</summary><pre id="zp-diag-testo"></pre><button type="button" class="btn-lite quieto" id="zp-diag-copia" data-i18n>Copia i dettagli</button></details>
+    </div>
+  </div>
+  <div class="box imp-box" id="hc-box" hidden>
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-strati"/></svg></span><span class="imp-tit"><span>Health Connect</span><small data-i18n>sonno e dati del giorno dall’app del dispositivo</small></span><span class="imp-pill" id="hc-pill"></span><button type="button" class="imp-apri" data-apri="hc-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+    <p class="col-spieg" data-i18n-html>L’app del tuo dispositivo scrive sonno, passi e battito in <b>Health Connect</b> (Android); il TMS li legge da lì, sul telefono, e li manda al tuo personal come quelli del bracciale.</p>
+    <div class="bil-stato" id="hc-stato"></div>
+    <div class="imp-azioni">
+    <button type="button" class="btn-big" id="hc-consenti"><svg class="ic"><use href="#i-lucchetto"/></svg><span data-i18n>Consenti in Health Connect</span></button>
+    <button type="button" class="btn-lite" id="hc-leggi" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Leggi adesso</span></button>
+    <button type="button" class="btn-lite quieto" id="hc-apri" hidden data-i18n>Apri Health Connect</button>
     </div>
   </div>
   <div class="box imp-box" id="sempre-box" hidden>
@@ -1161,7 +1256,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.3';
+const CVER='5.6';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1540,7 +1635,7 @@ const TT={en:{
   'Chiudi prima la registrazione o la seduta in corso: il bracciale serve a quella.':'Close the recording or session in progress first: the band is busy with it.',
   'Il bracciale ha risposto in un modo che non conosco: forse il firmware è cambiato.':'The band answered in a way I don’t know: maybe the firmware changed.',
   /* Impostazioni in sezioni (27/11/2026) */
-  'TMS sul PC':'TMS on the PC', 'Collegamento':'Link', 'col TMS del tuo personal':'with your coach’s TMS', 'il battito in diretta':'live heart rate', 'Bracciale':'Band', 'Amazfit Helio Strap, con la chiave':'Amazfit Helio Strap, with the key', 'collegato':'linked', 'Sensori':'Sensors', 'App':'App', 'non collegato':'not linked', 'ricordata':'remembered', 'chiave salvata':'key saved', 'senza chiave':'no key',
+  'TMS sul PC':'TMS on the PC', 'Collegamento':'Link', 'col TMS del tuo personal':'with your coach’s TMS', 'il battito in diretta':'live heart rate', 'Bracciale':'Band', 'Amazfit e Zepp OS, con la chiave':'Amazfit and Zepp OS, with the key', 'collegato':'linked', 'Sensori':'Sensors', 'App':'App', 'non collegato':'not linked', 'ricordata':'remembered', 'chiave salvata':'key saved', 'senza chiave':'no key',
   'La scheda arriva dal tuo personal; allenamenti, pesate e foto gli tornano da soli. Tutto viaggia <b>cifrato</b> col tuo codice.':'The program comes from your coach; workouts, weigh-ins and photos go back by themselves. Everything travels <b>encrypted</b> with your code.',
   'Fasce cardio Bluetooth (Polar, Garmin, Wahoo…) e bracciali che condividono il battito, come l’Amazfit Helio Strap con «Heart Rate Push» acceso in Zepp.':'Bluetooth heart rate straps (Polar, Garmin, Wahoo…) and bands that share the heart rate, like the Amazfit Helio Strap with “Heart Rate Push” on in Zepp.',
   'Con la <b>chiave del bracciale</b> l’app apre un collegamento cifrato, come Zepp. La chiave resta <b>solo su questo telefono</b>. Chiudi Zepp mentre l’app usa il bracciale.':'With the <b>band’s key</b> the app opens an encrypted link, like Zepp. The key stays <b>only on this phone</b>. Close Zepp while the app uses the band.',
@@ -1591,6 +1686,49 @@ const TT={en:{
   'Sotto il metabolismo a riposo: meglio un ritmo più lento.':'Below resting metabolism: a slower pace is better.',
   'È un riferimento: la dieta da seguire resta quella del tuo piano.':'It is a reference: the diet to follow is still your plan.',
   'battito':'heart rate', 'calorie':'calories', 'Oggi':'Today', 'dalla dieta':'from the diet',
+  'Avvia recupero':'Start rest', 'Pausa':'Pause', 'Riprendi':'Resume', 'Ferma il recupero':'Stop the rest',
+  /* smart band e orologi, Health Connect (1.12.0) */
+  'Quali dati dà ogni dispositivo':'What data each device gives', 'Quale scegliere?':'Which one to choose?', 'Quali dati arrivano al TMS da ogni tipo di dispositivo.':'What data reach TMS from each kind of device.', 'sì':'yes', 'dipende dal modello o dall’app':'depends on the model or the app', 'no':'no', '(l’app del produttore serve una volta, per abbinarlo e prendere la chiave)':'(the maker’s app is needed once, to pair it and get the key)', '= dipende da cosa l’app del produttore scrive in Health Connect: si vede dopo la prima lettura.':'= depends on what the maker’s app writes to Health Connect: you will see it after the first read.', 'L’Apple Watch non è nell’elenco: con un telefono Android non si collega.':'The Apple Watch is not in the list: it does not connect to an Android phone.',
+  'Smart band e orologi':'Smart bands and watches',
+  'Scegli il tuo dispositivo':'Choose your device',
+  'Rivedi il tutorial':'See the tutorial again',
+  'Cambia dispositivo':'Change device',
+  'Nessun dispositivo scelto':'No device chosen',
+  'scegli il tuo e segui il tutorial':'choose yours and follow the tutorial',
+  'non si collega':'does not connect',
+  'collegamento completo':'full connection',
+  'battito in diretta':'live heart rate',
+  'Il tuo dispositivo':'Your device',
+  'Scegli la marca: poi il modello, e il TMS ti guida passo per passo.':'Choose the brand, then the model, and TMS guides you step by step.',
+  'Gli allenamenti si avviano sempre dal TMS.':'Workouts always start from TMS.',
+  'Apri la guida di Gadgetbridge':'Open Gadgetbridge’s guide',
+  'Cerca':'Search',
+  'Health Connect si usa solo nell’app installata (APK).':'Health Connect works only in the installed app (APK).',
+  'Su questo telefono Health Connect c’è.':'This phone has Health Connect.',
+  'Avanti':'Next',
+  'Indietro':'Back',
+  'Leggo da Health Connect…':'Reading from Health Connect…',
+  'Letto da Health Connect':'Read from Health Connect',
+  'minuti con passi o battito':'minutes with steps or heart rate',
+  'Permessi dati. Tocca «Leggi adesso».':'Permissions granted. Tap “Read now”.',
+  'consentito':'allowed',
+  'non disponibile':'not available',
+  'da consentire':'to allow',
+  'sonno e dati del giorno dall’app del dispositivo':'sleep and day data from the device’s app',
+  'L’app del tuo dispositivo scrive sonno, passi e battito in <b>Health Connect</b> (Android); il TMS li legge da lì, sul telefono, e li manda al tuo personal come quelli del bracciale.':'Your device’s app writes sleep, steps and heart rate into <b>Health Connect</b> (Android); TMS reads them from there, on the phone, and sends them to your coach like the band’s.',
+  'Consenti in Health Connect':'Allow in Health Connect',
+  'Leggi adesso':'Read now',
+  'Apri Health Connect':'Open Health Connect',
+  'Collega il tuo dispositivo (Impostazioni › Smart band e orologi) per sonno, HRV, SpO2 e gli altri valori.':'Connect your device (Settings › Smart bands and watches) for sleep, HRV, SpO2 and the other values.',
+  'Per il sonno collega il tuo dispositivo.':'For sleep, connect your device.',
+  'Orologi Garmin':'Garmin watches',
+  'Orologi Polar':'Polar watches',
+  'Orologi Coros':'Coros watches',
+  'Orologi Suunto':'Suunto watches',
+  'Orologi e band Huawei e Honor':'Huawei and Honor watches and bands',
+  'Anello Oura':'Oura ring',
+  'ScanWatch e altri':'ScanWatch and others',
+  'Un altro dispositivo':'Another device',
   'in corso':'in progress', 'Torna all’allenamento':'Back to the workout', 'C’è un allenamento in corso':'A workout is in progress',
   'Chiudilo con «Fine» o annullalo, prima di aprirne un altro.':'Finish it with “End” or cancel it before opening another one.',
   'Passi, ultimi 7 giorni':'Steps, last 7 days', 'Battito di oggi':'Today’s heart rate', 'Stress di oggi':'Today’s stress', 'passi':'steps', 'di':'of',
@@ -2277,6 +2415,7 @@ function risali(){
   if($('rit') && !$('rit').hidden){ ritChiudi(); return true; }
   const vov=$('vov'); if(vov && vov.style.display==='flex'){ chiudiVideo(); return true; }
   const iov=$('infov'); if(iov && iov.style.display==='flex'){ infoChiudi(); return true; }
+  const dov=$('dispov'); if(dov && dov.style.display==='flex'){ dispChiudi(); return true; }
   const qrov=$('qrov'); if(qrov && qrov.style.display==='flex'){ qrov.style.display='none'; return true; }
   const giorno=[...document.querySelectorAll('.day-page')].find(p=>!p.hidden);
   if(giorno){ aggiornaStato(); mostra('home'); return true; }
@@ -3833,6 +3972,8 @@ async function zpScarica(S){
      firmware e batteria, poi stacca. Se la fascia cardio collegata è lo stesso bracciale, la stacca per la prova e
      la ricollega dopo; durante una registrazione o una seduta la prova non parte. — */
 const ZP_KEY='bracciale-chiave', ZP_KEY_ID='tms-bracciale-id';
+/* i nomi Bluetooth della famiglia Zepp OS (1.12.0): Amazfit e la Xiaomi Smart Band 7 (stesso protocollo, Gadgetbridge) */
+const ZP_NOMI=/amazfit|helio|smart band 7|mi band 7/i;
 const ZP={chiave:null, stato:'', motivo:'', fw:'', batteria:null, inCorso:false, nome:''};
 function zpChiavePulita(t){ const h=String(t||'').replace(/\s+/g,'').replace(/^0x/i,'');
   return /^[0-9a-f]{32}$/i.test(h)? h.toLowerCase() : null; }
@@ -3863,7 +4004,7 @@ const ZP_TESTI={
   errore:'Il Bluetooth non risponde.'};
 function zpRender(){
   const box=$('zp-box'); if(!box) return;
-  box.hidden=!window.tmsBLE;
+  box.hidden=!window.tmsBLE || !dispVuole('zepp');
   const cs=$('zp-chiave-stato'); if(cs) cs.innerHTML=ZP.chiave? tt('Chiave salvata su questo telefono:')+' <b>'+esc(zpMaschera(ZP.chiave))+'</b>' : tt('Nessuna chiave salvata.');
   const tg=$('zp-togli'); if(tg) tg.hidden=!ZP.chiave;
   const verde=!!ZP.chiave && zpVerde();
@@ -3896,11 +4037,11 @@ async function zpApri(){
   /* quale bracciale: quello già provato, la fascia collegata se è un Amazfit, o il primo che si fa vedere */
   let noto=''; try{ noto=localStorage.getItem(ZP_KEY_ID)||''; }catch(e){}
   if(!B.ponte){
-    if(!noto && fcIdNoto() && /amazfit|helio/i.test(fcNomeNoto()||'')) noto=fcIdNoto();
-    if(FC.id && (FC.id===noto || /amazfit|helio/i.test(FC.nome||''))){ c.ricollega=true; noto=noto||FC.id; fcScollega(); await new Promise(x=>setTimeout(x, 500)); } }
+    if(!noto && fcIdNoto() && ZP_NOMI.test(fcNomeNoto()||'')) noto=fcIdNoto();
+    if(FC.id && (FC.id===noto || ZP_NOMI.test(FC.nome||''))){ c.ricollega=true; noto=noto||FC.id; fcScollega(); await new Promise(x=>setTimeout(x, 500)); } }
   ZP.stato='cerco'; zpRender();
   const d=await new Promise(ok=>{ const t=setTimeout(()=>{ ok(null); }, ZP_ATTESA.cerca);
-    Promise.resolve(B.cerca(x=>(noto? x.id===noto : (/amazfit|helio/i.test(x.nome||'') || (x.servizi||[]).indexOf('fee0')>=0)), x=>{ clearTimeout(t); ok(x); })).catch(()=>{ clearTimeout(t); ok(null); }); });
+    Promise.resolve(B.cerca(x=>(noto? x.id===noto : (ZP_NOMI.test(x.nome||'') || (x.servizi||[]).indexOf('fee0')>=0)), x=>{ clearTimeout(t); ok(x); })).catch(()=>{ clearTimeout(t); ok(null); }); });
   try{ await B.fermaRicerca(); }catch(e){}
   if(!d){ zpDiag('bracciale non trovato in '+ZP_ATTESA.cerca/1000+' s'); const e=new Error('non trovato'); e.motivo='nontrovo'; e.ctx=c; throw e; }
   const id=d.id; ZP.nome=d.nome||''; ZP.stato='collego'; zpRender();
@@ -3987,6 +4128,440 @@ async function zpEventiRicevuti(ric){
   await zpdCarica(); let n=0;
   Object.keys(ZPD.eventi).forEach(k=>{ const e=ZPD.eventi[k]; if(!e.pc && ric.has(String(e.id))){ e.pc=true; n++; } });
   if(n) await zpdSalva(); }
+/* ════ ⌚ SMART BAND E OROLOGI (APK 1.12.0, 30/11/2026) ════
+   Marco: «strutturiamola in modo che si possa collegare con la maggior parte dei dispositivi in commercio di questo tipo, e
+   rendiamolo user friendly. Nella sezione impostazioni facciamo una sotto sezione apposta dedicata alle smart band o
+   watches: qui si può scegliere quale abbiamo e parte un tutorial, per ognuno il suo, su come collegarlo per ottenere
+   quello che otteniamo ora con l'helio»; sì a Health Connect. Gli allenamenti partono SEMPRE dal TMS (Marco, stesso giorno):
+   dai dispositivi si prendono solo battito in diretta, sonno e dati del giorno.
+   TRE MODI (verificati il 30/11/2026 su pagine dei produttori, Gadgetbridge e developer.android.com):
+   · 'zepp'    COMPLETO E DIRETTO, come l'Helio: la famiglia Zepp OS (Amazfit Helio Strap e Ring, Active, Balance, Bip 5/6,
+               Cheetah, GTR 3/4, GTS 3/4, T-Rex 2/3, Falcon, Band 7; Xiaomi Smart Band 7) parla lo stesso protocollo con la
+               stessa chiave (Gadgetbridge, Zepp OS). Sonno con fasi e punteggio, minuti, HRV, SpO2, stress, pelle, respiro.
+               Provato sul bracciale vero solo l'Helio Strap: gli altri modelli sono da provare.
+   · 'battito' BATTITO IN DIRETTA col Bluetooth standard (profilo 0x180D, la «Fascia cardio»): fasce e orologi che
+               trasmettono il battito (Garmin, Polar, Coros, Suunto recenti, Huawei, Whoop, Xiaomi Band 10, Helio Strap…).
+   · 'hc'      SONNO E DATI DEL GIORNO DA HEALTH CONNECT (Android 14 e successivi): l'app del produttore li scrive, il TMS
+               li legge (nativo/TmsSalutePlugin.java, window.tmsSalute) e li mette nello STESSO formato dei campioni
+               dell'Helio (ZPD): Salute, widget, calorie e invio al PC non cambiano. Quali dati arrivano dipende dall'app.
+   La scelta resta sul telefono (localStorage 'tms-dispositivo' = {m, n}). Senza scelta, chi ha già la chiave salvata
+   risulta un Amazfit Helio Strap e chi ha solo una fascia salvata una fascia cardio (come prima della 1.12.0). ── */
+const L2=o=>(o && typeof o==='object')? ((LANGP==='en' && o.en) || o.it || '') : String(o||'');
+const DISP_KEY='tms-dispositivo';
+const DISP_COSA={
+  zepp:[{it:'Battito in diretta (se il modello ha «Heart Rate Push»)', en:'Live heart rate (if the model has “Heart Rate Push”)'},
+    {it:'Sonno con fasi e punteggio', en:'Sleep with stages and score'}, {it:'Passi e battito minuto per minuto', en:'Steps and heart rate minute by minute'},
+    {it:'HRV, SpO2, stress, temperatura della pelle, respirazione', en:'HRV, SpO2, stress, skin temperature, breathing'}],
+  battito:[{it:'Battito in diretta durante l’allenamento (zone e calorie della seduta)', en:'Live heart rate during the workout (zones and session calories)'}],
+  hc:[{it:'Sonno (con le fasi, se l’app le scrive)', en:'Sleep (with stages, if the app writes them)'}, {it:'Passi e battito del giorno', en:'Steps and heart rate of the day'},
+    {it:'HRV, SpO2, respirazione e battito a riposo, se l’app li scrive', en:'HRV, SpO2, breathing and resting heart rate, if the app writes them'}]};
+/* il catalogo: marca, app del produttore, frammento del pacchetto Android che scrive in Health Connect (per preferire i suoi
+   dati), modelli coi loro modi e, per il battito in diretta, come si accende la trasmissione */
+const DISP=[
+  {m:'Amazfit', app:'Zepp', hc:'huami', mod:['Helio Strap', 'Helio Ring', 'Active · Active 2 · Active Edge', 'Balance · Balance 2', 'Bip 5 · Bip 6',
+    'Cheetah', 'GTR 3 · GTR 4', 'GTS 3 · GTS 4', 'T-Rex 2 · T-Rex 3 · T-Rex Ultra', 'Falcon', 'Band 7'].map(n=>({n:n, modi:n==='Helio Strap'? ['zepp','battito'] : ['zepp']})),
+    battito:{it:'Nell’app Zepp: Dispositivo › il tuo Amazfit › Monitoraggio della salute › accendi «Heart Rate Push».', en:'In the Zepp app: Device › your Amazfit › Health Monitoring › turn on “Heart Rate Push”.'}},
+  {m:'Xiaomi', app:'Mi Fitness', hc:'mi.health', mod:[{n:'Smart Band 7', modi:['zepp'], app:'Zepp Life'}, {n:'Smart Band 10', modi:['battito','hc']}, {n:'Smart Band 8 · 9 · Redmi', modi:['hc']}],
+    battito:{it:'Nell’app Mi Fitness, nelle impostazioni del bracciale, accendi la trasmissione del battito («Heart rate broadcast»).', en:'In the Mi Fitness app, in the band’s settings, turn on heart rate broadcast.'}},
+  {m:'Garmin', app:'Garmin Connect', hc:'garmin', hcDati:{s:['fc','passi'], n:['hrv']}, mod:[{n:'Orologi Garmin', modi:['battito','hc']}],
+    battito:{it:'Sull’orologio tieni premuto MENU › Sensori e accessori › Cardio da polso › «Broadcast Heart Rate» (il nome italiano può essere diverso) e premi START; sui modelli recenti: Impostazioni orologio › Salute e benessere › Cardio da polso. Per farlo partire da solo, nelle impostazioni dell’attività accendi la trasmissione durante l’attività. Alcuni modelli trasmettono solo in ANT+: il telefono non li vede (guarda il manuale del tuo modello).',
+      en:'On the watch hold MENU › Sensors & Accessories › Wrist Heart Rate › “Broadcast Heart Rate” and press START; on recent models: Watch Settings › Health & Wellness › Wrist Heart Rate. To start it by itself, turn on broadcast during activity in the activity settings. Some models broadcast only over ANT+: the phone cannot see them (check your model’s manual).'}},
+  {m:'Polar', app:'Polar Flow', hc:'polar', nota:{it:'Polar Flow, secondo la sua pagina, scrive in Health Connect gli allenamenti, le calorie e la distanza: sonno e battito del giorno non sono indicati.', en:'According to its page, Polar Flow writes workouts, calories and distance to Health Connect: sleep and day heart rate are not listed.'}, mod:[{n:'Orologi Polar', modi:['battito','hc']}, {n:'Verity Sense · H10 · H9', modi:['battito'], fascia:true}],
+    battito:{it:'Sull’orologio apri la schermata prima dell’allenamento › Impostazioni › Impostazioni sport › Frequenza cardiaca › «Heart rate visible to all» acceso. Vale per quello sport e trasmette solo con l’allenamento aperto sull’orologio: l’allenamento che conta resta quello del TMS.',
+      en:'On the watch open the pre-training screen › Settings › Sport settings › Heart rate › “Heart rate visible to all” on. It applies to that sport and broadcasts only while the training is open on the watch: the workout that counts is still the TMS one.'}},
+  {m:'Samsung', app:'Samsung Health', hc:'shealth', hcDati:{s:['fc','passi','sonno']}, mod:[{n:'Galaxy Watch', modi:['hc']}],
+    nota:{it:'Il Galaxy Watch non trasmette il battito col Bluetooth standard: per il battito in diretta serve una fascia cardio.', en:'The Galaxy Watch does not broadcast heart rate over standard Bluetooth: for live heart rate use a chest strap.'}},
+  {m:'Google · Fitbit', app:'Fitbit', hc:'fitbit', hcDati:{s:['fc','passi','sonno']}, mod:[{n:'Google Pixel Watch · Fitbit', modi:['hc','battito']}],
+    battito:{it:'Pixel Watch 3 e Fitbit Charge 6: scorri verso il basso sul quadrante e avvia la condivisione del battito. Non tutti i modelli lo fanno.', en:'Pixel Watch 3 and Fitbit Charge 6: swipe down on the clock face and start heart rate sharing. Not every model does it.'}},
+  {m:'Coros', app:'Coros', hc:'coros', mod:[{n:'Orologi Coros', modi:['battito','hc']}],
+    battito:{it:'Con un’attività aperta sull’orologio: dal quadrante apri Toolbox › «Broadcast HR». Mentre trasmette l’orologio tiene un solo collegamento Bluetooth: scollegalo dall’app Coros.', en:'With an activity open on the watch: from the watch face open Toolbox › “Broadcast HR”. While broadcasting the watch keeps only one Bluetooth link: disconnect it from the Coros app.'}},
+  {m:'Suunto', app:'Suunto', hc:'suunto', mod:[{n:'Orologi Suunto', modi:['battito','hc']}],
+    battito:{it:'Solo i modelli recenti aggiornati (Race, Race 2, Race S, Vertical 2): nelle impostazioni del modo sport accendi la trasmissione del battito («Heart rate broadcast»).', en:'Only recent updated models (Race, Race 2, Race S, Vertical 2): in the sport mode settings turn on heart rate broadcast.'}},
+  {m:'Huawei · Honor', app:'Huawei Health', hc:'', mod:[{n:'Orologi e band Huawei e Honor', modi:['battito']}],
+    battito:{it:'Sull’orologio: elenco delle app › Impostazioni › «HR Data Broadcasts» e tocca avvia. Se la voce non c’è, il modello non lo fa. Mentre trasmette l’orologio si scollega da Huawei Health.', en:'On the watch: app list › Settings › “HR Data Broadcasts” and tap start. If the option is missing, the model does not do it. While broadcasting the watch disconnects from Huawei Health.'},
+    nota:{it:'Huawei Health non scrive in Health Connect: con Huawei arriva solo il battito in diretta.', en:'Huawei Health does not write to Health Connect: with Huawei you get live heart rate only.'}},
+  {m:'Whoop', app:'Whoop', hc:'whoop', hcDati:{s:['sonno','rip','resp','spo2'], n:['passi']}, mod:[{n:'Whoop 4.0 · 5.0', modi:['battito','hc']}],
+    battito:{it:'App Whoop › More › Device Settings › «Broadcast Heart Rate» (la luce lampeggia in blu). Un solo collegamento alla volta.', en:'Whoop app › More › Device Settings › “Broadcast Heart Rate” (the light flashes blue). One connection at a time.'}},
+  {m:'Oura', app:'Oura', hc:'oura', hcDati:{s:['fc','hrv','sonno','fasi','rip']}, mod:[{n:'Anello Oura', modi:['hc']}],
+    nota:{it:'L’anello Oura non trasmette il battito in diretta: per l’allenamento serve una fascia cardio.', en:'The Oura ring does not broadcast live heart rate: for workouts use a chest strap.'}},
+  {m:'Withings', app:'Withings', hc:'withings', mod:[{n:'ScanWatch e altri', modi:['hc']}]},
+  {m:'Fascia cardio', app:'', hc:'', mod:[{n:'Polar · Garmin HRM · Wahoo TICKR · Coospo · Decathlon…', modi:['battito'], fascia:true}]},
+  {m:'Apple Watch', app:'', hc:'', mod:[{n:'Apple Watch', modi:[]}],
+    nota:{it:'L’Apple Watch si usa solo con l’iPhone: col telefono Android non si collega. Per il battito in diretta usa una fascia cardio.', en:'The Apple Watch works only with an iPhone: it cannot connect to an Android phone. For live heart rate use a chest strap.'}},
+  {m:'Altro', app:'', hc:'', mod:[{n:'Un altro dispositivo', modi:['battito','hc']}],
+    battito:{it:'Se il tuo orologio ha una voce come «trasmetti il battito», «Heart rate broadcast» o «HR broadcast», accendila.', en:'If your watch has an option like “broadcast heart rate”, “Heart rate broadcast” or “HR broadcast”, turn it on.'}}];
+function dispLegge(){ try{ const o=JSON.parse(localStorage.getItem(DISP_KEY)||'null'); if(o && o.m && o.n) return o; }catch(e){} return null; }
+/* il dispositivo scelto, coi suoi modi; senza scelta lo si ricava da quello che c'è già (chiave o fascia salvata) */
+function dispScelto(){
+  let o=dispLegge();
+  if(!o){ if(ZP.chiave) o={m:'Amazfit', n:'Helio Strap', dedotto:true}; else if(fcIdNoto()) o={m:'Fascia cardio', n:DISP.find(x=>x.m==='Fascia cardio').mod[0].n, dedotto:true}; else return null; }
+  const M=DISP.find(x=>x.m===o.m); if(!M) return null; const mod=M.mod.find(x=>x.n===o.n); if(!mod) return null;
+  return {m:M.m, n:mod.n, modi:mod.modi, app:mod.app||M.app, hc:M.hc, battito:M.battito, nota:M.nota, fascia:!!mod.fascia, dedotto:!!o.dedotto}; }
+function dispHa(modo){ const d=dispScelto(); return !!(d && d.modi.indexOf(modo)>=0); }
+/* il riquadro di un modo si vede se serve al dispositivo scelto (senza scelta, tutti come prima; il bracciale anche con la chiave) */
+function dispVuole(modo){ try{ const d=dispScelto(); return !d || d.modi.indexOf(modo)>=0 || (modo==='zepp' && !!ZP.chiave); }catch(e){ return true; } }   /* anche prima che il catalogo sia pronto */
+function dispNome(d){ if(!d) return ''; const n=tt(d.n);
+  return (d.m==='Fascia cardio' || d.m==='Altro' || d.m==='Apple Watch' || n.toLowerCase().indexOf(d.m.split(' ')[0].toLowerCase())>=0)? n : d.m+' '+n; }
+function dispSalva(m, n){ try{ localStorage.setItem(DISP_KEY, JSON.stringify({m:m, n:n})); }catch(e){} }
+
+/* ── HEALTH CONNECT: lettura (window.tmsSalute, nativo.js → TmsSalutePlugin.java) e conversione nei campioni dell'Helio ── */
+const HC={stato:'', motivo:'', inCorso:false, info:null, esito:null};
+const HC_FASI={1:'sveglio', 3:'sveglio', 7:'sveglio', 4:'leggero', 5:'profondo', 6:'rem'};   /* stadi di SleepSessionRecord */
+function hcPuo(){ return !!(window.tmsSalute && window.tmsSalute.leggi); }
+function hcPronto(){ return !!(HC.info && HC.info.ok && HC.info.permessi && HC.info.permessi.battito && HC.info.permessi.sonno && HC.info.permessi.passi); }
+async function hcControlla(){ if(!hcPuo()) return null; try{ HC.info=await window.tmsSalute.disponibile(); }catch(e){ HC.info={ok:false, motivo:'errore'}; } hcRender(); return HC.info; }
+async function hcConsenti(){
+  if(!hcPuo()) return; HC.stato=''; try{ await window.tmsSalute.permessi(); }catch(e){}
+  await hcControlla(); if(hcPronto()){ HC.stato='consentito'; hcRender(); hcSincronizza(true); } else { HC.stato='errore'; HC.motivo=(HC.info && !HC.info.ok)? (HC.info.motivo||'android') : 'permessi'; hcRender(); } }
+/* fra più app che scrivono lo stesso dato si tiene UNA sola fonte (niente doppioni): quella del produttore scelto, se c'è,
+   se no la più presente */
+function hcFonte(l, iSrc, pref){
+  const c={}; l.forEach(x=>{ const s=String(x[iSrc]||''); c[s]=(c[s]||0)+1; });
+  const fonti=Object.keys(c); if(!fonti.length) return null;
+  return (pref && fonti.find(s=>s.indexOf(pref)>=0)) || fonti.sort((a,b)=>c[b]-c[a])[0]; }
+/* r = {fc:[[t, bpm, fonte]], passi:[[da, a, n, fonte]], sonno:[[da, a, [[da, a, stadio]], fonte]], hrv, spo2, resp, rip:[[t, v, fonte]]};
+   la finestra [da, a] si RIFÀ da Health Connect (è lei la fonte): dentro, i campioni di prima si tolgono */
+function hcUnisci(r, da, a, pref){
+  r=r||{}; const sceglie=(l, i)=>{ l=Array.isArray(l)? l : []; const f=hcFonte(l, i, pref); return f==null? [] : l.filter(x=>String(x[i]||'')===f); };
+  const fuori=t=>!(t>=da && t<=a);
+  [1, 73, 37, 38, 56, 58].forEach(k=>{ ZPD.s[k]=(ZPD.s[k]||[]).filter(v=>fuori(v[0])); });
+  const min={}, M=t=>Math.floor(t/60000)*60000, cella=t=>(min[t]=min[t]||{b:0, n:0, p:0, haP:false});
+  sceglie(r.fc, 2).forEach(x=>{ const t=+x[0], b=+x[1]; if(t>=da && t<=a && b>=25 && b<=250){ const c=cella(M(t)); c.b+=b; c.n++; } });
+  const passiG={};
+  sceglie(r.passi, 3).forEach(x=>{ const s=+x[0], e=Math.max(+x[1], s+1), n=+x[2]; if(!(n>0) || !(s>=da-86400000) || !(s<=a)) return;
+    for(let t=M(s); t<e; t+=60000){ const q=(Math.min(e, t+60000)-Math.max(s, t))/(e-s); if(q<=0) continue;
+      if(t>=da && t<=a){ const c=cella(t); c.p+=n*q; c.haP=true; }
+      const g=dataLoc(new Date(t)); passiG[g]=(passiG[g]||0)+n*q; } });
+  Object.keys(min).sort().forEach(t=>{ const c=min[t]; ZPD.s[1].push([+t, Math.round(c.p), c.n? Math.round(c.b/c.n) : 0]); });
+  ZPD.s[1].sort((x,y)=>x[0]-y[0]);
+  Object.keys(passiG).forEach(g=>{ const g0=new Date(g+'T00:00:00').getTime(); if(g0>=da) ZPD.passi[g]=Math.round(passiG[g]); });   /* solo i giorni letti per intero */
+  const notti={}, finestre=[];
+  sceglie(r.sonno, 3).forEach(x=>{ const s=+x[0], e=+x[1]; if(!(e>s) || e-s>20*3600000 || e<da || e>a+86400000) return;
+    const st=Array.isArray(x[2])? x[2] : [], dett=st.some(f=>f[2]===4 || f[2]===5 || f[2]===6);
+    const fasi=dett? st.filter(f=>+f[1]>+f[0]).map(f=>[Math.max(0, Math.round((+f[0]-s)/60000)), Math.round((+f[1]-s)/60000), HC_FASI[f[2]]||'leggero']) : [];
+    const id=dataLoc(new Date(e)); finestre.push([s, e]);
+    (notti[id]=notti[id]||[]).push({id:id, inizio:zpLoc(s), fine:zpLoc(e), fasi:fasi, _da:s, _a:e}); });
+  Object.keys(notti).forEach(id=>{ const l=notti[id].sort((x,y)=>(y._a-y._da)-(x._a-x._da)), n=l[0];
+    if(l.length>1) n.sonnellini=l.slice(1).map(z=>({inizio:z.inizio, fine:z.fine}));
+    ZPD.notti[id]=n; });
+  const metti=(k, l, i)=>{ sceglie(l, i).forEach(x=>{ const t=+x[0], v=+x[1]; if(t>=da && t<=a && isFinite(v)) ZPD.s[k].push([t, v]); }); ZPD.s[k].sort((x,y)=>x[0]-y[0]); };
+  metti(73, r.hrv, 2); metti(56, r.resp, 2); metti(58, r.rip, 2); metti(37, r.spo2, 2);
+  /* l'SpO2 dentro una notte vale anche come SpO2 della notte (tipo 38, come il bracciale) */
+  ZPD.s[37].forEach(v=>{ if(v[0]>=da && v[0]<=a && finestre.some(w=>v[0]>=w[0] && v[0]<=w[1])) ZPD.s[38].push([v[0], v[1]]); });
+  ZPD.s[38].sort((x,y)=>x[0]-y[0]);
+  ZPD.fonte='hc';
+  return {minuti:Object.keys(min).length, notti:Object.keys(notti).length, hrv:(r.hrv||[]).length, spo2:(r.spo2||[]).length}; }
+async function hcSincronizza(manuale){
+  if(!hcPuo() || HC.inCorso || !dispHa('hc')) return null;
+  if(zpLockPreso()){ if(manuale){ HC.stato='errore'; HC.motivo='inCorso'; hcRender(); } return null; }
+  HC.inCorso=true; HC.stato='leggo'; hcRender(); zpLock(true);
+  let esito=null;
+  try{
+    ZPD=null; await zpdCarica();
+    const a=Date.now(), da=a-((ZPD.fonte==='hc' && ZPD.ultima)? 3 : 7)*86400000;
+    const r=await window.tmsSalute.leggi({da:da, a:a});
+    if(!r || r.ok===false){ const e=new Error('lettura'); e.motivo=(r && r.motivo) || 'lettura'; throw e; }
+    const d=dispScelto(); esito=hcUnisci(r, da, a, d && d.hc);
+    zpPota(); esito.nuovi=zpPreparaEventi(); ZPD.ultima=Date.now(); ZPD.esito=esito; await zpdSalva();
+    HC.stato='ok'; HC.esito=esito;
+  }catch(e){ HC.stato='errore'; HC.motivo=(e && e.motivo) || 'lettura'; }
+  finally{ HC.inCorso=false; zpLock(false); hcRender(); }
+  if(esito){ colPresto(); widgetAggiorna(true); try{ if(!$('sal').hidden) renderSal(); }catch(e){} }
+  return esito; }
+async function hcSincAuto(){
+  if(!hcPuo() || !dispHa('hc') || HC.inCorso) return;
+  if(!HC.info) await hcControlla(); if(!hcPronto()) return;
+  await zpdCarica(); if(ZPD.fonte==='hc' && Date.now()-(ZPD.ultima||0)<ZP_SINC_OGNI) return;
+  return hcSincronizza(false); }
+const HC_TESTI={
+  android:{it:'Health Connect è nel sistema da Android 14: su questo telefono non c’è. Il battito in diretta funziona lo stesso.', en:'Health Connect is part of the system from Android 14: this phone does not have it. Live heart rate still works.'},
+  assente:{it:'Health Connect non risponde: aggiorna Android o apri Health Connect una volta dalle Impostazioni del telefono.', en:'Health Connect does not respond: update Android or open Health Connect once from the phone settings.'},
+  permessi:{it:'Il TMS non ha ancora il permesso di leggere sonno, passi e battito: tocca «Consenti in Health Connect» e accendi tutto.', en:'TMS is not yet allowed to read sleep, steps and heart rate: tap “Allow in Health Connect” and turn everything on.'},
+  inCorso:{it:'Sto già leggendo in sottofondo: riprova fra un minuto.', en:'Already reading in the background: try again in a minute.'},
+  lettura:{it:'Health Connect non ha dato i dati: riprova; se continua, apri Health Connect e controlla i permessi del TMS.', en:'Health Connect did not return the data: try again; if it goes on, open Health Connect and check TMS’s permissions.'},
+  errore:{it:'Health Connect non risponde.', en:'Health Connect does not respond.'}};
+function hcTestoStato(){
+  if(!hcPuo()) return '';
+  if(HC.inCorso) return tt('Leggo da Health Connect…');
+  if(HC.stato==='errore') return L2(HC_TESTI[HC.motivo]||HC_TESTI.errore);
+  if(HC.info && !HC.info.ok) return L2(HC_TESTI[HC.info.motivo]||HC_TESTI.assente);
+  if(HC.info && !hcPronto()) return L2(HC_TESTI.permessi);
+  if(HC.stato==='ok' && HC.esito){ const e=HC.esito;
+    return tt('Letto da Health Connect')+': '+e.notti+' '+tt(e.notti===1? 'notte' : 'notti')+', '+e.minuti+' '+tt('minuti con passi o battito')+(e.hrv? ', HRV' : '')+(e.spo2? ', SpO2' : '')+'.'; }
+  if(hcPronto()) return tt('Permessi dati. Tocca «Leggi adesso».');
+  return ''; }
+function hcRender(){
+  const box=$('hc-box'); if(!box) return;
+  box.hidden=!(hcPuo() && dispHa('hc'));
+  const ok=hcPronto();
+  const pl=$('hc-pill'); if(pl){ pl.textContent=ok? tt('consentito') : (HC.info && !HC.info.ok)? tt('non disponibile') : tt('da consentire'); pl.classList.toggle('si', ok); }
+  impTendina('hc-box', ok);
+  const st=$('hc-stato'); if(st) st.textContent=hcTestoStato();
+  const c=$('hc-consenti'); if(c){ c.hidden=!!(HC.info && !HC.info.ok); c.disabled=HC.inCorso; }
+  const l=$('hc-leggi'); if(l){ l.hidden=!ok; l.disabled=HC.inCorso; }
+  const ap=$('hc-apri'); if(ap) ap.hidden=!(HC.info && HC.info.ok); }
+
+/* ── la scheda «Il tuo dispositivo» in Impostazioni e quali riquadri mostrare ── */
+function dispRender(){
+  const box=$('disp-box'); if(!box) return;
+  box.hidden=!window.tmsBLE;
+  const d=dispScelto();
+  const nm=$('disp-nome'); if(nm) nm.textContent=d? dispNome(d) : tt('Nessun dispositivo scelto');
+  const so=$('disp-sotto'); if(so) so.textContent=d? (d.modi.length? d.modi.map(x=>tt(DISP_MODO_NOME[x])).join(' · ') : tt('non si collega')) : tt('scegli il tuo e segui il tutorial');
+  const co=$('disp-cosa'); if(co) co.innerHTML=d? dispDatiBreveHtml(d) : '';
+  const sc=$('disp-scegli'); if(sc){ const t=sc.querySelector('span'); if(t) t.textContent=d? tt('Cambia dispositivo') : tt('Scegli il tuo dispositivo'); }
+  const tu=$('disp-tutorial'); if(tu) tu.hidden=!d || !d.modi.length;
+  /* i riquadri dei modi: senza scelta si vedono tutti, come prima */
+  const si=m=>!d || d.modi.indexOf(m)>=0;
+  { const f=$('fc-imp'); if(f) f.hidden=!window.tmsBLE || !si('battito'); }
+  zpRender(); sempreRender(); hcRender(); }
+const DISP_MODO_NOME={zepp:'collegamento completo', battito:'battito in diretta', hc:'Health Connect'};
+/* in Impostazioni: categoria, simbolo e i dati che arrivano (solo quelli sì o forse) */
+function dispDatiBreveHtml(d){
+  const M=DISP.find(x=>x.m===d.m), mod=M && M.mod.find(x=>x.n===d.n); if(!M || !mod) return dispCosaHtml(d);
+  const v=dispDatiDi(M, mod), cat=dispCatDi(mod), p=dispPrivDi(mod);
+  const l=DISP_DATI.filter(r=>v[r.k]!=='n').map(r=>(v[r.k]==='d'? '◐ ' : '')+L2(r.n));
+  return '<div class="disp-testa-cat">'+dispBadge(cat)+(p? dispPrivIco(p, true) : '')+'</div>'+
+    (l.length? '<p class="disp-spieg">'+esc(l.join(' · '))+'</p>' : '')+(d.nota? '<div class="disp-nota">'+esc(L2(d.nota))+'</div>' : ''); }
+function dispCosaHtml(d){
+  const l=[]; d.modi.forEach(m=>(DISP_COSA[m]||[]).forEach(x=>{ const t=L2(x); if(l.indexOf(t)<0) l.push(t); }));
+  return (l.length? '<ul class="disp-lista">'+l.map(t=>'<li>'+ico('check')+'<span>'+esc(t)+'</span></li>').join('')+'</ul>' : '')+
+    (d.nota? '<div class="disp-nota">'+esc(L2(d.nota))+'</div>' : ''); }
+
+/* ── CATEGORIE, COLORI E SIMBOLI (30/11/2026, Marco: «dai dei codici cromatici e crea una tabella, servono nell'app per far
+      capire a chi la utilizza quali dati verranno dati, e metti un simbolo accanto ad ogni dispositivo per chiarire se i dati
+      sono completamente offline o comunque verranno inviati al sito del produttore»). Colori della palette dell'app.
+   · 1 COMPLETO (verde)          tutto, direttamente dal dispositivo (Zepp OS con la chiave)
+   · 2 BATTITO + GIORNO (blu)    battito in diretta col Bluetooth e dati del giorno da Health Connect
+   · 3 SOLO GIORNO (viola)       dati del giorno da Health Connect, niente battito in diretta
+   · 4 SOLO BATTITO (ocra)       battito in diretta durante l'allenamento, niente sonno né dati del giorno
+   · 5 NON SI COLLEGA (grigio)
+   SIMBOLO: lucchetto = «solo sul telefono» (i dati vanno dal dispositivo al TMS senza passare dal produttore: fasce cardio;
+   Zepp OS con la chiave e l'app Zepp chiusa, che serve solo una volta per abbinare e prendere la chiave); nuvola = «passa
+   dal produttore» (il dispositivo si usa con l'app del produttore, che salva i dati sui suoi server). ── */
+const DISP_CAT={
+  1:{n:{it:'Completo', en:'Complete'}, c:'var(--ok)', d:{it:'tutto, direttamente dal dispositivo', en:'everything, straight from the device'}},
+  2:{n:{it:'Battito + giorno', en:'Heart rate + day'}, c:'#2b7a9a', d:{it:'battito in diretta e dati del giorno da Health Connect', en:'live heart rate and day data from Health Connect'}},
+  3:{n:{it:'Solo giorno', en:'Day only'}, c:'var(--viola)', d:{it:'dati del giorno da Health Connect, niente battito in diretta', en:'day data from Health Connect, no live heart rate'}},
+  4:{n:{it:'Solo battito', en:'Heart rate only'}, c:'var(--ocra)', d:{it:'battito in diretta, niente sonno né dati del giorno', en:'live heart rate, no sleep or day data'}},
+  5:{n:{it:'Non si collega', en:'Does not connect'}, c:'var(--ink-4)', d:{it:'con un telefono Android non dà dati', en:'gives no data with an Android phone'}}};
+const DISP_PRIV={
+  telefono:{n:{it:'Solo sul telefono', en:'Phone only'}, ico:'lucchetto', d:{it:'i dati vanno dal dispositivo al TMS senza passare dal produttore', en:'data go from the device to TMS without going through the maker'}},
+  produttore:{n:{it:'Passa dal produttore', en:'Goes through the maker'}, ico:'nuvola', d:{it:'il dispositivo si usa con l’app del produttore, che salva i dati sui suoi server', en:'the device is used with the maker’s app, which stores the data on its servers'}}};
+function dispCatDi(mod){ const m=(mod && mod.modi)||[];
+  return !m.length? 5 : m.indexOf('zepp')>=0? 1 : (m.indexOf('battito')>=0 && m.indexOf('hc')>=0)? 2 : m.indexOf('hc')>=0? 3 : 4; }
+function dispPrivDi(mod){ const m=(mod && mod.modi)||[]; if(!m.length) return '';
+  return (m.indexOf('zepp')>=0 || mod.fascia)? 'telefono' : 'produttore'; }
+/* le righe della tabella dei dati: per categoria 's' sì, 'd' dipende (dal modello o da cosa scrive l'app), 'n' no */
+const DISP_DATI=[
+  {k:'live', n:{it:'Battito in diretta (allenamento)', en:'Live heart rate (workout)'}, v:{1:'d', 2:'s', 3:'n', 4:'s', 5:'n'}},
+  {k:'sonno', n:{it:'Sonno', en:'Sleep'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'fasi', n:{it:'Fasi del sonno', en:'Sleep stages'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'punteggio', n:{it:'Punteggio del sonno', en:'Sleep score'}, v:{1:'s', 2:'n', 3:'n', 4:'n', 5:'n'}},
+  {k:'passi', n:{it:'Passi', en:'Steps'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'fc', n:{it:'Battito del giorno', en:'Heart rate of the day'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'rip', n:{it:'Battito a riposo', en:'Resting heart rate'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'hrv', n:{it:'HRV', en:'HRV'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'spo2', n:{it:'SpO2', en:'SpO2'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'resp', n:{it:'Respirazione', en:'Breathing'}, v:{1:'s', 2:'d', 3:'d', 4:'n', 5:'n'}},
+  {k:'stress', n:{it:'Stress', en:'Stress'}, v:{1:'s', 2:'n', 3:'n', 4:'n', 5:'n'}},
+  {k:'pelle', n:{it:'Temperatura della pelle', en:'Skin temperature'}, v:{1:'d', 2:'n', 3:'n', 4:'n', 5:'n'}}];
+const DISP_SEGNO={s:{c:'si', t:'●'}, d:{c:'forse', t:'◐'}, n:{c:'no', t:'—'}};
+/* il segno disegnato (non un carattere: «●» e «◐» hanno grandezze diverse nei caratteri del telefono): pieno = sì,
+   mezzo pieno = dipende, trattino = no; nel colore della categoria */
+function dispPunto(v, col){ const s=DISP_SEGNO[v]||DISP_SEGNO.n;
+  return '<i class="pt pt-'+(v||'n')+'" style="--c:'+(col||'var(--ink-3)')+'" role="img" aria-label="'+esc(tt(v==='s'? 'sì' : v==='d'? 'dipende dal modello o dall’app' : 'no'))+'"></i>'; }
+/* i valori di UN dispositivo: quelli della sua categoria, corretti con quello che si sa della sua app (hcDati: s confermati,
+   n che non scrive) e coi casi noti (Helio Strap col battito in diretta) */
+function dispDatiDi(M, mod){
+  const cat=dispCatDi(mod), out={};
+  DISP_DATI.forEach(r=>{ let v=r.v[cat];
+    if(v==='d' && (cat===2 || cat===3) && M.hcDati && r.k!=='live'){ if((M.hcDati.s||[]).indexOf(r.k)>=0) v='s'; else if((M.hcDati.n||[]).indexOf(r.k)>=0) v='n'; }
+    if(r.k==='live' && cat===1 && (mod.modi||[]).indexOf('battito')>=0) v='s';
+    if(r.k==='fasi' && v==='s' && (M.hcDati && (M.hcDati.n||[]).indexOf('fasi')>=0)) v='n';
+    out[r.k]=v; });
+  return out; }
+function dispBadge(cat){ const C=DISP_CAT[cat]; if(!C) return '';
+  return '<span class="disp-cat" style="color:'+C.c+'"><i style="background:'+C.c+'"></i>'+esc(L2(C.n))+'</span>'; }
+function dispPrivIco(p, conTesto){ const P=DISP_PRIV[p]; if(!P) return '';
+  return '<span class="disp-priv '+p+'" title="'+esc(L2(P.n))+'">'+ico(P.ico)+(conTesto? '<span>'+esc(L2(P.n))+'</span>' : '')+'</span>'; }
+/* la tabella: righe i dati, colonne le cinque categorie; sotto, la legenda e i dispositivi di ogni categoria */
+function dispTabellaHtml(){
+  const cats=[1,2,3,4,5];
+  let h='<p class="disp-spieg">'+esc(tt('Quali dati arrivano al TMS da ogni tipo di dispositivo.'))+'</p>'+
+    '<div class="disp-leg">'+cats.map(c=>'<span><b style="color:'+DISP_CAT[c].c+'">'+c+'</b> '+esc(L2(DISP_CAT[c].n))+'</span>').join('')+'</div>'+
+    '<div class="disp-tab-w"><table class="disp-tab"><thead><tr><th></th>'+
+    cats.map(c=>'<th style="color:'+DISP_CAT[c].c+'"><i style="background:'+DISP_CAT[c].c+'"></i>'+c+'</th>').join('')+'</tr></thead><tbody>'+
+    DISP_DATI.map(r=>'<tr><th>'+esc(L2(r.n))+'</th>'+cats.map(c=>'<td class="'+DISP_SEGNO[r.v[c]].c+'">'+dispPunto(r.v[c], DISP_CAT[c].c)+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table></div>'+
+    '<div class="disp-leg"><span>'+dispPunto('s')+esc(tt('sì'))+'</span><span>'+dispPunto('d')+esc(tt('dipende dal modello o dall’app'))+'</span><span>'+dispPunto('n')+esc(tt('no'))+'</span></div>'+
+    '<div class="disp-leg">'+Object.keys(DISP_PRIV).map(p=>'<span>'+dispPrivIco(p)+esc(L2(DISP_PRIV[p].n))+': '+esc(L2(DISP_PRIV[p].d))+'</span>').join('')+'</div>';
+  cats.forEach(c=>{ const l=[];
+    DISP.forEach(M=>M.mod.forEach(x=>{ if(dispCatDi(x)===c && M.m!=='Altro') l.push(dispPrivIco(dispPrivDi(x))+'<span>'+esc(dispNome({m:M.m, n:x.n}))+'</span>'); }));
+    if(l.length) h+='<div class="disp-gruppo"><div class="disp-gruppo-t">'+dispBadge(c)+'<small>'+esc(L2(DISP_CAT[c].d))+'</small></div><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'; });
+  return h; }
+/* i dati del dispositivo scelto, coi segni, per il passo «Cosa otterrai» */
+function dispDatiHtml(d){
+  const M=DISP.find(x=>x.m===d.m), mod=M && M.mod.find(x=>x.n===d.n); if(!M || !mod) return '';
+  const v=dispDatiDi(M, mod), cat=dispCatDi(mod), p=dispPrivDi(mod);
+  return '<div class="disp-testa-cat">'+dispBadge(cat)+(p? dispPrivIco(p, true) : '')+'</div>'+
+    (p? '<p class="disp-spieg">'+esc(L2(DISP_PRIV[p].d))+(mod.modi.indexOf('zepp')>=0? ' '+esc(tt('(l’app del produttore serve una volta, per abbinarlo e prendere la chiave)')) : '')+'.</p>' : '')+
+    '<ul class="disp-dati">'+DISP_DATI.map(r=>'<li class="'+DISP_SEGNO[v[r.k]].c+'">'+dispPunto(v[r.k], DISP_CAT[cat].c)+'<span>'+esc(L2(r.n))+'</span></li>').join('')+'</ul>'+
+    ((cat===2 || cat===3)? '<p class="disp-spieg">'+dispPunto('d', DISP_CAT[cat].c)+' '+esc(tt('= dipende da cosa l’app del produttore scrive in Health Connect: si vede dopo la prima lettura.'))+'</p>' : ''); }
+
+/* ── QUALE SCEGLIERE (30/11/2026, Marco: «crea un elenco di dispositivi consigliati per prestazioni (analisi super partes
+      che prende in considerazione solo la qualità dei sensori del device), privacy e compatibilità con il TMS»).
+   · SENSORI: solo studi indipendenti di validazione (abstract verificati su Europe PMC il 30/11/2026); dove non ci sono
+     studi il dispositivo non si classifica (non vuol dire che sia scarso). L'Apple Watch non c'è: con Android non va.
+   · PRIVACY: account necessario, dati sui server del produttore, e da dove passano i dati che arrivano al TMS (pagine dei
+     produttori e Mozilla «Privacy Not Included», novembre 2026).
+   · COMPATIBILITÀ: le categorie del TMS (quanti dati arrivano e quanto è provato). ── */
+const DISP_CONSIGLI=[
+  {t:{it:'Qualità dei sensori', en:'Sensor quality'},
+   a:{it:'Solo studi indipendenti, confrontati con l’ECG o con la polisonnografia.', en:'Only independent studies, compared with ECG or polysomnography.'},
+   l:[{it:'<b>Fascia cardio da petto (Polar H10)</b>: la più vicina all’ECG durante l’allenamento (concordanza 0,996 per la fascia Polar; la H10 riconosce il 99,6 % dei battiti) e per l’HRV.',
+       en:'<b>Chest strap (Polar H10)</b>: the closest to ECG during exercise (agreement 0.996 for the Polar strap; the H10 detects 99.6 % of beats) and for HRV.'},
+     {it:'<b>Oura</b>: battito e HRV della notte accurati rispetto all’ECG; il migliore fra i sei dispositivi confrontati nel riconoscere sonno e veglia (κ 0,51).',
+       en:'<b>Oura</b>: night heart rate and HRV accurate against ECG; the best of six devices compared at telling sleep from wake (κ 0.51).'},
+     {it:'<b>Garmin</b>: fra i più accurati per il battito al polso (concordanza 0,81 in allenamento); sonno nella media (κ 0,35).',
+       en:'<b>Garmin</b>: among the most accurate for wrist heart rate (agreement 0.81 in exercise); average sleep (κ 0.35).'},
+     {it:'<b>Whoop e orologi Polar</b>: sonno nella media (κ 0,44).', en:'<b>Whoop and Polar watches</b>: average sleep (κ 0.44).'},
+     {it:'<b>Samsung e Fitbit</b>: passi accurati in laboratorio; il battito è più variabile e il Fitbit tende a sottostimarlo.', en:'<b>Samsung and Fitbit</b>: accurate steps in the lab; heart rate is more variable and Fitbit tends to underestimate it.'},
+     {it:'<b>Xiaomi</b>: sonno poco preciso (Mi Band 5: κ 0,22, riconosce la veglia solo nel 35 % dei casi).', en:'<b>Xiaomi</b>: imprecise sleep (Mi Band 5: κ 0.22, recognises wake only 35 % of the time).'}],
+   n:{it:'Amazfit, Huawei, Coros, Suunto e Withings: nessuno studio indipendente trovato, quindi non si classificano. Nessun dispositivo da polso eguaglia la fascia negli sforzi intensi, e tutti sbagliano molto le fasi del sonno.',
+      en:'Amazfit, Huawei, Coros, Suunto and Withings: no independent study found, so they are not ranked. No wrist device matches a chest strap in hard efforts, and all of them are poor at sleep stages.'}},
+  {t:{it:'Privacy', en:'Privacy'},
+   a:{it:'Chi vede i tuoi dati oltre a te e al tuo personal.', en:'Who sees your data besides you and your coach.'},
+   l:[{it:'<b>Fasce cardio</b> (Polar H10 e H9, Verity Sense, Garmin HRM, Wahoo TICKR): il battito arriva al TMS col Bluetooth standard, senza app né account. Le Polar di serie si fanno leggere da chiunque sia vicino.',
+       en:'<b>Heart rate straps</b> (Polar H10 and H9, Verity Sense, Garmin HRM, Wahoo TICKR): heart rate reaches TMS over standard Bluetooth, with no app or account. Polar straps can be read by anyone nearby by default.'},
+     {it:'<b>Amazfit (Zepp OS) col TMS</b>: l’account Zepp serve una volta, per abbinarlo e prendere la chiave; poi, con l’app Zepp chiusa, i dati vanno solo al telefono e al tuo personal.',
+       en:'<b>Amazfit (Zepp OS) with TMS</b>: the Zepp account is needed once, to pair it and get the key; then, with the Zepp app closed, data go only to the phone and your coach.'},
+     {it:'<b>Garmin, orologi Polar, Samsung, Xiaomi, Suunto</b>: usati con l’app del produttore, i dati vanno sui suoi server (Polar e Suunto in Europa); Samsung e Xiaomi lasciano spegnere la sincronizzazione col cloud.',
+       en:'<b>Garmin, Polar watches, Samsung, Xiaomi, Suunto</b>: used with the maker’s app, data go to its servers (Polar and Suunto in Europe); Samsung and Xiaomi let you turn cloud sync off.'},
+     {it:'<b>Fitbit e Pixel Watch, Huawei, Oura, Whoop</b>: account obbligatorio (Google, HUAWEI ID) o abbonamento; con Oura e Whoop i dati passano per forza dal loro cloud.',
+       en:'<b>Fitbit and Pixel Watch, Huawei, Oura, Whoop</b>: mandatory account (Google, HUAWEI ID) or subscription; with Oura and Whoop data always go through their cloud.'}],
+   n:{it:'Coros e Withings: non abbiamo trovato informazioni verificate.', en:'Coros and Withings: no verified information found.'}},
+  {t:{it:'Compatibilità col TMS', en:'Compatibility with TMS'},
+   a:{it:'Quanti dati arrivano al TMS e quanto è provato.', en:'How much data reaches TMS and how well it is tested.'},
+   l:[{it:'<b>Amazfit Helio Strap</b>: provato col TMS; tutti i dati, direttamente.', en:'<b>Amazfit Helio Strap</b>: tested with TMS; all data, directly.'},
+     {it:'<b>Altri Amazfit Zepp OS</b> (Active, Balance, Bip 5 e 6, Cheetah, GTR e GTS, T-Rex, Band 7) e Xiaomi Smart Band 7: stesso collegamento, ancora da provare.',
+       en:'<b>Other Amazfit Zepp OS</b> (Active, Balance, Bip 5 and 6, Cheetah, GTR and GTS, T-Rex, Band 7) and Xiaomi Smart Band 7: same connection, still to be tested.'},
+     {it:'<b>Garmin, Whoop, Pixel Watch 3, Coros</b>: battito in diretta e dati del giorno da Health Connect.', en:'<b>Garmin, Whoop, Pixel Watch 3, Coros</b>: live heart rate and day data from Health Connect.'},
+     {it:'<b>Oura, Samsung Galaxy Watch</b>: dati del giorno; per gli allenamenti serve una fascia cardio.', en:'<b>Oura, Samsung Galaxy Watch</b>: day data; for workouts a heart rate strap is needed.'},
+     {it:'<b>Fasce cardio</b>: solo il battito, ma il più preciso; da sole o insieme a un dispositivo che dà i dati del giorno.', en:'<b>Heart rate straps</b>: heart rate only, but the most accurate; on their own or alongside a device that gives day data.'}]}];
+const DISP_FONTI='Gillinov S et al. (2017) Med Sci Sports Exerc 49(8):1697–1703 · Gilgen-Ammann R et al. (2019) Eur J Appl Physiol 119(7):1525–1532 · '+
+  'Fuller D et al. (2020) JMIR Mhealth Uhealth 8(9):e18694 · Miller DJ et al. (2022) Sensors 22(16):6317 · Cao R et al. (2022) J Med Internet Res 24(1):e27487 · '+
+  'Chinoy ED et al. (2021) Sleep 44(5):zsaa291 · Concheiro-Moscoso P et al. (2023) J Med Internet Res 25:e42073 · Mozilla Foundation, Privacy Not Included; pagine sulla privacy dei produttori.';
+function dispConsigliHtml(){
+  return '<div class="disp-cons">'+DISP_CONSIGLI.map(s=>'<h4>'+esc(L2(s.t))+'</h4><p class="disp-spieg">'+esc(L2(s.a))+'</p><ol>'+s.l.map(x=>'<li>'+L2(x)+'</li>').join('')+'</ol>'+
+    (s.n? '<p class="disp-spieg">'+esc(L2(s.n))+'</p>' : '')).join('')+
+    '<p class="disp-spieg">'+esc(tt('L’Apple Watch non è nell’elenco: con un telefono Android non si collega.'))+'</p>'+
+    '<div class="disp-fonti"><b>'+esc(tt('Fonti'))+'</b> · '+esc(DISP_FONTI)+'</div></div>'; }
+
+/* ── il pannello: scelta di marca e modello, riepilogo e TUTORIAL a passi ── */
+const DT={vista:'', m:null, n:null, passi:[], i:0, posti:[]};
+function dispApri(){ DT.vista='marche'; DT.m=null; DT.n=null; dispPanello(); const ov=$('dispov'); if(ov) ov.style.display='flex'; }
+function dispChiudi(){ dispRimetti(); const ov=$('dispov'); if(ov) ov.style.display='none'; DT.vista=''; dispRender(); }
+/* gli stati in diretta (fascia, bracciale, Health Connect) si SPOSTANO nel passo del tutorial che li usa e tornano al loro
+   posto dopo: così restano gli stessi elementi, coi loro comandi, e si aggiornano da soli */
+function dispSposta(ids, dove){ ids.forEach(id=>{ const el=$(id); if(!el || !dove) return;
+  const seg=document.createComment('posto-'+id); el.parentNode.insertBefore(seg, el); DT.posti.push([el, seg]); dove.appendChild(el); }); }
+function dispRimetti(){ DT.posti.forEach(([el, seg])=>{ if(seg.parentNode){ seg.parentNode.insertBefore(el, seg); seg.parentNode.removeChild(seg); } }); DT.posti=[]; }
+function dispPasso(t, h, az){ return {t:t, h:h, az:az||''}; }
+function dispPassi(d){
+  const P=[], app=d.app||'';
+  P.push(dispPasso({it:'Cosa otterrai', en:'What you will get'}, {it:'', en:''}, 'cosa'));
+  if(!d.modi.length) return P;
+  if(d.modi.indexOf('zepp')>=0){
+    P.push(dispPasso({it:'Abbinalo con '+app, en:'Pair it with '+app},
+      {it:'Installa l’app <b>'+esc(app)+'</b>, abbina il tuo '+esc(d.m+' '+d.n)+' e aggiorna il firmware. Dopo <b>non dissociarlo</b>: dissociandolo (o col ripristino di fabbrica) la chiave cambia.',
+       en:'Install the <b>'+esc(app)+'</b> app, pair your '+esc(d.m+' '+d.n)+' and update its firmware. Afterwards <b>do not unpair it</b>: unpairing (or a factory reset) changes the key.'}));
+    P.push(dispPasso({it:'Prendi la chiave', en:'Get the key'},
+      {it:'La <b>chiave del bracciale</b> (32 lettere e numeri) la dà l’account '+esc(app)+'. Il modo più semplice è da un computer: la guida di Gadgetbridge «Huami/Xiaomi server pairing» spiega come leggerla entrando col tuo account. Se non te la senti, <b>chiedi al tuo personal</b>: te la prepara lui. La chiave resta solo su questo telefono.',
+       en:'The <b>band key</b> (32 letters and digits) comes from your '+esc(app)+' account. The easiest way is from a computer: Gadgetbridge’s “Huami/Xiaomi server pairing” guide explains how to read it by signing in with your account. If you are not comfortable with it, <b>ask your coach</b>: they will prepare it. The key stays only on this phone.'}, 'guida-chiave'));
+    P.push(dispPasso({it:'Incolla la chiave', en:'Paste the key'}, {it:'Incolla qui la chiave e tocca «Salva la chiave».', en:'Paste the key here and tap “Save the key”.'}, 'chiave'));
+    P.push(dispPasso({it:'Battito in diretta', en:'Live heart rate'},
+      {it:'Nell’app '+esc(app)+': Dispositivo › il tuo '+esc(d.m)+' › Monitoraggio della salute › accendi <b>«Heart Rate Push»</b>, se il tuo modello ce l’ha. Così il TMS riceve il battito durante gli allenamenti.',
+       en:'In the '+esc(app)+' app: Device › your '+esc(d.m)+' › Health Monitoring › turn on <b>“Heart Rate Push”</b>, if your model has it. Then TMS receives the heart rate during workouts.'}));
+    P.push(dispPasso({it:'Chiudi '+app, en:'Close '+app},
+      {it:'Chiudi l’app '+esc(app)+' (Impostazioni del telefono › App › '+esc(app)+' › <b>Arresto forzato</b>): il bracciale accetta un collegamento alla volta. Riaprila solo per aggiornare il firmware.',
+       en:'Close the '+esc(app)+' app (phone Settings › Apps › '+esc(app)+' › <b>Force stop</b>): the band accepts one connection at a time. Open it again only to update the firmware.'}));
+    P.push(dispPasso({it:'Prova e sincronizza', en:'Test and sync'}, {it:'Tocca «Prova collegamento», poi «Sincronizza»: arrivano sonno e dati del giorno. Lascia acceso «Tieni sempre collegato»: il telefono li scarica da solo ogni 30 minuti.', en:'Tap “Test connection”, then “Sync”: sleep and day data arrive. Leave “Keep always connected” on: the phone downloads them by itself every 30 minutes.'}, 'zepp'));
+  }
+  if(d.modi.indexOf('battito')>=0 && d.modi.indexOf('zepp')<0){
+    P.push(dispPasso({it:d.fascia? 'Indossala' : 'Accendi la trasmissione del battito', en:d.fascia? 'Put it on' : 'Turn on heart rate broadcast'},
+      d.fascia? {it:'Indossala: le fasce da petto con gli elettrodi bagnati. Trasmette da sola, senza app.', en:'Put it on: chest straps with wet electrodes. It broadcasts by itself, no app needed.'} : (d.battito||DISP[DISP.length-1].battito)));
+    P.push(dispPasso({it:'Collega', en:'Connect'}, {it:'Tocca «Cerca» e scegli il tuo dispositivo nell’elenco. Si collega da solo anche le volte dopo, all’inizio degli allenamenti.', en:'Tap “Search” and pick your device from the list. It reconnects by itself the next times, when workouts start.'}, 'fascia'));
+  }
+  if(d.modi.indexOf('hc')>=0){
+    P.push(dispPasso({it:'Health Connect', en:'Health Connect'}, {it:'Sonno e dati del giorno arrivano da <b>Health Connect</b>, l’archivio della salute di Android. Serve Android 14 o più recente.', en:'Sleep and day data come from <b>Health Connect</b>, Android’s health store. Android 14 or later is needed.'}, 'hc-controllo'));
+    P.push(dispPasso({it:app? 'Collega '+app+' a Health Connect' : 'Collega l’app del dispositivo', en:app? 'Link '+app+' to Health Connect' : 'Link the device’s app'},
+      {it:'Installa e apri l’app <b>'+esc(app||'del tuo dispositivo')+'</b> e abbina il dispositivo. Poi nell’app cerca la voce <b>«Health Connect»</b> (di solito in Impostazioni, App collegate, Partner o Integrazioni) e consenti di scrivere tutti i dati. Il nome del menu può cambiare con le versioni dell’app.',
+       en:'Install and open the <b>'+esc(app||'device')+'</b> app and pair the device. Then in the app look for <b>“Health Connect”</b> (usually in Settings, Connected apps, Partners or Integrations) and allow it to write all data. The menu name may change between app versions.'}));
+    P.push(dispPasso({it:'Consenti al TMS di leggere', en:'Allow TMS to read'}, {it:'Tocca «Consenti in Health Connect» e accendi tutte le voci: il TMS legge soltanto, non scrive niente.', en:'Tap “Allow in Health Connect” and turn on every item: TMS only reads, it writes nothing.'}, 'hc'));
+    P.push(dispPasso({it:'Leggi i dati', en:'Read the data'}, {it:'Tocca «Leggi adesso». I dati arrivano quando l’app '+esc(app||'del dispositivo')+' sincronizza: aprila ogni tanto. Il TMS li rilegge da solo quando apri l’app.', en:'Tap “Read now”. Data arrive when the '+esc(app||'device')+' app syncs: open it now and then. TMS reads them again by itself when you open the app.'}, 'hc-leggi'));
+  }
+  P.push(dispPasso({it:'Fatto', en:'Done'}, {it:'Gli allenamenti si avviano <b>sempre dal TMS</b> (Allenamento › Palestra o Cardio): quelli avviati sull’orologio o nella sua app non entrano. Il dispositivo si cambia da qui, quando vuoi.', en:'Workouts always start <b>from TMS</b> (Training › Gym or Cardio): those started on the watch or in its app do not count. You can change the device from here whenever you like.'}));
+  return P; }
+function dispPanello(){
+  const c=$('disp-corpo'), ind=$('disp-ind'), av=$('disp-av'), tit=$('disp-tit'); if(!c) return;
+  dispRimetti();
+  if(DT.vista==='marche'){
+    tit.textContent=tt('Il tuo dispositivo');
+    c.innerHTML='<p class="disp-spieg">'+esc(tt('Scegli la marca: poi il modello, e il TMS ti guida passo per passo.'))+'</p>'+
+      '<div class="disp-guide"><button type="button" class="btn-lite" id="disp-vedi-tab">'+ico('strati')+'<span>'+esc(tt('Quali dati dà ogni dispositivo'))+'</span></button>'+
+      '<button type="button" class="btn-lite" id="disp-vedi-cons">'+ico('stella')+'<span>'+esc(tt('Quale scegliere?'))+'</span></button></div>'+
+      '<div class="disp-marche">'+DISP.map((M,i)=>{ const cats=[...new Set(M.mod.map(dispCatDi))].sort(), pr=[...new Set(M.mod.map(dispPrivDi).filter(Boolean))];
+        return '<button type="button" class="disp-marca" data-disp-m="'+i+'"><span class="disp-marca-n">'+esc(tt(M.m))+'</span><span class="disp-marca-s">'+
+          cats.map(k=>'<i style="background:'+DISP_CAT[k].c+'" title="'+esc(L2(DISP_CAT[k].n))+'"></i>').join('')+pr.map(p=>dispPrivIco(p)).join('')+'</span></button>'; }).join('')+'</div>';
+    ind.hidden=true; av.hidden=true;
+    $('disp-vedi-tab').onclick=()=>{ DT.vista='tabella'; dispPanello(); };
+    $('disp-vedi-cons').onclick=()=>{ DT.vista='consigli'; dispPanello(); };
+    c.querySelectorAll('[data-disp-m]').forEach(b=>{ b.onclick=()=>{ const M=DISP[+b.getAttribute('data-disp-m')]; DT.m=M.m;
+      if(M.mod.length===1){ DT.n=M.mod[0].n; dispTutorialInizia(); } else { DT.vista='modelli'; dispPanello(); } }; });
+    return; }
+  if(DT.vista==='modelli'){
+    const M=DISP.find(x=>x.m===DT.m); tit.textContent=tt(M.m);
+    c.innerHTML='<div class="disp-modelli">'+M.mod.map((x,i)=>'<button type="button" class="disp-mod" data-disp-n="'+i+'"><span>'+esc(tt(x.n))+'</span>'+
+      '<span class="disp-testa-cat">'+dispBadge(dispCatDi(x))+(dispPrivDi(x)? dispPrivIco(dispPrivDi(x), true) : '')+'</span></button>').join('')+'</div>';
+    ind.hidden=false; av.hidden=true; ind.onclick=()=>{ DT.vista='marche'; dispPanello(); };
+    c.querySelectorAll('[data-disp-n]').forEach(b=>{ b.onclick=()=>{ DT.n=M.mod[+b.getAttribute('data-disp-n')].n; dispTutorialInizia(); }; });
+    return; }
+  if(DT.vista==='tabella' || DT.vista==='consigli'){
+    tit.textContent=DT.vista==='tabella'? tt('Quali dati dà ogni dispositivo') : tt('Quale scegliere?');
+    c.innerHTML=DT.vista==='tabella'? dispTabellaHtml() : dispConsigliHtml();
+    ind.hidden=false; av.hidden=true; ind.onclick=()=>{ DT.vista='marche'; dispPanello(); };
+    try{ c.scrollTop=0; }catch(e){} return; }
+  /* tutorial */
+  const d=dispScelto(), p=DT.passi[DT.i]; if(!d || !p){ dispChiudi(); return; }
+  tit.textContent=dispNome(d);
+  let h='<div class="disp-passo"><div class="disp-n">'+esc(tt('Passo'))+' '+(DT.i+1)+' '+esc(tt('di'))+' '+DT.passi.length+'</div><h4>'+esc(L2(p.t))+'</h4>';
+  if(p.az==='cosa') h+=dispDatiHtml(d)+(d.nota? '<div class="disp-nota">'+esc(L2(d.nota))+'</div>' : '')+'<p class="disp-spieg">'+esc(tt('Gli allenamenti si avviano sempre dal TMS.'))+'</p>';
+  else h+='<p>'+L2(p.h)+'</p>';
+  h+='<div class="disp-az" id="disp-az"></div></div>';
+  c.innerHTML=h;
+  const az=$('disp-az'), bt=(id, testo, icona, fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='btn-big'; b.id=id;
+    b.innerHTML=ico(icona)+'<span>'+esc(testo)+'</span>'; b.onclick=fn; az.appendChild(b); return b; };
+  if(p.az==='guida-chiave'){ const a=document.createElement('a'); a.className='btn-lite'; a.href='https://gadgetbridge.org/basics/pairing/huami-xiaomi-server/'; a.target='_blank'; a.rel='noopener';
+    a.innerHTML=ico('esterno')+'<span>'+esc(tt('Apri la guida di Gadgetbridge'))+'</span>'; az.appendChild(a); }
+  if(p.az==='chiave'){ dispSposta(['zp-chiave-stato', 'zp-chiave-box', 'zp-stato'], az); }
+  if(p.az==='zepp'){ dispSposta(['zp-stato', 'zp-sotto', 'zp-sinc-stato', 'zp-prova', 'zp-sinc'], az); }
+  if(p.az==='fascia'){ bt('disp-cerca', tt('Cerca'), 'ricarica', ()=>fcAvvia()); dispSposta(['fc-stato', 'fc-sotto', 'fc-trovati'], az); }
+  if(p.az==='hc-controllo'){ const s=document.createElement('div'); s.className='bil-stato'; s.id='disp-hc-ok'; az.appendChild(s);
+    hcControlla().then(i=>{ const el=$('disp-hc-ok'); if(el) el.textContent=!hcPuo()? tt('Health Connect si usa solo nell’app installata (APK).') : (i && i.ok)? tt('Su questo telefono Health Connect c’è.') : L2(HC_TESTI[(i && i.motivo)||'assente']||HC_TESTI.assente); }); }
+  if(p.az==='hc'){ dispSposta(['hc-consenti', 'hc-stato'], az); }
+  if(p.az==='hc-leggi'){ dispSposta(['hc-leggi', 'hc-stato'], az); hcRender(); }
+  ind.hidden=false; av.hidden=false;
+  ind.onclick=()=>{ if(DT.i>0){ DT.i--; dispPanello(); } else { DT.vista='marche'; dispPanello(); } };
+  av.querySelector('span').textContent=DT.i===DT.passi.length-1? tt('Fine') : tt('Avanti');
+  av.onclick=()=>{ if(DT.i<DT.passi.length-1){ DT.i++; dispPanello(); } else dispChiudi(); };
+  try{ c.scrollTop=0; }catch(e){} }
+function dispTutorialInizia(){
+  dispSalva(DT.m, DT.n); const d=dispScelto(); if(!d) return;
+  DT.passi=dispPassi(d); DT.i=0; DT.vista='tutorial'; dispPanello(); dispRender();
+  if(d.modi.indexOf('hc')>=0) hcControlla(); }
+function dispRivedi(){ const d=dispScelto(); if(!d) return dispApri(); DT.m=d.m; DT.n=d.n; DT.passi=dispPassi(d); DT.i=0; DT.vista='tutorial'; dispPanello(); const ov=$('dispov'); if(ov) ov.style.display='flex'; }
+
 /* ── SEMPRE COLLEGATO (APK 1.8.1, 27/11/2026; Marco: «quando chiudo l'app si scollega, deve rimanere SEMPRE
       connesso»). Interruttore «Tieni sempre collegato» in Impostazioni › Sensori, ACCESO di serie
       (localStorage 'tms-sempre' = '0' solo se spento). Con un bracciale (chiave salvata e bracciale già trovato) o
@@ -4006,7 +4581,7 @@ function sempreDispositivo(){
   let zid=''; try{ zid=localStorage.getItem(ZP_KEY_ID)||''; }catch(e){}
   if(ZP.chiave && zid) return {dispositivo:zid, nome:ZP.nome||'', tipo:'bracciale', chiave:true};
   const f=fcIdNoto(), n=fcNomeNoto()||'';
-  if(f) return {dispositivo:f, nome:n, tipo:/amazfit|helio/i.test(n)? 'bracciale' : 'fascia', chiave:false};
+  if(f) return {dispositivo:f, nome:n, tipo:ZP_NOMI.test(n)? 'bracciale' : 'fascia', chiave:false};
   return null; }
 function natSempre(){
   const ts=window.tmsSeduta; if(!ts || !ts.sempre) return;
@@ -4025,7 +4600,7 @@ async function natSempreAvvio(){
 window.tmsSempreStato=function(st){ SEMPRE.st=st||null; sempreRender(); try{ salAggiornaMenu(); renderSal(); }catch(e){} };
 function sempreRender(){
   const box=$('sempre-box'); if(!box) return;
-  box.hidden=!(window.tmsSeduta && window.tmsSeduta.sempre);
+  box.hidden=!(window.tmsSeduta && window.tmsSeduta.sempre) || !(dispVuole('zepp') || dispVuole('battito'));
   const on=sempreVoluto(), d=sempreDispositivo(), st=SEMPRE.st||{};
   const cb=$('sempre-on'); if(cb) cb.checked=on;
   const ok=!!(on && d && st.collegato);
@@ -4205,7 +4780,9 @@ function salHtmlMisure(){
     return '<div class="sal-mis '+st[0]+'"><div class="sal-mis-t"><span>'+esc(tt(m.n))+'</span>'+(quando? '<small>'+esc(quando)+'</small>' : '')+infoBtn(m.info)+'</div>'+
       '<b>'+val+'</b><div class="sal-mis-s"><i></i><span>'+esc(st[1]||'—')+'</span></div>'+salLinea(serie, st[0])+'</div>'; }).join('');
   return '<div class="sal-griglia">'+riq+'</div>'+
-    (ZP.chiave? '' : '<div class="bil-stato">'+esc(tt('Con la chiave del bracciale arrivano anche stress, SpO2, pelle e respirazione.'))+'</div>'); }
+    (salFonte()? '' : '<div class="bil-stato">'+esc(tt('Collega il tuo dispositivo (Impostazioni › Smart band e orologi) per sonno, HRV, SpO2 e gli altri valori.'))+'</div>'); }
+/* da dove arrivano sonno e dati del giorno: il bracciale con la chiave (Zepp OS) o Health Connect */
+function salFonte(){ return ZP.chiave? 'zepp' : (dispHa('hc') && hcPuo())? 'hc' : ''; }
 /* il sonno, nei 4 livelli come le app professionali (ipnogramma): sveglio in alto, profondo in basso */
 function salIpnogramma(fasi, tot, inizio, fine){
   const W=320, rh=17, top=2, H=top+4*rh+2, riga={sveglio:0, rem:1, leggero:2, profondo:3};
@@ -4215,7 +4792,7 @@ function salIpnogramma(fasi, tot, inizio, fine){
     h+='<rect class="f-'+esc(f[2])+'" x="'+x.toFixed(1)+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+(rh-4)+'" rx="2"/>'; });
   return h+'</svg><div class="sal-ipno-ore"><span>'+esc(inizio)+'</span><span>'+esc(fine)+'</span></div>'; }
 function salHtmlRiposo(){
-  if(!ZP.chiave) return '<div class="bil-stato">'+esc(tt('Per il sonno serve la chiave del bracciale.'))+'</div>'+
+  if(!salFonte()) return '<div class="bil-stato">'+esc(tt('Per il sonno collega il tuo dispositivo.'))+'</div>'+
     '<button type="button" class="btn-lite" id="sal-chiave"><svg class="ic"><use href="#i-lucchetto"/></svg><span>'+esc(tt('Vai alle Impostazioni'))+'</span></button>';
   const r=salUltimoRiposo();
   if(!r) return '<div class="bil-stato">'+esc(tt('Nessun riposo scaricato: tocca «Aggiorna».'))+'</div>';
@@ -4326,10 +4903,10 @@ function renderSal(){
   const fc=salHtmlFc(), fb=$('sal-fc-box'), fe=$('sal-fc'); if(fb) fb.hidden=!fc; if(fe) fe.innerHTML=fc;
   const sh=salHtmlStress(), sb=$('sal-st-box'), se=$('sal-st'); if(sb) sb.hidden=!sh; if(se) se.innerHTML=sh;
   const ch=$('sal-chiave'); if(ch) ch.onclick=salVaiChiave;
-  const ag=$('sal-aggiorna'); if(ag){ ag.hidden=!ZP.chiave; ag.disabled=ZP.inCorso && !SAL_LIVE.on; }
+  const ag=$('sal-aggiorna'); if(ag){ ag.hidden=!salFonte(); ag.disabled=(ZP.inCorso || HC.inCorso) && !SAL_LIVE.on; }
   const ss=$('sal-stato');
-  if(ss) ss.textContent=(ZP.inCorso && !SAL_LIVE.on)? tt('Scarico sonno e dati del giorno…') : (ZP.stato==='errore'? tt(ZP_TESTI[ZP.motivo]||ZP_TESTI.errore) : zpSincTesto()); }
-function salVaiChiave(){ colApri(); const zb=$('zp-box'); if(zb){ zb.classList.add('aperta'); try{ zb.scrollIntoView({block:'start'}); }catch(e){} } }
+  if(ss) ss.textContent=salFonte()==='hc'? hcTestoStato() : (ZP.inCorso && !SAL_LIVE.on)? tt('Scarico sonno e dati del giorno…') : (ZP.stato==='errore'? tt(ZP_TESTI[ZP.motivo]||ZP_TESTI.errore) : zpSincTesto()); }
+function salVaiChiave(){ colApri(); const zb=$('disp-box'); if(zb){ try{ zb.scrollIntoView({block:'start'}); }catch(e){} } }
 async function salApri(){
   navEntra(); mostra('sal');
   if(!ZP.inCorso){ ZPD=null; try{ await zpdCarica(); }catch(e){} }
@@ -4344,6 +4921,7 @@ async function salApri(){
     salVivo(); }, 1000);
   setTimeout(()=>{ if(!$('sal').hidden) salLiveAvvia(); }, 400); }
 async function salAggiorna(){
+  if(salFonte()==='hc'){ await hcSincronizza(true); ZPD=null; try{ await zpdCarica(); }catch(e){} renderSal(); salAggiornaMenu(); return; }
   if(!ZP.chiave) return;
   await salLiveFerma();
   if(ZP.inCorso) return;
@@ -4412,11 +4990,20 @@ const KC_MET={'Corsa':8, 'Tapis roulant':8, 'Camminata veloce':3.5, 'Bici':7, 'C
 /* pesi: MET del Compendium (02054 3,5 · 02052 5,0 · 02050 6,0) scelti dalla fatica RPE della seduta (≤ 5 / 6–7 / ≥ 8), mai dal
    battito (Mitchell et al., Sports Med 2024; Lee et al., Sensors 2026). Uguale al PC (09g-calorie.js, kcMetPesi) */
 function kcMetPesi(rpe){ return !(rpe>=0 && rpe!=='' && rpe!=null)? 3.5 : rpe<=5? 3.5 : rpe<=7? 5 : 6; }
-/* digestione dalla dieta: uguale al PC (09g-calorie.js, KC_TEF e kcDietaDi). La dieta di quel giorno è nota se c'è un piano,
-   il giorno è da quando il piano è sul telefono (oggi, se non è ancora segnato) e non è segnato «non seguita». */
+/* digestione dalla dieta: uguale al PC (09g-calorie.js, KC_TEF e kcDietaDi). Dal PC della v1.1.48 arrivano i PERIODI
+   alimentari degli ultimi 20 giorni coi totali del piano (SCHEDA.diete): la dieta di un giorno è quella del periodo che lo
+   copre (l'ultimo, come sul PC), salvo «non seguita»; così telefono e PC danno lo stesso numero (30/11/2026, Marco:
+   «sistemiamo il discorso della digestione»). Con un PC più vecchio (niente periodi): il piano attuale, dal giorno in cui
+   è arrivato sul telefono (oggi, se non è ancora segnato). */
 const KC_TEF={proteine:0.25, carboidrati:0.075, grassi:0.015};
 function kcTefMacro(P, C, G){ return P*4*KC_TEF.proteine + C*4*KC_TEF.carboidrati + G*9*KC_TEF.grassi; }
 function kcDietaDi(data){
+  const L=SCHEDA && SCHEDA.diete;
+  if(Array.isArray(L)){
+    if(dietaLeggi().giorni[data]==='no') return null;
+    const oggi=dataLoc(new Date()); let p=null;
+    L.forEach(x=>{ if(x && x.dal && x.dal<=data && data<=(x.al||oggi) && +x.kcal>0) p=x; });
+    return p? {tef:kcTefMacro(+p.proteine||0, +p.carboidrati||0, +p.grassi||0), kcal:+p.kcal} : null; }
   if(!haDietaScheda()) return null;
   const D=SCHEDA.dieta, t=D.tot||{}, o=dietaLeggi();
   if(o.giorni[data]==='no' || (o.dal? data<o.dal : data!==dataLoc(new Date())) || !(+t.kcal>0)) return null;
@@ -4559,7 +5146,7 @@ function salHtmlKcal(){
       bracciale.js e 05e-spiegazioni-bracciale-en.js): non si scrivono qui a mano, li copia «node tools/copia-spiegazioni-
       telefono.js» fra i due segni qui sotto, e tests/test-app.js controlla che siano uguali. ── */
 /* SAL_INFO:inizio */
-const SAL_INFO={"it":{"br-battito":{"t":"Battito e zone del battito","dove":"Telefono › Salute e allenamento in corso · Cardio","a":"Quante volte il cuore batte in un minuto, misurato in continuo dal bracciale o dalla fascia al petto. Le zone dicono quanto è intenso lo sforzo rispetto al tuo battito massimo.","s":[["Come si misura","Il bracciale usa un sensore ottico: una luce verde illumina la pelle e il sensore legge le piccole variazioni di sangue a ogni battito. La fascia al petto legge invece il segnale elettrico del cuore ed è più precisa negli sforzi brevi e intensi."],["Le zone","Sono fasce del battito massimo: zona 1 dal 50 al 60 % (molto leggera), zona 2 dal 60 al 70 % (leggera), zona 3 dal 70 all’80 % (moderata), zona 4 dall’80 al 90 % (intensa), zona 5 dal 90 % in su (massimale). Se il battito massimo non è nel profilo si stima con <b>208 − 0,7 × età</b> (Tanaka e coll., 2001), che vale per uomini e donne, allenati e sedentari."],["Come leggerlo","Nella corsa, in bici e negli sport di resistenza la zona dice che lavoro stai facendo: zone 1–2 il lavoro lungo e facile, zona 3 il ritmo medio, zone 4–5 gli sforzi duri e brevi. Coi pesi il battito sale per lo sforzo e per la spinta dentro al torace più che per il consumo: lì la zona conta meno."],["Limiti","Il sensore ottico sbaglia di più quando il polso si muove, si piega o stringe (pesi, piegamenti), col bracciale lento, col freddo e sui tatuaggi. Il battito massimo stimato dall’età è una media: in una singola persona può essere parecchio diverso; se lo misuri con un test, scrivilo nel profilo."]],"b":["Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. <i>J Am Coll Cardiol</i> 37(1):153–156."]},"br-fc-riposo":{"t":"Battito a riposo","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Il battito più basso e stabile della giornata, calcolato dal bracciale soprattutto durante il sonno. È uno dei segnali più semplici di come stai recuperando.","s":[["Cosa misura","Quante volte batte il cuore quando il corpo è del tutto a riposo. Scende con l’allenamento di resistenza (il cuore spinge più sangue a ogni battito) e sale con la fatica, il sonno scarso, l’alcol, il caldo, la poca acqua e quando ci si sta ammalando."],["Come si confronta","Più del numero conta lo scarto dal tuo solito. Sul telefono il solito è la media dei 14 giorni prima: verde fino a 2 battiti sopra, ocra fino a 5, rosso oltre. Sul PC la fascia verde del grafico è il «suo solito»: la media ± 1,5 deviazioni standard dei 30 giorni prima."],["Come leggerlo","Un giorno solo più alto dice poco: il battito a riposo ha un errore tipico di circa il 10 % (Buchheit, 2014). Conta se resta alto per più giorni di fila: spesso è fatica accumulata o un’influenza in arrivo. In uno studio con orologi da polso, il battito a riposo salito rispetto al proprio solito ha segnalato il COVID-19 prima dei sintomi nel 63 % dei casi (Mishra e coll., 2020)."],["Limiti","Ogni bracciale lo calcola a modo suo dal battito della notte: non è uguale a quello misurato da sdraiati appena svegli. Confronta sempre valori dello stesso bracciale."]],"b":["Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73.","Mishra T, Wang M, Metwally AA, et al. (2020). Pre-symptomatic detection of COVID-19 from smartwatch data. <i>Nat Biomed Eng</i> 4(12):1208–1220."]},"br-hrv":{"t":"Variabilità del battito (HRV, RMSSD)","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Quanto cambia il tempo fra un battito e l’altro. Un cuore a riposo non batte come un metronomo: più variabilità di solito vuol dire un sistema nervoso rilassato e un buon recupero.","s":[["Cosa misura","Il bracciale misura il tempo fra un battito e il successivo. L’RMSSD (in millisecondi) è la radice della media dei quadrati delle differenze fra intervalli vicini: è la misura principale dell’attività del nervo vago, la parte del sistema nervoso che rallenta il cuore e governa il riposo (Shaffer e Ginsberg, 2017)."],["Come si confronta","Cambia moltissimo da persona a persona e cala con l’età: un numero da solo non dice se stai bene. Si confronta col tuo solito: sul telefono verde da mezza deviazione standard sotto la media dei 14 giorni prima in su, ocra fino a una e mezza sotto, rosso oltre; sul PC la fascia verde del grafico."],["Come leggerlo","Sotto il tuo solito per più giorni: fatica, stress, sonno scarso, alcol o malattia. Nel solito o sopra: recupero buono. Guarda l’andamento di una settimana più del singolo giorno (Plews e coll., 2013): da un giorno all’altro l’HRV ha un errore tipico intorno al 12 % (Buchheit, 2014). Negli atleti molto allenati a volte cala anche mentre la forma cresce."],["Limiti","Si misura bene solo da fermi, per questo il bracciale la prende di notte. Marche diverse usano finestre e calcoli diversi: i numeri non si confrontano fra un bracciale e l’altro."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258.","Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. <i>Sports Med</i> 43(9):773–781.","Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73."]},"br-spo2":{"t":"Ossigeno nel sangue (SpO2)","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"La percentuale di emoglobina del sangue che trasporta ossigeno, misurata dal bracciale durante la notte.","s":[["Come si misura","Il sensore illumina la pelle con luce rossa e infrarossa: il sangue ricco di ossigeno e quello povero le assorbono in modo diverso, e dal rapporto si ricava la percentuale."],["Come si confronta","Qui conta il valore: l’app la colora verde da 95 % in su, ocra fra 92 e 94 %, rossa sotto 92 %. Di notte brevi cali sono normali: conta la media e quanto spesso scende. In montagna scende per tutti."],["Come leggerlo","Valori medi bassi per più notti, o cali frequenti insieme a russare e stanchezza di giorno, sono un buon motivo per parlarne col medico."],["Limiti","Il bracciale non è un apparecchio medico. Movimento, bracciale lento, mani fredde e tatuaggi falsano la lettura; con la pelle scura i saturimetri tendono a dare valori più alti del vero (Tobin e Jubran, 2022)."]],"b":["Tobin MJ, Jubran A (2022). Inaccuracy of pulse oximetry in darker-skinned patients is unchanged across 32 years. <i>Eur Respir J</i> 59(6):2200520."]},"br-pelle":{"t":"Temperatura della pelle","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"La temperatura del polso durante la notte. Il numero dipende dalla stanza e dalle coperte: conta di quanto si scosta dal tuo solito.","s":[["Cosa misura","Un sensore a contatto legge la temperatura della pelle sotto il bracciale. Non è la temperatura del corpo del termometro: è più bassa e segue l’ambiente."],["Come si confronta","Il TMS e l’app mostrano lo scarto dal tuo solito. Sul telefono verde entro ±0,5 °C, ocra fino a ±1 °C, rosso oltre; sul PC «nella fascia» o «fuori dal suo solito» (media ± 1,5 deviazioni standard dei 30 giorni prima)."],["Come leggerlo","Qualche decimo in più per più notti accompagna spesso febbre e malattie, alcol, pasti tardi e, nelle donne, la seconda metà del ciclo mestruale."],["Limiti","Cambia con la stanza, le coperte, la posizione del braccio e quanto è stretto il bracciale: guarda l’andamento di più notti, non la singola."]],"b":[]},"br-resp":{"t":"Respirazione","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Quanti respiri fai in un minuto durante il sonno, ricavati dal bracciale dal ritmo del battito.","s":[["Come si misura","Il respiro fa salire e scendere di poco il battito (si accelera inspirando, rallenta espirando): il bracciale conta i respiri da questa oscillazione, nei momenti di sonno tranquillo."],["Come si confronta","Ognuno ha un suo valore molto stabile. Finché non conosce il tuo solito l’app considera nella norma da 10 a 20 respiri al minuto; poi guarda lo scarto dalla media dei 14 giorni prima: verde entro ±1, ocra entro ±2, rosso oltre. Sul PC la fascia del «suo solito»."],["Come leggerlo","Proprio perché è stabile, se sale di 2 o più respiri sopra il solito per qualche notte merita attenzione: può essere un’infezione in arrivo, febbre o una fatica forte. Negli ospedali la frequenza respiratoria fuori dalla norma è uno dei segnali che anticipano i peggioramenti (Cretikos e coll., 2008)."],["Limiti","È una stima indiretta e il bracciale la calcola solo nelle fasi tranquille: un singolo valore diverso non vuol dire niente."]],"b":["Cretikos MA, Bellomo R, Hillman K, Chen J, Finfer S, Flabouris A (2008). Respiratory rate: the neglected vital sign. <i>Med J Aust</i> 188(11):657–659."]},"br-stress":{"t":"Stress","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Un indice da 0 a 100 che il bracciale calcola dal battito e dalla sua variabilità nei momenti in cui stai fermo: più è alto, più il sistema nervoso è «in allerta».","s":[["Cosa misura","Sotto pressione, fisica o mentale, prevale la parte del sistema nervoso che accelera: il battito sale e diventa più regolare, la variabilità scende. Il bracciale traduce questo in un numero da 0 a 100 con un calcolo suo."],["Le fasce","Quelle del bracciale: rilassato sotto 40, normale da 40 a 59, medio da 60 a 79, alto da 80 in su. Sul telefono il grafico di oggi le mostra a mezz’ore."],["Come leggerlo","Serve a vedere i momenti (e i giorni) più tesi, e se dopo un allenamento duro torni a valori bassi. Una media alta per giorni, insieme a HRV bassa e battito a riposo alto, dice che il recupero non sta andando bene."],["Limiti","Non distingue lo stress mentale da quello fisico: caffè, digestione, caldo e movimento lo alzano. È un calcolo del bracciale, non una misura medica."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258."]},"br-passi":{"t":"Passi","dove":"Corpo › Recupero (PC) · Salute e widget (telefono)","a":"I passi contati dal bracciale minuto per minuto, il totale del giorno e il traguardo giornaliero.","s":[["Come si misura","Un accelerometro nel bracciale riconosce il movimento ripetuto del braccio quando cammini o corri. I passi di ogni minuto servono anche a stimare le calorie: 100 passi al minuto corrispondono a una camminata moderata, 3 MET (Tudor-Locke e coll., 2019)."],["Valori di riferimento","In un’analisi di 15 studi su 47.471 adulti il rischio di morte scendeva coi passi fino a 6.000–8.000 al giorno oltre i 60 anni e 8.000–10.000 sotto i 60, poi si stabilizzava (Paluch e coll., 2022). Il traguardo dell’app è 8.000 se non ne scegli un altro: verde raggiunto, ocra dal 70 %, arancio sotto."],["Come leggerlo","Guarda la media della settimana più del singolo giorno. Conta anche il ritmo: i minuti a 100 passi al minuto e più sono già attività moderata."],["Limiti","Spingere un carrello o un passeggino, andare in bici o portare borse con quel braccio non fa contare i passi; gesticolare a volte li aggiunge."]],"b":["Paluch AE, Bajpai S, Bassett DR, et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. <i>Lancet Public Health</i> 7(3):e219–e228.","Tudor-Locke C, Aguiar EJ, Han H, et al. (2019). Walking cadence (steps/min) and intensity in 21–40 year olds: CADENCE-adults. <i>Int J Behav Nutr Phys Act</i> 16:8."]},"br-sonno":{"t":"Sonno: durata, fasi e punteggio","dove":"Corpo › Recupero (PC) · Salute e widget (telefono)","a":"Quanto hai dormito, in quali fasi, e il punteggio da 0 a 100 dato dal bracciale.","s":[["Come si misura","Il bracciale riconosce il sonno dal movimento e dal battito e divide la notte in sveglio, leggero, profondo e REM. Il punteggio lo calcola il bracciale (durata, fasi, risvegli): il TMS lo mostra com’è."],["Le fasi","<b>Leggero</b>: il passaggio fra veglia e sonno, la parte più lunga della notte. <b>Profondo</b> (sonno a onde lente): il più ristoratore per il corpo, soprattutto nella prima parte della notte. <b>REM</b>: il sonno dei sogni, più frequente verso il mattino. Brevi risvegli sono normali. Con l’età il sonno profondo e il REM diminuiscono e il leggero aumenta (Ohayon e coll., 2004)."],["Valori di riferimento","La National Sleep Foundation consiglia 7–9 ore agli adulti fino ai 64 anni e 7–8 ore dopo i 65 (Hirshkowitz e coll., 2015). Il punteggio sul telefono è verde da 80, ocra da 60 a 79, rosso sotto 60."],["Limiti","I bracciali riconoscono bene quando dormi, meno bene quando sei sveglio a letto, e le fasi sono la parte meno affidabile (Chinoy e coll., 2021): fidati più della durata e dell’andamento che dei minuti di una singola fase."]],"b":["Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s sleep time duration recommendations: methodology and results summary. <i>Sleep Health</i> 1(1):40–43.","Ohayon MM, Carskadon MA, Guilleminault C, Vitiello MV (2004). Meta-analysis of quantitative sleep parameters from childhood to old age in healthy individuals. <i>Sleep</i> 27(7):1255–1273.","Chinoy ED, Cuellar JA, Huwa KE, et al. (2021). Performance of seven consumer sleep-tracking devices compared with polysomnography. <i>Sleep</i> 44(5):zsaa291."]},"br-calorie":{"t":"Calorie bruciate (stima)","dove":"Corpo › Recupero (PC) · Salute e widget (telefono)","a":"Quante calorie consumi in un giorno, stimate minuto per minuto da sonno, passi, battito, sedute registrate e misure del corpo.","s":[["Le quattro parti","<b>Metabolismo a riposo</b>: quello che il corpo consuma per vivere (Cunningham dalla massa magra, se no Mifflin-St Jeor). <b>Vita quotidiana</b>: stare svegli, seduti, in piedi (1,4 volte il metabolismo da svegli, 1,0 dormendo: FAO/WHO/UNU 2004). <b>Movimento</b>: passi, battito oltre l’attività moderata e sedute. <b>Digestione</b>: l’energia che serve a digerire e assorbire il cibo."],["La digestione","Digerire costa energia: il 20–30 % delle calorie delle proteine, il 5–10 % dei carboidrati, lo 0–3 % dei grassi; con un’alimentazione mista circa il 10 % di quello che si mangia in un giorno, e a peso stabile il 10 % di quello che si consuma (Westerterp, 2004). Nei giorni in cui la dieta è nota (sul PC un periodo alimentare che copre quel giorno, sul telefono il piano ricevuto dal PC) e non è segnata «non seguita», il TMS la calcola dai macronutrienti del piano coi valori centrali: <b>proteine 25 %, carboidrati 7,5 %, grassi 1,5 %</b>; per oggi conta la parte del giorno già passata. Esempio: 150 g di proteine, 250 g di carboidrati e 70 g di grassi fanno 150 + 75 + 9 = 234 kcal. Negli altri giorni la conta come il 10 % del totale: in cut così la sovrastima un po’, in massa la sottostima un po’."],["Il livello di attività","Il totale diviso il metabolismo a riposo. Con la digestione al 10 % una giornata tutta da seduti fa circa 1,4, l’inizio della fascia «sedentaria» della FAO (da 1,40 a 1,69). Sul PC si può usare nel profilo col tasto «Usa»."],["Limiti","È una stima: anche i dispositivi migliori sbagliano molto sulle calorie (O’Driscoll e coll., 2020). Il controllo vero è il peso: se mangi come suggerito e dopo due o tre settimane il peso non va come previsto, la stima va corretta."]],"b":["Westerterp KR (2004). Diet induced thermogenesis. <i>Nutr Metab (Lond)</i> 1(1):5.","FAO/WHO/UNU (2004). <i>Human energy requirements</i>. Report of a Joint FAO/WHO/UNU Expert Consultation. FAO Food and Nutrition Technical Report Series 1. Roma: FAO.","O’Driscoll R, Turicchi J, Beaulieu K, et al. (2020). How well do activity monitors estimate energy expenditure? A systematic review and meta-analysis of the validity of current technologies. <i>Br J Sports Med</i> 54(6):332–340."]},"dieta-suggerita":{"t":"Suggerimento della dieta per la fase","dove":"Alimentazione (PC) · Salute (telefono)","a":"Quante calorie mangiare per la fase scelta (cut, mantenimento, massa), partendo da quelle che bruci davvero secondo il bracciale; con proteine e grassi consigliati.","s":[["Da dove parte","Dalla media delle calorie bruciate (la stima del bracciale) nei giorni interi col bracciale portato almeno l’80 % del tempo, fra gli ultimi 14; ne servono almeno 4. Senza, dal fabbisogno del profilo: metabolismo basale × livello di attività del tab Corpo."],["Cut","Per perdere lo 0,5–1 % del peso a settimana (Helms e coll., 2014). Il suggerimento sta allo 0,7 %: in atleti che si allenavano coi pesi a quel ritmo la massa magra è cresciuta, all’1,4 % no (Garthe e coll., 2011). Deficit al giorno = peso × ritmo × 7.700 kcal per kg ÷ 7. Proteine 2,3–3,1 g per kg di massa magra (senza la massa grassa 1,6–2,2 g per kg di peso), grassi il 15–30 % delle calorie, il resto carboidrati."],["Massa","+10–20 % sopra il consumo per chi è principiante o intermedio, per prendere lo 0,25–0,5 % del peso a settimana; +5–10 % per chi è avanzato, circa lo 0,25 % (Iraki e coll., 2019). Il suggerimento sta al centro. Proteine 1,6–2,2 g/kg, grassi 0,5–1,5 g/kg, il resto carboidrati (almeno 3–5 g/kg). L’esperienza è quella del profilo."],["Mantenimento","Il consumo stesso. Proteine 1,6–2,2 g/kg (oltre circa 1,6 g/kg non si guadagna altra massa magra: Morton e coll., 2018), grassi 0,5–1,5 g/kg."],["Esempio svolto","80 kg, consumo medio 2.640 kcal, cut. Deficit al centro = 80 × 0,007 × 7.700 ÷ 7 = 616 kcal: <b>circa 2.020 kcal al giorno</b>, da 1.760 (1 % a settimana) a 2.200 (0,5 %), cioè da −0,4 a −0,8 kg a settimana."],["Limiti","Le 7.700 kcal per kg sono un’approssimazione e col calo il corpo consuma meno: la perdita rallenta, e il peso risponde a un cambio di calorie in tempi lunghi (Hall e coll., 2011). È un punto di partenza: si controlla il peso dopo 2–3 settimane e si corregge. Se il suggerimento scende sotto il metabolismo a riposo il TMS lo dice: meglio un ritmo più lento."]],"b":["Helms ER, Aragon AA, Fitschen PJ (2014). Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i> 11:20.","Garthe I, Raastad T, Refsnes PE, Koivisto A, Sundgot-Borgen J (2011). Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. <i>Int J Sport Nutr Exerc Metab</i> 21(2):97–104.","Iraki J, Fitschen P, Espinar S, Helms E (2019). Nutrition recommendations for bodybuilders in the off-season: a narrative review. <i>Sports</i> 7(7):154.","Morton RW, Murphy KT, McKellar SR, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. <i>Br J Sports Med</i> 52(6):376–384.","Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837."]}},"en":{"br-battito":{"t":"Heart rate and heart-rate zones","dove":"Phone › Health and workout in progress · Cardio","a":"How many times the heart beats in a minute, measured continuously by the band or the chest strap. The zones tell how hard the effort is compared with your maximum heart rate.","s":[["How it is measured","The band uses an optical sensor: a green light shines on the skin and the sensor reads the small changes of blood at every beat. A chest strap reads the heart’s electrical signal instead and is more accurate in short, hard efforts."],["The zones","They are bands of the maximum heart rate: zone 1 from 50 to 60 % (very light), zone 2 from 60 to 70 % (light), zone 3 from 70 to 80 % (moderate), zone 4 from 80 to 90 % (hard), zone 5 from 90 % up (maximal). If the maximum is not in the profile it is estimated as <b>208 − 0.7 × age</b> (Tanaka et al., 2001), valid for men and women, trained and sedentary."],["How to read it","In running, cycling and endurance sports the zone tells what kind of work you are doing: zones 1–2 long, easy work, zone 3 medium pace, zones 4–5 short, hard efforts. With weights the heart rate rises with the effort and the pressure inside the chest more than with energy use: there the zone matters less."],["Limits","The optical sensor is less accurate when the wrist moves, bends or grips (weights, push-ups), with a loose band, in the cold and over tattoos. The maximum estimated from age is an average: in one person it can be quite different; if you measure it with a test, write it in the profile."]],"b":["Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. <i>J Am Coll Cardiol</i> 37(1):153–156."]},"br-fc-riposo":{"t":"Resting heart rate","dove":"Body › Recovery (PC) · Health (phone)","a":"The lowest, steadiest heart rate of the day, worked out by the band mostly during sleep. It is one of the simplest signs of how you are recovering.","s":[["What it measures","How many times the heart beats when the body is fully at rest. It goes down with endurance training (the heart pushes more blood at each beat) and up with fatigue, poor sleep, alcohol, heat, too little water and when you are getting ill."],["How it is compared","The gap from your usual matters more than the number. On the phone the usual is the average of the previous 14 days: green up to 2 beats above, ochre up to 5, red beyond. On the PC the green band of the chart is the “usual”: the average ± 1.5 standard deviations of the previous 30 days."],["How to read it","One higher day says little: resting heart rate has a typical error of about 10 % (Buchheit, 2014). It matters if it stays high for several days in a row: often accumulated fatigue or flu on the way. In a study with wrist watches, a resting heart rate risen above one’s own usual flagged COVID-19 before symptoms in 63 % of cases (Mishra et al., 2020)."],["Limits","Each band works it out its own way from the night’s heart rate: it is not the same as one measured lying down just after waking. Always compare values from the same band."]],"b":["Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73.","Mishra T, Wang M, Metwally AA, et al. (2020). Pre-symptomatic detection of COVID-19 from smartwatch data. <i>Nat Biomed Eng</i> 4(12):1208–1220."]},"br-hrv":{"t":"Heart rate variability (HRV, RMSSD)","dove":"Body › Recovery (PC) · Health (phone)","a":"How much the time between one beat and the next changes. A heart at rest does not beat like a metronome: more variability usually means a relaxed nervous system and good recovery.","s":[["What it measures","The band measures the time between one beat and the next. RMSSD (in milliseconds) is the root of the mean of the squared differences between neighbouring intervals: it is the main measure of the activity of the vagus nerve, the part of the nervous system that slows the heart and governs rest (Shaffer and Ginsberg, 2017)."],["How it is compared","It varies a lot from person to person and falls with age: a number alone does not say whether you are fine. It is compared with your usual: on the phone green from half a standard deviation below the average of the previous 14 days upwards, ochre down to one and a half below, red beyond; on the PC the green band of the chart."],["How to read it","Below your usual for several days: fatigue, stress, poor sleep, alcohol or illness. At your usual or above: good recovery. Look at the trend over a week more than at a single day (Plews et al., 2013): from one day to the next HRV has a typical error of around 12 % (Buchheit, 2014). In highly trained athletes it sometimes falls even while fitness grows."],["Limits","It is measured well only when still, which is why the band takes it at night. Different brands use different windows and calculations: the numbers cannot be compared between bands."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258.","Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. <i>Sports Med</i> 43(9):773–781.","Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73."]},"br-spo2":{"t":"Blood oxygen (SpO2)","dove":"Body › Recovery (PC) · Health (phone)","a":"The percentage of haemoglobin in the blood that carries oxygen, measured by the band during the night.","s":[["How it is measured","The sensor shines red and infrared light on the skin: oxygen-rich and oxygen-poor blood absorb them differently, and the percentage comes from the ratio."],["How it is compared","Here the value itself counts: the app colours it green from 95 % up, ochre between 92 and 94 %, red below 92 %. Short dips at night are normal: what counts is the average and how often it drops. In the mountains it drops for everyone."],["How to read it","Low averages over several nights, or frequent dips together with snoring and daytime tiredness, are a good reason to talk to a doctor."],["Limits","The band is not a medical device. Movement, a loose band, cold hands and tattoos spoil the reading; on darker skin pulse oximeters tend to read higher than the truth (Tobin and Jubran, 2022)."]],"b":["Tobin MJ, Jubran A (2022). Inaccuracy of pulse oximetry in darker-skinned patients is unchanged across 32 years. <i>Eur Respir J</i> 59(6):2200520."]},"br-pelle":{"t":"Skin temperature","dove":"Body › Recovery (PC) · Health (phone)","a":"The temperature of the wrist during the night. The number depends on the room and the covers: what counts is how far it moves from your usual.","s":[["What it measures","A contact sensor reads the temperature of the skin under the band. It is not the body temperature of a thermometer: it is lower and follows the surroundings."],["How it is compared","TMS and the app show the gap from your usual. On the phone green within ±0.5 °C, ochre up to ±1 °C, red beyond; on the PC “within the band” or “outside the usual” (average ± 1.5 standard deviations of the previous 30 days)."],["How to read it","A few tenths more over several nights often comes with fever and illness, alcohol, late meals and, in women, the second half of the menstrual cycle."],["Limits","It changes with the room, the covers, the position of the arm and how tight the band is: look at the trend over several nights, not at a single one."]],"b":[]},"br-resp":{"t":"Breathing rate","dove":"Body › Recovery (PC) · Health (phone)","a":"How many breaths you take in a minute during sleep, worked out by the band from the rhythm of the heart beat.","s":[["How it is measured","Breathing makes the heart rate rise and fall a little (faster breathing in, slower breathing out): the band counts the breaths from this swing, in the calm moments of sleep."],["How it is compared","Everyone has a very stable value of their own. Until it knows your usual the app considers 10 to 20 breaths a minute normal; then it looks at the gap from the average of the previous 14 days: green within ±1, ochre within ±2, red beyond. On the PC the band of the “usual”."],["How to read it","Precisely because it is stable, if it rises 2 or more breaths above the usual for a few nights it deserves attention: it can be an infection on the way, fever or heavy fatigue. In hospitals an abnormal breathing rate is one of the signs that come before a patient gets worse (Cretikos et al., 2008)."],["Limits","It is an indirect estimate and the band works it out only in calm phases: a single different value means nothing."]],"b":["Cretikos MA, Bellomo R, Hillman K, Chen J, Finfer S, Flabouris A (2008). Respiratory rate: the neglected vital sign. <i>Med J Aust</i> 188(11):657–659."]},"br-stress":{"t":"Stress","dove":"Body › Recovery (PC) · Health (phone)","a":"An index from 0 to 100 that the band works out from the heart rate and its variability while you are still: the higher it is, the more “on alert” the nervous system is.","s":[["What it measures","Under pressure, physical or mental, the part of the nervous system that speeds things up takes over: the heart rate rises and becomes more regular, variability falls. The band turns this into a number from 0 to 100 with a calculation of its own."],["The levels","The band’s: relaxed below 40, normal from 40 to 59, medium from 60 to 79, high from 80 up. On the phone today’s chart shows them by half hour."],["How to read it","It shows the tensest moments (and days), and whether you go back to low values after a hard workout. A high average for days, together with low HRV and high resting heart rate, says recovery is not going well."],["Limits","It cannot tell mental stress from physical stress: coffee, digestion, heat and movement raise it. It is the band’s calculation, not a medical measurement."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258."]},"br-passi":{"t":"Steps","dove":"Body › Recovery (PC) · Health and widget (phone)","a":"The steps counted by the band minute by minute, the day’s total and the daily goal.","s":[["How it is measured","An accelerometer in the band recognises the repeated movement of the arm when you walk or run. The steps of each minute are also used to estimate calories: 100 steps a minute is a moderate walk, 3 METs (Tudor-Locke et al., 2019)."],["Reference values","In an analysis of 15 studies on 47,471 adults the risk of death fell with steps up to 6,000–8,000 a day over 60 and 8,000–10,000 under 60, then levelled off (Paluch et al., 2022). The app’s goal is 8,000 unless you choose another: green reached, ochre from 70 %, orange below."],["How to read it","Look at the week’s average more than at a single day. Pace counts too: minutes at 100 steps a minute or more are already moderate activity."],["Limits","Pushing a trolley or a pram, cycling or carrying bags with that arm does not count steps; gesturing sometimes adds them."]],"b":["Paluch AE, Bajpai S, Bassett DR, et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. <i>Lancet Public Health</i> 7(3):e219–e228.","Tudor-Locke C, Aguiar EJ, Han H, et al. (2019). Walking cadence (steps/min) and intensity in 21–40 year olds: CADENCE-adults. <i>Int J Behav Nutr Phys Act</i> 16:8."]},"br-sonno":{"t":"Sleep: duration, stages and score","dove":"Body › Recovery (PC) · Health and widget (phone)","a":"How long you slept, in which stages, and the 0–100 score given by the band.","s":[["How it is measured","The band recognises sleep from movement and heart rate and splits the night into awake, light, deep and REM. The score is the band’s own (duration, stages, awakenings): TMS shows it as it is."],["The stages","<b>Light</b>: the passage between waking and sleep, the longest part of the night. <b>Deep</b> (slow-wave sleep): the most restorative for the body, mostly in the first part of the night. <b>REM</b>: dream sleep, more frequent towards morning. Short awakenings are normal. With age deep sleep and REM decrease and light sleep increases (Ohayon et al., 2004)."],["Reference values","The National Sleep Foundation recommends 7–9 hours for adults up to 64 and 7–8 hours from 65 (Hirshkowitz et al., 2015). On the phone the score is green from 80, ochre from 60 to 79, red below 60."],["Limits","Bands recognise well when you sleep, less well when you are awake in bed, and stages are the least reliable part (Chinoy et al., 2021): trust duration and the trend more than the minutes of a single stage."]],"b":["Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s sleep time duration recommendations: methodology and results summary. <i>Sleep Health</i> 1(1):40–43.","Ohayon MM, Carskadon MA, Guilleminault C, Vitiello MV (2004). Meta-analysis of quantitative sleep parameters from childhood to old age in healthy individuals. <i>Sleep</i> 27(7):1255–1273.","Chinoy ED, Cuellar JA, Huwa KE, et al. (2021). Performance of seven consumer sleep-tracking devices compared with polysomnography. <i>Sleep</i> 44(5):zsaa291."]},"br-calorie":{"t":"Calories burned (estimate)","dove":"Body › Recovery (PC) · Health and widget (phone)","a":"How many calories you use in a day, estimated minute by minute from sleep, steps, heart rate, recorded sessions and body measurements.","s":[["The four parts","<b>Resting metabolism</b>: what the body uses just to live (Cunningham from lean mass, otherwise Mifflin-St Jeor). <b>Daily life</b>: being awake, sitting, standing (1.4 times the metabolism awake, 1.0 asleep: FAO/WHO/UNU 2004). <b>Movement</b>: steps, heart rate above moderate activity and sessions. <b>Digestion</b>: the energy needed to digest and absorb food."],["Digestion","Digesting costs energy: 20–30 % of the calories of protein, 5–10 % of carbohydrate, 0–3 % of fat; with a mixed diet about 10 % of what is eaten in a day, and at stable weight 10 % of what is used (Westerterp, 2004). On days when the diet is known (on the PC a diet period covering that day, on the phone the plan received from the PC) and not marked “not followed”, TMS works it out from the plan’s macronutrients with the central values: <b>protein 25 %, carbohydrate 7.5 %, fat 1.5 %</b>; for today the part of the day already gone counts. Example: 150 g of protein, 250 g of carbohydrate and 70 g of fat make 150 + 75 + 9 = 234 kcal. On the other days it counts it as 10 % of the total: on a cut this overestimates it a little, on a bulk it underestimates it a little."],["Activity level","The total divided by resting metabolism. With digestion at 10 % a day spent entirely sitting comes to about 1.4, the start of the FAO “sedentary” band (1.40 to 1.69). On the PC it can be used in the profile with the «Use» button."],["Limits","It is an estimate: even the best devices are often far off on calories (O’Driscoll et al., 2020). The real check is weight: if you eat as suggested and after two or three weeks your weight does not move as expected, the estimate needs correcting."]],"b":["Westerterp KR (2004). Diet induced thermogenesis. <i>Nutr Metab (Lond)</i> 1(1):5.","FAO/WHO/UNU (2004). <i>Human energy requirements</i>. Report of a Joint FAO/WHO/UNU Expert Consultation. FAO Food and Nutrition Technical Report Series 1. Rome: FAO.","O’Driscoll R, Turicchi J, Beaulieu K, et al. (2020). How well do activity monitors estimate energy expenditure? A systematic review and meta-analysis of the validity of current technologies. <i>Br J Sports Med</i> 54(6):332–340."]},"dieta-suggerita":{"t":"Diet suggestion for the phase","dove":"Nutrition (PC) · Health (phone)","a":"How many calories to eat for the chosen phase (cut, maintenance, bulk), starting from those you really burn according to the band; with suggested protein and fat.","s":[["Where it starts","From the average calories burned (the band estimate) on whole days with the band worn at least 80 % of the time, among the last 14; at least 4 are needed. Without them, from the profile requirement: basal metabolism × activity level of the Body tab."],["Cut","To lose 0.5–1 % of body weight a week (Helms et al., 2014). The suggestion sits at 0.7 %: in athletes training with weights lean mass grew at that pace, at 1.4 % it did not (Garthe et al., 2011). Daily deficit = weight × pace × 7,700 kcal per kg ÷ 7. Protein 2.3–3.1 g per kg of lean mass (without fat mass 1.6–2.2 g per kg of body weight), fat 15–30 % of calories, the rest carbohydrate."],["Bulk","+10–20 % above use for beginners and intermediates, to gain 0.25–0.5 % of body weight a week; +5–10 % for advanced lifters, about 0.25 % (Iraki et al., 2019). The suggestion sits in the middle. Protein 1.6–2.2 g/kg, fat 0.5–1.5 g/kg, the rest carbohydrate (at least 3–5 g/kg). Experience is the profile’s."],["Maintenance","Use itself. Protein 1.6–2.2 g/kg (beyond about 1.6 g/kg no more lean mass is gained: Morton et al., 2018), fat 0.5–1.5 g/kg."],["Worked example","80 kg, average use 2,640 kcal, cut. Central deficit = 80 × 0.007 × 7,700 ÷ 7 = 616 kcal: <b>about 2,020 kcal a day</b>, from 1,760 (1 % a week) to 2,200 (0.5 %), that is −0.4 to −0.8 kg a week."],["Limits","7,700 kcal per kg is an approximation and as weight drops the body uses less: the loss slows down, and weight responds to a change in calories over a long time (Hall et al., 2011). It is a starting point: check weight after 2–3 weeks and adjust. If the suggestion falls below resting metabolism TMS says so: a slower pace is better."]],"b":["Helms ER, Aragon AA, Fitschen PJ (2014). Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i> 11:20.","Garthe I, Raastad T, Refsnes PE, Koivisto A, Sundgot-Borgen J (2011). Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. <i>Int J Sport Nutr Exerc Metab</i> 21(2):97–104.","Iraki J, Fitschen P, Espinar S, Helms E (2019). Nutrition recommendations for bodybuilders in the off-season: a narrative review. <i>Sports</i> 7(7):154.","Morton RW, Murphy KT, McKellar SR, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. <i>Br J Sports Med</i> 52(6):376–384.","Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837."]}}};
+const SAL_INFO={"it":{"br-battito":{"t":"Battito e zone del battito","dove":"Telefono › Salute e allenamento in corso · Cardio","a":"Quante volte il cuore batte in un minuto, misurato in continuo dal bracciale o dalla fascia al petto. Le zone dicono quanto è intenso lo sforzo rispetto al tuo battito massimo.","s":[["Come si misura","Il bracciale usa un sensore ottico: una luce verde illumina la pelle e il sensore legge le piccole variazioni di sangue a ogni battito. La fascia al petto legge invece il segnale elettrico del cuore ed è più precisa negli sforzi brevi e intensi."],["Le zone","Sono fasce del battito massimo: zona 1 dal 50 al 60 % (molto leggera), zona 2 dal 60 al 70 % (leggera), zona 3 dal 70 all’80 % (moderata), zona 4 dall’80 al 90 % (intensa), zona 5 dal 90 % in su (massimale). Se il battito massimo non è nel profilo si stima con <b>208 − 0,7 × età</b> (Tanaka e coll., 2001), che vale per uomini e donne, allenati e sedentari."],["Come leggerlo","Nella corsa, in bici e negli sport di resistenza la zona dice che lavoro stai facendo: zone 1–2 il lavoro lungo e facile, zona 3 il ritmo medio, zone 4–5 gli sforzi duri e brevi. Coi pesi il battito sale per lo sforzo e per la spinta dentro al torace più che per il consumo: lì la zona conta meno."],["Limiti","Il sensore ottico sbaglia di più quando il polso si muove, si piega o stringe (pesi, piegamenti), col bracciale lento, col freddo e sui tatuaggi. Il battito massimo stimato dall’età è una media: in una singola persona può essere parecchio diverso; se lo misuri con un test, scrivilo nel profilo."]],"b":["Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. <i>J Am Coll Cardiol</i> 37(1):153–156."]},"br-fc-riposo":{"t":"Battito a riposo","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Il battito più basso e stabile della giornata, calcolato dal bracciale soprattutto durante il sonno. È uno dei segnali più semplici di come stai recuperando.","s":[["Cosa misura","Quante volte batte il cuore quando il corpo è del tutto a riposo. Scende con l’allenamento di resistenza (il cuore spinge più sangue a ogni battito) e sale con la fatica, il sonno scarso, l’alcol, il caldo, la poca acqua e quando ci si sta ammalando."],["Come si confronta","Più del numero conta lo scarto dal tuo solito. Sul telefono il solito è la media dei 14 giorni prima: verde fino a 2 battiti sopra, ocra fino a 5, rosso oltre. Sul PC la fascia verde del grafico è il «suo solito»: la media ± 1,5 deviazioni standard dei 30 giorni prima."],["Come leggerlo","Un giorno solo più alto dice poco: il battito a riposo ha un errore tipico di circa il 10 % (Buchheit, 2014). Conta se resta alto per più giorni di fila: spesso è fatica accumulata o un’influenza in arrivo. In uno studio con orologi da polso, il battito a riposo salito rispetto al proprio solito ha segnalato il COVID-19 prima dei sintomi nel 63 % dei casi (Mishra e coll., 2020)."],["Limiti","Ogni bracciale lo calcola a modo suo dal battito della notte: non è uguale a quello misurato da sdraiati appena svegli. Confronta sempre valori dello stesso bracciale."]],"b":["Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73.","Mishra T, Wang M, Metwally AA, et al. (2020). Pre-symptomatic detection of COVID-19 from smartwatch data. <i>Nat Biomed Eng</i> 4(12):1208–1220."]},"br-hrv":{"t":"Variabilità del battito (HRV, RMSSD)","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Quanto cambia il tempo fra un battito e l’altro. Un cuore a riposo non batte come un metronomo: più variabilità di solito vuol dire un sistema nervoso rilassato e un buon recupero.","s":[["Cosa misura","Il bracciale misura il tempo fra un battito e il successivo. L’RMSSD (in millisecondi) è la radice della media dei quadrati delle differenze fra intervalli vicini: è la misura principale dell’attività del nervo vago, la parte del sistema nervoso che rallenta il cuore e governa il riposo (Shaffer e Ginsberg, 2017)."],["Come si confronta","Cambia moltissimo da persona a persona e cala con l’età: un numero da solo non dice se stai bene. Si confronta col tuo solito: sul telefono verde da mezza deviazione standard sotto la media dei 14 giorni prima in su, ocra fino a una e mezza sotto, rosso oltre; sul PC la fascia verde del grafico."],["Come leggerlo","Sotto il tuo solito per più giorni: fatica, stress, sonno scarso, alcol o malattia. Nel solito o sopra: recupero buono. Guarda l’andamento di una settimana più del singolo giorno (Plews e coll., 2013): da un giorno all’altro l’HRV ha un errore tipico intorno al 12 % (Buchheit, 2014). Negli atleti molto allenati a volte cala anche mentre la forma cresce."],["Limiti","Si misura bene solo da fermi, per questo il bracciale la prende di notte. Marche diverse usano finestre e calcoli diversi: i numeri non si confrontano fra un bracciale e l’altro."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258.","Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. <i>Sports Med</i> 43(9):773–781.","Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73."]},"br-spo2":{"t":"Ossigeno nel sangue (SpO2)","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"La percentuale di emoglobina del sangue che trasporta ossigeno, misurata dal bracciale durante la notte.","s":[["Come si misura","Il sensore illumina la pelle con luce rossa e infrarossa: il sangue ricco di ossigeno e quello povero le assorbono in modo diverso, e dal rapporto si ricava la percentuale."],["Come si confronta","Qui conta il valore: l’app la colora verde da 95 % in su, ocra fra 92 e 94 %, rossa sotto 92 %. Di notte brevi cali sono normali: conta la media e quanto spesso scende. In montagna scende per tutti."],["Come leggerlo","Valori medi bassi per più notti, o cali frequenti insieme a russare e stanchezza di giorno, sono un buon motivo per parlarne col medico."],["Limiti","Il bracciale non è un apparecchio medico. Movimento, bracciale lento, mani fredde e tatuaggi falsano la lettura; con la pelle scura i saturimetri tendono a dare valori più alti del vero (Tobin e Jubran, 2022)."]],"b":["Tobin MJ, Jubran A (2022). Inaccuracy of pulse oximetry in darker-skinned patients is unchanged across 32 years. <i>Eur Respir J</i> 59(6):2200520."]},"br-pelle":{"t":"Temperatura della pelle","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"La temperatura del polso durante la notte. Il numero dipende dalla stanza e dalle coperte: conta di quanto si scosta dal tuo solito.","s":[["Cosa misura","Un sensore a contatto legge la temperatura della pelle sotto il bracciale. Non è la temperatura del corpo del termometro: è più bassa e segue l’ambiente."],["Come si confronta","Il TMS e l’app mostrano lo scarto dal tuo solito. Sul telefono verde entro ±0,5 °C, ocra fino a ±1 °C, rosso oltre; sul PC «nella fascia» o «fuori dal suo solito» (media ± 1,5 deviazioni standard dei 30 giorni prima)."],["Come leggerlo","Qualche decimo in più per più notti accompagna spesso febbre e malattie, alcol, pasti tardi e, nelle donne, la seconda metà del ciclo mestruale."],["Limiti","Cambia con la stanza, le coperte, la posizione del braccio e quanto è stretto il bracciale: guarda l’andamento di più notti, non la singola."]],"b":[]},"br-resp":{"t":"Respirazione","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Quanti respiri fai in un minuto durante il sonno, ricavati dal bracciale dal ritmo del battito.","s":[["Come si misura","Il respiro fa salire e scendere di poco il battito (si accelera inspirando, rallenta espirando): il bracciale conta i respiri da questa oscillazione, nei momenti di sonno tranquillo."],["Come si confronta","Ognuno ha un suo valore molto stabile. Finché non conosce il tuo solito l’app considera nella norma da 10 a 20 respiri al minuto; poi guarda lo scarto dalla media dei 14 giorni prima: verde entro ±1, ocra entro ±2, rosso oltre. Sul PC la fascia del «suo solito»."],["Come leggerlo","Proprio perché è stabile, se sale di 2 o più respiri sopra il solito per qualche notte merita attenzione: può essere un’infezione in arrivo, febbre o una fatica forte. Negli ospedali la frequenza respiratoria fuori dalla norma è uno dei segnali che anticipano i peggioramenti (Cretikos e coll., 2008)."],["Limiti","È una stima indiretta e il bracciale la calcola solo nelle fasi tranquille: un singolo valore diverso non vuol dire niente."]],"b":["Cretikos MA, Bellomo R, Hillman K, Chen J, Finfer S, Flabouris A (2008). Respiratory rate: the neglected vital sign. <i>Med J Aust</i> 188(11):657–659."]},"br-stress":{"t":"Stress","dove":"Corpo › Recupero (PC) · Salute (telefono)","a":"Un indice da 0 a 100 che il bracciale calcola dal battito e dalla sua variabilità nei momenti in cui stai fermo: più è alto, più il sistema nervoso è «in allerta».","s":[["Cosa misura","Sotto pressione, fisica o mentale, prevale la parte del sistema nervoso che accelera: il battito sale e diventa più regolare, la variabilità scende. Il bracciale traduce questo in un numero da 0 a 100 con un calcolo suo."],["Le fasce","Quelle del bracciale: rilassato sotto 40, normale da 40 a 59, medio da 60 a 79, alto da 80 in su. Sul telefono il grafico di oggi le mostra a mezz’ore."],["Come leggerlo","Serve a vedere i momenti (e i giorni) più tesi, e se dopo un allenamento duro torni a valori bassi. Una media alta per giorni, insieme a HRV bassa e battito a riposo alto, dice che il recupero non sta andando bene."],["Limiti","Non distingue lo stress mentale da quello fisico: caffè, digestione, caldo e movimento lo alzano. È un calcolo del bracciale, non una misura medica."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258."]},"br-passi":{"t":"Passi","dove":"Corpo › Recupero (PC) · Salute e widget (telefono)","a":"I passi contati dal bracciale minuto per minuto, il totale del giorno e il traguardo giornaliero.","s":[["Come si misura","Un accelerometro nel bracciale riconosce il movimento ripetuto del braccio quando cammini o corri. I passi di ogni minuto servono anche a stimare le calorie: 100 passi al minuto corrispondono a una camminata moderata, 3 MET (Tudor-Locke e coll., 2019)."],["Valori di riferimento","In un’analisi di 15 studi su 47.471 adulti il rischio di morte scendeva coi passi fino a 6.000–8.000 al giorno oltre i 60 anni e 8.000–10.000 sotto i 60, poi si stabilizzava (Paluch e coll., 2022). Il traguardo dell’app è 8.000 se non ne scegli un altro: verde raggiunto, ocra dal 70 %, arancio sotto."],["Come leggerlo","Guarda la media della settimana più del singolo giorno. Conta anche il ritmo: i minuti a 100 passi al minuto e più sono già attività moderata."],["Limiti","Spingere un carrello o un passeggino, andare in bici o portare borse con quel braccio non fa contare i passi; gesticolare a volte li aggiunge."]],"b":["Paluch AE, Bajpai S, Bassett DR, et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. <i>Lancet Public Health</i> 7(3):e219–e228.","Tudor-Locke C, Aguiar EJ, Han H, et al. (2019). Walking cadence (steps/min) and intensity in 21–40 year olds: CADENCE-adults. <i>Int J Behav Nutr Phys Act</i> 16:8."]},"br-sonno":{"t":"Sonno: durata, fasi e punteggio","dove":"Corpo › Recupero (PC) · Salute e widget (telefono)","a":"Quanto hai dormito, in quali fasi, e il punteggio da 0 a 100 dato dal bracciale.","s":[["Come si misura","Il bracciale riconosce il sonno dal movimento e dal battito e divide la notte in sveglio, leggero, profondo e REM. Il punteggio lo calcola il bracciale (durata, fasi, risvegli): il TMS lo mostra com’è."],["Le fasi","<b>Leggero</b>: il passaggio fra veglia e sonno, la parte più lunga della notte. <b>Profondo</b> (sonno a onde lente): il più ristoratore per il corpo, soprattutto nella prima parte della notte. <b>REM</b>: il sonno dei sogni, più frequente verso il mattino. Brevi risvegli sono normali. Con l’età il sonno profondo e il REM diminuiscono e il leggero aumenta (Ohayon e coll., 2004)."],["Valori di riferimento","La National Sleep Foundation consiglia 7–9 ore agli adulti fino ai 64 anni e 7–8 ore dopo i 65 (Hirshkowitz e coll., 2015). Il punteggio sul telefono è verde da 80, ocra da 60 a 79, rosso sotto 60."],["Limiti","I bracciali riconoscono bene quando dormi, meno bene quando sei sveglio a letto, e le fasi sono la parte meno affidabile (Chinoy e coll., 2021): fidati più della durata e dell’andamento che dei minuti di una singola fase."]],"b":["Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s sleep time duration recommendations: methodology and results summary. <i>Sleep Health</i> 1(1):40–43.","Ohayon MM, Carskadon MA, Guilleminault C, Vitiello MV (2004). Meta-analysis of quantitative sleep parameters from childhood to old age in healthy individuals. <i>Sleep</i> 27(7):1255–1273.","Chinoy ED, Cuellar JA, Huwa KE, et al. (2021). Performance of seven consumer sleep-tracking devices compared with polysomnography. <i>Sleep</i> 44(5):zsaa291."]},"br-calorie":{"t":"Calorie bruciate (stima)","dove":"Corpo › Recupero (PC) · Salute e widget (telefono)","a":"Quante calorie consumi in un giorno, stimate minuto per minuto da sonno, passi, battito, sedute registrate e misure del corpo.","s":[["Le quattro parti","<b>Metabolismo a riposo</b>: quello che il corpo consuma per vivere (Cunningham dalla massa magra, se no Mifflin-St Jeor). <b>Vita quotidiana</b>: stare svegli, seduti, in piedi (1,4 volte il metabolismo da svegli, 1,0 dormendo: FAO/WHO/UNU 2004). <b>Movimento</b>: passi, battito oltre l’attività moderata e sedute. <b>Digestione</b>: l’energia che serve a digerire e assorbire il cibo."],["La digestione","Digerire costa energia: il 20–30 % delle calorie delle proteine, il 5–10 % dei carboidrati, lo 0–3 % dei grassi; con un’alimentazione mista circa il 10 % di quello che si mangia in un giorno, e a peso stabile il 10 % di quello che si consuma (Westerterp, 2004). Nei giorni in cui la dieta è nota (un periodo alimentare che copre quel giorno: il PC manda i periodi anche al telefono) e non è segnata «non seguita», il TMS la calcola dai macronutrienti del piano coi valori centrali: <b>proteine 25 %, carboidrati 7,5 %, grassi 1,5 %</b>; per oggi conta la parte del giorno già passata. Esempio: 150 g di proteine, 250 g di carboidrati e 70 g di grassi fanno 150 + 75 + 9 = 234 kcal. Negli altri giorni la conta come il 10 % del totale: in cut così la sovrastima un po’, in massa la sottostima un po’."],["Il livello di attività","Il totale diviso il metabolismo a riposo. Con la digestione al 10 % una giornata tutta da seduti fa circa 1,4, l’inizio della fascia «sedentaria» della FAO (da 1,40 a 1,69). Sul PC si può usare nel profilo col tasto «Usa»."],["Limiti","È una stima: anche i dispositivi migliori sbagliano molto sulle calorie (O’Driscoll e coll., 2020). Il controllo vero è il peso: se mangi come suggerito e dopo due o tre settimane il peso non va come previsto, la stima va corretta."]],"b":["Westerterp KR (2004). Diet induced thermogenesis. <i>Nutr Metab (Lond)</i> 1(1):5.","FAO/WHO/UNU (2004). <i>Human energy requirements</i>. Report of a Joint FAO/WHO/UNU Expert Consultation. FAO Food and Nutrition Technical Report Series 1. Roma: FAO.","O’Driscoll R, Turicchi J, Beaulieu K, et al. (2020). How well do activity monitors estimate energy expenditure? A systematic review and meta-analysis of the validity of current technologies. <i>Br J Sports Med</i> 54(6):332–340."]},"dieta-suggerita":{"t":"Suggerimento della dieta per la fase","dove":"Alimentazione (PC) · Salute (telefono)","a":"Quante calorie mangiare per la fase scelta (cut, mantenimento, massa), partendo da quelle che bruci davvero secondo il bracciale; con proteine e grassi consigliati.","s":[["Da dove parte","Dalla media delle calorie bruciate (la stima del bracciale) nei giorni interi col bracciale portato almeno l’80 % del tempo, fra gli ultimi 14; ne servono almeno 4. Senza, dal fabbisogno del profilo: metabolismo basale × livello di attività del tab Corpo."],["Cut","Per perdere lo 0,5–1 % del peso a settimana (Helms e coll., 2014). Il suggerimento sta allo 0,7 %: in atleti che si allenavano coi pesi a quel ritmo la massa magra è cresciuta, all’1,4 % no (Garthe e coll., 2011). Deficit al giorno = peso × ritmo × 7.700 kcal per kg ÷ 7. Proteine 2,3–3,1 g per kg di massa magra (senza la massa grassa 1,6–2,2 g per kg di peso), grassi il 15–30 % delle calorie, il resto carboidrati."],["Massa","+10–20 % sopra il consumo per chi è principiante o intermedio, per prendere lo 0,25–0,5 % del peso a settimana; +5–10 % per chi è avanzato, circa lo 0,25 % (Iraki e coll., 2019). Il suggerimento sta al centro. Proteine 1,6–2,2 g/kg, grassi 0,5–1,5 g/kg, il resto carboidrati (almeno 3–5 g/kg). L’esperienza è quella del profilo."],["Mantenimento","Il consumo stesso. Proteine 1,6–2,2 g/kg (oltre circa 1,6 g/kg non si guadagna altra massa magra: Morton e coll., 2018), grassi 0,5–1,5 g/kg."],["Esempio svolto","80 kg, consumo medio 2.640 kcal, cut. Deficit al centro = 80 × 0,007 × 7.700 ÷ 7 = 616 kcal: <b>circa 2.020 kcal al giorno</b>, da 1.760 (1 % a settimana) a 2.200 (0,5 %), cioè da −0,4 a −0,8 kg a settimana."],["Limiti","Le 7.700 kcal per kg sono un’approssimazione e col calo il corpo consuma meno: la perdita rallenta, e il peso risponde a un cambio di calorie in tempi lunghi (Hall e coll., 2011). È un punto di partenza: si controlla il peso dopo 2–3 settimane e si corregge. Se il suggerimento scende sotto il metabolismo a riposo il TMS lo dice: meglio un ritmo più lento."]],"b":["Helms ER, Aragon AA, Fitschen PJ (2014). Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i> 11:20.","Garthe I, Raastad T, Refsnes PE, Koivisto A, Sundgot-Borgen J (2011). Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. <i>Int J Sport Nutr Exerc Metab</i> 21(2):97–104.","Iraki J, Fitschen P, Espinar S, Helms E (2019). Nutrition recommendations for bodybuilders in the off-season: a narrative review. <i>Sports</i> 7(7):154.","Morton RW, Murphy KT, McKellar SR, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. <i>Br J Sports Med</i> 52(6):376–384.","Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837."]}},"en":{"br-battito":{"t":"Heart rate and heart-rate zones","dove":"Phone › Health and workout in progress · Cardio","a":"How many times the heart beats in a minute, measured continuously by the band or the chest strap. The zones tell how hard the effort is compared with your maximum heart rate.","s":[["How it is measured","The band uses an optical sensor: a green light shines on the skin and the sensor reads the small changes of blood at every beat. A chest strap reads the heart’s electrical signal instead and is more accurate in short, hard efforts."],["The zones","They are bands of the maximum heart rate: zone 1 from 50 to 60 % (very light), zone 2 from 60 to 70 % (light), zone 3 from 70 to 80 % (moderate), zone 4 from 80 to 90 % (hard), zone 5 from 90 % up (maximal). If the maximum is not in the profile it is estimated as <b>208 − 0.7 × age</b> (Tanaka et al., 2001), valid for men and women, trained and sedentary."],["How to read it","In running, cycling and endurance sports the zone tells what kind of work you are doing: zones 1–2 long, easy work, zone 3 medium pace, zones 4–5 short, hard efforts. With weights the heart rate rises with the effort and the pressure inside the chest more than with energy use: there the zone matters less."],["Limits","The optical sensor is less accurate when the wrist moves, bends or grips (weights, push-ups), with a loose band, in the cold and over tattoos. The maximum estimated from age is an average: in one person it can be quite different; if you measure it with a test, write it in the profile."]],"b":["Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. <i>J Am Coll Cardiol</i> 37(1):153–156."]},"br-fc-riposo":{"t":"Resting heart rate","dove":"Body › Recovery (PC) · Health (phone)","a":"The lowest, steadiest heart rate of the day, worked out by the band mostly during sleep. It is one of the simplest signs of how you are recovering.","s":[["What it measures","How many times the heart beats when the body is fully at rest. It goes down with endurance training (the heart pushes more blood at each beat) and up with fatigue, poor sleep, alcohol, heat, too little water and when you are getting ill."],["How it is compared","The gap from your usual matters more than the number. On the phone the usual is the average of the previous 14 days: green up to 2 beats above, ochre up to 5, red beyond. On the PC the green band of the chart is the “usual”: the average ± 1.5 standard deviations of the previous 30 days."],["How to read it","One higher day says little: resting heart rate has a typical error of about 10 % (Buchheit, 2014). It matters if it stays high for several days in a row: often accumulated fatigue or flu on the way. In a study with wrist watches, a resting heart rate risen above one’s own usual flagged COVID-19 before symptoms in 63 % of cases (Mishra et al., 2020)."],["Limits","Each band works it out its own way from the night’s heart rate: it is not the same as one measured lying down just after waking. Always compare values from the same band."]],"b":["Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73.","Mishra T, Wang M, Metwally AA, et al. (2020). Pre-symptomatic detection of COVID-19 from smartwatch data. <i>Nat Biomed Eng</i> 4(12):1208–1220."]},"br-hrv":{"t":"Heart rate variability (HRV, RMSSD)","dove":"Body › Recovery (PC) · Health (phone)","a":"How much the time between one beat and the next changes. A heart at rest does not beat like a metronome: more variability usually means a relaxed nervous system and good recovery.","s":[["What it measures","The band measures the time between one beat and the next. RMSSD (in milliseconds) is the root of the mean of the squared differences between neighbouring intervals: it is the main measure of the activity of the vagus nerve, the part of the nervous system that slows the heart and governs rest (Shaffer and Ginsberg, 2017)."],["How it is compared","It varies a lot from person to person and falls with age: a number alone does not say whether you are fine. It is compared with your usual: on the phone green from half a standard deviation below the average of the previous 14 days upwards, ochre down to one and a half below, red beyond; on the PC the green band of the chart."],["How to read it","Below your usual for several days: fatigue, stress, poor sleep, alcohol or illness. At your usual or above: good recovery. Look at the trend over a week more than at a single day (Plews et al., 2013): from one day to the next HRV has a typical error of around 12 % (Buchheit, 2014). In highly trained athletes it sometimes falls even while fitness grows."],["Limits","It is measured well only when still, which is why the band takes it at night. Different brands use different windows and calculations: the numbers cannot be compared between bands."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258.","Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. <i>Sports Med</i> 43(9):773–781.","Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? <i>Front Physiol</i> 5:73."]},"br-spo2":{"t":"Blood oxygen (SpO2)","dove":"Body › Recovery (PC) · Health (phone)","a":"The percentage of haemoglobin in the blood that carries oxygen, measured by the band during the night.","s":[["How it is measured","The sensor shines red and infrared light on the skin: oxygen-rich and oxygen-poor blood absorb them differently, and the percentage comes from the ratio."],["How it is compared","Here the value itself counts: the app colours it green from 95 % up, ochre between 92 and 94 %, red below 92 %. Short dips at night are normal: what counts is the average and how often it drops. In the mountains it drops for everyone."],["How to read it","Low averages over several nights, or frequent dips together with snoring and daytime tiredness, are a good reason to talk to a doctor."],["Limits","The band is not a medical device. Movement, a loose band, cold hands and tattoos spoil the reading; on darker skin pulse oximeters tend to read higher than the truth (Tobin and Jubran, 2022)."]],"b":["Tobin MJ, Jubran A (2022). Inaccuracy of pulse oximetry in darker-skinned patients is unchanged across 32 years. <i>Eur Respir J</i> 59(6):2200520."]},"br-pelle":{"t":"Skin temperature","dove":"Body › Recovery (PC) · Health (phone)","a":"The temperature of the wrist during the night. The number depends on the room and the covers: what counts is how far it moves from your usual.","s":[["What it measures","A contact sensor reads the temperature of the skin under the band. It is not the body temperature of a thermometer: it is lower and follows the surroundings."],["How it is compared","TMS and the app show the gap from your usual. On the phone green within ±0.5 °C, ochre up to ±1 °C, red beyond; on the PC “within the band” or “outside the usual” (average ± 1.5 standard deviations of the previous 30 days)."],["How to read it","A few tenths more over several nights often comes with fever and illness, alcohol, late meals and, in women, the second half of the menstrual cycle."],["Limits","It changes with the room, the covers, the position of the arm and how tight the band is: look at the trend over several nights, not at a single one."]],"b":[]},"br-resp":{"t":"Breathing rate","dove":"Body › Recovery (PC) · Health (phone)","a":"How many breaths you take in a minute during sleep, worked out by the band from the rhythm of the heart beat.","s":[["How it is measured","Breathing makes the heart rate rise and fall a little (faster breathing in, slower breathing out): the band counts the breaths from this swing, in the calm moments of sleep."],["How it is compared","Everyone has a very stable value of their own. Until it knows your usual the app considers 10 to 20 breaths a minute normal; then it looks at the gap from the average of the previous 14 days: green within ±1, ochre within ±2, red beyond. On the PC the band of the “usual”."],["How to read it","Precisely because it is stable, if it rises 2 or more breaths above the usual for a few nights it deserves attention: it can be an infection on the way, fever or heavy fatigue. In hospitals an abnormal breathing rate is one of the signs that come before a patient gets worse (Cretikos et al., 2008)."],["Limits","It is an indirect estimate and the band works it out only in calm phases: a single different value means nothing."]],"b":["Cretikos MA, Bellomo R, Hillman K, Chen J, Finfer S, Flabouris A (2008). Respiratory rate: the neglected vital sign. <i>Med J Aust</i> 188(11):657–659."]},"br-stress":{"t":"Stress","dove":"Body › Recovery (PC) · Health (phone)","a":"An index from 0 to 100 that the band works out from the heart rate and its variability while you are still: the higher it is, the more “on alert” the nervous system is.","s":[["What it measures","Under pressure, physical or mental, the part of the nervous system that speeds things up takes over: the heart rate rises and becomes more regular, variability falls. The band turns this into a number from 0 to 100 with a calculation of its own."],["The levels","The band’s: relaxed below 40, normal from 40 to 59, medium from 60 to 79, high from 80 up. On the phone today’s chart shows them by half hour."],["How to read it","It shows the tensest moments (and days), and whether you go back to low values after a hard workout. A high average for days, together with low HRV and high resting heart rate, says recovery is not going well."],["Limits","It cannot tell mental stress from physical stress: coffee, digestion, heat and movement raise it. It is the band’s calculation, not a medical measurement."]],"b":["Shaffer F, Ginsberg JP (2017). An overview of heart rate variability metrics and norms. <i>Front Public Health</i> 5:258."]},"br-passi":{"t":"Steps","dove":"Body › Recovery (PC) · Health and widget (phone)","a":"The steps counted by the band minute by minute, the day’s total and the daily goal.","s":[["How it is measured","An accelerometer in the band recognises the repeated movement of the arm when you walk or run. The steps of each minute are also used to estimate calories: 100 steps a minute is a moderate walk, 3 METs (Tudor-Locke et al., 2019)."],["Reference values","In an analysis of 15 studies on 47,471 adults the risk of death fell with steps up to 6,000–8,000 a day over 60 and 8,000–10,000 under 60, then levelled off (Paluch et al., 2022). The app’s goal is 8,000 unless you choose another: green reached, ochre from 70 %, orange below."],["How to read it","Look at the week’s average more than at a single day. Pace counts too: minutes at 100 steps a minute or more are already moderate activity."],["Limits","Pushing a trolley or a pram, cycling or carrying bags with that arm does not count steps; gesturing sometimes adds them."]],"b":["Paluch AE, Bajpai S, Bassett DR, et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. <i>Lancet Public Health</i> 7(3):e219–e228.","Tudor-Locke C, Aguiar EJ, Han H, et al. (2019). Walking cadence (steps/min) and intensity in 21–40 year olds: CADENCE-adults. <i>Int J Behav Nutr Phys Act</i> 16:8."]},"br-sonno":{"t":"Sleep: duration, stages and score","dove":"Body › Recovery (PC) · Health and widget (phone)","a":"How long you slept, in which stages, and the 0–100 score given by the band.","s":[["How it is measured","The band recognises sleep from movement and heart rate and splits the night into awake, light, deep and REM. The score is the band’s own (duration, stages, awakenings): TMS shows it as it is."],["The stages","<b>Light</b>: the passage between waking and sleep, the longest part of the night. <b>Deep</b> (slow-wave sleep): the most restorative for the body, mostly in the first part of the night. <b>REM</b>: dream sleep, more frequent towards morning. Short awakenings are normal. With age deep sleep and REM decrease and light sleep increases (Ohayon et al., 2004)."],["Reference values","The National Sleep Foundation recommends 7–9 hours for adults up to 64 and 7–8 hours from 65 (Hirshkowitz et al., 2015). On the phone the score is green from 80, ochre from 60 to 79, red below 60."],["Limits","Bands recognise well when you sleep, less well when you are awake in bed, and stages are the least reliable part (Chinoy et al., 2021): trust duration and the trend more than the minutes of a single stage."]],"b":["Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s sleep time duration recommendations: methodology and results summary. <i>Sleep Health</i> 1(1):40–43.","Ohayon MM, Carskadon MA, Guilleminault C, Vitiello MV (2004). Meta-analysis of quantitative sleep parameters from childhood to old age in healthy individuals. <i>Sleep</i> 27(7):1255–1273.","Chinoy ED, Cuellar JA, Huwa KE, et al. (2021). Performance of seven consumer sleep-tracking devices compared with polysomnography. <i>Sleep</i> 44(5):zsaa291."]},"br-calorie":{"t":"Calories burned (estimate)","dove":"Body › Recovery (PC) · Health and widget (phone)","a":"How many calories you use in a day, estimated minute by minute from sleep, steps, heart rate, recorded sessions and body measurements.","s":[["The four parts","<b>Resting metabolism</b>: what the body uses just to live (Cunningham from lean mass, otherwise Mifflin-St Jeor). <b>Daily life</b>: being awake, sitting, standing (1.4 times the metabolism awake, 1.0 asleep: FAO/WHO/UNU 2004). <b>Movement</b>: steps, heart rate above moderate activity and sessions. <b>Digestion</b>: the energy needed to digest and absorb food."],["Digestion","Digesting costs energy: 20–30 % of the calories of protein, 5–10 % of carbohydrate, 0–3 % of fat; with a mixed diet about 10 % of what is eaten in a day, and at stable weight 10 % of what is used (Westerterp, 2004). On days when the diet is known (a diet period covering that day: the PC sends the periods to the phone too) and not marked “not followed”, TMS works it out from the plan’s macronutrients with the central values: <b>protein 25 %, carbohydrate 7.5 %, fat 1.5 %</b>; for today the part of the day already gone counts. Example: 150 g of protein, 250 g of carbohydrate and 70 g of fat make 150 + 75 + 9 = 234 kcal. On the other days it counts it as 10 % of the total: on a cut this overestimates it a little, on a bulk it underestimates it a little."],["Activity level","The total divided by resting metabolism. With digestion at 10 % a day spent entirely sitting comes to about 1.4, the start of the FAO “sedentary” band (1.40 to 1.69). On the PC it can be used in the profile with the «Use» button."],["Limits","It is an estimate: even the best devices are often far off on calories (O’Driscoll et al., 2020). The real check is weight: if you eat as suggested and after two or three weeks your weight does not move as expected, the estimate needs correcting."]],"b":["Westerterp KR (2004). Diet induced thermogenesis. <i>Nutr Metab (Lond)</i> 1(1):5.","FAO/WHO/UNU (2004). <i>Human energy requirements</i>. Report of a Joint FAO/WHO/UNU Expert Consultation. FAO Food and Nutrition Technical Report Series 1. Rome: FAO.","O’Driscoll R, Turicchi J, Beaulieu K, et al. (2020). How well do activity monitors estimate energy expenditure? A systematic review and meta-analysis of the validity of current technologies. <i>Br J Sports Med</i> 54(6):332–340."]},"dieta-suggerita":{"t":"Diet suggestion for the phase","dove":"Nutrition (PC) · Health (phone)","a":"How many calories to eat for the chosen phase (cut, maintenance, bulk), starting from those you really burn according to the band; with suggested protein and fat.","s":[["Where it starts","From the average calories burned (the band estimate) on whole days with the band worn at least 80 % of the time, among the last 14; at least 4 are needed. Without them, from the profile requirement: basal metabolism × activity level of the Body tab."],["Cut","To lose 0.5–1 % of body weight a week (Helms et al., 2014). The suggestion sits at 0.7 %: in athletes training with weights lean mass grew at that pace, at 1.4 % it did not (Garthe et al., 2011). Daily deficit = weight × pace × 7,700 kcal per kg ÷ 7. Protein 2.3–3.1 g per kg of lean mass (without fat mass 1.6–2.2 g per kg of body weight), fat 15–30 % of calories, the rest carbohydrate."],["Bulk","+10–20 % above use for beginners and intermediates, to gain 0.25–0.5 % of body weight a week; +5–10 % for advanced lifters, about 0.25 % (Iraki et al., 2019). The suggestion sits in the middle. Protein 1.6–2.2 g/kg, fat 0.5–1.5 g/kg, the rest carbohydrate (at least 3–5 g/kg). Experience is the profile’s."],["Maintenance","Use itself. Protein 1.6–2.2 g/kg (beyond about 1.6 g/kg no more lean mass is gained: Morton et al., 2018), fat 0.5–1.5 g/kg."],["Worked example","80 kg, average use 2,640 kcal, cut. Central deficit = 80 × 0.007 × 7,700 ÷ 7 = 616 kcal: <b>about 2,020 kcal a day</b>, from 1,760 (1 % a week) to 2,200 (0.5 %), that is −0.4 to −0.8 kg a week."],["Limits","7,700 kcal per kg is an approximation and as weight drops the body uses less: the loss slows down, and weight responds to a change in calories over a long time (Hall et al., 2011). It is a starting point: check weight after 2–3 weeks and adjust. If the suggestion falls below resting metabolism TMS says so: a slower pace is better."]],"b":["Helms ER, Aragon AA, Fitschen PJ (2014). Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i> 11:20.","Garthe I, Raastad T, Refsnes PE, Koivisto A, Sundgot-Borgen J (2011). Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. <i>Int J Sport Nutr Exerc Metab</i> 21(2):97–104.","Iraki J, Fitschen P, Espinar S, Helms E (2019). Nutrition recommendations for bodybuilders in the off-season: a narrative review. <i>Sports</i> 7(7):154.","Morton RW, Murphy KT, McKellar SR, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. <i>Br J Sports Med</i> 52(6):376–384.","Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837."]}}};
 /* SAL_INFO:fine */
 function infoBtn(k){ return '<button type="button" class="info-b" data-info="'+esc(k)+'" aria-label="'+esc(tt('Spiegazione'))+'">i</button>'; }
 function infoApri(k){
@@ -4617,7 +5204,7 @@ window.tmsDaWidget=salDaWidget;
       · uscendo dall'app con una seduta aperta Android apre la FINESTRA MOBILE (Picture-in-Picture): la pagina
         mostra la vista compatta (#pip-vista) col battito, l'esercizio o lo sport, il recupero e il tempo;
       · la prima volta chiede di non ottimizzare la batteria per l'app, spiegandolo (una volta sola). ── */
-const NAT={on:false, ultimo:0, pip:false, pipT:null};
+const NAT={on:false, ultimo:0, pip:false, pipT:null, pipFirma:null};
 function natAttiva(){ return !!(FC.reg || SED.s); }
 function natTitolo(){ return FC.reg? tt(FC.reg.disc||'Cardio')+' · '+tt(FC.reg.variante||FC.reg.tipo||'') : SED.s? tt('Seduta')+' · '+SED.s.giorno : ''; }
 function natInizio(){ return FC.reg? FC.reg.inizio : SED.s? SED.s.inizio : 0; }
@@ -4630,7 +5217,7 @@ function natAggiorna(){
     try{ Promise.resolve(ts.avvia({titolo:natTitolo(), inizio:natInizio(), dispositivo:FC.id||fcIdNoto()||'', gps:!!(FC.reg && FC.reg.gps)})).catch(()=>{}); }catch(e){}
     if(nuovo) Promise.resolve(natBatteria()).then(natPermessoNotifiche).catch(()=>{}); }
   else if(NAT.on){ NAT.on=false; try{ Promise.resolve(ts.ferma()).catch(()=>{}); }catch(e){} }
-  try{ Promise.resolve(ts.pip(att)).catch(()=>{}); }catch(e){} }
+  natPip(); }
 /* la notifica «Allenamento in corso» (27/11/2026, Marco: «notifica di sistema allenamento in corso»): da Android 13 serve il
    permesso delle notifiche; si chiede alla prima seduta, una volta (poi decide Android) */
 async function natPermessoNotifiche(){
@@ -4669,12 +5256,47 @@ async function natBatteria(sempre){
   const ok=window.tmsConferma? await window.tmsConferma(testo) : false;
   if(ok){ try{ await ts.chiediBatteria(); }catch(e){} } }
 /* ── finestra mobile: la pagina lo sa dall'evento «pip» del nativo (window.tmsInPip) ── */
-/* SOLO IL BATTITO (27/11/2026, Marco: «floating window: ora solo battito», «no zoom»): il numero grande col colore della
-   zona, a misura della finestrella (unità vh/vw), dalla fascia o dal bracciale sempre collegato */
+/* LA SCHEDA NELLA FINESTRELLA (30/11/2026, Marco: «la floating window deve mostrare le informazioni della scheda: esercizio
+   attuale, battito, tempo e comandi (stop timer etc.)»): il battito col colore della zona e, accanto, il recupero che scende
+   (fermo in pausa, verde a zero); sotto l'esercizio (o lo sport del Cardio) e il tempo dell'allenamento. Tutto a misura della
+   finestrella (unità vh/vw). La finestrella non si tocca: i COMANDI sono i pulsanti di sistema della finestra mobile (Android
+   ne mostra al massimo 3, toccandola): coi pesi «Avvia recupero» (il recupero della scheda per l'esercizio attuale) o, col
+   recupero in corso, «Pausa»/«Riprendi», «+15 s» e «Ferma»; col Cardio nessun comando (la registrazione si chiude nell'app).
+   La pagina dice al nativo quali pulsanti servono (natPip) a ogni cambio del recupero; il tocco torna con window.tmsPipAzione. */
+function pipRiga(){ if(!SED.s) return null; const l=wrowsDelGiorno(SED.s.giorno)||[];
+  return (SED.es && l.find(r=>r.esercizio===SED.es)) || l.find(r=>!exFatto(r.rid)) || l[0] || null; }
+function pipEsercizio(){
+  if(FC.reg) return tt(FC.reg.disc||'Cardio')+((FC.reg.variante||FC.reg.tipo)? ' · '+tt(FC.reg.variante||FC.reg.tipo) : '');
+  const r=pipRiga(); return SED.es || (r && r.esercizio) || (SED.s? SED.s.giorno : ''); }
+function pipTimerStato(){ const bar=$('tbar'); if(!bar || !bar.classList.contains('show')) return 'via';
+  if(timerResta()<=0) return 'finito'; return timerPaused? 'pausa' : 'corre'; }
+function natPipAzioni(){
+  if(!SED.s || FC.reg) return [];
+  const st=pipTimerStato();
+  if(st==='via') return [{id:'avvia', titolo:tt('Avvia recupero')}];
+  if(st==='finito') return [{id:'avvia', titolo:tt('Avvia recupero')}, {id:'stop', titolo:tt('Ferma il recupero')}];
+  return [{id:st==='pausa'? 'riprendi' : 'pausa', titolo:st==='pausa'? tt('Riprendi') : tt('Pausa')}, {id:'piu', titolo:'+15 s'}, {id:'stop', titolo:tt('Ferma il recupero')}]; }
+function natPip(){
+  try{
+    const ts=window.tmsSeduta; if(!ts || !ts.pip) return;
+    const att=natAttiva(), az=att? natPipAzioni() : [], firma=att+'|'+az.map(a=>a.id).join(',');
+    if(firma===NAT.pipFirma) return; NAT.pipFirma=firma;
+    Promise.resolve(ts.pip(att, az)).catch(()=>{});
+  }catch(e){} }   /* anche chiamata dal timer prima che la pagina abbia finito di caricarsi */
+window.tmsPipAzione=function(az){
+  if(az==='avvia'){ const r=pipRiga(); startTimer((r && r.esercizio) || SED.es || tt('Recupero'), r? restSec(r.rest) : 0); }
+  else if(az==='pausa' || az==='riprendi') timerToggle();
+  else if(az==='piu') timerAdjust(15);
+  else if(az==='stop') timerClose();
+  natPip(); if(NAT.pip) pipRender(); };
 function pipRender(){
   const v=$('pip-vista'); if(!v) return;
-  const bpm=salBpm(), z=bpm? fcZona(bpm) : null;
-  v.innerHTML='<div class="pip-bpm'+(z&&z.n? ' z'+z.n : '')+'">'+ico('cuore')+'<b>'+(bpm? bpm : '—')+'</b></div>'; }
+  const bpm=salBpm(), z=bpm? fcZona(bpm) : null, inizio=natInizio(), sec=inizio? (Date.now()-inizio)/1000 : 0;
+  const st=SED.s? pipTimerStato() : 'via', rec=st!=='via'? timerResta() : null;
+  v.innerHTML='<div class="pip-r1"><div class="pip-bpm'+(z&&z.n? ' z'+z.n : '')+'">'+ico('cuore')+'<b>'+(bpm? bpm : '—')+'</b></div>'+
+    (rec!=null? '<div class="pip-rec'+(st==='pausa'? ' pausa' : st==='finito'? ' finito' : '')+'">'+ico('timer')+'<b>'+esc(fmtSec(rec))+'</b></div>' : '')+'</div>'+
+    '<div class="pip-cosa">'+esc(pipEsercizio())+'</div>'+
+    '<div class="pip-t">'+esc(fcDur(sec))+'</div>'; }
 window.tmsInPip=function(on){
   NAT.pip=!!on;
   document.body.classList.toggle('in-pip', NAT.pip);
@@ -5172,7 +5794,7 @@ function timerTick(){
   timerLeft=timerResta(); $('t-time').textContent=fmtSec(timerLeft);
   if(timerLeft>0) return;
   clearInterval(timerId); timerId=null; timerFine=0;
-  $('tbar').classList.add('done');
+  $('tbar').classList.add('done'); natPip();
   if(!document.hidden){ timerBeep(); timerAvvisoVia(); }   /* in secondo piano ci pensa la notifica */
 }
 function timerRun(){ clearInterval(timerId); timerId=setInterval(timerTick, 250); }
@@ -5182,19 +5804,19 @@ function startTimer(nome,sec){ sec=+sec||0; if(sec<=0) sec=90; sedAttivita(); if
   bar.classList.remove('done'); bar.classList.add('show'); document.body.classList.add('timer-su'); $('t-pause').innerHTML=ico('pausa'); $('t-time').textContent=fmtSec(timerLeft);
   try{ if(!timerAudio) timerAudio=new (window.AudioContext||window.webkitAudioContext)(); if(timerAudio&&timerAudio.resume) timerAudio.resume(); }catch(e){}
   timerPermesso();
-  timerRun();
+  timerRun(); natPip();
 }
 function timerAdjust(delta){ const bar=$('tbar'); if(!bar||!bar.classList.contains('show')) return;
   timerLeft=Math.max(0, timerResta()+delta);
   if(!timerPaused) timerFine=(timerLeft>0 || timerId)? Date.now()+timerLeft*1000 : 0;
   $('t-time').textContent=fmtSec(timerLeft);
-  if(timerLeft>0){ bar.classList.remove('done'); if(!timerId&&!timerPaused) timerRun(); } }
+  if(timerLeft>0){ bar.classList.remove('done'); if(!timerId&&!timerPaused) timerRun(); } natPip(); }
 function timerToggle(){ const bar=$('tbar'); if(!bar||!bar.classList.contains('show')||timerResta()<=0) return;
   if(!timerPaused){ timerLeft=timerResta(); timerPaused=true; timerFine=0; }
   else { timerPaused=false; timerFine=Date.now()+timerLeft*1000; if(!timerId) timerRun(); }
-  $('t-pause').innerHTML=ico(timerPaused?'play':'pausa'); $('t-time').textContent=fmtSec(timerLeft); }
+  $('t-pause').innerHTML=ico(timerPaused?'play':'pausa'); $('t-time').textContent=fmtSec(timerLeft); natPip(); }
 function timerClose(){ clearInterval(timerId); timerId=null; timerPaused=false; timerFine=0; timerLeft=0; timerAvvisoVia();
-  const bar=$('tbar'); if(bar) bar.classList.remove('show','done'); document.body.classList.remove('timer-su'); }
+  const bar=$('tbar'); if(bar) bar.classList.remove('show','done'); document.body.classList.remove('timer-su'); natPip(); }
 /* notifica di fine recupero (solo nell'APK: window.tmsAvvisi, in nativo.js) */
 function timerAvvisoMetti(){
   if(!timerFine || timerPaused || !window.tmsAvvisi || !window.tmsAvvisi.recupero) return;
@@ -5427,7 +6049,7 @@ function colApplica(d, ex, prima){
   const vecchia=colCollegata()? SCHEDA : null;
   const nuova={tipo:'tms-scheda', versione:1, collegata:true, modificabile:true, app:ex.app||'', rpe:ex.rpe!==false,
     profilo:{slug:slug, nome:colConf().nome||slug}, esportata:'collegata', corpo:ex.corpo||{}, righe:righe,
-    riscaldamento:ex.riscaldamento||[], ultima:ex.ultima||{}, dieta:ex.dieta||null, catalogo:ex.catalogo||[],
+    riscaldamento:ex.riscaldamento||[], ultima:ex.ultima||{}, dieta:ex.dieta||null, diete:Array.isArray(ex.diete)? ex.diete : null, catalogo:ex.catalogo||[],
     video:(vecchia&&vecchia.video)||{}, videoFirma:(vecchia&&vecchia.videoFirma)||'', extra:ex, sync:{settimana:sett}};
   const n={_t:[], _wrows:righe.map((r,i)=>({rid:i, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note, video:r.video,
     serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:false, test:r.test}))};
@@ -5672,7 +6294,7 @@ function colStacca(){
   if(colCollegata()){ SCHEDA.collegata=false; salvaScheda(SCHEDA); }
   COL.msgErr=false; COL.msg=c.nome? tt('Scollegato da')+' «'+c.nome+'».' : ''; colRender();
 }
-function colApri(){ try{ fcStato(FC.stato); zpRender(); }catch(e){} navEntra(); if(!SCHEDA){ $('benvenuto').hidden=true; ['menu','home','alim','foto','bil','fc','sal'].forEach(x=>{ $(x).hidden=true; }); $('col').hidden=false; } else mostra('col'); colRender(); avvRender(); colPresto(); }
+function colApri(){ try{ fcStato(FC.stato); zpRender(); dispRender(); if(dispHa('hc')) hcControlla(); }catch(e){} navEntra(); if(!SCHEDA){ $('benvenuto').hidden=true; ['menu','home','alim','foto','bil','fc','sal'].forEach(x=>{ $(x).hidden=true; }); $('col').hidden=false; } else mostra('col'); colRender(); avvRender(); colPresto(); }
 function colEsci(){ if(SCHEDA){ aggiornaStato(); mostra('menu'); } else { $('col').hidden=true; avvia(); } }
 function colRender(){
   const P=colPuo(), conf=colConf(), att=colAttivo();
@@ -5681,7 +6303,8 @@ function colRender(){
     const sn=$('imp-sez-sens'); if(sn) sn.hidden=!window.tmsBLE; const sa=$('imp-sez-avv'); if(sa) sa.hidden=!window.tmsAvvisi;
     const pl=$('col-pill'); if(pl){ const on=P && colAttivo(); pl.textContent=on? tt('collegato') : tt('non collegato'); pl.classList.toggle('si', on); }
     impTendina('col-box', P && colAttivo()); }
-  { const fi=$('fc-imp'); if(fi) fi.hidden=!window.tmsBLE; }
+  { const fi=$('fc-imp'); if(fi) fi.hidden=!window.tmsBLE || !dispVuole('battito'); }
+  try{ dispRender(); }catch(e){}
   { const n=$('ben-solo-apk'); if(n) n.hidden=P; }
   const avv=$('avv-box'); if(avv) avv.hidden=!window.tmsAvvisi;
   const meta=$('meta-col');
@@ -5780,6 +6403,10 @@ window.apriDaAvviso=apriDaAvviso;
 $('vai-col').onclick=colApri; $('col-da-ben').onclick=colApri; $('ben-imp').onclick=colApri;
 $('zp-salva').onclick=()=>{ zpSalvaChiave(); }; $('zp-prova').onclick=()=>{ zpProva(); }; $('zp-togli').onclick=()=>{ zpTogliChiave(); };
 $('zp-sinc').onclick=()=>{ zpSincronizza(true); };
+$('disp-scegli').onclick=()=>dispApri(); $('disp-tutorial').onclick=()=>dispRivedi(); $('dispclose').onclick=()=>dispChiudi();
+$('dispov').onclick=e=>{ if(e.target===$('dispov')) dispChiudi(); };
+$('hc-consenti').onclick=()=>{ hcConsenti(); }; $('hc-leggi').onclick=()=>{ hcSincronizza(true); };
+$('hc-apri').onclick=()=>{ try{ if(window.tmsSalute && window.tmsSalute.apri) window.tmsSalute.apri(); }catch(e){} };
 $('zp-diag-copia').onclick=()=>{ zpDiagCopia(); };
 document.querySelectorAll('#fc-fasi [data-ff]').forEach(b=>{ b.onclick=()=>fcFasi(b.dataset.ff); });
 $('sal-aggiorna').onclick=()=>{ salAggiorna(); };
@@ -5789,7 +6416,7 @@ zpCaricaChiave().then(()=>zpdCarica()).then(()=>{ zpRender(); ZP.pronta=true;
   natSempreAvvio().catch(()=>{});
   setTimeout(()=>{ widgetAggiorna(true); }, 2500);   /* il widget coi dati già sul telefono */
   Promise.resolve(window.tmsSeduta && window.tmsSeduta.widgetAperto && window.tmsSeduta.widgetAperto()).then(r=>{ if(r && r.si) salDaWidget(); }).catch(()=>{});
-  setTimeout(()=>{ zpSincAuto().catch(()=>{}); }, 3000); }).catch(()=>{ if(window.TmsServizio) servizioFine(null); });
+  setTimeout(()=>{ zpSincAuto().catch(()=>{}); hcSincAuto().catch(()=>{}); }, 3000); }).catch(()=>{ if(window.TmsServizio) servizioFine(null); });
 /* uscendo dall'app il widget prende gli ultimi numeri */
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && !window.TmsServizio && ZPD) widgetAggiorna(true); });
 /* tornando nell'app: i dati del bracciale si rileggono (il servizio può averli scaricati ad app chiusa) e lo stato

@@ -202,11 +202,18 @@ if(CART){
       quando (natAggiorna, natSempre) e riceve gli eventi «pip» (window.tmsInPip), «sempre» (stato del
       collegamento, window.tmsSempreStato) e «sincronizza» (sono passati 30 minuti, window.tmsSincServizio).
       window.tmsPonte = il bracciale tenuto dal servizio (scrivi, leggi, notifiche; dati con l'evento «bleDati»). ── */
+/* ── ⌚ HEALTH CONNECT (plugin TmsSalute, 1.12.0): sonno e dati del giorno scritti dall'app del dispositivo (Samsung Health,
+      Garmin Connect, Fitbit, Oura…), solo lettura e solo da Android 14. La pagina: hcControlla, hcConsenti, hcSincronizza. ── */
+const SALP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TmsSalute)||null;
+if(SALP){
+  window.tmsSalute={ disponibile:()=>SALP.disponibile(), permessi:()=>SALP.permessi(), leggi:o=>SALP.leggi(o||{}), apri:()=>SALP.apri() };
+}
 const SEDP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TmsSeduta)||null;
 if(SEDP){
   window.tmsSeduta={
     avvia:o=>SEDP.avvia(o), ferma:()=>SEDP.ferma(), campioni:o=>SEDP.campioni(o||{}),
-    pip:a=>SEDP.pip({attivo:!!a}), batteria:()=>SEDP.batteria(), chiediBatteria:()=>SEDP.chiediBatteria(),
+    /* finestra mobile: se c'è un allenamento e quali pulsanti mostrare ([{id, titolo}], al massimo 3; 1.12.0) */
+    pip:(a, azioni)=>SEDP.pip({attivo:!!a, azioni:Array.isArray(azioni)? azioni : []}), batteria:()=>SEDP.batteria(), chiediBatteria:()=>SEDP.chiediBatteria(),
     sempre:o=>SEDP.sempre(o||{attivo:false}), stato:()=>SEDP.stato(), sincFatta:o=>SEDP.sincFatta(o||{}),
     /* GPS delle attività all'aperto (1.9.0): punti presi dal servizio, permesso della posizione */
     posizioni:o=>SEDP.posizioni(o||{}), permessoPosizione:()=>SEDP.permessoPosizione(),
@@ -225,6 +232,7 @@ if(SEDP){
   };
   try{ SEDP.addListener('bleDati', ev=>{ if(ascolto && ev) ascolto(String(ev.car||''), daHex(ev.valore)); }); }catch(e){}
   try{ SEDP.addListener('pip', ev=>{ try{ if(window.tmsInPip) window.tmsInPip(!!(ev && ev.attivo)); }catch(e){} }); }catch(e){}
+  try{ SEDP.addListener('pipAzione', ev=>{ try{ if(window.tmsPipAzione && ev && ev.azione) window.tmsPipAzione(String(ev.azione)); }catch(e){} }); }catch(e){}
   try{ SEDP.addListener('sempre', ev=>{ try{ if(window.tmsSempreStato) window.tmsSempreStato(ev||{}); }catch(e){} }); }catch(e){}
   try{ SEDP.addListener('sincronizza', ()=>{ try{ if(window.tmsSincServizio) window.tmsSincServizio(); }catch(e){} }); }catch(e){}
   try{ SEDP.addListener('widget', ()=>{ try{ if(window.tmsDaWidget) window.tmsDaWidget(); }catch(e){} }); }catch(e){}

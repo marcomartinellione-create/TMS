@@ -76,6 +76,13 @@ async function apri(opz = {}) {
           read: async o => { reg.ble.push(['read', o]); return { value: '33 2e 32 35 2e 30 2e 33' }; },
           addListener: async (ev, cb) => { reg.bleAscolti[ev] = cb; return { remove() { delete reg.bleAscolti[ev]; } }; }
         } } : {}),
+        /* Health Connect finto (plugin TmsSalute, 1.12.0) */
+        ...(opz.salute ? { TmsSalute: {
+          disponibile: async () => JSON.parse(JSON.stringify(opz.salute.info)),
+          permessi: async () => { reg.chiamate.push(['hcPermessi']); if (!opz.salute.nega) opz.salute.info.permessi = { battito: true, passi: true, sonno: true, hrv: true, spo2: true, resp: true, rip: true }; return JSON.parse(JSON.stringify(opz.salute.info)); },
+          leggi: async o => { reg.chiamate.push(['hcLeggi', o]); return JSON.parse(JSON.stringify(opz.salute.dati || { ok: true })); },
+          apri: async () => { reg.chiamate.push(['hcApri']); return {}; }
+        } } : {}),
         /* cartella condivisa finta (plugin TmsCartella): registra e risponde */
         ...(opz.cartella ? { TmsCartella: {
           scegli: async () => { reg.cart.push(['scegli']); return { uri: 'content://tree/6-TMS', nome: '6 - TMS' }; },
@@ -379,6 +386,15 @@ async function apri(opz = {}) {
     w.eval('sedInizia(GIORNI[0])'); await attendi(60);
     const av = reg.chiamate.filter(x => x[0] === 'avvia').pop(), pp = reg.chiamate.filter(x => x[0] === 'pip').pop();
     ok(av && /Seduta/.test(av[1].titolo) && av[1].inizio > 0 && pp && pp[1].attivo === true, 'seduta: «Inizia» avvia il servizio in primo piano e prepara la finestra mobile ({attivo:true})');
+    ok(Array.isArray(pp[1].azioni) && pp[1].azioni.map(x => x.id).join() === 'avvia' && pp[1].azioni[0].titolo === 'Avvia recupero' && typeof reg.ascolti['seduta:pipAzione'] === 'function',
+       'finestra mobile (1.12.0): senza recupero in corso un solo pulsante, «Avvia recupero»; la pagina ascolta i pulsanti («pipAzione»)');
+    reg.ascolti['seduta:pipAzione']({ azione: 'avvia' }); await attendi(30);
+    const pp2 = reg.chiamate.filter(x => x[0] === 'pip').pop();
+    ok(d.getElementById('tbar').classList.contains('show') && pp2[1].azioni.map(x => x.id).join() === 'pausa,piu,stop',
+       'finestra mobile: «Avvia recupero» dal pulsante fa partire il recupero dell\'esercizio e i pulsanti diventano Pausa, +15 s, Ferma');
+    reg.ascolti['seduta:pipAzione']({ azione: 'stop' }); await attendi(30);
+    ok(!d.getElementById('tbar').classList.contains('show') && reg.chiamate.filter(x => x[0] === 'pip').pop()[1].azioni.map(x => x.id).join() === 'avvia',
+       'finestra mobile: «Ferma» chiude il recupero e torna «Avvia recupero»');
     reg.ascolti['seduta:pip']({ attivo: true }); await attendi(30);
     ok(d.body.classList.contains('in-pip') && d.getElementById('pip-vista').hidden === false, 'finestra mobile: l\'evento del nativo mostra la vista compatta');
     reg.ascolti['seduta:pip']({ attivo: false }); await attendi(30);
@@ -468,6 +484,16 @@ async function apri(opz = {}) {
     ok(kd && kd.digDa === 'dieta' && kd.dig === 234 && Math.abs(kd.tot - (kd.bas + kd.vit + kd.mov + kd.dig)) <= 1 && kd.bas === k1.bas && kd.mov === k1.mov &&
        kn.digDa === 'stima' && Math.abs(kn.dig - kn.tot * 0.1) <= 1 && kp.digDa === 'stima' && kp.dig === k1.dig,
        'calorie: digestione dai macronutrienti della dieta (150 g di proteine × 25 % + 250 g di carboidrati × 7,5 % + 70 g di grassi × 1,5 % = 234 kcal); col giorno segnato «non seguita» o prima del piano torna il 10 %');
+    /* coi PERIODI mandati dal PC (1.12.0) vale il periodo che copre il giorno, come sul PC; lista vuota = 10 % anche col piano */
+    E('localStorage.setItem(dietaKey(), JSON.stringify({dal:"2026-11-25", giorni:{}})); SCHEDA.diete=[{dal:"2026-11-18", al:"2026-11-24", kcal:2300, proteine:150, carboidrati:250, grassi:70}]');
+    const kpe = E('kcGiorno("2026-11-20")');
+    E('SCHEDA.diete=[]');
+    const kpv = E('kcGiorno("2026-11-20")');
+    E('SCHEDA.diete=[{dal:"2026-11-21", al:"", kcal:2300, proteine:150, carboidrati:250, grassi:70}]');
+    const kpd = E('kcGiorno("2026-11-20")');
+    ok(kpe.digDa === 'dieta' && kpe.dig === 234 && kpv.digDa === 'stima' && kpd.digDa === 'stima',
+       'calorie: coi periodi del PC la dieta del giorno è quella del periodo che lo copre (anche prima che il piano arrivasse sul telefono); senza periodi il 10 %, come sul PC');
+    E('delete SCHEDA.diete');
     E('SCHEDA.dieta=window.__dietaPrima; if(window.__segniPrima==null) localStorage.removeItem(dietaKey()); else localStorage.setItem(dietaKey(), window.__segniPrima)');
     E('SEDUTE_PESI_FC=[{id:"p|x", data:"2026-11-20", ora:"10:00", durataSec:3600, fc:new Array(720).fill(160), fcPasso:5}]');
     const k2 = E('kcGiorno("2026-11-20")');
@@ -554,6 +580,111 @@ async function apri(opz = {}) {
        'spiegazioni: il tasto apre la finestra con titolo, quattro parti (come si misura, riferimenti, come leggerlo, limiti) e le fonti');
     E('risali()');
     ok(iov.style.display === 'none', 'spiegazioni: indietro chiude la finestra');
+    a.dom.window.close(); }
+
+  /* ── SMART BAND E OROLOGI (1.12.0): scelta del dispositivo, tutorial, Health Connect ── */
+  { const a = await apri({ ble: true, seduta: true }), { w, d } = a, E = s => w.eval(s);
+    await attendi(150);
+    E('colApri()'); await attendi(40);
+    const box = d.getElementById('disp-box');
+    ok(box && !box.hidden && /Nessun dispositivo/.test(d.getElementById('disp-nome').textContent) && !d.getElementById('fc-imp').hidden,
+       'smart band: in Impostazioni la scheda «Il tuo dispositivo», ancora da scegliere (i riquadri di prima restano visibili)');
+    d.getElementById('disp-scegli').click(); await attendi(20);
+    const ov = d.getElementById('dispov'), marche = [...d.querySelectorAll('#disp-corpo [data-disp-m] .disp-marca-n')].map(b => b.textContent);
+    ok(ov.style.display === 'flex' && marche.length >= 14 && ['Amazfit', 'Garmin', 'Samsung', 'Polar', 'Xiaomi', 'Huawei · Honor', 'Fascia cardio', 'Apple Watch'].every(m => marche.includes(m)),
+       'smart band: il pannello elenca le marche (' + marche.length + ')');
+    [...d.querySelectorAll('#disp-corpo [data-disp-m]')].find(b => /^Garmin/.test(b.textContent)).click(); await attendi(20);
+    const passi = E('DT.passi.map(function(p){ return p.az||"-"; }).join()');
+    ok(passi === 'cosa,-,fascia,hc-controllo,-,hc,hc-leggi,-' && /Battito in diretta/.test(d.getElementById('disp-corpo').textContent) && /Sonno/.test(d.getElementById('disp-corpo').textContent) && /Passo 1 di 8/.test(d.getElementById('disp-corpo').textContent) &&
+       JSON.parse(w.localStorage.getItem('tms-dispositivo')).m === 'Garmin',
+       'smart band: Garmin (un solo modello) apre subito il tutorial: cosa otterrai, trasmissione del battito, collega, Health Connect (8 passi)');
+    d.getElementById('disp-av').click(); await attendi(10);
+    ok(/Broadcast Heart Rate/.test(d.getElementById('disp-corpo').textContent) && /Passo 2 di 8/.test(d.getElementById('disp-corpo').textContent), 'smart band: il passo del Garmin dice come accendere la trasmissione del battito');
+    d.getElementById('disp-av').click(); await attendi(10);
+    ok(d.getElementById('disp-az').contains(d.getElementById('fc-trovati')) && d.getElementById('disp-cerca'),
+       'smart band: nel passo «Collega» ci sono «Cerca» e l\'elenco dei dispositivi trovati (gli stessi della fascia cardio)');
+    d.getElementById('dispclose').click(); await attendi(10);
+    ok(ov.style.display === 'none' && d.getElementById('fc-imp').contains(d.getElementById('fc-trovati')) && /Garmin/.test(d.getElementById('disp-nome').textContent) &&
+       !d.getElementById('fc-imp').hidden && d.getElementById('zp-box').hidden,
+       'smart band: chiuso il pannello l\'elenco torna al suo posto; la scheda dice Garmin e mostra solo i riquadri che servono');
+    /* Amazfit: modelli, poi il tutorial del collegamento completo con la chiave */
+    d.getElementById('disp-scegli').click(); await attendi(10);
+    [...d.querySelectorAll('#disp-corpo [data-disp-m]')].find(b => /^Amazfit/.test(b.textContent)).click(); await attendi(10);
+    const modelli = d.querySelectorAll('#disp-corpo [data-disp-n]');
+    ok(modelli.length === 11 && /Completo/.test(modelli[0].textContent) && modelli[0].querySelector('.disp-priv.telefono') && /Solo sul telefono/.test(modelli[0].textContent),
+       'smart band: Amazfit elenca i modelli Zepp OS (' + modelli.length + '), ognuno col colore della categoria «Completo» e il lucchetto «Solo sul telefono»');
+    [...modelli].find(b => /Balance/.test(b.textContent)).click(); await attendi(10);
+    ok(E('DT.passi.map(function(p){ return p.az||"-"; }).join()') === 'cosa,-,guida-chiave,chiave,-,-,zepp,-', 'smart band: tutorial Zepp OS (abbina, prendi la chiave, incollala, Heart Rate Push, chiudi Zepp, prova e sincronizza)');
+    E('DT.i=3; dispPanello()'); await attendi(10);
+    ok(d.getElementById('disp-az').contains(d.getElementById('zp-chiave')) && d.getElementById('disp-az').contains(d.getElementById('zp-salva')), 'smart band: nel passo della chiave c\'è il campo per incollarla, lo stesso del riquadro Bracciale');
+    E('dispChiudi()');
+    ok(d.getElementById('zp-box').contains(d.getElementById('zp-chiave')) && !d.getElementById('zp-box').hidden, 'smart band: chiuso, il campo della chiave torna nel riquadro Bracciale (visibile per Zepp OS)');
+    /* Apple Watch: niente collegamento, lo dice */
+    /* colori, simboli e tabella dei dati (30/11/2026) */
+    E('dispApri()'); await attendi(10);
+    const bot = n => [...d.querySelectorAll('#disp-corpo [data-disp-m]')].find(b => b.querySelector('.disp-marca-n').textContent === n);
+    ok(bot('Amazfit').querySelector('.disp-priv.telefono') && bot('Oura').querySelector('.disp-priv.produttore') && bot('Xiaomi').querySelectorAll('.disp-marca-s i').length === 3,
+       'categorie: ogni marca ha i pallini delle sue categorie e il simbolo (lucchetto: solo sul telefono; nuvola: passa dal produttore)');
+    d.getElementById('disp-vedi-tab').click(); await attendi(10);
+    const tab = d.querySelector('#disp-corpo .disp-tab');
+    ok(tab && tab.querySelectorAll('thead th').length === 6 && tab.querySelectorAll('tbody tr').length === 12 && d.querySelectorAll('#disp-corpo .disp-gruppo').length === 5 &&
+       /Stress/.test(tab.textContent) && /Passa dal produttore/.test(d.getElementById('disp-corpo').textContent),
+       'categorie: la tabella dei dati (12 dati × 5 categorie coi loro colori), la legenda dei simboli e i dispositivi di ogni categoria');
+    d.getElementById('disp-ind').click(); await attendi(10);
+    d.getElementById('disp-vedi-cons').click(); await attendi(10);
+    ok(d.querySelectorAll('#disp-corpo .disp-cons h4').length === 3, 'consigli: tre elenchi (sensori, privacy, compatibilità col TMS)');
+    d.getElementById('disp-ind').click(); await attendi(10);
+    [...d.querySelectorAll('#disp-corpo [data-disp-m]')].find(b => /Whoop/.test(b.textContent)).click(); await attendi(10);
+    const dati = [...d.querySelectorAll('#disp-corpo .disp-dati li')].map(li => li.className + ':' + li.textContent);
+    ok(dati.indexOf('si:Battito in diretta (allenamento)') >= 0 && dati.indexOf('si:Sonno') >= 0 && dati.indexOf('no:Passi') >= 0 && dati.indexOf('forse:HRV') >= 0 && dati.indexOf('no:Stress') >= 0,
+       'categorie: «Cosa otterrai» del Whoop: battito in diretta e sonno sì, passi no (la sua app non li scrive), HRV da vedere, stress no');
+    E('dispChiudi()');
+    E('dispApri()'); [...d.querySelectorAll('#disp-corpo [data-disp-m]')].find(b => /Apple Watch/.test(b.textContent)).click(); await attendi(10);
+    ok(E('DT.passi.length') === 1 && /iPhone/.test(d.getElementById('disp-corpo').textContent), 'smart band: Apple Watch spiega che con Android non si collega');
+    E('dispChiudi()');
+    a.dom.window.close(); }
+  /* Health Connect: conversione nel formato del bracciale */
+  { const a = await apri({ ble: true }), { w } = a, E = s => w.eval(s);
+    await attendi(150);
+    const r = JSON.parse(E(`(function(){ ZPD=zpdVuoto();
+      const x=new Date(); x.setHours(12,0,0,0); x.setDate(x.getDate()-3); const g=dataLoc(x), d0=new Date(g+'T00:00:00').getTime(), m=x=>d0+x*60000;
+      const y=new Date(x.getTime()); y.setDate(y.getDate()-1); const p0=new Date(dataLoc(y)+'T00:00:00').getTime();
+      const dati={fc:[[m(600)+15000, 80, 'com.garmin.android.apps.connectmobile'], [m(600)+45000, 90, 'com.garmin.android.apps.connectmobile'], [m(600)+30000, 200, 'com.sec.android.app.shealth'], [m(700), 70, 'com.garmin.android.apps.connectmobile']],
+        passi:[[m(600), m(602), 120, 'com.garmin.android.apps.connectmobile'], [m(800), m(800)+30000, 40, 'com.garmin.android.apps.connectmobile'], [m(600), m(602), 999, 'com.sec.android.app.shealth']],
+        sonno:[[p0+23*3600000, m(420), [[p0+23*3600000, p0+25*3600000, 4], [p0+25*3600000, p0+26.5*3600000, 5], [p0+26.5*3600000, p0+27.5*3600000, 6], [p0+27.5*3600000, p0+27.5*3600000+600000, 1], [p0+27.5*3600000+600000, m(420), 4]], 'com.garmin.android.apps.connectmobile'],
+          [m(840), m(870), [[m(840), m(870), 2]], 'com.garmin.android.apps.connectmobile']],
+        hrv:[[m(180), 45, 'com.garmin.android.apps.connectmobile']], spo2:[[m(200), 96, 'com.garmin.android.apps.connectmobile'], [m(900), 98, 'com.garmin.android.apps.connectmobile']],
+        resp:[[m(210), 14.5, 'com.garmin.android.apps.connectmobile']], rip:[[m(400), 52, 'com.garmin.android.apps.connectmobile']]};
+      const e=hcUnisci(dati, p0, d0+86400000, 'garmin');
+      return JSON.stringify({e:e, g:g, ini:zpLoc(p0+23*3600000), fin:zpLoc(m(420)), s1:ZPD.s[1].filter(v=>v[0]>=m(600) && v[0]<m(603)), m800:ZPD.s[1].find(v=>v[0]===m(800)), passi:ZPD.passi[g], notte:ZPD.notti[g], s38:ZPD.s[38], s37:ZPD.s[37].length,
+        gv:zpGiornoValori(g), nv:zpNotteValori(ZPD.notti[g]), ev:zpPreparaEventi(), tipi:Object.keys(ZPD.eventi).sort(), fonte:ZPD.fonte}); })()`));
+    ok(r.s1.length === 2 && r.s1[0][2] === 85 && r.s1[0][1] === 60 && r.s1[1][1] === 60 && r.s1[1][2] === 0 && r.m800[1] === 40 && r.passi === 160,
+       'Health Connect: battito alla media del minuto (85) e passi distribuiti sui minuti (60 + 60) della sola fonte scelta (Garmin, non Samsung); totale del giorno 160');
+    ok(r.notte && r.notte.inizio === r.ini && r.notte.fine === r.fin && /T23:00$/.test(r.ini) && /T07:00$/.test(r.fin) && JSON.stringify(r.notte.fasi) === JSON.stringify([[0,120,'leggero'],[120,210,'profondo'],[210,270,'rem'],[270,280,'sveglio'],[280,480,'leggero']]) &&
+       r.notte.sonnellini && r.notte.sonnellini.length === 1 && r.notte.punteggio === undefined,
+       'Health Connect: la notte con le sue fasi (leggero, profondo, REM, sveglio) nel formato del bracciale; il pisolino senza fasi diventa un sonnellino');
+    ok(r.gv.rmssd === 45 && r.gv.fcRiposo === 52 && r.gv.spo2Med === 97 && r.gv.resp === 14.5 && r.nv.spo2 === 96 && r.nv.hrv === 45 && r.s38.length === 1,
+       'Health Connect: HRV, battito a riposo, SpO2 (del giorno e della notte) e respirazione danno gli stessi valori del bracciale');
+    ok(r.ev >= 2 && r.tipi.indexOf('sonno|' + r.g) >= 0 && r.tipi.indexOf('bracciale|' + r.g) >= 0 && r.fonte === 'hc',
+       'Health Connect: nascono gli stessi eventi per il PC (tms-sonno e tms-bracciale)');
+    a.dom.window.close(); }
+  /* Health Connect: permessi e lettura col plugin */
+  { const info = { ok: true, sdk: 34, permessi: { battito: false, passi: false, sonno: false } };
+    const g = new Date(Date.now() - 86400000), z = n => String(n).padStart(2, '0'), ieri = g.getFullYear() + '-' + z(g.getMonth() + 1) + '-' + z(g.getDate());
+    const fine = new Date(ieri + 'T07:00:00').getTime();
+    const dati = { ok: true, fc: [[fine + 3600000, 64, 'com.sec.android.app.shealth']], passi: [[fine + 3600000, fine + 3660000, 80, 'com.sec.android.app.shealth']],
+      sonno: [[fine - 8 * 3600000, fine, [[fine - 8 * 3600000, fine - 4 * 3600000, 4], [fine - 4 * 3600000, fine, 5]], 'com.sec.android.app.shealth']], hrv: [], spo2: [], resp: [], rip: [] };
+    const a = await apri({ ble: true, salute: { info: info, dati: dati }, ls: { 'tms-dispositivo': JSON.stringify({ m: 'Samsung', n: 'Galaxy Watch' }) } }), { w, d, reg } = a, E = s => w.eval(s);
+    await attendi(200);
+    E('colApri()'); await attendi(60);
+    ok(!d.getElementById('hc-box').hidden && d.getElementById('fc-imp').hidden && /da consentire/.test(d.getElementById('hc-pill').textContent),
+       'Health Connect: col Galaxy Watch in Impostazioni il riquadro Health Connect (da consentire); niente fascia cardio');
+    await E('hcConsenti()'); await attendi(80);
+    const lett = reg.chiamate.filter(x => x[0] === 'hcLeggi').pop();
+    ok(reg.chiamate.some(x => x[0] === 'hcPermessi') && lett && Math.abs((Date.now() - lett[1].da) - 7 * 86400000) < 60000 && /consentito/.test(d.getElementById('hc-pill').textContent) &&
+       E('ZPD.notti[' + JSON.stringify(ieri) + '] && ZPD.notti[' + JSON.stringify(ieri) + '].fasi.length') === 2 && /Letto da Health Connect/.test(d.getElementById('hc-stato').textContent),
+       'Health Connect: «Consenti» chiede i permessi e legge subito gli ultimi 7 giorni; la notte di Samsung Health entra');
+    ok(E('salFonte()') === 'hc', 'Health Connect: la Salute prende sonno e dati del giorno da Health Connect');
     a.dom.window.close(); }
 
   /* ── collegamento col PC del personal (dal 24/11/2026 passa dall'hub del TMS) e aggiornamento dell'APK ── */
@@ -683,7 +814,14 @@ async function apri(opz = {}) {
          /targetCellWidth="4"/.test(info) && /targetCellHeight="3"/.test(info) && /your day/.test(fs.readFileSync(path.join(res, 'values-en/tms_widget.xml'), 'utf8')) &&
          /name="tms_w_oggi">Oggi</.test(fs.readFileSync(path.join(res, 'values/tms_widget.xml'), 'utf8')) &&
          ['tms_w_bpm_b', 'tms_w_passi_b', 'tms_w_kcal_b', 'tms_w_sonno_b'].every(i => (lay.match(new RegExp('@\\+id/' + i + '"', 'g')) || []).length === 1),
-         'patch-android: widget a fasce, layout alto e basso con tutti gli id che TmsWidget.java usa (' + ids.length + ', una barra per fascia), icone col sonno, sfondo, informazioni (4 × 3) e testi IT/EN'); }
+         'patch-android: widget a fasce, layout alto e basso con tutti gli id che TmsWidget.java usa (' + ids.length + ', una barra per fascia), icone col sonno, sfondo, informazioni (4 × 3) e testi IT/EN');
+      const mainJ = fs.readFileSync(path.join(QUI, 'nativo/MainActivity.java'), 'utf8');
+      const icone = [...mainJ.matchAll(/"(tms_pip_\w+)"/g)].map(m => m[1]);
+      ok(fs.existsSync(path.join(java, 'TmsSalutePlugin.java')) && /android\.permission\.health\.READ_SLEEP/.test(man1) && man1.split('ViewPermissionUsageActivity').length === 2 &&
+         /android\.intent\.category\.HEALTH_PERMISSIONS/.test(man1) && man1.split('android:supportsPictureInPicture').length === 2 && /registerPlugin\(TmsSalutePlugin\.class\)/.test(mainJ),
+         'patch-android: Health Connect (plugin copiato e registrato, permessi di sola lettura, activity-alias dei permessi della salute; rilanciato non si doppia)');
+      ok(icone.length === 4 && icone.every(n => fs.existsSync(path.join(res, 'drawable', n + '.xml'))) && /RECEIVER_NOT_EXPORTED/.test(mainJ) && /setActions\(azioni\(\)\)/.test(mainJ),
+         'patch-android: le icone dei pulsanti della finestra mobile che MainActivity usa (' + icone.join(', ') + '); ricevitore dei pulsanti non esportato'); }
     ok(/versionName "1\.8\.1"/.test(fs.readFileSync(path.join(T, 'android/app/build.gradle'), 'utf8')) || VERSIONE !== '1.8.1', 'patch-android: versione dell\'APK dal package.json (' + VERSIONE + ')');
     try { fs.rmSync(T, { recursive: true, force: true }); } catch (e) {} }
 

@@ -100,6 +100,13 @@ public class TmsSedutaPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /* un pulsante della finestra mobile toccato (broadcast privato ricevuto dalla MainActivity) */
+    static void pipAzione(String azione) {
+        TmsSedutaPlugin p = istanza; if (p == null) return;
+        JSObject r = new JSObject(); r.put("azione", azione);
+        p.notifyListeners("pipAzione", r, true);
+    }
+
     /* la MainActivity avvisa quando entra o esce dalla finestra mobile */
     static void pipCambiato(boolean attivo) {
         TmsSedutaPlugin p = istanza; if (p == null) return;
@@ -180,8 +187,18 @@ public class TmsSedutaPlugin extends Plugin {
     @PluginMethod
     public void pip(PluginCall call) {
         final boolean attivo = Boolean.TRUE.equals(call.getBoolean("attivo", false));
+        /* i pulsanti della finestra mobile (1.12.0): [{id, titolo}] */
+        final java.util.List<String[]> azioni = new java.util.ArrayList<>();
+        try {
+            com.getcapacitor.JSArray a = call.getArray("azioni");
+            for (int k = 0; a != null && k < a.length(); k++) {
+                org.json.JSONObject o = a.optJSONObject(k); if (o == null) continue;
+                String id = o.optString("id", ""); if (id.isEmpty()) continue;
+                azioni.add(new String[]{id, o.optString("titolo", id)});
+            }
+        } catch (Exception e) { }
         getActivity().runOnUiThread(() -> {
-            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).impostaPip(attivo);
+            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).impostaPip(attivo, azioni);
         });
         JSObject r = new JSObject(); r.put("supportato", MainActivity.pipSupportato(getContext()));
         call.resolve(r);

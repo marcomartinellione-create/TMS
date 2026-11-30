@@ -52,7 +52,7 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
 {
   const dest = path.join(MAIN, 'java', ...PKG.split('.'));
   fs.mkdirSync(dest, { recursive: true });
-  for (const f of ['MainActivity.java', 'TmsFilePlugin.java', 'TmsCartellaPlugin.java', 'TmsSedutaPlugin.java', 'TmsSedutaService.java', 'TmsAvvioReceiver.java', 'TmsWidget.java']) {
+  for (const f of ['MainActivity.java', 'TmsFilePlugin.java', 'TmsCartellaPlugin.java', 'TmsSedutaPlugin.java', 'TmsSedutaService.java', 'TmsAvvioReceiver.java', 'TmsWidget.java', 'TmsSalutePlugin.java']) {
     fs.copyFileSync(path.join(QUI, 'nativo', f), path.join(dest, f));
   }
   console.log('sorgenti nativi copiati in ' + path.relative(QUI, dest));
@@ -172,8 +172,28 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
     if (s.split('<activity').length !== 2) { console.error('patch-android: AndroidManifest inatteso (<activity>)'); process.exit(1); }
     s = s.replace('<activity', '<activity\n            android:supportsPictureInPicture="true"\n            android:resizeableActivity="true"');
   }
+  /* HEALTH CONNECT (1.12.0, TmsSalutePlugin): solo LETTURA di battito, passi, sonno, HRV, SpO2, respirazione e battito a
+     riposo; Android 14 mostra la richiesta dei permessi solo se l'app dichiara l'activity-alias VIEW_PERMISSION_USAGE con
+     la categoria HEALTH_PERMISSIONS (developer.android.com, Health Connect › Get started). Va DOPO la finestra mobile:
+     quel controllo conta i «<activity» e l'alias ne aggiunge uno. */
+  if (!s.includes('android.permission.health.READ_HEART_RATE')) {
+    s = s.replace('</manifest>', '    <!-- TMS: Health Connect, solo lettura -->\n' +
+      ['HEART_RATE', 'STEPS', 'SLEEP', 'HEART_RATE_VARIABILITY', 'OXYGEN_SATURATION', 'RESPIRATORY_RATE', 'RESTING_HEART_RATE']
+        .map(p => '    <uses-permission android:name="android.permission.health.READ_' + p + '" />\n').join('') + '</manifest>');
+  }
+  if (!s.includes('ViewPermissionUsageActivity')) {
+    if (s.split('</application>').length !== 2) { console.error('patch-android: AndroidManifest inatteso (</application>)'); process.exit(1); }
+    s = s.replace('</application>', '    <!-- TMS: Health Connect (Android 14), da dove si spiega l\'uso dei permessi della salute -->\n' +
+      '        <activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity"\n' +
+      '            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">\n' +
+      '            <intent-filter>\n' +
+      '                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />\n' +
+      '                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />\n' +
+      '            </intent-filter>\n' +
+      '        </activity-alias>\n    </application>');
+  }
   scrivi(f, s);
-  console.log('AndroidManifest: vibrazione, bilancia Bluetooth senza posizione, aggiornamento dell\'APK, fotocamera, sveglie esatte, seduta in primo piano, sempre collegato, finestra mobile, widget');
+  console.log('AndroidManifest: vibrazione, bilancia Bluetooth senza posizione, aggiornamento dell\'APK, fotocamera, sveglie esatte, seduta in primo piano, sempre collegato, finestra mobile, widget, Health Connect');
   /* icona dei promemoria (barra delle notifiche): una sagoma bianca, Android la colora da sé */
   scrivi(path.join(RES, 'drawable', 'ic_stat_tms.xml'),
     '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: icona dei promemoria (bilancia). Generato da scripts/patch-android.js -->\n' +
@@ -245,6 +265,15 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n' +
     '    <solid android:color="#FFFDFAF5" />\n    <stroke android:width="1dp" android:color="#FFE6DBC6" />\n    <corners android:radius="22dp" />\n</shape>\n');
   ic('tms_w_luna', ['M19.5 14.6A7.6 7.6 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1z']);
+  /* pulsanti della finestra mobile (1.12.0, MainActivity.azioni): forme piene bianche, il sistema le mostra sul velo scuro */
+  const icPip = (nome, d) => scrivi(path.join(RES, 'drawable', nome + '.xml'),
+    '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: pulsante della finestra mobile. Generato da scripts/patch-android.js -->\n' +
+    '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n' +
+    '    <path android:fillColor="#FFFFFFFF" android:pathData="' + d + '" />\n</vector>\n');
+  icPip('tms_pip_play', 'M8 5.5v13l10.5-6.5z');
+  icPip('tms_pip_pausa', 'M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z');
+  icPip('tms_pip_stop', 'M6.5 6.5h11v11h-11z');
+  icPip('tms_pip_piu', 'M10.9 5h2.2v5.9H19v2.2h-5.9V19h-2.2v-5.9H5v-2.2h5.9z');
   /* una FASCIA (1.11.0, Marco: «fasce una sopra all'altra che si completano»): icona, nome, numero grande, dettaglio e,
      sotto, la barra che si riempie (la disegna TmsWidget.java). Gli id: <pre>_l nome, <pre> numero, <pre>_u dettaglio,
      <pre>_b barra. Nel widget basso il nome non si vede (resta l'icona), ma gli id ci sono tutti: RemoteViews si
