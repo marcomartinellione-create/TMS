@@ -5791,6 +5791,162 @@ console.log('--- T17: Corpo › Recupero (sonno e dati del giorno dal bracciale)
     di.dom.window.close(); }
 }
 
+console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');
+{
+  /* 30/11/2026, A1 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): «Dalla scorsa» apre la finestra
+     con le proposte; diventa scheda solo ciò che il personal applica. Scenario autosufficiente (gira anche in CI). */
+  const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
+  const ES = (nome, macro, prim, attr) => ({ nome, macro, gruppo: macro, tipo: 'Multi-articolare', fattore: 1, muscoli_primari: prim, muscoli_secondari: [], target: prim.join(', '), attrezzatura: attr });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'pia', nome: 'Pia', creato: '2026-01-01' }], active: 'pia' }));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Panca piana con bilanciere', 'Petto', ['pettorali'], 'bilanciere'),
+    ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'), ES('Curl con manubri', 'Braccia', ['bicipiti'], 'manubri'),
+    ES('Rematore con bilanciere', 'Schiena', ['dorsali'], 'bilanciere')]));
+  await fsmem.writeFile('TMS_Dati/pia/scheda.json', J({ settimanale: [
+      { giorno: 'Giorno 1', esercizio: 'Panca piana con bilanciere', note: '', serie: 3, rip: 10, peso: 60, rir: 2, rest: '2:00' },
+      { giorno: 'Giorno 1', esercizio: 'Curl con manubri', note: '', serie: 3, rip: 12, peso: 14, rest: '1:00' },
+      { giorno: 'Giorno 2', esercizio: 'Squat con bilanciere', note: '', serie: 1, rip: 5, peso: 100, rir: 4, rest: '3:00' },
+      { giorno: 'Giorno 2', esercizio: 'Squat con bilanciere', note: '', serie: 2, rip: 5, peso: 90, rir: 3, rest: '3:00' },
+      { giorno: 'Giorno 2', esercizio: 'Squat con bilanciere', note: 'test', serie: 1, rip: 1, peso: 130, test: true },
+      { giorno: 'Giorno 2', esercizio: 'Rematore con bilanciere', note: '', serie: 3, rip: 8, peso: 70, rir: 2 }],
+    mensile: [], riscaldamento: {}, setAttivo: 'Palestra', setsOrdine: ['Palestra'], setsSalvati: {} }));
+  await fsmem.writeFile('TMS_Dati/pia/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/pia/corpo.json', J({ dati_utente: { sesso: 'F', nascita: '1990-01-01', peso: 62, altezza: 168 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/pia/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document; const avvisi = []; w.alert = x => { avvisi.push(String(x)); }; w.confirm = () => true;
+  const E = s => w.eval(s), P = (par, ult, n, corpo) => JSON.parse(E('JSON.stringify(progProponi(' + J(par) + ',' + J(ult) + ',' + n + ',' + (corpo || 0) + '))'));
+  const D = { regola: 'doppia', min: 8, max: 10, passo: 2.5, rirObi: 2 };
+
+  /* le regole (funzione pura) */
+  { let r = P(D, [{ peso: 60, rip: 10, rir: 2 }, { peso: 60, rip: 11, rir: 1 }], 2);
+    ok(r.caso === 'su' && r.righe.every(x => x.peso === 62.5 && x.rip === 8) && r.righe[1].rir === 1, 'doppia: tutte le righe a fascia piena → + aumento e si riparte dal minimo (RIR copiato)');
+    r = P(D, [{ peso: 60, rip: 10 }, { peso: 60, rip: 9 }], 2);
+    ok(r.caso === 'rip' && r.righe[0].peso === 60 && r.righe[0].rip === 10 && r.righe[1].rip === 10, 'doppia: non ancora tutte a 10 → stesso carico, una ripetizione in più (mai oltre la fascia)');
+    r = P(D, [{ peso: 60, rip: 9 }, { peso: 60, rip: 5 }], 2);
+    ok(r.caso === 'sotto' && r.righe[0].rip === 10 && r.righe[1].rip === 6 && r.righe[1].peso === 60, 'doppia: una serie sotto la fascia (calata per la fatica) cresce di una ripetizione, senza saltare al minimo');
+    r = P(Object.assign({}, D, { passo: 0 }), [{ peso: 0, rip: 12 }], 1);
+    ok(r.caso === 'piena' && r.righe[0].peso === 0 && r.righe[0].rip === 12, 'doppia senza aumento in kg: a fascia piena resta tutto com\'è');
+    r = P({ regola: 'doppia', min: 5, max: 5, passo: 2.5, rirObi: 2 }, [{ peso: 100, rip: 5 }], 1);
+    ok(r.caso === 'su' && r.righe[0].peso === 102.5 && r.righe[0].rip === 5, 'doppia con min = max: progressione lineare');
+    r = P({ regola: 'rir', min: 5, max: 7, passo: 2.5, rirObi: 2 }, [{ peso: 100, rip: 5, rir: 4 }], 1);
+    ok(r.caso === 'rir' && r.righe[0].peso === 105 && r.righe[0].rip === 5 && r.righe[0].rir === 2 && r.dv === 5, 'dal RIR: 100 × 5 a RIR 4, obiettivo 2 (Epley) → 105 kg, come nella nota');
+    r = P({ regola: 'rir', min: 5, max: 7, passo: 2.5, rirObi: 0 }, [{ peso: 100, rip: 5, rir: 9 }], 1);
+    ok(r.righe[0].peso === 110, 'dal RIR: variazione limitata al 10 %');
+    r = P({ regola: 'rir', min: 5, max: 7, passo: 2.5, rirObi: 3 }, [{ peso: 100, rip: 5, rir: 1 }], 1);
+    ok(r.righe[0].peso === 95 && r.dv === -5, 'dal RIR: RIR sotto l\'obiettivo → carico più basso');
+    r = P({ regola: 'rir', min: 5, max: 7, passo: 2.5, rirObi: 2 }, [{ peso: 100, rip: 5, rir: null }], 1);
+    ok(r.caso === 'senza-rir' && r.righe[0].peso === 100, 'dal RIR: senza RIR registrato resta il carico');
+    r = P({ regola: 'rir', min: 5, max: 7, passo: 0, rirObi: 2 }, [{ peso: 0, rip: 10, rir: 6 }], 1);
+    ok(r.caso === 'rir-rip' && r.righe[0].rip === 12 && r.righe[0].peso === 0, 'dal RIR senza aumento in kg: cambiano le ripetizioni, al massimo ±2');
+    r = P({ regola: 'rir', min: 5, max: 7, passo: 2.5, rirObi: 2 }, [{ peso: 0, rip: 8, rir: 4 }], 1, 80);
+    ok(r.righe[0].peso === 5, 'dal RIR a corpo libero: il calcolo usa corpo + zavorra e cambia la zavorra');
+    r = P(Object.assign({}, D, { regola: 'uguale' }), [{ peso: 60, rip: 9, rir: 1 }], 2);
+    ok(r.caso === 'uguale' && r.righe[0].peso === 60 && r.righe[0].rip === 9 && r.righe[0].rir === 1 && r.righe[1] === null, 'come l\'ultima volta: valori copiati; la riga in più resta com\'è');
+    ok(P(Object.assign({}, D, { regola: 'tieni' }), [{ peso: 60, rip: 9 }], 1).righe[0] === null && P(D, [], 2).caso === 'nessuno', 'lascia com\'è e nessun dato: nessuna riga cambia');
+    ok(E('progPassoDi("Panca piana con bilanciere")') === 2.5 && E('progPassoDi("Curl con manubri")') === 2, 'aumento di serie dall\'attrezzatura del catalogo');
+    ok(E('JSON.stringify(progParNorm({regola:"x",min:12,max:9,passo:-1},{regola:"doppia",min:8,max:10,passo:2.5,rirObi:2}))') === J({ regola: 'doppia', min: 12, max: 12, passo: 2.5, rirObi: 2 }),
+       'parametri sporchi: regola sconosciuta, massimo sotto il minimo e aumento negativo si sistemano'); }
+
+  /* il pulsante si chiama «Progressioni» e il clic apre SOLO la scelta (Marco, 30/11) */
+  E('showTab("allenamento")'); await settle(200);
+  const M = () => d.getElementById('modal'), blk = k => [...M().querySelectorAll('tbody[data-pr-blk]')].find(x => x.dataset.prBlk === k);
+  const scheda0 = E('JSON.stringify(schedaRows())');
+  ok(/Progressioni/.test(d.getElementById('btn-prefill').textContent) && !/Dalla scorsa/.test(d.getElementById('panel-allenamento').textContent), 'il pulsante dei Pesi si chiama «Progressioni»');
+  d.getElementById('btn-prefill').click(); await settle(80);
+  ok(M().querySelector('h3').textContent === 'Progressioni' && M().querySelectorAll('input[name="prog-scelta"]').length === 3 && !M().querySelector('tbody[data-pr-blk]')
+     && M().querySelector('input[name="prog-scelta"]:checked').value === 'doppia', 'primo passo: solo la scelta della progressione (senza regole salvate: tre scelte, doppia di serie), nessun dato');
+  /* senza storico: lo dice nella finestra, dopo «Avanti» */
+  d.getElementById('prog-avanti').click(); await settle(50);
+  ok(/Nello Storico non c’è ancora/.test(M().textContent) && !d.getElementById('modal-bk').classList.contains('hidden') && avvisi.length === 0, 'senza storico: il messaggio resta nella finestra della scelta, niente avvisi sopra');
+  d.getElementById('prog-no').click(); await settle(30);
+
+  /* storico: la settimana scorsa (rematore: 6 settimane fa) */
+  const cur = E('(function(){var x=isoWeek(new Date());return schedaCode(x.anno,x.sett);})()');
+  const prev = E('weekPrev(' + cur + ')'); let vecchia = prev; for (let i = 0; i < 5; i++) vecchia = E('weekPrev(' + vecchia + ')');
+  const S = (scheda, esercizio, seduta, serie, rip, peso, rir, test) => ({ scheda, esercizio, seduta, test: !!test, serie, rip, peso, rest: '', rir, set: 'Palestra' });
+  E('DOC.storico=' + J([S(prev, 'Panca piana con bilanciere', 1, 3, 10, 60, 2), S(prev, 'Curl con manubri', 1, 3, 12, 14, 1),
+    S(prev, 'Squat con bilanciere', 1, 1, 5, 100, 4), S(prev, 'Squat con bilanciere', 1, 2, 5, 90, 3), S(prev, 'Squat con bilanciere', 1, 1, 1, 130, null, true),
+    S(vecchia, 'Rematore con bilanciere', 1, 3, 8, 70, 2)]) + '; DOC.scheda.progressione={"Squat con bilanciere":{regola:"rir",min:5,max:5,passo:2.5,rirObi:2}}; renderAllenamento();');
+  await settle(80);
+  d.getElementById('btn-prefill').click(); await settle(80);
+  const pan = 'Panca piana con bilanciere|1', sq = 'Squat con bilanciere|1', rem = 'Rematore con bilanciere|1';
+  ok(M().querySelectorAll('input[name="prog-scelta"]').length === 4 && M().querySelector('input[name="prog-scelta"]:checked').value === 'propria' && !M().querySelector('tbody[data-pr-blk]'),
+     'con regole salvate la prima scelta è «Ognuno con la sua regola»; ancora nessuna proposta');
+  d.getElementById('prog-avanti').click(); await settle(80);
+  ok(!d.getElementById('modal-bk').classList.contains('hidden') && M().querySelector('h3').textContent === 'Progressioni · Prossima settimana' && M().querySelectorAll('tbody[data-pr-blk]').length === 4,
+     '«Avanti» porta alle proposte, un blocco per esercizio (il test ★ resta fuori)');
+  ok(M().querySelectorAll('tr.day-sep').length === 2 && M().querySelector('[data-spieg="progressione-proposta"]'), 'esercizi divisi per giorno, con la nota «?»');
+  ok(blk(pan).querySelector('[data-pr-kg="0"]').value === '60' && blk(pan).querySelector('[data-pr-rip="0"]').value === '11' && /una ripetizione in più/.test(blk(pan).textContent),
+     'di serie: doppia progressione con la fascia che parte dalle ripetizioni fatte (10–12) → 60 kg × 11, col perché');
+  ok(blk(sq).querySelectorAll('[data-pr-kg]').length === 2 && blk(sq).querySelector('[data-pr-kg="0"]').value === '105' && blk(sq).querySelector('[data-pr-kg="1"]').value === '92.5',
+     'regola salvata per lo squat (dal RIR): due righe accoppiate per posizione → 105 e 92,5 kg');
+  ok(blk(sq).querySelector('[data-pr-reg]').value === 'rir' && blk(sq).querySelector('[data-pr-par="rirObi"]'), 'la regola salvata è già scelta, coi suoi parametri');
+  ok(!blk(rem).querySelector('[data-pr-ap]').checked && /settimane fa/.test(blk(rem).textContent), 'dati di 6 settimane fa: non spuntato di serie, con l\'avviso nel perché');
+  ok(d.getElementById('prog-ok').textContent === 'Applica (3)', 'il pulsante Applica conta gli esercizi spuntati');
+  ok(blk(pan).querySelector('.carico-led') !== null, 'accanto ai kg proposti c\'è il pallino del carico');
+
+  /* parametri: fascia 8–10 → fascia piena, + 2,5 kg */
+  { const mn = blk(pan).querySelector('[data-pr-par="min"]'); mn.value = '8'; mn.dispatchEvent(new w.Event('change'));
+    const mx = blk(pan).querySelector('[data-pr-par="max"]'); mx.value = '10'; mx.dispatchEvent(new w.Event('change')); await settle(20); }
+  ok(blk(pan).querySelector('[data-pr-kg="0"]').value === '62.5' && blk(pan).querySelector('[data-pr-rip="0"]').value === '8' && /\+2,5 kg/.test(blk(pan).textContent),
+     'cambiando la fascia la proposta si ricalcola: 62,5 kg × 8');
+  /* correzione a mano della seconda riga dello squat */
+  { const k = blk(sq).querySelector('[data-pr-kg="1"]'); k.value = '95'; k.dispatchEvent(new w.Event('input')); }
+  /* la nota «?» e il ritorno: la correzione resta */
+  M().querySelector('[data-spieg="progressione-proposta"]').click(); await settle(30);
+  ok(/Progressione suggerita/.test(M().textContent) && /Zourdos/.test(M().textContent) && d.getElementById('spieg-ok'), 'la nota si apre con le fonti');
+  d.getElementById('spieg-ok').click(); await settle(30);
+  ok(M().querySelector('h3').textContent === 'Progressioni · Prossima settimana' && blk(sq).querySelector('[data-pr-kg="1"]').value === '95' && blk(pan).querySelector('[data-pr-kg="0"]').value === '62.5',
+     'tornando dalla nota la finestra riappare con le scelte e le correzioni');
+  ok(E('JSON.stringify(schedaRows())') === scheda0, 'fino ad «Applica» la scheda non cambia (scelta, proposte, correzioni, nota)');
+  /* curl: «lascia com'è» */
+  { const s = blk('Curl con manubri|1').querySelector('[data-pr-reg]'); s.value = 'tieni'; s.dispatchEvent(new w.Event('change')); await settle(20); }
+  ok(!blk('Curl con manubri|1').querySelector('[data-pr-ap]').checked && /resta/.test(blk('Curl con manubri|1').textContent) && d.getElementById('prog-ok').textContent === 'Applica (2)',
+     '«Lascia com\'è» toglie la spunta e mostra la riga com\'è');
+  d.getElementById('prog-ok').click(); await settle(80);
+  const R = i => E('JSON.stringify(schedaRows()[' + i + '])'), r0 = JSON.parse(R(0)), r1 = JSON.parse(R(1)), r2 = JSON.parse(R(2)), r3 = JSON.parse(R(3)), r4 = JSON.parse(R(4)), r5 = JSON.parse(R(5));
+  ok(d.getElementById('modal-bk').classList.contains('hidden') && r0.peso === 62.5 && r0.rip === 8 && r0.serie === 3, 'Applica: la panca diventa 3 × 8 @ 62,5 (le serie restano quelle della scheda)');
+  ok(r2.peso === 105 && r2.rip === 5 && r2.rir === 2 && r3.peso === 95 && r3.rir === 2, 'Applica: lo squat prende 105 e la correzione a mano (95), col RIR obiettivo');
+  ok(r1.peso === 14 && r1.rip === 12 && r4.peso === 130 && r4.test === true && r5.peso === 70, 'non toccati: l\'esercizio lasciato com\'è, il test ★ e quello non spuntato');
+  ok(E('JSON.stringify(DOC.scheda.progressione["Panca piana con bilanciere"])') === J({ regola: 'doppia', min: 8, max: 10, passo: 2.5, rirObi: 2 })
+     && E('DOC.scheda.progressione["Curl con manubri"].regola') === 'tieni' && E('DOC.scheda.progressione["Rematore con bilanciere"]') === undefined,
+     'si salvano le scelte del personal per gli esercizi spuntati o lasciati com\'è, non le proposte');
+  await settle(500);
+  ok(JSON.parse(await fsmem.readFile('TMS_Dati/pia/scheda.json')).progressione['Squat con bilanciere'].regola === 'rir', 'le regole arrivano su scheda.json');
+  ok(E('JSON.stringify(tsFoto(DOC.scheda).progressione["Panca piana con bilanciere"])') === J({ regola: 'doppia', min: 8, max: 10, passo: 2.5, rirObi: 2 })
+     && E('(function(){var o={}; tsCarica(o,{settimanale:[]}); return o.progressione===undefined;})()'), 'le regole viaggiano col Training Set');
+  /* la settimana dopo: si riapre con la regola salvata */
+  d.getElementById('btn-prefill').click(); await settle(80); d.getElementById('prog-avanti').click(); await settle(80);
+  ok(blk(pan).querySelector('[data-pr-par="min"]').value === '8' && blk(pan).querySelector('[data-pr-par="max"]').value === '10', 'riaprendo, la fascia scelta è ricordata');
+  /* una regola per tutti, scelta nel primo passo («Indietro» ci torna) */
+  d.getElementById('prog-indietro').click(); await settle(50);
+  ok(M().querySelector('h3').textContent === 'Progressioni' && !M().querySelector('tbody[data-pr-blk]'), '«Indietro» torna alla scelta');
+  { const r = M().querySelector('input[name="prog-scelta"][value="uguale"]'); r.checked = true; r.dispatchEvent(new w.Event('change')); }
+  d.getElementById('prog-avanti').click(); await settle(80);
+  ok([...M().querySelectorAll('[data-pr-reg]')].every(s => s.value === 'uguale') && blk(pan).querySelector('[data-pr-kg="0"]').value === '60', 'una regola scelta nel primo passo vale per ogni esercizio');
+  d.getElementById('prog-no').click(); await settle(30);
+  ok(d.getElementById('modal-bk').classList.contains('hidden') && JSON.parse(R(0)).peso === 62.5, 'Annulla chiude senza cambiare nulla');
+  /* in inglese */
+  E('LANG="en"'); d.getElementById('btn-prefill').click(); await settle(80);
+  ok(M().querySelector('h3').textContent === 'Progressions' && /Each with its own rule/.test(M().textContent) && /Double progression/.test(M().textContent), 'in inglese: «Progressions» e le scelte tradotte');
+  d.getElementById('prog-avanti').click(); await settle(80);
+  ok(M().querySelector('h3').textContent === 'Progressions · Next week' && /Why/.test(M().textContent) && /Back/.test(d.getElementById('prog-indietro').textContent), 'in inglese: proposte, colonne e «Back» tradotti');
+  d.getElementById('prog-no').click(); E('LANG="it"'); await settle(30);
+  /* «Colonne»: ogni casella accanto al suo nome, in riga (prima la casella stava sopra il nome) */
+  d.getElementById('btn-colonne').click(); await settle(40);
+  { const lab = [...M().querySelectorAll('label')].filter(l => l.querySelector('[data-col]'));
+    ok(lab.length === 5 && lab.every(l => l.classList.contains('col-scelta') && !l.classList.contains('field') && l.firstElementChild.matches('input[type=checkbox]')),
+       '«Colonne»: righe con la casella a sinistra e il nome accanto (senza la classe dei campi in colonna)');
+    const ch = M().querySelector('[data-col="note"]'); ch.checked = false; ch.dispatchEvent(new w.Event('change')); await settle(40);
+    ok(d.querySelector('#panel-allenamento table').classList.contains('hide-note') && M().querySelector('[data-col="note"]') && !M().querySelector('[data-col="note"]').checked,
+       '«Colonne»: togliendo una spunta la tabella sotto cambia subito e la scelta resta aperta');
+    M().querySelector('#col-tutte').click(); await settle(40); E('closeModal()'); }
+  ok(E('!!(SPIEG["progressione-proposta"] && SPIEG_EN["progressione-proposta"])'), 'la nota c\'è in italiano e in inglese');
+  ok(errors.length === 0, 'progressione: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+}
+
 console.log('');
 console.log('RISULTATO: ' + pass + ' OK, ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

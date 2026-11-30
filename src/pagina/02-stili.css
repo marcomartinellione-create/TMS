@@ -816,6 +816,23 @@ input:focus,select:focus,textarea:focus{outline:none; border-color:var(--orange)
 .cell-in{width:100%; min-width:46px; text-align:center; background:var(--campo); border-color:var(--border-2);
   font-family:var(--font-num); font-size:13.5px; font-variant-numeric:lining-nums tabular-nums}
 .cell-in:hover{border-color:var(--gold-2)}
+/* finestra «Prossima settimana» (progressione suggerita, 06d): righe in alto, parametri piccoli sotto la regola */
+.prog-tab td{vertical-align:top}
+/* scelte in fila (casella o pallino a sinistra, testo accanto): Progressioni (primo passo) e Colonne della scheda */
+.modal label.prog-scelta, .modal label.col-scelta{display:flex; align-items:flex-start; gap:9px; margin:6px 0; padding:8px 10px; cursor:pointer;
+  border:1px solid var(--border); border-radius:var(--r-sm); background:var(--paper-2); font-size:13px; color:var(--ink-2); text-align:left}
+.modal label.col-scelta{padding:6px 10px; align-items:center}
+.modal label.prog-scelta input, .modal label.col-scelta input{width:auto; flex:0 0 auto; margin:2px 0 0}
+.modal label.col-scelta input{margin:0}
+.modal label.prog-scelta b{display:block; color:var(--ink); font-size:13.5px}
+.modal label.prog-scelta .muted{display:block; font-size:12px; margin-top:2px; line-height:1.35}
+.prog-tab .prog-ck{text-align:center; width:30px}
+.prog-tab .prog-nome{min-width:150px}
+.prog-tab .prog-quando{font-size:11px; margin-top:2px}
+.prog-tab .prog-par{margin-top:5px; font-size:12px; color:var(--ink-3); white-space:nowrap}
+.prog-tab .prog-ult{white-space:nowrap}
+.prog-tab .prog-prop{display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
+.prog-tab .prog-perche{font-size:12px; color:var(--ink-2); min-width:200px; max-width:320px}
 .cell-in.txt{text-align:left; background:var(--campo); font-family:var(--font-body); font-size:13px}
 .note-area{resize:none; overflow:hidden; min-height:24px; line-height:1.4; padding:2px 4px; box-sizing:border-box; vertical-align:top; font-family:inherit; font-size:inherit}
 .cell-calc{font-family:var(--font-num); color:var(--ink-2); font-variant-numeric:lining-nums tabular-nums}

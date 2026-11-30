@@ -527,7 +527,27 @@ const SPIEG={
    ['Come leggerlo',`Scatole che non si sovrappongono indicano fasi davvero diverse; una scatola larga indica settimane molto variabili.`],
    ['Limiti',`Con poche settimane per fase i quartili sono poco stabili; il boxplot non mostra la sequenza temporale.`]],
   b:['Tukey JW (1977). <i>Exploratory Data Analysis</i>. Reading: Addison-Wesley.',
-     'Hyndman RJ, Fan Y (1996). Sample quantiles in statistical packages. <i>The American Statistician</i> 50(4):361–365.']}
+     'Hyndman RJ, Fan Y (1996). Sample quantiles in statistical packages. <i>The American Statistician</i> 50(4):361–365.']},
+'progressione-proposta':{t:'Progressione suggerita',
+  dove:'Pesi · pulsante «Progressioni»: scelta della progressione, poi le proposte',
+  a:`Per ogni esercizio della scheda propone carico e ripetizioni della prossima settimana partendo da quello che il cliente ha fatto l'ultima volta, con una regola scelta dal personal. Nulla cambia finché il personal non applica: le proposte sono un punto di partenza, non un obbligo.`,
+  s:[['Cosa mostra',`Per ogni esercizio: <b>ultima volta</b> (serie × ripetizioni × kg · RIR, dallo Storico: l'ultima settimana in cui quell'esercizio è stato fatto in quella seduta), la <b>regola</b> coi suoi parametri, la <b>proposta</b> (modificabile, col pallino del carico come nella scheda) e il <b>perché</b>. Le righe si accoppiano per posizione (1ª con 1ª…); i test ★ restano fuori.`],
+   ['Dati di partenza',`Peso, ripetizioni e RIR delle righe dello Storico; la formula del massimale scelta nel profilo; il peso corporeo per trazioni, dip e leg raise. Aumento di serie dall'attrezzatura del catalogo: bilanciere 2,5 kg, manubri 2, kettlebell 4, corpo libero con zavorra 2,5, elastici, fitball e palla medica 0.`],
+   ['Metodo e formule',`<b>Doppia progressione</b> con fascia [<i>m</i>, <i>M</i>] e aumento <i>p</i>:
+     <div class="spf">se <i>r<sub>i</sub></i> ≥ <i>M</i> in tutte le righe: &nbsp;kg′ = kg + <i>p</i>, &nbsp;<i>r</i>′ = <i>m</i><br>altrimenti: &nbsp;kg′ = kg, &nbsp;<i>r<sub>i</sub></i>′ = <i>r<sub>i</sub></i> + 1 &nbsp;nelle righe con <i>r<sub>i</sub></i> &lt; <i>M</i><span class="spn">(1)</span></div>
+     Una serie che cala per la fatica (per esempio 8, 8, 5) cresce di una ripetizione alla volta, senza saltare al minimo della fascia. Con <i>m</i> = <i>M</i> è la progressione lineare. Senza aumento in kg, a fascia piena resta tutto com'è.<br>
+     <b>Dal RIR</b>, con carico <i>C</i> = zavorra + corpo × quota e RIR obiettivo <i>R</i>*:
+     <div class="spf"><i>C</i>′ = <i>C</i> × <span class="fr"><i><i>f</i>(<i>r</i> + RIR)</i><i><i>f</i>(<i>r</i> + <i>R</i>*)</i></span><span class="spn">(2)</span></div>
+     dove <i>f</i>(<i>n</i>) è il rapporto massimale/carico con <i>n</i> ripetizioni a cedimento, con la formula del profilo (Epley: <i>f</i>(<i>n</i>) = 1 + <i>n</i>/30): lo stesso massimale stimato della scorsa volta, ma con <i>R</i>* ripetizioni in riserva. La variazione <i>C</i>′ − <i>C</i> è limitata a ±10 % di <i>C</i> e arrotondata a un multiplo dell'aumento; le ripetizioni restano quelle. Senza aumento in kg cambiano le ripetizioni: <i>r</i>′ = <i>r</i> + (RIR − <i>R</i>*), al massimo ±2.<br>
+     <b>Come l'ultima volta</b>: kg, ripetizioni e RIR copiati. <b>Lascia com'è</b>: la riga non cambia.`],
+   ['Esempio svolto',`Panca 3 × 10 × 60 kg, fascia 8–10, aumento 2,5 kg: tutte le serie a 10 → <b>3 × 8 × 62,5 kg</b>. La settimana dopo 8, 8, 7 ripetizioni → stesso carico, 9, 9 e 8.<br>
+     Squat 5 × 5 × 100 kg con RIR 4, obiettivo 2, Epley: <i>C</i>′ = 100 × (1 + 9/30) / (1 + 7/30) = 100 × 1,300 / 1,233 = 105,4 kg; +5,4 kg è entro il 10 % e diventa +5 (due aumenti da 2,5) → <b>5 × 5 × 105 kg</b>.`],
+   ['Come leggerlo',`Il pallino accanto ai kg proposti giudica il salto come nella scheda (verde, giallo, rosso, con ACWR e monotonia). Se l'ultima volta risale a 4 settimane o più l'esercizio non è spuntato: va guardato prima. Regole e parametri si ricordano per esercizio e per Training Set; la scelta del primo passo («Ognuno con la sua regola» o una regola per tutti) si cambia poi esercizio per esercizio. Nulla si salva prima di «Applica».`],
+   ['Limiti',`Guarda solo l'ultima volta: non sa di dolori, sonno, tecnica o di come sono andate le settimane prima. L'ACSM suggerisce di aumentare quando si va oltre l'obiettivo per due sedute di fila: qui decide il personal. Il RIR è soggettivo, più preciso vicino al cedimento e in chi si allena da tempo. L'aumento vero dipende dai pesi della palestra (dischi, pacchi delle macchine, passo dei manubri). La formula del massimale è più affidabile fra 2 e 10 ripetizioni.`]],
+  b:['American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. <i>Med Sci Sports Exerc</i> 41(3):687–708.',
+     'Zourdos MC, Klemp A, Dolan C, Quiles JM, Schau KA, Jo E, Helms E, Esgro B, Duncan S, Garcia Merino S, Blanco R (2016). Novel resistance training-specific rating of perceived exertion scale measuring repetitions in reserve. <i>J Strength Cond Res</i> 30(1):267–275.',
+     'Helms ER, Cronin J, Storey A, Zourdos MC (2016). Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training. <i>Strength Cond J</i> 38(4):42–49.',
+     'Epley B (1985). <i>Poundage chart</i>. Boyd Epley Workout.']}
 };
 /* ── pulsante e popup ─────────────────────────────────────────────────────────── */
 function spiegaBtn(id, dopo, inLinea){
@@ -549,7 +569,7 @@ function spiegaModal(id, dopo){
    <div class="modal__actions"><button class="btn btn--ember" id="spieg-ok">${dopo?t('◂ Torna al grafico'):t('Chiudi')}</button></div>`);
   const m=document.getElementById('modal'); if(m){ m.style.maxWidth='780px'; m.scrollTop=0; }
   const ok=document.getElementById('spieg-ok');
-  if(ok) ok.onclick=()=>{ if(dopo==='bilanciamento') bilanciamentoModal(); else closeModal(); };
+  if(ok) ok.onclick=()=>{ if(dopo==='bilanciamento') bilanciamentoModal(); else if(dopo==='progressione' && typeof progRiapri==='function' && _prog) progRiapri(); else closeModal(); };
 }
 /* un solo ascoltatore: i pannelli laterali si ridisegnano a ogni tasto */
 document.addEventListener('click', ev=>{

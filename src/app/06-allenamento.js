@@ -62,9 +62,12 @@ function tsCopy(o){ try{ return JSON.parse(JSON.stringify(o||[])); }catch(e){ re
    attivo: il TIPO DI ALLENAMENTO viaggia con la sua scheda (Marco, 2026-11-13: l'esperienza
    sta nell'anagrafica, il tipo nella scheda di riferimento) */
 function tsFoto(s){ const f={settimanale:tsCopy(s.settimanale||[]), mensile:tsCopy(s.mensile||[]), riscaldamento:tsCopy(s.riscaldamento||{})};
+  /* regole della progressione suggerita (06d): ogni Training Set ha le sue fasce e i suoi passi */
+  if(s.progressione && typeof s.progressione==='object' && !Array.isArray(s.progressione)) f.progressione=tsCopy(s.progressione);
   if(TIPI_ALLEN.includes(s.tipoAllenamento)) f.tipoAllenamento=s.tipoAllenamento;
   const g=tsGruppoNorm(s.gruppo); if(g) f.gruppo=g; return f; }
 function tsCarica(s,src){ src=src||{}; s.settimanale=tsCopy(src.settimanale||[]); s.mensile=tsCopy(src.mensile||[]); s.riscaldamento=tsCopy(src.riscaldamento||{});
+  if(src.progressione && typeof src.progressione==='object' && !Array.isArray(src.progressione)) s.progressione=tsCopy(src.progressione); else delete s.progressione;
   if(TIPI_ALLEN.includes(src.tipoAllenamento)) s.tipoAllenamento=src.tipoAllenamento; else delete s.tipoAllenamento;
   const g=tsGruppoNorm(src.gruppo); if(g) s.gruppo=g; else delete s.gruppo; }
 function ensureSets(){ const s=DOC.scheda; if(!s||typeof s!=='object') return s;
@@ -305,10 +308,6 @@ function lastPerf(nome){ if(!nome)return null; const rows=DOC.storico.filter(r=>
   const maxS=Math.max(...rows.map(r=>+r.scheda||0)); const last=rows.filter(r=>(+r.scheda)===maxS);
   let best=last[0]; last.forEach(r=>{ if((+r.peso||0)>(+best.peso||0)) best=r; });
   return {peso:+best.peso||0, rip:+best.rip||0, rir:(best.rir==null?'':best.rir), scheda:maxS}; }
-function prefillFromLast(){ const rows=schedaRows(); let n=0;
-  rows.forEach(r=>{ if(!r.esercizio)return; const lp=lastPerf(r.esercizio); if(lp){ r.peso=lp.peso; r.rip=lp.rip; if(lp.rir!==''&&lp.rir!=null) r.rir=lp.rir; n++; } });
-  if(!n){ avviso(t('Nessuno storico da cui precompilare.')); return; }
-  persist('scheda'); renderAllenamento(); }
 /* ── Co-pilota LED passivo: pallino 🟢/🟡/🔴 accanto al Peso digitato. Confronta il peso
    col set di pari posizione della scorsa scheda (come ΔTL set) e pesa i segnali di
    affaticamento (ACWR, monotonia, RIR). SOLO visivo: nessuna scrittura automatica.
@@ -447,7 +446,7 @@ function classiColonnePesi(){ return COLONNE_PESI.filter(c=>!colonnaPesiVisibile
 function colonnePesiModal(){
   modal(`<h3>${t('Colonne della scheda')}</h3>
    <div class="muted" style="font-size:12.5px;margin-bottom:10px">${t('Togli il segno di spunta alle colonne che non guardi: la tabella diventa più stretta e leggibile. I valori restano calcolati e salvati — cambia solo cosa vedi.')}</div>
-   ${COLONNE_PESI.map(c=>`<label class="field optchk" style="display:flex;align-items:center;gap:8px;margin:7px 0"><input type="checkbox" data-col="${c.k}"${colonnaPesiVisibile(c.k)?' checked':''}><span>${t(c.lab)}</span></label>`).join('')}
+   ${COLONNE_PESI.map(c=>`<label class="optchk col-scelta"><input type="checkbox" data-col="${c.k}"${colonnaPesiVisibile(c.k)?' checked':''}><span>${t(c.lab)}</span></label>`).join('')}
    <div class="modal__actions"><button class="btn" id="col-tutte">${t('Mostra tutte')}</button><button class="btn btn--ember" onclick="closeModal()">${t('Fatto')}</button></div>`);
   const applica=()=>{ persist('corpo'); renderAllenamento(); };
   document.querySelectorAll('#modal [data-col]').forEach(ch=>{ ch.onchange=()=>{
@@ -641,7 +640,7 @@ function renderAllenamento(){
      <div class="spacer"></div>
      <button class="btn" id="btn-addrow">${t('＋ Esercizio')}</button>
      <button class="btn" id="btn-addday">${t('＋ Giorno')}</button>
-     <button class="btn" id="btn-prefill" title="${t('Riprendi peso/rip/RIR dalla scorsa registrazione')}">${ico('copia')}${t('Dalla scorsa')}</button>
+     <button class="btn" id="btn-prefill" title="${t('Scegli la progressione e prepara la prossima settimana da quello che il cliente ha fatto l’ultima volta')}">${ico('andamento')}${t('Progressioni')}</button>
      <button class="btn btn--ember" id="btn-save-sched">${ico('salva')}${t('Salva nello Storico')}</button>
    </div>
    <div class="pag"><div class="pag__main">
@@ -671,7 +670,7 @@ function renderAllenamento(){
   { const b=document.getElementById('btn-rinumera'); if(b) b.onclick=()=>{ if(rinumeraGiorni()){ persist('scheda'); renderAllenamento(); } }; }
   document.getElementById('btn-addrow').onclick=aggiungiEsercizioModal;
   document.getElementById('btn-addday').onclick=addDay;
-  { const pf=document.getElementById('btn-prefill'); if(pf) pf.onclick=async()=>{ if(await conferma(t('Precompilo peso/rip/RIR dalla scorsa registrazione di ogni esercizio? Sovrascrive i valori attuali della scheda.'))) prefillFromLast(); }; }
+  { const pf=document.getElementById('btn-prefill'); if(pf) pf.onclick=progressioneModal; }
   document.getElementById('btn-save-sched').onclick=saveSchedaModal;
   telAggancia();
   /* anche le textarea: la Nota è una <textarea>, e con il solo selettore «input» ciò che

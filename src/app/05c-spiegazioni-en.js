@@ -516,5 +516,25 @@ const SPIEG_EN={
    ['How to read it',`Boxes that do not overlap indicate truly different phases; a wide box indicates highly variable weeks.`],
    ['Limitations',`With few weeks per phase the quartiles are not very stable; the boxplot does not show the temporal sequence.`]],
   b:['Tukey JW (1977). <i>Exploratory Data Analysis</i>. Reading: Addison-Wesley.',
-     'Hyndman RJ, Fan Y (1996). Sample quantiles in statistical packages. <i>The American Statistician</i> 50(4):361–365.']}
+     'Hyndman RJ, Fan Y (1996). Sample quantiles in statistical packages. <i>The American Statistician</i> 50(4):361–365.']},
+'progressione-proposta':{t:'Suggested progression',
+  dove:'Weights · «Progressions» button: choice of the progression, then the proposals',
+  a:`For every exercise in the program it proposes next week's load and reps from what the client did last time, with a rule chosen by the coach. Nothing changes until the coach applies: the proposals are a starting point, not an obligation.`,
+  s:[['What it shows',`For every exercise: <b>last time</b> (sets × reps × kg · RIR, from the History: the last week that exercise was done in that session), the <b>rule</b> with its parameters, the <b>proposal</b> (editable, with the load dot as in the program) and the <b>why</b>. Rows are paired by position (1st with 1st…); ★ tests are left out.`],
+   ['Input data',`Weight, reps and RIR of the History rows; the 1RM formula chosen in the profile; body weight for pull-ups, dips and leg raises. Default increment from the catalogue equipment: barbell 2.5 kg, dumbbells 2, kettlebell 4, bodyweight with added load 2.5, bands, fitball and medicine ball 0.`],
+   ['Method and formulas',`<b>Double progression</b> with range [<i>m</i>, <i>M</i>] and increment <i>p</i>:
+     <div class="spf">if <i>r<sub>i</sub></i> ≥ <i>M</i> in every row: &nbsp;kg′ = kg + <i>p</i>, &nbsp;<i>r</i>′ = <i>m</i><br>otherwise: &nbsp;kg′ = kg, &nbsp;<i>r<sub>i</sub></i>′ = <i>r<sub>i</sub></i> + 1 &nbsp;in the rows with <i>r<sub>i</sub></i> &lt; <i>M</i><span class="spn">(1)</span></div>
+     A set that drops with fatigue (for example 8, 8, 5) grows one rep at a time, without jumping to the bottom of the range. With <i>m</i> = <i>M</i> it is linear progression. With no kg increment, a full range leaves everything as it is.<br>
+     <b>From RIR</b>, with load <i>C</i> = added load + body × share and target RIR <i>R</i>*:
+     <div class="spf"><i>C</i>′ = <i>C</i> × <span class="fr"><i><i>f</i>(<i>r</i> + RIR)</i><i><i>f</i>(<i>r</i> + <i>R</i>*)</i></span><span class="spn">(2)</span></div>
+     where <i>f</i>(<i>n</i>) is the ratio max/load with <i>n</i> reps to failure, using the profile's formula (Epley: <i>f</i>(<i>n</i>) = 1 + <i>n</i>/30): the same estimated max as last time, but with <i>R</i>* reps in reserve. The change <i>C</i>′ − <i>C</i> is limited to ±10 % of <i>C</i> and rounded to a multiple of the increment; reps stay the same. With no kg increment the reps change instead: <i>r</i>′ = <i>r</i> + (RIR − <i>R</i>*), at most ±2.<br>
+     <b>Same as last time</b>: kg, reps and RIR copied. <b>Leave as is</b>: the row does not change.`],
+   ['Worked example',`Bench 3 × 10 × 60 kg, range 8–10, increment 2.5 kg: every set at 10 → <b>3 × 8 × 62.5 kg</b>. The week after 8, 8, 7 reps → same load, 9, 9 and 8.<br>
+     Squat 5 × 5 × 100 kg at RIR 4, target 2, Epley: <i>C</i>′ = 100 × (1 + 9/30) / (1 + 7/30) = 100 × 1.300 / 1.233 = 105.4 kg; +5.4 kg is within 10 % and becomes +5 (two 2.5 increments) → <b>5 × 5 × 105 kg</b>.`],
+   ['How to read it',`The dot next to the proposed kg judges the jump as in the program (green, yellow, red, with ACWR and monotony). If last time was 4 or more weeks ago the exercise is not ticked: look at it first. Rules and parameters are remembered per exercise and per Training Set; the choice made in the first step («Each with its own rule» or one rule for all) can then be changed exercise by exercise. Nothing is saved before «Apply».`],
+   ['Limitations',`It only looks at last time: it knows nothing about pain, sleep, technique or the weeks before. The ACSM suggests increasing when the target is exceeded in two sessions in a row: here the coach decides. RIR is subjective, more accurate close to failure and in trained people. The real increment depends on the gym's weights (plates, machine stacks, dumbbell steps). The 1RM formula is most reliable between 2 and 10 reps.`]],
+  b:['American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. <i>Med Sci Sports Exerc</i> 41(3):687–708.',
+     'Zourdos MC, Klemp A, Dolan C, Quiles JM, Schau KA, Jo E, Helms E, Esgro B, Duncan S, Garcia Merino S, Blanco R (2016). Novel resistance training-specific rating of perceived exertion scale measuring repetitions in reserve. <i>J Strength Cond Res</i> 30(1):267–275.',
+     'Helms ER, Cronin J, Storey A, Zourdos MC (2016). Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training. <i>Strength Cond J</i> 38(4):42–49.',
+     'Epley B (1985). <i>Poundage chart</i>. Boyd Epley Workout.']}
 };

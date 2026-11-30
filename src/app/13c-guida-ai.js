@@ -448,8 +448,23 @@ Due modi per registrare una seduta:
   sotto l'intestazione di un altro giorno le cambia anche il giorno: e' voluto, altrimenti
   al ridisegno riapparirebbe sotto la vecchia intestazione. La matematica degli indici sta
   in spostaRiga() in 06-allenamento.js, funzione pura e coperta dai test.
-- «＋set» aggiunge set extra alla riga; «↧ Dalla scorsa» ricompila coi valori
-  dell'ultima registrazione; il «▶» accanto all'esercizio apre il video dimostrativo.
+- «＋set» aggiunge set extra alla riga; il «▶» accanto all'esercizio apre il video dimostrativo.
+- **Progressioni (progressione suggerita, 06d-progressione.js)**: il pulsante «Progressioni» apre una
+  finestra in due passi. Primo passo, solo la scelta (nessun dato letto, nulla scritto): Ognuno con la
+  sua regola (quella salvata per ogni esercizio), Doppia progressione, Dal RIR, Come l'ultima volta.
+  Con «Avanti» il secondo passo mostra, per ogni esercizio (diviso per giorno), quello che il cliente ha fatto
+  l'ultima volta (righe dello Storico dell'ultima settimana in cui l'esercizio e' stato fatto in quella
+  seduta, accoppiate per posizione; i test esclusi), una regola, la proposta (kg e ripetizioni
+  modificabili, col pallino del carico) e il perche'. Regole: doppia progressione (fascia min–max e
+  aumento in kg: se tutte le righe arrivano a max, + aumento e si riparte da min, altrimenti una
+  ripetizione in piu' in ogni riga sotto max, senza saltare al minimo), dal RIR (stesse ripetizioni; carico = carico × f(rip + RIR fatto) / f(rip + RIR
+  obiettivo) con la formula 1RM del profilo, variazione al massimo ±10 % e arrotondata all'aumento),
+  come l'ultima volta, lascia com'e'. Aumento di serie dall'attrezzatura del catalogo (bilanciere 2,5,
+  manubri 2, kettlebell 4, corpo libero con zavorra 2,5, elastici 0). Cambia solo cio' che e' spuntato
+  quando si preme Applica; dati vecchi di 4 settimane o piu' non sono spuntati. Si salvano solo le scelte
+  del personal (DOC.scheda.progressione, per esercizio, viaggia col Training Set) e i valori applicati:
+  le proposte no; nulla si scrive prima di «Applica» («Indietro» torna alla scelta). Nota metodologica
+  «progressione-proposta».
 - Per ogni riga l'app mostra al volo: 1RM stimato, %1RM, TL (carico della riga) e il
   «Δ TL set» (questo set vs il set di pari posizione della scorsa scheda).
 - **Co-pilota LED passivo**: un pallino verde/giallo/rosso nella riga di servizio sotto il nome
