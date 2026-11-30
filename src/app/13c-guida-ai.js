@@ -593,8 +593,8 @@ Due modi per registrare una seduta:
   stessi testi sono nel telefono (SAL_INFO), copiati da tools/copia-spiegazioni-telefono.js e
   controllati da npm run verifica. DIGESTIONE (Marco, 28/11/2026: «sì, dalla dieta»): nei
   giorni in cui la dieta è NOTA (un periodo alimentare copre quel giorno e il cliente non l'ha
-  segnato «dieta non seguita»; sul telefono il piano ricevuto dal PC, dal giorno in cui è
-  arrivato) si calcola dai macronutrienti del piano: proteine 25 %, carboidrati 7,5 %, grassi
+  segnato «dieta non seguita»; il PC manda al telefono i periodi degli ultimi 20 giorni coi
+  totali del piano, così il telefono usa gli stessi) si calcola dai macronutrienti del piano: proteine 25 %, carboidrati 7,5 %, grassi
   1,5 % della loro energia, i centri degli intervalli di Westerterp 2004 (20-30, 5-10, 0-3 %);
   per oggi la parte del giorno passata (kcDietaDi, KC_TEF). Negli altri giorni il 10 % del
   totale (a peso stabile è il 10 % del consumo). Nel grafico la voce dice «dalla dieta» o «10 %».
@@ -798,8 +798,11 @@ pagina torna attiva (o prima della «Fine») li prende e riempie solo i tratti d
 traccia non ha buchi né doppioni. Il servizio parte con «Inizia» o «Avvia registrazione» e si ferma a «Fine» o
 «Annulla». La prima volta l'app chiede, spiegandolo, di non ottimizzare la batteria per lei (una volta sola).
 FINESTRA MOBILE (Picture-in-Picture, come YouTube): con una seduta o una registrazione aperta, uscendo dall'app col
-tasto Home o col gesto, l'app diventa una piccola finestra col SOLO battito, grande e col colore della zona (scelta di
-Marco); senza seduta aperta l'app si chiude come sempre, e sui telefoni senza PiP resta la notifica «Allenamento in
+tasto Home o col gesto, l'app diventa una piccola finestra con la SCHEDA (APK 1.12.0, Marco: «esercizio attuale,
+battito, tempo e comandi»): battito col colore della zona, recupero che scende (spento in pausa, verde a zero), esercizio
+attuale (o sport e sottocategoria del Cardio) e tempo dell'allenamento. La finestrella non si tocca: i COMANDI sono i
+pulsanti di sistema del PiP (al massimo 3, compaiono toccandola): coi pesi «Avvia recupero» (il recupero della scheda per
+l'esercizio attuale) o, col recupero in corso, «Pausa»/«Riprendi», «+15 s» e «Ferma»; col Cardio nessun comando. Senza seduta aperta l'app si chiude come sempre, e sui telefoni senza PiP resta la notifica «Allenamento in
 corso» (cosa, battito, tempo che scorre; anche sullo schermo bloccato). UN ALLENAMENTO ALLA VOLTA: con una seduta o una
 registrazione aperta gli altri giorni e le altre discipline non si aprono (avviso e ritorno a quello in corso), e su
 ogni altra pagina dell'app i suoi dettagli restano in alto col tasto «Torna all'allenamento». Sulle pagine dei giorni la barra in alto ha una seconda riga,
@@ -863,9 +866,34 @@ quota e i parziali. Le posizioni restano sul telefono e vanno, cifrate, solo al 
 400 punti). Senza fascia registra il tempo (e all'aperto il percorso). Niente doppioni: con una seduta coi pesi aperta
 non si avvia, e con una registrazione cardio in corso il giorno della scheda non propone la seduta coi pesi. Bozza
 salvata ogni 15 s: un'app chiusa a metà non la perde.
-**IMPOSTAZIONI** in sezioni: «TMS sul PC» (collegamento), «Sensori» (fascia cardio e bracciale), «Promemoria», «App»
+**IMPOSTAZIONI** in sezioni: «TMS sul PC» (collegamento), «Smart band e orologi», «Promemoria», «App»
 (lingua Italiano | English e i QR del sito); accanto ai titoli lo stato («collegato», «chiave salvata»…).
-**BRACCIALE CON LA CHIAVE** (Impostazioni › Sensori › Bracciale, solo nell'APK): per i bracciali Zepp OS come
+**SMART BAND E OROLOGI** (APK 1.12.0, Marco 30/11/2026: «che si possa collegare con la maggior parte dei dispositivi in
+commercio… user friendly… si sceglie quale abbiamo e parte un tutorial, per ognuno il suo»). Scheda «Il tuo dispositivo»:
+si sceglie marca e modello (catalogo DISP: Amazfit Zepp OS, Xiaomi, Garmin, Polar, Samsung, Google/Fitbit, Coros,
+Suunto, Huawei/Honor, Whoop, Oura, Withings, fasce cardio, Apple Watch che con Android non va, Altro) e parte il
+TUTORIAL a passi di quel dispositivo (cosa otterrai, come collegarlo, con gli stati e i comandi veri dentro i passi).
+TRE MODI: «collegamento completo» = protocollo Zepp OS con la chiave, come l'Helio (Amazfit Helio Strap e Ring, Active,
+Balance, Bip 5/6, Cheetah, GTR/GTS 3-4, T-Rex 2-3, Falcon, Band 7, Xiaomi Smart Band 7; provato sul bracciale vero solo
+l'Helio); «battito in diretta» = Bluetooth standard 0x180D (fasce e orologi che trasmettono il battito: Garmin, Polar,
+Coros, Suunto recenti, Huawei, Whoop, Xiaomi Band 10, Helio Strap con Heart Rate Push); «Health Connect» = sonno, passi,
+battito, HRV, SpO2, respirazione, battito a riposo scritti dall'app del produttore (Samsung Health, Garmin Connect,
+Fitbit, Oura, Whoop, Withings, Polar Flow, Mi Fitness, Zepp…), letti dal TMS (solo lettura, solo Android 14+, plugin
+TmsSalute) e messi nel formato dei campioni del bracciale: Salute, widget, calorie e invio al PC sono gli stessi; fra
+più app che scrivono lo stesso dato se ne tiene una sola (quella del produttore scelto). Gli allenamenti si avviano
+SEMPRE dal TMS. Sotto la scheda solo i riquadri che servono al dispositivo scelto (fascia cardio, Health Connect,
+bracciale con la chiave, sempre collegato). CATEGORIE A COLORI (palette dell'app): 1 Completo verde (Zepp OS),
+2 Battito + giorno blu (battito in diretta e Health Connect), 3 Solo giorno viola (Health Connect), 4 Solo battito ocra
+(fasce, Huawei), 5 Non si collega grigio (Apple Watch). SIMBOLO: lucchetto «Solo sul telefono» (fasce; Zepp OS con la
+chiave, account Zepp una volta) o nuvola «Passa dal produttore» (l'app del produttore salva i dati sui suoi server). Nel
+pannello: «Quali dati dà ogni dispositivo» (tabella: 12 dati per 5 categorie, pieno sì, mezzo dipende, trattino no; i
+dispositivi di ogni categoria) e «Quale scegliere?» (tre elenchi: QUALITÀ DEI SENSORI solo da studi indipendenti, Polar H10
+in testa, poi Oura, Garmin, Whoop e orologi Polar, Samsung e Fitbit, Xiaomi; Amazfit, Huawei, Coros, Suunto e Withings senza
+studi indipendenti, quindi non classificati; PRIVACY: fasce, poi Zepp OS col TMS, poi chi salva sul cloud del produttore,
+infine account obbligatorio o abbonamento; COMPATIBILITÀ COL TMS: Helio Strap, altri Zepp OS, Garmin/Whoop/Pixel Watch
+3/Coros, Oura/Samsung, fasce). Fonti in DISP_FONTI (Gillinov 2017, Gilgen-Ammann 2019, Fuller 2020, Miller 2022, Cao 2022,
+Chinoy 2021, Concheiro-Moscoso 2023).
+**BRACCIALE CON LA CHIAVE** (Impostazioni › Smart band e orologi › Bracciale, solo nell'APK): per i bracciali Zepp OS come
 l'Amazfit Helio Strap. Si incolla la CHIAVE del bracciale (16 byte: «0x» + 32 caratteri esadecimali, o senza «0x»;
 l'utente la recupera da solo dal suo account Zepp, per esempio col metodo descritto da Gadgetbridge); resta SOLO
 sul telefono (non va all'hub, al PC, nei file .tms/.tmsb né nei messaggi), si vede mascherata (ultime 4 cifre) e si
@@ -889,8 +917,9 @@ battito a riposo (58), passi (1, attività al minuto) e la batteria. Un cursore 
 minuto dopo l'ultimo), e ogni tipo si scarica a pezzi finché il cursore avanza (la prima volta gli ultimi 2 giorni,
 7 per sonno e stress); un tipo rifiutato o col CRC sbagliato si salta; un minuto scaricato due volte non raddoppia. I campioni al minuto restano sul telefono; al PC vanno, cifrati attraverso l'hub, una notte
 per giorno del risveglio (evento tms-sonno) e i campioni di ogni giorno (evento tms-bracciale: niente medie, le
-calcola il PC), vedi la voce Recupero. Sotto il tasto: «Ultima sincronizzazione: oggi 07:12 · 1 notte, 2 giorni». Allenamenti
-registrati sul bracciale NON si scaricano ancora. Il battito in diretta resta quello della fascia (profilo standard
+calcola il PC), vedi la voce Recupero. Sotto il tasto: «Ultima sincronizzazione: oggi 07:12 · 1 notte, 2 giorni». GLI ALLENAMENTI
+SI AVVIANO SEMPRE DAL TMS (decisione di Marco del 30/11/2026, «per conformità»): quelli avviati sul bracciale o nell'app
+del produttore non diventano sedute; i loro minuti di battito e passi arrivano comunque coi dati del giorno. Il battito in diretta resta quello della fascia (profilo standard
 0x180D, senza chiave).
 **WIDGET DELLA GIORNATA** (APK 1.10.0, a fasce dalla 1.11.0, schermata Home del telefono, nativo/TmsWidget.java): quattro
 FASCE una sopra l'altra (widget alto, 4 × 3) o due per due (widget basso), ognuna col nome, il numero grande e una barra

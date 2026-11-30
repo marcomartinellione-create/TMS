@@ -4197,10 +4197,10 @@ console.log('--- T12d: bracciale Zepp OS con la chiave (canale cifrato; braccial
     { const b = await apri({ chiave: KF, batteria: 74, storico: storico }), { sw, sd } = b;
       sw.eval('SEMPRE.st={attivo:true, collegato:true, id:"AA", bpm:71, batteria:-1}');
       await sw.eval('salApri()'); await settle(30);
-      ok(/71/.test(sd.getElementById('sal-bpm').textContent) && /serve la chiave/.test(sd.getElementById('sal-sonno').textContent) && sd.getElementById('sal-aggiorna').hidden,
-         'Salute senza chiave: il battito c\'è lo stesso, il sonno dice che serve la chiave, niente «Aggiorna»');
+      ok(/71/.test(sd.getElementById('sal-bpm').textContent) && /collega il tuo dispositivo/.test(sd.getElementById('sal-sonno').textContent) && sd.getElementById('sal-aggiorna').hidden,
+         'Salute senza chiave: il battito c\'è lo stesso, il sonno dice di collegare il dispositivo, niente «Aggiorna»');
       sd.getElementById('sal-chiave').click(); await settle(30);
-      ok(sd.getElementById('col').hidden === false && sd.getElementById('zp-box').classList.contains('aperta'), '«Vai alle Impostazioni» porta a Impostazioni › Sensori › Bracciale, aperto');
+      ok(sd.getElementById('col').hidden === false && sd.getElementById('disp-box'), '«Vai alle Impostazioni» porta a Impostazioni › Smart band e orologi');
       b.chiudi(); }
   }
 }
@@ -4218,7 +4218,7 @@ console.log('--- T12e: seduta in primo piano (servizio Android finto), battiti r
       const N = win.__N = { chiamate: [], campioni: [], esclusa: false, conferme: 0 };
       win.tmsSeduta = { avvia: async o => { N.chiamate.push(['avvia', o]); }, ferma: async () => { N.chiamate.push(['ferma']); },
         campioni: async o => { N.chiamate.push(['campioni', o]); return { campioni: N.campioni.filter(c => c[0] > o.da), attivo: true }; },
-        pip: async a => { N.chiamate.push(['pip', a]); return { supportato: true }; },
+        pip: async (a, az) => { N.chiamate.push(['pip', a]); N.azioni = az; return { supportato: true }; },
         batteria: async () => ({ esclusa: N.esclusa }), chiediBatteria: async () => { N.chiamate.push(['chiediBatteria']); } };
       win.tmsConferma = async () => { N.conferme++; return true; }; } });
   await settle(300);
@@ -4251,10 +4251,20 @@ console.log('--- T12e: seduta in primo piano (servizio Android finto), battiti r
   sw.eval('FC.id="AA"; FC.bpm=148;');
   sw.eval('startTimer("Squat con bilanciere", 90)'); await settle(10);
   sw.tmsInPip(true); await settle(10);
-  { const v = sd.getElementById('pip-vista');
-    ok(sd.body.classList.contains('in-pip') && v.hidden === false && /148/.test(v.textContent) && v.querySelector('.pip-bpm.z4') && !/Squat/.test(v.textContent) &&
-       !v.querySelector('.pip-rec') && !v.querySelector('.pip-t') && v.textContent.trim() === '148',
-       'finestra mobile: SOLO il battito, grande e col colore della zona (niente esercizio, recupero, tempo)'); }
+  { const v = sd.getElementById('pip-vista'), ids = () => (N.azioni || []).map(x => x.id).join();
+    ok(sd.body.classList.contains('in-pip') && v.hidden === false && /148/.test(v.querySelector('.pip-bpm').textContent) && v.querySelector('.pip-bpm.z4') &&
+       /Squat con bilanciere/.test(v.querySelector('.pip-cosa').textContent) && /^1:(29|30)$/.test(v.querySelector('.pip-rec b').textContent) && /\d/.test(v.querySelector('.pip-t').textContent),
+       'finestra mobile: la scheda (battito col colore della zona, recupero che scende, esercizio attuale, tempo dell\'allenamento)');
+    ok(ids() === 'pausa,piu,stop', 'finestra mobile: col recupero in corso i pulsanti sono Pausa, +15 s e Ferma (' + ids() + ')');
+    sw.tmsPipAzione('pausa'); await settle(10);
+    ok(sw.eval('timerPaused') === true && ids() === 'riprendi,piu,stop' && v.querySelector('.pip-rec.pausa'), 'finestra mobile: «Pausa» ferma il recupero (cifra spenta) e il pulsante diventa «Riprendi»');
+    const r0 = sw.eval('timerResta()'); sw.tmsPipAzione('piu'); await settle(10);
+    ok(sw.eval('timerResta()') === r0 + 15, 'finestra mobile: «+15 s» allunga il recupero');
+    sw.tmsPipAzione('stop'); await settle(10);
+    ok(!sd.getElementById('tbar').classList.contains('show') && ids() === 'avvia' && !v.querySelector('.pip-rec'), 'finestra mobile: «Ferma» chiude il recupero; resta «Avvia recupero»');
+    sw.tmsPipAzione('avvia'); await settle(10);
+    ok(sw.eval('timerResta()') === sw.eval('restSec("2:00")') && sd.getElementById('t-ex').textContent === 'Squat con bilanciere' && ids() === 'pausa,piu,stop',
+       'finestra mobile: «Avvia recupero» fa partire il recupero della scheda (2:00) per l\'esercizio attuale'); }
   sw.tmsInPip(false); await settle(20);
   ok(!sd.body.classList.contains('in-pip') && sd.getElementById('pip-vista').hidden === true, 'uscendo dalla finestra mobile la pagina torna normale');
   sw.eval('timerClose(); FC.id=""; FC.bpm=null;');
@@ -4839,6 +4849,13 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
       w.eval('DOC.alimentazione.periodi=[{id:"t", fase:"cut", dal:' + J(Pd) + ', al:"", righe:[{alimento:' + J(cibo) + ', grammi:500}]}]');
       const atteso = w.eval('kcTefMacro(foodVal(' + J(cibo) + ',500,"proteine"), foodVal(' + J(cibo) + ',500,"zuccheri"), foodVal(' + J(cibo) + ',500,"grassi"))');
       const kd = JSON.parse(w.eval('JSON.stringify(kcGiorno(' + J(Yd) + '))'));
+      /* lo stesso numero sul telefono: il PC gli manda i periodi coi totali del piano (1.12.0) */
+      const dt = JSON.parse(w.eval('JSON.stringify(dietePerTelefono())'));
+      sw.eval('window.__dietePrima=SCHEDA.diete; SCHEDA.diete=' + J(dt));
+      const tefTel = sw.eval('(kcDietaDi(' + J(Yd) + ')||{}).tef'), tefPC = w.eval('kcDietaDi(' + J(Yd) + ').tef');
+      sw.eval('SCHEDA.diete=window.__dietePrima');
+      ok(dt.length === 1 && dt[0].dal === Pd && dt[0].al === '' && dt[0].kcal > 0 && Math.abs(tefTel - tefPC) < 0.5 && w.eval('Array.isArray(telExtra(telProf()).dati.diete)'),
+         'digestione: il PC manda al telefono i periodi della dieta coi totali del piano e il telefono calcola la stessa digestione (' + Math.round(tefPC) + ' kcal)');
       w.eval('DOC.alimentazione.aderenza=DOC.alimentazione.aderenza||{}; DOC.alimentazione.aderenza[' + J(Yd) + ']={v:"no", t:1}');
       const kn = JSON.parse(w.eval('JSON.stringify(kcGiorno(' + J(Yd) + '))'));
       ok(kd && kd.digDa === 'dieta' && Math.abs(kd.dig - atteso) <= 1 && atteso > 20 && kn.digDa === 'stima' && Math.abs(kn.dig - kn.tot * 0.1) <= 1 && kd.bas === kc.bas && kd.mov === kc.mov,

@@ -88,7 +88,7 @@ function costruisciSchedaJSON(videoMap, modificabile){
       fase:['bulk','mant','cut'].includes(u.faseAlim)? u.faseAlim : '', esperienza:ESPERIENZE.includes(u.esperienza)? u.esperienza : '',
       metab_basale:+u.metab_basale||0, livello_attivita:+u.livello_attivita||0},
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(rows),
-    video:videoMap, dieta:costruisciDietaJSON(), catalogo:catalogo};
+    video:videoMap, dieta:costruisciDietaJSON(), diete:dietePerTelefono(), catalogo:catalogo};   /* diete: periodi per la digestione (09g) */
 }
 
 /* FOTO dal telefono → file binari in TMS_Dati/<profilo>/foto/ + metadati in corpo.json, identici alle

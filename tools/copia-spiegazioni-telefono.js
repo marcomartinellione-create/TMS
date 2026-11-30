@@ -20,16 +20,17 @@ function leggiSpiegazioni() {
   const scegli = o => { const out = {}; Object.keys(o).forEach(k => { if (/^br-/.test(k) || k === 'dieta-suggerita') out[k] = o[k]; }); return out; };
   return { it: scegli(ctx.SPIEG), en: scegli(ctx.SPIEG_EN) };
 }
-function blocco() {
+function blocco(eol) {
   const S = leggiSpiegazioni();
   if (!Object.keys(S.it).length || Object.keys(S.it).join() !== Object.keys(S.en).join())
     throw new Error('spiegazioni italiane e inglesi con chiavi diverse: ' + Object.keys(S.it).join() + ' / ' + Object.keys(S.en).join());
-  return INIZIO + '\nconst SAL_INFO=' + JSON.stringify(S) + ';\n' + FINE;
+  return INIZIO + eol + 'const SAL_INFO=' + JSON.stringify(S) + ';' + eol + FINE;
 }
 const tel = fs.readFileSync(F_TEL, 'utf8');
+const EOL = tel.includes('\r\n') ? '\r\n' : '\n';   /* le righe come il resto della pagina (git può averla in CRLF) */
 const a = tel.indexOf(INIZIO), b = tel.indexOf(FINE);
 if (a < 0 || b < a) { console.error('Non trovo i segni SAL_INFO in ' + F_TEL); process.exit(2); }
-const nuovo = tel.slice(0, a) + blocco() + tel.slice(b + FINE.length);
+const nuovo = tel.slice(0, a) + blocco(EOL) + tel.slice(b + FINE.length);
 if (process.argv.includes('--verifica')) {
   if (nuovo !== tel) { console.error('Spiegazioni del telefono NON allineate al PC: lancia node tools/copia-spiegazioni-telefono.js'); process.exit(1); }
   console.log('Spiegazioni del telefono: allineate al PC.');

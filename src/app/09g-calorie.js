@@ -32,14 +32,27 @@ const KC_TEF={proteine:0.25, carboidrati:0.075, grassi:0.015};   /* parte dell'e
 function kcTefMacro(P, C, G){ return P*4*KC_TEF.proteine + C*4*KC_TEF.carboidrati + G*9*KC_TEF.grassi; }
 /* la dieta di quel giorno, se è nota: il piano del periodo alimentare che lo copre (in caso di sovrapposizione l'ultimo, come
    periodiPerSettimana), salvo un «dieta non seguita» segnato dal cliente. {tef (kcal al giorno), kcal, fase} o null */
+/* proteine, carboidrati, grassi (g) e kcal del piano di un periodo, dalla banca degli alimenti (con le sue ricette) */
+function kcMacroPeriodo(p){
+  let P=0, C=0, G=0, K=0;
+  (p.righe||[]).forEach(r=>{ P+=foodVal(r.alimento, r.grammi, 'proteine', p.ricette); C+=foodVal(r.alimento, r.grammi, 'zuccheri', p.ricette);
+    G+=foodVal(r.alimento, r.grammi, 'grassi', p.ricette); K+=foodVal(r.alimento, r.grammi, 'kcal', p.ricette); });
+  return {proteine:P, carboidrati:C, grassi:G, kcal:K}; }
 function kcDietaDi(data){
   const A=DOC.alimentazione||{}, ad=(A.aderenza||{})[data]; if(ad && ad.v==='no') return null;
   let p=null; (A.periodi||[]).forEach(x=>{ if(x && x.dal && String(x.dal)<=data && data<=periodoFine(x) && (x.righe||[]).length) p=x; });
   if(!p) return null;
-  let P=0, C=0, G=0, K=0;
-  p.righe.forEach(r=>{ P+=foodVal(r.alimento, r.grammi, 'proteine', p.ricette); C+=foodVal(r.alimento, r.grammi, 'zuccheri', p.ricette);
-    G+=foodVal(r.alimento, r.grammi, 'grassi', p.ricette); K+=foodVal(r.alimento, r.grammi, 'kcal', p.ricette); });
-  return K>0? {tef:kcTefMacro(P, C, G), kcal:K, fase:p.fase} : null; }
+  const m=kcMacroPeriodo(p);
+  return m.kcal>0? {tef:kcTefMacro(m.proteine, m.carboidrati, m.grassi), kcal:m.kcal, fase:p.fase} : null; }
+/* al telefono (1.12.0, Marco: «sistemiamo il discorso della digestione»): i periodi degli ultimi 20 giorni coi totali del
+   piano, perché il telefono non ha la banca degli alimenti; così calcola la digestione con gli STESSI periodi del PC. I
+   totali si rifanno a ogni invio della scheda: se cambia un alimento o una formula, cambiano anche sul telefono. */
+function dietePerTelefono(){
+  const oggi=recYmd(new Date()), da=recPiuGiorni(oggi, -20);
+  return (((DOC.alimentazione||{}).periodi)||[]).filter(p=>p && p.dal && (p.righe||[]).length && String(p.dal)<=oggi && periodoFine(p)>=da)
+    .map(p=>{ const m=kcMacroPeriodo(p);
+      return {dal:String(p.dal), al:String(p.al||''), kcal:Math.round(m.kcal), proteine:+m.proteine.toFixed(1), carboidrati:+m.carboidrati.toFixed(1), grassi:+m.grassi.toFixed(1)}; })
+    .filter(x=>x.kcal>0); }
 const kcDaMet=(met, P)=>met*3.5*P.peso/200;
 function kcMetCadenza(p){ return p>=100? Math.min(12, 3+0.1*(p-100)) : 3; }
 function kcMetPesi(rpe){ return !(rpe>=0 && rpe!=='' && rpe!=null)? 3.5 : rpe<=5? 3.5 : rpe<=7? 5 : 6; }

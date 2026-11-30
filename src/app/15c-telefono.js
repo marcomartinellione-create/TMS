@@ -304,7 +304,7 @@ function telExtra(p){
   const d=costruisciSchedaJSON({}, true), videoDi={};
   (d.righe||[]).forEach(r=>{ if(r.video) videoDi[r.esercizio]=r.video; });
   (d.riscaldamento||[]).forEach(r=>{ if(r.video) videoDi[r.esercizio]=r.video; });
-  const dati={app:d.app, rpe:d.rpe, corpo:d.corpo, riscaldamento:d.riscaldamento, ultima:d.ultima, dieta:d.dieta, catalogo:d.catalogo,
+  const dati={app:d.app, rpe:d.rpe, corpo:d.corpo, riscaldamento:d.riscaldamento, ultima:d.ultima, dieta:d.dieta, diete:d.diete, catalogo:d.catalogo,
     videoDi:videoDi, videoFirma:p.videoFirma||''};
   return {dati:dati, firma:telHash(JSON.stringify(dati))};
 }
