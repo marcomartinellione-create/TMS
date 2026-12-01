@@ -4,6 +4,21 @@
 
 ---
 
+### 2026-12-01 — TMS v1.1.49: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.48
+**Descrizione**:
+- Pesi: Progressioni (scegli la regola, poi approvi le proposte per la prossima settimana), Stato del carico con il verdetto sullo scarico e la settimana di scarico pronta in un clic (meno serie, kg più bassi, senza RIR; dopo il salvataggio la scheda torna com’era), carichi in % del massimale (clic sulla cella %1RM), kg del bilanciere sempre caricabili coi dischi del cliente. Salva nello Storico propone la settimana in cui è stato fatto l’allenamento. Telefono (TMS Scheda 1.13.0): La mia palestra con i dischi da mettere per lato, settimana di scarico, % del massimale accanto ai kg, «×» al posto di «@».
+- Strumenti: percorsi della cartella Documentazione riordinata
+- PC: stato del carico e scarico, carichi in % del massimale, kg vincolati ai dischi, settimana giusta nel salvataggio
+- Telefono 1.13.0: la mia palestra coi dischi per lato, settimana di scarico, % del massimale, «×» nel sommario
+- Pesi: Progressioni (progressione suggerita) e menù Colonne in riga
+
+**Test**: suite completa passata dentro `npm run release`.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-01)
+
+---
+
 ### 2026-11-30 — TMS v1.1.48: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.47
