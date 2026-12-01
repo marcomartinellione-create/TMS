@@ -131,9 +131,11 @@ function anagraficaModal(){
     <div class="field"><label>${t('Cardio · frequenza cardiaca')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— migliorano il TRIMP delle attività cardio')}</span></label>
       <div class="row" style="margin-top:4px"><div class="field"><label>${t('FC a riposo (bpm)')}</label><input id="m-fcrip" type="number" min="0" value="${u.fcRiposo??''}" placeholder="60"></div>
         <div class="field"><label>${t('FC max (bpm)')} <span class="muted" style="text-transform:none">${t('vuota = stimata')}</span></label><input id="m-fcmax" type="number" min="0" value="${u.fcMax??''}" placeholder="${(()=>{const e=etaOf(u);return e?Math.round(208-0.7*e):'';})()}"></div></div></div>
-    <div class="field"><label>${t('Palestra')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— dal telefono del cliente, sola lettura')}</span></label>
+    <div class="field"><label>${t('Palestra')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— decide i kg che si caricano e gli esercizi che si vedono')}</span></label>
+      <select id="m-palestra-id">${palestraOpzioni(palestraCliente(u)? u.palestraId : '', (u.palestra && Array.isArray(u.palestra.dischi) && u.palestra.dischi.length)? t('Nessuna: quella scritta dal cliente sul telefono') : t('Nessuna: valori di serie'))}</select>
       <div class="lat-nota" id="m-palestra" style="margin-top:4px">${palestraTesto(u)}</div></div>
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
+  { const ps=document.getElementById('m-palestra-id'), pn=document.getElementById('m-palestra'); if(ps && pn) ps.onchange=()=>{ pn.innerHTML=palestraTesto(u, ps.value); }; }
   document.getElementById('m-ok').onclick=()=>{ const nome=document.getElementById('m-nome').value.trim();
     u.nome=nome; u.sesso=document.getElementById('m-sesso').value;
     u.altezza=document.getElementById('m-altezza').value===''?'':+document.getElementById('m-altezza').value;
@@ -144,7 +146,12 @@ function anagraficaModal(){
     u.e1rm=document.getElementById('m-e1rm').value;
     u.fcRiposo=document.getElementById('m-fcrip').value===''?'':+document.getElementById('m-fcrip').value;
     u.fcMax=document.getElementById('m-fcmax').value===''?'':+document.getElementById('m-fcmax').value;
+    /* la palestra scelta dal coach (P1): va anche al telefono, con la scheda */
+    let palCambiata=false;
+    { const ps=document.getElementById('m-palestra-id'), v=ps? ps.value : '', prima=u.palestraId||'';
+      if(v && palestraConId(v)) u.palestraId=v; else delete u.palestraId; palCambiata=(u.palestraId||'')!==prima; }
     const p=profili.find(x=>x.slug===activeProfile); if(p&&nome)p.nome=nome;
-    persist('corpo'); persist('profili'); closeModal(); renderProfilo(); };
+    persist('corpo'); persist('profili'); closeModal(); renderProfilo();
+    if(palCambiata && typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } };
 }
 

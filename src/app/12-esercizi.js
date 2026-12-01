@@ -344,8 +344,13 @@ function exRecentiNomi(){
   (DOC.storico||[]).slice().sort((a,b)=>(+b.scheda||0)-(+a.scheda||0)).forEach(r=>{ const n=String((r&&r.esercizio)||'').trim(); if(n&&!seen.has(n)){ seen.add(n); out.push(n); } });
   return out;
 }
-function pickExercise(current, onPick, filtro){
-  current=String(current||'').trim();
+/* opt.palestra (P1, 01/12/2026): la palestra del set aperto. Se è una palestra del coach (con l'elenco degli attrezzi)
+   si vedono solo gli esercizi che ci si fanno; la spunta in cima, tolta, li mostra tutti */
+function pickExercise(current, onPick, filtro, opt){
+  current=String(current||'').trim(); opt=opt||{};
+  /* una palestra con tutti gli attrezzi («Tutto incluso») non filtra niente: niente spunta */
+  const pal=(opt.palestra && Array.isArray(opt.palestra.attrezzi) && !palestraCompleta(opt.palestra))? opt.palestra : null; let soloPal=!!pal;
+  const ok=e=>(!filtro || filtro(e)) && (!soloPal || palestraHa(pal, e));
   const gi=g=>{const i=GRUPPI.indexOf(g);return i<0?99:i;};
   const so=s=>s==='Varie'?'zzz':s.toLowerCase();
   const itemHtml=e=>{ const sel=String(e.nome).trim()===current, fav=!!e.fav;
@@ -361,9 +366,10 @@ function pickExercise(current, onPick, filtro){
     return html; };
   function righe(q){
     q=(q||'').trim().toLowerCase();
-    const all=(DOC.esercizi||[]).filter(e=>(!filtro||filtro(e)));
+    const all=(DOC.esercizi||[]).filter(ok);
     if(q){ const list=all.filter(e=>exMatch(e,q));
-      if(!list.length) return '<div class="muted" style="padding:16px;text-align:center">'+t('Nessun esercizio per «')+esc(q)+'».</div>';
+      if(!list.length){ const fuori=soloPal && (DOC.esercizi||[]).some(e=>(!filtro || filtro(e)) && exMatch(e,q));
+        return '<div class="muted" style="padding:16px;text-align:center">'+t('Nessun esercizio per «')+esc(q)+'».'+(fuori? ' '+t('Ce ne sono con attrezzi che questa palestra non ha: togli la spunta qui sopra per vederli.') : '')+'</div>'; }
       /* i PREFERITI che corrispondono vanno in cima: cercando «trazioni» il primo
          risultato dev'essere quello che usi davvero, non il primo in ordine di gruppo */
       const fav=list.filter(e=>e.fav).sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
@@ -375,12 +381,13 @@ function pickExercise(current, onPick, filtro){
     let html=''; const favSet=new Set();
     const fav=all.filter(e=>e.fav).sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
     if(fav.length){ html+='<div class="exp-grp">'+t('Preferiti')+'</div>'; fav.forEach(e=>{ favSet.add(e.nome); html+=itemHtml(e); }); }
-    const rec=[]; exRecentiNomi().forEach(n=>{ if(rec.length>=10)return; const e=esLookup(n); if(e&&(!filtro||filtro(e))&&!favSet.has(n)) rec.push(e); });
+    const rec=[]; exRecentiNomi().forEach(n=>{ if(rec.length>=10)return; const e=esLookup(n); if(e&&ok(e)&&!favSet.has(n)) rec.push(e); });
     if(rec.length){ html+='<div class="exp-grp">'+t('Recenti')+'</div>'; rec.forEach(e=>html+=itemHtml(e)); }
     return html+catalogo(all);
   }
   modal('<h3>'+t('Scegli esercizio')+'</h3>'+
     '<div class="field" style="margin:6px 0"><input id="exp-q" placeholder="'+t('cerca per nome, muscolo, gruppo…')+'" autocomplete="off" style="width:100%"></div>'+
+    (pal? '<label class="optchk exp-pal"><input type="checkbox" id="exp-pal" checked> <span>'+t('Solo gli esercizi che si fanno con gli attrezzi di')+' <b>'+esc(pal.nome||t('questa palestra'))+'</b></span></label>' : '')+
     '<div id="exp-list" style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--paper-2)">'+righe('')+'</div>'+
     '<div class="modal__actions">'+(current?'<button class="btn btn--danger" id="exp-clear" style="margin-right:auto">'+t('Svuota')+'</button>':'')+'<button class="btn" onclick="closeModal()">'+t('Annulla')+'</button></div>');
   const m=document.getElementById('modal'); if(m) m.style.maxWidth='640px';
@@ -391,6 +398,7 @@ function pickExercise(current, onPick, filtro){
   };
   bind();
   q.oninput=()=>{ listEl.innerHTML=righe(q.value); bind(); };  /* solo la lista: l'input non si ricrea */
+  { const pc=document.getElementById('exp-pal'); if(pc) pc.onchange=()=>{ soloPal=pc.checked; listEl.innerHTML=righe(q.value); bind(); }; }
   q.onkeydown=e=>{ if(e.key==='Enter'){ const f=listEl.querySelector('.exp-it'); if(f){ e.preventDefault(); closeModal(); onPick(f.dataset.nome); } } };
   { const c=document.getElementById('exp-clear'); if(c) c.onclick=()=>{ closeModal(); onPick(''); }; }
   setTimeout(()=>{ try{ q.focus(); }catch(e){} },0);

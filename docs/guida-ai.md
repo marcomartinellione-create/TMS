@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.1.48 (2026-11-30). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.1.49 (2026-12-01). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -105,7 +105,7 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   **Backup** = un solo file TMS-backup-AAAA-MM-GG.tmsb con TUTTO quello che c'è nella cartella dei dati,
   copiato così com'è (anche un file che il TMS non conosce): ogni file di ogni profilo (scheda, storico,
   corpo, alimentazione, copie delle migrazioni) con le foto, profili.json, esercizi.json (catalogo),
-  ricette.json, taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
+  ricette.json, palestre.json, taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
   le impostazioni (tema, stile della notte, lingua, video personali sì/no). È un archivio ZIP senza
   compressione come il .tms: tms.json (formato «tms-backup», versione, app, data, profili, conteggi),
   libreria/, profili/<slug>/, profili/<slug>/foto/, video/, orfani/<slug>/, impostazioni.json. Dopo averlo
@@ -160,7 +160,8 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   stella del TMS; una sola istanza del TMS: col TMS aperto il file va a quello).
   Il file è un archivio ZIP senza compressione: tms.json (formato «tms-cliente», versione, profilo, nomi degli
   esercizi personalizzati), dati/scheda.json, storico.json, corpo.json, alimentazione.json, le foto come
-  immagini in foto/, catalogo/ricette.json con le ricette che usa, catalogo/esercizi.json con i suoi
+  immagini in foto/, catalogo/ricette.json con le ricette che usa, catalogo/palestre.json con le palestre del
+  coach che usa (la sua e quelle dei gruppi; all'arrivo si aggiungono quelle che mancano), catalogo/esercizi.json con i suoi
   ESERCIZI PERSONALIZZATI (quelli che usa e che non ci sono nel catalogo dell'installazione o sono diversi:
   creati o cambiati dal personal; quelli dell'installazione chi riceve li ha già) e i loro video personali in
   video/. All'arrivo gli esercizi che mancano si aggiungono; se uno ha lo stesso nome ma è diverso si sceglie
@@ -363,8 +364,10 @@ nuovo tab «Cardio». Le attività cardio NON sono selezionabili qui (restano ne
   allenamento» accanto: viaggia col set nei cambi e nelle copie, e sceglie il riferimento
   della ragnatela insieme all'esperienza dell'anagrafica.
   **Gruppi di Training Set** (novembre 2026): etichette scelte dall'utente (es. «Palestra»,
-  «Corpo libero») SOLO per ordinare, filtrare e cercare i set: nessun calcolo le legge (1RM, TL,
+  «Corpo libero») per ordinare, filtrare e cercare i set: nessun calcolo le legge (1RM, TL,
   volumi, riferimenti della ragnatela, Progressi, Analisi danno gli stessi numeri con e senza).
+  Un gruppo puo' avere la sua palestra del coach ('palestreGruppi' = {gruppo: id} in scheda.json,
+  menu' accanto al nome del gruppo in «Gestisci i gruppi…»; vedi «Le palestre del coach»).
   Dati in scheda.json: campo facoltativo 'gruppo' dentro ogni set (nella radice per il set aperto,
   in setsSalvati[nome] per gli altri; viaggia col set nei cambi e nelle copie) e 'setsGruppi'
   (elenco ordinato dei gruppi, anche vuoti; c'è solo se esiste almeno un gruppo, quindi una scheda
@@ -438,7 +441,8 @@ Due modi per registrare una seduta:
   «＋ Giorno» crea un nuovo giorno (il primo numero libero dopo l'ultimo). Se i giorni non
   partono da 1 o hanno buchi, un avviso propone «Rinumera da 1»: 1, 2, 3… nello stesso ordine,
   col riscaldamento e la fatica delle sedute (legati al nome del giorno); il telefono collegato
-  riceve i nomi nuovi da solo. Per riordinare si **trascina la riga dal manico ⠿**
+  riceve i nomi nuovi da solo. Contano solo i giorni della scheda: il riscaldamento di giorni che non ci sono
+  piu' (set copiato, giorni vecchi tolti) non nasconde l'avviso e, rinumerando, si toglie (l'avviso lo dice). Per riordinare si **trascina la riga dal manico ⠿**
   a sinistra del nome (solo dal manico: trascinando da tutta la riga non si potrebbe piu'
   selezionare il testo di una nota). Vale anche per il riscaldamento. Trascinare una riga
   sotto l'intestazione di un altro giorno le cambia anche il giorno: e' voluto, altrimenti
@@ -489,20 +493,33 @@ Due modi per registrare una seduta:
   cancellando la % la riga torna in kg. Scarico di una riga in %: la % scende della stessa quota dei kg. Il
   telefono mostra «4 × 5 × 80 kg (75 %)» (scheda collegata: la % arriva fra gli extra, per riga). Nota
   metodologica «carico-percentuale».
-- **La palestra del cliente (06g-palestra.js, B6)**: sul telefono, Impostazioni › «La mia palestra»: peso del
-  bilanciere, dischi che ci sono, passo dei manubri (scritti dal cliente, salvati sul telefono e mandati al PC con
-  un evento cifrato tms-palestra; vince il piu' recente). Sotto i campi degli esercizi col bilanciere (lista dei nomi
-  con attrezzatura «bilanciere» che arriva con la scheda) una riga dice cosa mettere per lato o il totale caricabile
-  piu' vicino (combinazione esatta dei dischi, coppie senza limite). Sul PC: DOC.dati_utente.palestra, in sola
-  lettura in Profilo › Modifica parametri › Palestra; progPassoDi usa bilanciere = 2 × il disco piu' piccolo e
-  manubri = il passo scritto (valori di serie 2,5 e 2 senza palestra), quindi Progressioni, scarico e carichi in %
-  arrotondano con quelli. VINCOLO (Marco, 01/12/2026): sul PC i kg del bilanciere sono sempre caricabili coi dischi del
-  cliente (bilanciere + coppie di dischi; senza palestra i valori di serie del telefono, bilanciere 20 e dischi da 25
-  a 1,25): kgCaricabile da' il totale caricabile piu' vicino (a pari distanza il piu' leggero). Si applica ai kg
-  scritti a mano nei Pesi (uscendo dal campo), alle correzioni in Progressioni, alle proposte di Progressioni e
-  scarico e ai carichi in %; l'aumento delle Progressioni non scende sotto il salto minimo (2 × il disco piu'
-  piccolo). Manubri: multipli del passo scritto dal cliente (senza, nessun vincolo). I kg registrati dal cliente
-  sul telefono restano come li ha scritti; nei Pesi un peso non caricabile ha il bordo tratteggiato.
+- **Le palestre del coach (06g-palestra.js, B6 e P1)**: Marco, 01/12/2026: «le palestre vivono all'interno dell'app
+  del coach e non del cliente». Elenco unico del coach in TMS_Dati/palestre.json (accanto a esercizi e ricette; lettura
+  rigorosa come gli altri file condivisi, nei backup .tmsb, in Ctrl+Z, nel file .tms del cliente quelle che usa),
+  scritto in Impostazioni › «Palestre» (Nuova palestra, Modifica, ×). Ogni palestra: {id, nome, attrezzi:[categorie
+  dell'attrezzatura del catalogo: bilanciere, bilanciere ez, manubri, kettlebell, cavi, macchina, bande elastiche,
+  fitball, palla medica, foam roller], bil, ez, dischi, man}; man = a set ({tipo:'set', p1, fino, p2, max}: di serie
+  ogni 1 kg fino a 10, poi ogni 2 fino a 50) o modulari ({tipo:'mod', manico}: manubrio scarico + coppie di dischi).
+  Le macchine sono per tipo (il catalogo non dice quale macchina usa ogni esercizio; deciso da Marco l'1/12). In cima
+  all'elenco c'e' sempre «Tutto incluso» (id pal-tutto, palestraTutto): tutti gli attrezzi, quindi nessun filtro sugli
+  esercizi; non si toglie, bilancieri, dischi e manubri si cambiano (allora va in palestre.json col suo id). La palestra del cliente si
+  sceglie in Profilo › Modifica anagrafica › Palestra (dati_utente.palestraId, corpo.json); un gruppo di Training Set
+  puo' averne una diversa (scheda.json › palestreGruppi). Per il set aperto vale (palestraAttiva): quella del gruppo
+  → quella del cliente → quella scritta dal cliente sul telefono fino alla 1.13.0 (evento cifrato tms-palestra,
+  dati_utente.palestra, vince la piu' recente; il vecchio passo dei manubri si legge come un set) → i valori di serie.
+  Decide i kg caricabili (sotto) e, se e' una palestra del coach, gli esercizi che si vedono quando se ne sceglie uno
+  nei Pesi e nel riscaldamento (palestraHa: attrezzatura della palestra, piu' peso corporeo, altro e vuoto; la spunta
+  in cima alla lista, tolta, li mostra tutti). Al telefono va con la scheda (extra.palestra: nome, bil, ez, dischi,
+  man, attrezzi): Impostazioni › «La mia palestra» la mostra in sola lettura; sotto i campi degli esercizi con
+  bilanciere, EZ o manubri (mappa attrezzi nome→attrezzo che arriva con la scheda) una riga dice cosa caricare o il
+  peso caricabile piu' vicino. VINCOLO (Marco, 01/12/2026): sul PC i kg di bilanciere, EZ e manubri sono sempre
+  caricabili con quell'attrezzatura (senza palestra i valori di serie del telefono): kgCaricabile(nome, kg, verso) da' il piu'
+  vicino (a pari distanza il piu' leggero), con verso +1 il primo uguale o sopra, con -1 il primo uguale o sotto.
+  Si applica ai kg scritti a mano nei Pesi (uscendo dal campo), alle correzioni in Progressioni, alle proposte di
+  Progressioni e scarico (un aumento va al primo caricabile sopra, un calo al primo sotto) e ai carichi in %;
+  progPassoDi e l'aumento minimo = saltoMinimo (2 × il disco piu' piccolo; per un set il salto piu' piccolo). I kg
+  registrati dal cliente sul telefono restano come li ha scritti; nei Pesi un peso non caricabile ha il bordo
+  tratteggiato.
 - Per ogni riga l'app mostra al volo: 1RM stimato, %1RM, TL (carico della riga) e il
   «Δ TL set» (questo set vs il set di pari posizione della scorsa scheda).
 - **Co-pilota LED passivo**: un pallino verde/giallo/rosso nella riga di servizio sotto il nome
@@ -796,7 +813,8 @@ funzionare finché non si scrive il nuovo; settimana e dati restano); «Stacca»
 cancella i file di quel cliente); «QR» mostra il codice come QR (contenuto «TMS:» + il codice). Sul
 telefono: «Impostazioni» → «Inquadra il QR» (lettore di codici di Android, BarcodeDetector;
 il collegamento parte da solo) oppure si scrive il codice dato dal proprio personal → «Collega».
-TUTTI I CLIENTI: oltre al profilo aperto, il PC controlla a turno (ogni 90 secondi uno) i telefoni dei
+TUTTI I CLIENTI: oltre al profilo aperto, all'avvio il PC controlla subito i telefoni di tutti i clienti collegati,
+uno dopo l'altro (telGiroTutti), poi a turno (ogni 90 secondi uno) i telefoni dei
 profili non aperti e salva pesate, foto, giorni della dieta e sedute della fascia cardio direttamente nei loro file (corpo.json,
 alimentazione.json, foto/), senza aprirli: i valori dello Storico misure scritti a mano restano, un file
 illeggibile non si riscrive, e se nel frattempo si cambia profilo non si conferma niente (i file restano

@@ -89,7 +89,10 @@ function ensureSets(){ const s=DOC.scheda; if(!s||typeof s!=='object') return s;
           copie (tsFoto/tsCarica), come il tipo di allenamento;
         · 'setsGruppi' = elenco ordinato dei nomi dei gruppi, anche di quelli ancora vuoti (un gruppo
           si può creare prima di metterci dei set). C'è solo se esiste almeno un gruppo: una scheda che
-          non li usa resta identica, senza migrazioni.
+          non li usa resta identica, senza migrazioni;
+        · 'palestreGruppi' = {gruppo: id di una palestra del coach} (P1, 01/12/2026), facoltativo: la palestra
+          del gruppo, che vale per i kg caricabili e per gli esercizi che si vedono quando se ne sceglie uno
+          (06g-palestra.js). Senza, vale quella del cliente.
       Al telefono non va niente: lì arriva solo la scheda del set aperto. ── */
 const TS_TUTTI='__tutti__', TS_SENZA='__senza__';
 function tsGruppoNorm(g){ return String(g==null?'':g).replace(/\s+/g,' ').trim(); }
@@ -100,7 +103,12 @@ function tsGruppiPulisci(s){ const el=[], visti=new Set(), metti=g=>{ if(g && !v
   if(Array.isArray(s.setsGruppi)) s.setsGruppi.forEach(g=>metti(tsGruppoNorm(g)));
   tsOggettiSet(s).forEach(o=>{ if(!('gruppo' in o)) return; const g=tsGruppoNorm(o.gruppo);
     if(g){ if(o.gruppo!==g) o.gruppo=g; metti(g); } else delete o.gruppo; });
-  if(el.length) s.setsGruppi=el; else delete s.setsGruppi; }
+  if(el.length) s.setsGruppi=el; else delete s.setsGruppi;
+  /* palestre dei gruppi (P1): solo per i gruppi che ci sono */
+  const pg=s.palestreGruppi;
+  if(pg && typeof pg==='object' && !Array.isArray(pg)){ Object.keys(pg).forEach(g=>{ if(el.indexOf(g)<0 || typeof pg[g]!=='string' || !pg[g]) delete pg[g]; });
+    if(!Object.keys(pg).length) delete s.palestreGruppi; }
+  else if('palestreGruppi' in s) delete s.palestreGruppi; }
 function tsGruppoDi(nome){ const s=DOC.scheda||{}; const o=(nome===s.setAttivo)? s : (s.setsSalvati||{})[nome];
   return (o && typeof o==='object' && tsGruppoNorm(o.gruppo)) || ''; }
 /* il gruppo che esiste già con questo nome, senza badare a maiuscole e minuscole ('' se non c'è) */
@@ -117,11 +125,13 @@ function tsRinominaGruppo(vecchio, nuovo){ const s=ensureSets(), el=tsGruppi(); 
   const c=tsGruppoEsistente(nuovo); if(c && c!==vecchio) return false;
   s.setsGruppi=el.map(x=>x===vecchio? nuovo : x);
   tsOggettiSet(s).forEach(o=>{ if(o.gruppo===vecchio) o.gruppo=nuovo; });
+  { const pg=s.palestreGruppi; if(pg && typeof pg==='object' && pg[vecchio]){ pg[nuovo]=pg[vecchio]; delete pg[vecchio]; } }
   Object.keys(_tsFiltro).forEach(k=>{ if(_tsFiltro[k] && _tsFiltro[k].valore===vecchio) _tsFiltro[k].valore=nuovo; });
   return true; }
 /* toglie un gruppo: i suoi set restano e passano a «Senza gruppo» */
 function tsTogliGruppo(g){ const s=ensureSets(), el=tsGruppi(); if(el.indexOf(g)<0) return false;
   tsOggettiSet(s).forEach(o=>{ if(o.gruppo===g) delete o.gruppo; });
+  { const pg=s.palestreGruppi; if(pg && typeof pg==='object'){ delete pg[g]; if(!Object.keys(pg).length) delete s.palestreGruppi; } }
   const resto=el.filter(x=>x!==g); if(resto.length) s.setsGruppi=resto; else delete s.setsGruppi; return true; }
 /* filtro e ricerca: TS_TUTTI, TS_SENZA o il nome di un gruppo; la ricerca guarda le parole del nome
    del set, senza badare a maiuscole e accenti, dentro il gruppo scelto o in tutti */
@@ -236,7 +246,7 @@ async function eliminaTrainingSet(){ const s=ensureSets(); const nomi=s.setsOrdi
 let _tsm=null;   /* {cerca, ed}: ed = null | {tipo:'nuovo'} | {tipo:'rin', g} | {tipo:'set', n} */
 function tsGruppiModal(){ ensureSets(); _tsm={cerca:'', ed:null};
   modal(`<h3>${t('Training Set e gruppi')}</h3>
-    <div class="muted tsm-nota">${t('I gruppi servono solo a ordinare, filtrare e cercare i Training Set: non cambiano nessun calcolo. Un set senza gruppo sta in «Senza gruppo».')}</div>
+    <div class="muted tsm-nota">${t('I gruppi servono a ordinare, filtrare e cercare i Training Set: non cambiano nessun calcolo. Un set senza gruppo sta in «Senza gruppo».')} ${t('Un gruppo può avere la sua palestra: decide i kg che si caricano e gli esercizi che si vedono quando ne scegli uno. Le palestre si scrivono in Impostazioni › Palestre.')}</div>
     <div class="tsm-barra">
       <div class="field tsm-cerca"><label>${t('Cerca')}</label><input id="tsm-cerca" type="search" autocomplete="off" placeholder="${t('Nome del Training Set…')}"></div>
       <div class="field"><label>${t('Gruppo')}</label><select id="tsm-filtro"></select></div>
@@ -267,6 +277,7 @@ function tsmDisegna(){
   bl.forEach(b=>{
     const tit=(ed.tipo==='rin' && ed.g===b.gruppo)? scrivi(b.gruppo,'')
       : `<b>${esc(b.gruppo||t('Senza gruppo'))}</b><span class="pill">${b.nomi.length}</span>`+(b.gruppo?
+        (palestreElenco().length? `<select data-tsm-pal="${esc(b.gruppo)}" title="${t('Palestra di questo gruppo: decide i kg che si caricano e gli esercizi che si vedono quando ne scegli uno')}">${palestraOpzioni(palestraConId(tsPalestraGruppo(b.gruppo))? tsPalestraGruppo(b.gruppo) : '', t('Palestra del cliente'))}</select>` : '')+
         `<span class="spacer"></span><button class="btn btn--sm" data-tsm-rin="${esc(b.gruppo)}">${ico('matita','p')}${t('Rinomina')}</button>`+
         `<button class="btn btn--sm btn--danger" data-tsm-togli="${esc(b.gruppo)}" title="${t('I suoi Training Set restano e passano a «Senza gruppo»')}">${ico('x','p')}${t('Togli il gruppo')}</button>` : '');
     const righe=b.nomi.map(n=>{ const att=n===s.setAttivo, o=att? s : s.setsSalvati[n], tipo=o && TIPI_ALLEN.includes(o.tipoAllenamento)? t(TIPO_NOME[o.tipoAllenamento]) : '';
@@ -283,6 +294,7 @@ function tsmDisegna(){
   q('[data-tsm-set]').forEach(sl=>sl.onchange=()=>{ const n=sl.dataset.tsmSet;
     if(sl.value==='__nuovo__'){ _tsm.ed={tipo:'set', n}; tsmDisegna(); return; }
     tsAssegnaGruppo(n, sl.value); tsmSalva(); });
+  q('[data-tsm-pal]').forEach(sl=>sl.onchange=()=>{ tsAssegnaPalestra(sl.dataset.tsmPal, sl.value); tsmSalva(); });
   q('[data-tsm-rin]').forEach(b=>b.onclick=()=>{ _tsm.ed={tipo:'rin', g:b.dataset.tsmRin}; tsmDisegna(); });
   q('[data-tsm-togli]').forEach(b=>b.onclick=async()=>{ const g=b.dataset.tsmTogli, n=ensureSets().setsOrdine.filter(x=>tsGruppoDi(x)===g).length;
     if(!await conferma(t('Togliere il gruppo «')+g+'»? '+(n? (n+' '+(n===1? t('Training Set resta e passa a «Senza gruppo».') : t('Training Set restano e passano a «Senza gruppo».'))) : t('Il gruppo è vuoto.')), {titolo:t('Togli il gruppo'), testoOk:t('Togli il gruppo')})) return;
@@ -417,7 +429,7 @@ function renderRiscaldamento(S){
       w[i].esercizio=nome;
       if(isCardio(esLookup(nome))){ w[i].serie=0; w[i].rip=0; if(!(+w[i].min)) w[i].min=10; }  /* cardio: solo tempo */
       else if(!(+w[i].serie)){ w[i].serie=1; w[i].rip=10; }
-      persist('scheda'); renderRiscaldamento(ensureSets()); }, e=>isStretching(e)||isCardio(e)); });
+      persist('scheda'); renderRiscaldamento(ensureSets()); }, e=>isStretching(e)||isCardio(e), {palestra:palestraDi()}); });
   document.querySelectorAll('#panel-allenamento [data-wf]').forEach(inp=>inp.oninput=()=>{
     const tr=inp.closest('tr'); if(!tr) return; const i=+tr.dataset.wi, w=riscaldaRows(); if(!w[i]) return;
     const f=inp.dataset.wf; w[i][f]=(f==='serie'||f==='rip'||f==='min')?(+inp.value||0):inp.value; persist('scheda'); });
@@ -710,7 +722,7 @@ function renderAllenamento(){
   document.querySelectorAll('#panel-allenamento [data-vid]').forEach(b=>b.onclick=()=>playVideo(b.dataset.vid));
   document.querySelectorAll('#panel-allenamento .ex-pick').forEach(b=>b.onclick=()=>{
     const tr=b.closest('tr'); const i=+tr.dataset.i;
-    pickExercise(schedaRows()[i].esercizio, nome=>{ schedaRows()[i].esercizio=nome; persist('scheda'); renderAllenamento(); }, e=>!isCardio(e)&&!isStretching(e)); });
+    pickExercise(schedaRows()[i].esercizio, nome=>{ schedaRows()[i].esercizio=nome; persist('scheda'); renderAllenamento(); }, e=>!isCardio(e)&&!isStretching(e), {palestra:palestraDi()}); });
   document.querySelectorAll('#panel-allenamento [data-set]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.set, r=schedaRows()[i];
     schedaRows().splice(i+1,0,{giorno:r.giorno,esercizio:r.esercizio,note:'',serie:r.serie,rip:r.rip,peso:r.peso,rest:r.rest}); persist('scheda'); renderAllenamento(); });
   document.querySelectorAll('#panel-allenamento [data-test]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.test; schedaRows()[i].test=!schedaRows()[i].test; persist('scheda'); renderAllenamento(); });
@@ -795,12 +807,21 @@ function aggiungiEsercizioModal(){
    (6, 7…) e poi i vecchi si tolgono. Nei Pesi compare un avviso con «Rinumera da 1»: i giorni numerati
    diventano 1, 2, 3… nello stesso ordine, insieme al riscaldamento e alla fatica delle sedute (rpe), che
    sono legati al nome del giorno. Il telefono collegato riceve i nomi nuovi al giro successivo. */
+/* contano solo i giorni della SCHEDA (01/12/2026, Marco: «il primo giorno è ancora il giorno 6»): il riscaldamento di
+   giorni che nella scheda non ci sono più (set copiato, giorni vecchi tolti) li faceva sembrare 1…9 di seguito, e
+   l'avviso «Rinumera da 1» non compariva */
 function giorniDaRinumerare(md){ const s=DOC.scheda||{}; md=md||schedaMode;
-  const righe=(s[md]||[]).concat((s.riscaldamento&&Array.isArray(s.riscaldamento[md]))? s.riscaldamento[md] : []);
-  const nn=[...new Set(righe.map(r=>giornoNumero(r&&r.giorno)).filter(Boolean))].sort((a,b)=>a-b);
+  const nn=[...new Set((s[md]||[]).map(r=>giornoNumero(r&&r.giorno)).filter(Boolean))].sort((a,b)=>a-b);
   return nn.some((n,i)=>n!==i+1)? nn : null; }
+/* giorni del riscaldamento che nella scheda non ci sono più (non si vedono da nessuna parte) */
+function giorniRiscOrfani(md){ const s=DOC.scheda||{}; md=md||schedaMode;
+  const gg=new Set((s[md]||[]).map(r=>r&&r.giorno).filter(Boolean)), w=(s.riscaldamento&&Array.isArray(s.riscaldamento[md]))? s.riscaldamento[md] : [];
+  return [...new Set(w.map(r=>r&&r.giorno).filter(g=>g && !gg.has(g)))].sort((a,b)=>giornoOrdine(a)-giornoOrdine(b)); }
 function rinumeraGiorni(md){ const s=DOC.scheda; md=md||schedaMode; const nn=giorniDaRinumerare(md); if(!nn) return null;
   const mappa={}; nn.forEach((n,i)=>{ mappa[giornoScheda(n)]=giornoScheda(i+1); });
+  /* il riscaldamento di giorni che nella scheda non ci sono più si toglie: coi numeri nuovi finirebbe sopra quello dei
+     giorni rinumerati (l'avviso lo dice prima; Ctrl+Z lo rimette) */
+  if(s.riscaldamento && Array.isArray(s.riscaldamento[md])){ const orf=new Set(giorniRiscOrfani(md)); s.riscaldamento[md]=s.riscaldamento[md].filter(r=>!(r && orf.has(r.giorno))); }
   const righe=(s[md]||[]).concat((s.riscaldamento&&Array.isArray(s.riscaldamento[md]))? s.riscaldamento[md] : []);
   righe.forEach(r=>{ if(r && mappa[r.giorno]) r.giorno=mappa[r.giorno]; });
   const rp=s.rpe&&s.rpe[md];
@@ -816,7 +837,8 @@ function rinumeraGiorni(md){ const s=DOC.scheda; md=md||schedaMode; const nn=gio
   if(md==='settimanale' && typeof telRinominaGiorni==='function') telRinominaGiorni(mappa);
   return mappa; }
 function avvisoGiorni(){ const nn=giorniDaRinumerare(); if(!nn) return '';
-  return `<div class="callout no-print" id="giorni-avviso"><div>${t('I giorni di questa scheda sono numerati')} <b>${nn.join(', ')}</b>. ${t('Li rinumero 1, 2, 3… nello stesso ordine? Riscaldamento e fatica delle sedute seguono il loro giorno; il telefono collegato si aggiorna da solo.')} <button class="btn btn--sm btn--ember" id="btn-rinumera">${t('Rinumera da 1')}</button></div></div>`; }
+  const orf=giorniRiscOrfani();
+  return `<div class="callout no-print" id="giorni-avviso"><div>${t('I giorni di questa scheda sono numerati')} <b>${nn.join(', ')}</b>. ${t('Li rinumero 1, 2, 3… nello stesso ordine? Riscaldamento e fatica delle sedute seguono il loro giorno; il telefono collegato si aggiorna da solo.')}${orf.length? ' '+t('Il riscaldamento dei giorni')+' <b>'+orf.map(g=>giornoNumero(g)||esc(g)).join(', ')+'</b>, '+t('che nella scheda non ci sono più, si toglie.') : ''} <button class="btn btn--sm btn--ember" id="btn-rinumera">${t('Rinumera da 1')}</button></div></div>`; }
 /* giorni numerati: nel menù i giorni già in scheda più il successivo, «nuovo» */
 function opzioniGiorni(def){
   const gg=schedaDays(schedaRows()), nuovo=giornoScheda(Math.max(0,...gg.map(giornoNumero))+1);

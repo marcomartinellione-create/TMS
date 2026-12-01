@@ -308,7 +308,9 @@ function telExtra(p){
     videoDi:videoDi, videoFirma:p.videoFirma||''};
   /* settimana di scarico (A3) e % del massimale per riga (A4, per uid): solo da leggere sul telefono, quindi fra gli extra */
   if(d.scarico) dati.scarico=true;
-  if(d.bilanciere && d.bilanciere.length) dati.bilanciere=d.bilanciere;   /* B6: esercizi col bilanciere */
+  if(d.bilanciere && d.bilanciere.length) dati.bilanciere=d.bilanciere;   /* B6: esercizi col bilanciere (telefoni 1.13.0) */
+  if(d.attrezzi && Object.keys(d.attrezzi).length) dati.attrezzi=d.attrezzi;   /* bilanciere, EZ e manubri (telefoni dalla 1.14.0) */
+  if(d.palestra) dati.palestra=d.palestra;   /* la palestra del coach per il set aperto (P1): sul telefono in sola lettura */
   const pct={}; ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ const v=pctDi(r); if(r && r.uid && v!=null) pct[r.uid]=v; });
   if(Object.keys(pct).length) dati.pct=pct;
   return {dati:dati, firma:telHash(JSON.stringify(dati))};
@@ -435,7 +437,7 @@ async function telEventi(p, lista){
     else if(ev && ev.tipo==='tms-giorno' && ev.id && pulisciGiorno(ev.giorno)){ giorni.push(ev.giorno); fatti.push({nome:f.nome, id:String(ev.id)}); }
     /* i CAMPIONI di un giorno del bracciale (APK 1.10.0, regola dei dati grezzi): vanno nei file del mese (09f-bracciale.js) */
     else if(ev && ev.tipo==='tms-bracciale' && ev.id && pulisciBracciale(ev.giorno)){ brac.push(ev.giorno); fatti.push({nome:f.nome, id:String(ev.id), brData:String(ev.giorno.data)}); }
-    /* la palestra del cliente (B6): bilanciere, dischi e passo dei manubri, scritti da lui sul telefono */
+    /* la palestra scritta dal cliente sul telefono (B6, fino alla 1.13.0): vale solo se il coach non ne ha scelta una */
     else if(ev && ev.tipo==='tms-palestra' && ev.id){ const pa=pulisciPalestra(ev.palestra); if(pa){ palestre.push(pa); fatti.push({nome:f.nome, id:String(ev.id)}); } }
   }
   return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, fatti};
@@ -608,11 +610,23 @@ async function telGiro(){
   }catch(e){ _telSporco=true; _telErr=String((e&&e.message)||e); logErrore('telefono/giro', e); }
   finally{ _telGiroIn=false; telAggiornaVista(); }
 }
+/* ALL'AVVIO, TUTTI I CLIENTI (01/12/2026, Marco: «ad ogni apertura dell'app pc ... si aggiornano tutti i clienti»):
+   subito un giro su ogni cliente collegato, uno dopo l'altro, invece di uno ogni 90 secondi (con tanti clienti pesate,
+   foto e sedute arrivavano dopo minuti). Poi si continua col giro lento di sempre. */
+async function telGiroTutti(){
+  const altri=telAltriCollegati(); if(!altri.length) return 0;
+  telNotizia(t('Controllo i telefoni dei clienti…')+' ('+altri.length+')');
+  for(let i=0;i<altri.length;i++){
+    while(_telGiroIn) await new Promise(r=>setTimeout(r,200));
+    await telGiroAltri();   /* ognuna passa al cliente dopo (_telAltroIdx): così li fa tutti una volta */
+  }
+  return altri.length;
+}
 function telAvvia(){
   if(!telDisponibile()) return;
   clearInterval(_telTimer); _telTimer=setInterval(()=>{ telGiro(); }, TEL_OGNI);
   clearInterval(_telAltriT); _telAltriT=setInterval(()=>{ telGiroAltri(); }, TEL_ALTRI_OGNI);
-  setTimeout(()=>{ telGiroAltri(); }, 12000);
+  setTimeout(()=>{ telGiroTutti().catch(e=>logErrore('telefono/avvio', e)); }, 6000);
   window.addEventListener('focus', ()=>{ telGiro(); });
   setTimeout(()=>{ telGiro(); }, 2500);
 }

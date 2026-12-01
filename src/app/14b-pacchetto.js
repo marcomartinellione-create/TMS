@@ -8,6 +8,8 @@
      foto/<file>             le foto progressi come immagini vere
      catalogo/esercizi.json, catalogo/ricette.json   esercizi e ricette che il cliente usa (all'arrivo si
                              aggiungono solo quelli che mancano: il catalogo di chi riceve non si tocca)
+     catalogo/palestre.json  le palestre del coach che il cliente usa (la sua e quelle dei gruppi di Training Set);
+                             all'arrivo si aggiungono quelle che mancano (stesso id)
    Con la password: tms.json dice solo {formato, versione, cifrato:true, kdf, iv} e contenuto.bin è l'archivio
    di sopra cifrato (AES-GCM 256, chiave PBKDF2-SHA256 dalla password). I codici del telefono collegato NON
    viaggiano: sul PC che riceve, il cliente si ricollega col QR. */
@@ -109,6 +111,13 @@ function pkNomiEsercizi(scheda, storico){
   ['settimanale','mensile'].forEach(k=>((scheda||{})[k]||[]).forEach(metti));
   const ri=(scheda||{}).riscaldamento||{}; ['settimanale','mensile'].forEach(k=>(Array.isArray(ri[k])? ri[k] : []).forEach(metti));
   (storico||[]).forEach(metti); return s; }
+/* le palestre del coach che il cliente usa (P1): la sua (corpo.json › dati_utente.palestraId) e quelle dei gruppi di
+   Training Set (scheda.json › palestreGruppi), prese dall'elenco `tutte` */
+function pkPalestreDi(scheda, corpo, tutte){
+  const id=new Set(), du=(corpo && corpo.dati_utente) || {}, pg=(scheda && scheda.palestreGruppi) || {};
+  if(du.palestraId) id.add(String(du.palestraId));
+  if(pg && typeof pg==='object') Object.keys(pg).forEach(g=>{ if(pg[g]) id.add(String(pg[g])); });
+  return (Array.isArray(tutte)? tutte : []).filter(p=>p && id.has(String(p.id))); }
 function pkNomiAlimenti(al){
   const s=new Set(), metti=r=>{ const n=String((r&&r.alimento)||'').trim(); if(n) s.add(n); };
   ['bulk','mant','cut'].forEach(k=>((al||{})[k]||[]).forEach(metti));
@@ -145,6 +154,7 @@ async function pacchettoCostruisci(slug, password){
   const pers=(DOC.esercizi||[]).filter(e=>e && ne.has(String(e.nome||'').trim()) && pkPersonalizzato(e));
   voci.push({nome:'catalogo/esercizi.json', dati:pkTesto(pers)});
   voci.push({nome:'catalogo/ricette.json', dati:pkTesto((DOC.ricette||[]).filter(r=>r && na.has(String(r.nome||'').trim())))});
+  voci.push({nome:'catalogo/palestre.json', dati:pkTesto(pkPalestreDi(parti.scheda, parti.corpo, palestreElenco()))});
   let nVideo=0, vd=null; try{ vd=await dataDir.getDirectoryHandle('video',{create:false}); }catch(e){}
   if(vd) for(const v of [...new Set(pers.map(e=>String((e&&e.video)||'').replace(/^video\//,'')).filter(x=>x && !/[\\/]/.test(x)))]){
     try{ const fh=await vd.getFileHandle(v,{create:false}); voci.push({nome:'video/'+v, dati:new Uint8Array(await (await fh.getFile()).arrayBuffer())}); nVideo++; }catch(e){} }
@@ -164,11 +174,13 @@ async function pacchettoLeggi(bytes, chiediPw){
   for(const k of ['scheda','storico','corpo','alimentazione']){
     try{ dati[k]=pkJson(voci, 'dati/'+k+'.json'); }catch(e){ throw new Error(t('Il file è rovinato:')+' dati/'+k+'.json'); }
     if(dati[k]===undefined) throw new Error(t('Il file è incompleto: manca')+' dati/'+k+'.json'); }
-  let esercizi=[], ricette=[]; try{ esercizi=pkJson(voci,'catalogo/esercizi.json')||[]; ricette=pkJson(voci,'catalogo/ricette.json')||[]; }catch(e){}
+  let esercizi=[], ricette=[], palestre=[]; try{ esercizi=pkJson(voci,'catalogo/esercizi.json')||[]; ricette=pkJson(voci,'catalogo/ricette.json')||[]; }catch(e){}
+  try{ palestre=pkJson(voci,'catalogo/palestre.json')||[]; }catch(e){}
   const foto=voci.filter(v=>/^foto\/[^/\\]+$/.test(v.nome)).map(v=>({nome:v.nome.slice(5), dati:v.dati}));
   const video=voci.filter(v=>/^video\/[^/\\]+$/.test(v.nome)).map(v=>({nome:v.nome.slice(6), dati:v.dati}));
   const grezzi=voci.filter(v=>PK_GREZZI.some(s=>v.nome.startsWith(s+'/')) && /^[\w-]+\/[\w.-]+$/.test(v.nome));
-  return {man, dati, foto, video, grezzi, esercizi:Array.isArray(esercizi)? esercizi : [], ricette:Array.isArray(ricette)? ricette : []}; }
+  return {man, dati, foto, video, grezzi, esercizi:Array.isArray(esercizi)? esercizi : [], ricette:Array.isArray(ricette)? ricette : [],
+    palestre:Array.isArray(palestre)? palestre : []}; }
 
 /* ── importazione: un cliente nuovo, oppure al posto di quello che c'è già (il vecchio va nel cestino) ── */
 async function pacchettoImporta(bytes){
@@ -234,6 +246,10 @@ async function pacchettoImportaPk(pk){
     const nomiRic=new Set((DOC.ricette||[]).map(r=>String((r&&r.nome)||'').trim())); let nRic=0;
     pk.ricette.forEach(r=>{ const n=String((r&&r.nome)||'').trim(); if(n && !nomiRic.has(n)){ (DOC.ricette=DOC.ricette||[]).push(r); nomiRic.add(n); nRic++; } });
     if(nRic) await writeJson(dataDir, FILES.ricette, DOC.ricette);
+    /* le palestre del cliente: si aggiungono quelle che non ci sono (stesso id); quelle che ci sono restano come sono */
+    const idPal=new Set(palestreElenco().map(p=>p.id)); let nPal=0;
+    (pk.palestre||[]).map(pulisciPalestraCoach).filter(Boolean).forEach(p=>{ if(!idPal.has(p.id)){ (DOC.palestre=Array.isArray(DOC.palestre)? DOC.palestre : []).push(p); idPal.add(p.id); nPal++; } });
+    if(nPal) await writeJson(dataDir, FILES.palestre, DOC.palestre);
     if(!sostituisci){ profili.push(Object.assign({}, pr, {slug, nome:gia? nome+' ('+t('importato')+')' : nome, creato:pr.creato||new Date().toISOString().slice(0,10)})); }
     await writeJson(dataDir, FILES.profili, {list:profili, active:activeProfile});
     saveCache(); cruscottoInvalida();

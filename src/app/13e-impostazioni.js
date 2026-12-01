@@ -67,6 +67,7 @@ async function impostazioniModal(){
       <div class="lat-nota">${t('Il pulsante con la luna in alto passa da giorno a notte; di notte usa lo stile scelto qui.')}</div>
     </div>
     ${telSezioneImpostazioni()}
+    ${palSezioneImpostazioni()}
     ${typeof bkSezioneImpostazioni==='function'? bkSezioneImpostazioni() : ''}
     <div class="imp-sez" id="imp-info">
       <h4>${t('Informazioni')}</h4>
@@ -87,5 +88,7 @@ async function impostazioniModal(){
   document.getElementById('fab-segnala').onclick=()=>segnalaModal();   /* prende il posto delle impostazioni */
   modalChiudibile();
   telAgganciaImpostazioni(()=>impostazioniModal());
+  /* Palestre (P1): dopo una modifica si torna qui, sulla sezione delle palestre */
+  palAgganciaImpostazioni(()=>impostazioniModal().then(()=>{ const x=document.getElementById('imp-pal'); if(x && x.scrollIntoView) x.scrollIntoView({block:'start'}); }));
   if(typeof bkAgganciaImpostazioni==='function') bkAgganciaImpostazioni(()=>impostazioniModal());
 }

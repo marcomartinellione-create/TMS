@@ -56,6 +56,10 @@ function ultimaPerEsercizio(righe){
     out[n]={peso:+lp.peso||0, rip:+lp.rip||0, rir:(lp.rir===''||lp.rir==null)?null:+lp.rir}; });
   return out;
 }
+/* attrezzo degli esercizi della scheda che hanno una riga «cosa caricare» sul telefono: {nome: 'bilanciere'|'bilanciere ez'|'manubri'} */
+function attrezziScheda(rows){ const o={};
+  (rows||[]).forEach(r=>{ const a=String((esLookup(r.esercizio)||{}).attrezzatura||'').toLowerCase(); if(['bilanciere','bilanciere ez','manubri'].includes(a)) o[r.esercizio]=a; });
+  return o; }
 function costruisciSchedaJSON(videoMap, modificabile){
   videoMap=videoMap||{};
   const righe=righeSchedaCliente();
@@ -92,6 +96,8 @@ function costruisciSchedaJSON(videoMap, modificabile){
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */
     bilanciere:[...new Set(rows.filter(r=>String((esLookup(r.esercizio)||{}).attrezzatura||'').toLowerCase()==='bilanciere').map(r=>r.esercizio))],
+    attrezzi:attrezziScheda(rows),   /* bilanciere, EZ e manubri (01/12/2026): il telefono dice cosa caricare */
+    palestra:palestraPerTelefono(),   /* la palestra scelta dal coach per il set aperto (P1): null = valori di serie */
     video:videoMap, dieta:costruisciDietaJSON(), diete:dietePerTelefono(), catalogo:catalogo};   /* diete: periodi per la digestione (09g) */
 }
 

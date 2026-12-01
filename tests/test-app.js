@@ -1109,21 +1109,41 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
       ok(C(60, { bil: 20, dischi: [15, 10] }).lato.join('+') === '10+10' && C(52.5, { bil: 15, dischi: [20, 10, 5, 2.5, 1.25] }).lato.join('+') === '10+5+2.5+1.25',
          'dischi: si cerca la combinazione vera, non solo la più golosa (20 per lato con 15 e 10 = 10 + 10), col bilanciere della palestra');
       ok(sub.window.eval('palTesto(72.5)') === 'Bilanciere 20 kg · per lato: 25 + 1,25' && /più vicino: 80 kg/.test(sub.window.eval('palTesto(81)')), 'dischi: il testo della riga, coi decimali italiani'); }
-    /* la riga «per lato» c'è solo sotto gli esercizi col bilanciere (lista che arriva con la scheda) e segue il peso scritto */
-    { const bil = schedaCli.bilanciere || [], i0 = schedaCli.righe.findIndex(r => bil.indexOf(r.esercizio) >= 0), iN = schedaCli.righe.findIndex(r => bil.indexOf(r.esercizio) < 0);
-      ok(bil.length > 0 && i0 >= 0 && sd.getElementById('dischi-' + i0) && (iN < 0 || !sd.getElementById('dischi-' + iN)), 'app cliente: riga dei dischi solo per gli esercizi col bilanciere');
+    /* manubri a set (di serie ogni 1 kg fino a 10, poi ogni 2 fino a 50) ed EZ (01/12/2026) */
+    ok(sub.window.eval('palTesto(14,"manubri")') === 'Manubri da 14 kg' && /più vicino: 12 kg/.test(sub.window.eval('palTesto(13,"manubri")')) && /più pesanti di 50 kg/.test(sub.window.eval('palTesto(60,"manubri")'))
+       && sub.window.eval('palTesto(30,"bilanciere ez")') === 'EZ 10 kg · per lato: 10' && sub.window.eval('JSON.stringify(palPesiSet({tipo:"set",p1:1,fino:10,p2:2,max:16}))') === '[1,2,3,4,5,6,7,8,9,10,12,14,16]',
+       'manubri a set: il peso che c\'è o il più vicino; EZ col suo bilanciere; il set di serie va di 1 in 1 fino a 10 e poi di 2 in 2');
+    ok(sub.window.eval('JSON.stringify(palMan(2))') === JSON.stringify({ tipo: 'set', p1: 2, fino: 50, p2: 2, max: 50 }), 'manubri: il passo salvato dalla 1.13.0 diventa un set');
+    /* la riga «cosa caricare» c'è solo sotto gli esercizi con bilanciere, EZ o manubri (mappa che arriva con la scheda) e segue il peso scritto */
+    { const at = schedaCli.attrezzi || {}, i0 = schedaCli.righe.findIndex(r => at[r.esercizio] === 'bilanciere'), iN = schedaCli.righe.findIndex(r => !at[r.esercizio]);
+      ok(Object.keys(at).length > 0 && i0 >= 0 && sd.getElementById('dischi-' + i0) && (iN < 0 || !sd.getElementById('dischi-' + iN)), 'app cliente: riga «cosa caricare» solo per gli esercizi con bilanciere, EZ o manubri');
       const p = sd.getElementById('p-' + i0); p.value = '72.5'; p.dispatchEvent(new sub.window.Event('input', { bubbles: true }));
       ok(/per lato: 25 \+ 1,25/.test(sd.getElementById('dischi-' + i0).textContent), 'app cliente: scrivendo il peso la riga dei dischi si aggiorna'); }
-    /* Impostazioni › La mia palestra: si salva sul telefono */
+    /* Impostazioni › La mia palestra (P1): la sceglie il coach, qui si legge e basta */
     sub.window.eval('palRender()');
-    ok(sd.getElementById('pal-pill').textContent === 'di serie' && sd.querySelectorAll('#pal-dischi input').length === 10 && sd.querySelectorAll('#pal-dischi input:checked').length === 7,
-       'La mia palestra: senza dati i valori di serie (bilanciere 20, sette dischi spuntati)');
-    sd.getElementById('pal-bil').value = '15'; sd.querySelector('#pal-dischi input[value="1.25"]').checked = false; sd.querySelector('#pal-dischi input[value="0.5"]').checked = true;
-    sd.getElementById('pal-man').value = '2.5'; sd.getElementById('pal-salva').click();
-    { const pa = JSON.parse(sub.window.localStorage.getItem('tms-palestra'));
-      ok(pa.bil === 15 && pa.dischi.join(',') === '25,20,15,10,5,2.5,0.5' && pa.man === 2.5 && /^pal-/.test(pa.id) && pa.pc === false && sd.getElementById('pal-pill').textContent === '15 kg · 7 dischi',
-         'La mia palestra: si salva sul telefono (bilanciere, dischi, manubri) col suo id, pronta per il PC'); }
-    sub.window.localStorage.removeItem('tms-palestra');
+    ok(sd.getElementById('pal-pill').textContent === 'di serie' && sd.getElementById('pal-nome').textContent === 'Valori di serie' && sd.querySelectorAll('#pal-elenco .pal-disco').length === 7
+       && !sd.querySelector('#pal-box input') && !sd.getElementById('pal-salva'),
+       'La mia palestra: senza la palestra del coach i valori di serie (bilanciere 20, sette dischi), senza campi da scrivere');
+    sub.window.eval('SCHEDA.palestra={nome:"FitClub", bil:15, ez:10, dischi:[25,20,15,10,5,2.5,0.5], man:{tipo:"mod", manico:2.5}, attrezzi:["bilanciere","manubri","cavi"]}; palRender()');
+    { const tx = sd.getElementById('pal-elenco').textContent;
+      ok(sd.getElementById('pal-nome').textContent === 'FitClub' && sd.getElementById('pal-pill').textContent === 'dal tuo coach' && /15 kg/.test(tx) && !/EZ/.test(tx)
+         && /modulari, manubrio scarico 2,5 kg/.test(tx) && /Cavi/.test(tx) && !/Kettlebell/.test(tx),
+         'La mia palestra: quella del coach col suo nome, bilanciere, dischi, manubri e attrezzi (l\'EZ solo se c\'è)');
+      ok(sub.window.eval('palTesto(45)') === 'Bilanciere 15 kg · per lato: 15' && /^Manubrio 2,5 kg · per lato: 5$/.test(sub.window.eval('palTesto(12.5,"manubri")')),
+         'cosa caricare: col bilanciere e i manubri modulari della palestra del coach'); }
+    /* Impostazioni a sotto-pagine, come le discipline del Cardio */
+    sub.window.eval('colApri()');
+    { const voci = [...sd.querySelectorAll('#imp-voci [data-imp-vai]')].map(b => b.dataset.impVai);
+      ok(voci.indexOf('pal') >= 0 && sd.getElementById('imp-voci').hidden === false && [...sd.querySelectorAll('#col .imp-pag')].every(p => p.hidden) && sd.getElementById('imp-app').hidden === false,
+         'Impostazioni: prima l\'elenco delle voci (con «La mia palestra»), lingua e QR sotto; le sezioni chiuse');
+      ok(/FitClub/.test(sd.querySelector('#imp-voci [data-imp-vai="pal"]').textContent), 'Impostazioni: ogni voce ha la sua riga di stato sotto il nome (la palestra: il suo nome)');
+      sd.querySelector('#imp-voci [data-imp-vai="pal"]').click();
+      ok(sd.querySelector('#col .imp-pag[data-imp="pal"]').hidden === false && sd.getElementById('imp-voci').hidden === true && sd.getElementById('barra-titolo').textContent === 'La mia palestra'
+         && sd.getElementById('barra-ind-t').textContent === 'Impostazioni', 'Impostazioni › La mia palestra: sotto-pagina col titolo in alto e «‹ Impostazioni» per tornare');
+      sub.window.eval('risali()');
+      ok(sd.getElementById('imp-voci').hidden === false && sd.querySelector('#col .imp-pag[data-imp="pal"]').hidden === true && !sd.getElementById('col').hidden, 'Indietro dalla sotto-pagina torna all\'elenco delle Impostazioni');
+      sub.window.eval('colEsci()'); }
+    sub.window.eval('delete SCHEDA.palestra'); sub.window.localStorage.removeItem('tms-palestra');
     /* v2.2 (richiesta Marco): NIENTE sotto-menù — i campi di ogni esercizio sono già tutti
        visibili nella lista, senza tocchi per aprire e senza barra avanti/indietro */
     ok(sub.window.eval('document.querySelectorAll("#s-0").length') === 1, 'app cliente v2: un solo campo Serie per esercizio nel DOM (nessun doppione)');
@@ -1545,6 +1565,16 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
       ok(sc.r['Giorno 1'] && sc.r['Giorno 1'].rpe === 7 && sc.r['Giorno 2'].rpe === 8 && !sc.r['Giorno 6'] && !sc.r['Giorno 8'],
          'Rinumera da 1: la fatica delle sedute segue il suo giorno (e un vecchio «Giorno 1» rimasto senza righe non la copre)');
       ok(d.getElementById('giorni-avviso') === null && w.eval('giorniDaRinumerare()') === null, 'Rinumera da 1: poi l\'avviso sparisce');
+      /* 01/12/2026 (scheda vera di Marco): giorni 6–9 nella scheda, ma il riscaldamento ha ancora i giorni 1–5 di un set copiato.
+         Prima l'avviso non compariva (1…9 sembravano di seguito). */
+      w.eval('DOC.scheda.settimanale=[{giorno:"Giorno 6",esercizio:"Squat con bilanciere",serie:3,rip:5,peso:80},{giorno:"Giorno 7",esercizio:"Military press in piedi",serie:3,rip:8,peso:40}];' +
+        'DOC.scheda.riscaldamento.settimanale=[{giorno:"Giorno 1",esercizio:"Cyclette",min:5},{giorno:"Giorno 2",esercizio:"Cyclette",min:5},{giorno:"Giorno 7",esercizio:"Ellittica",min:8}]; renderAllenamento();');
+      ok(d.getElementById('giorni-avviso') !== null && /6, 7/.test(d.getElementById('giorni-avviso').textContent) && /riscaldamento dei giorni 1, 2/.test(d.getElementById('giorni-avviso').textContent),
+         'giorni 6–7 con un riscaldamento rimasto dei giorni 1–2: l\'avviso compare e dice che quel riscaldamento si toglie');
+      d.getElementById('btn-rinumera').click(); await settle(20);
+      { const r = JSON.parse(w.eval('JSON.stringify({g:DOC.scheda.settimanale.map(function(r){return r.giorno;}), w:DOC.scheda.riscaldamento.settimanale})'));
+        ok(r.g.join(',') === 'Giorno 1,Giorno 2' && r.w.length === 1 && r.w[0].giorno === 'Giorno 2' && r.w[0].esercizio === 'Ellittica',
+           'Rinumera da 1: 6 e 7 diventano 1 e 2; resta solo il riscaldamento del vecchio giorno 7, che ora è il 2'); }
       w.eval('(function(o){ DOC.scheda.settimanale=o.s; DOC.scheda.rpe=o.r; DOC.scheda.riscaldamento=o.w; renderAllenamento(); })(' + salva + ')'); }
     ok(!/fill-rule="evenodd"/.test(w.eval('radarChart([{label:"A",value:3},{label:"B",value:9}])')),
        'radarChart: senza opts.rif nessuna fascia, il radar di Progressi resta com\'è');
@@ -4727,6 +4757,10 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     ok(co.dati_utente.palestra && co.dati_utente.palestra.bil === 15 && co.dati_utente.palestra.dischi.join(',') === '20,10,1.25' && w.eval('telProf("giulia").ricevute').indexOf('pal-g1') >= 0,
        'clienti non aperti: la palestra del cliente (B6) arriva nei parametri del suo profilo e il telefono la vede «al PC»');
     ok(w.eval('JSON.stringify(DOC.pesate)') === pesatePrima && w.eval('activeProfile') === 'prova', 'clienti non aperti: il profilo aperto non cambia');
+    /* 01/12/2026: all'avvio un giro su TUTTI i clienti collegati, non uno ogni 90 secondi */
+    { const n = await w.eval('(function(){ var _a=telAltriCollegati, _g=telGiroAltri, fatti=[]; telAltriCollegati=function(){ return ["a","b","c"]; };' +
+        ' telGiroAltri=async function(){ fatti.push(1); }; return telGiroTutti().then(function(r){ telAltriCollegati=_a; telGiroAltri=_g; return r+":"+fatti.length; }); })()');
+      ok(n === '3:3', 'all\'avvio: telGiroTutti passa da tutti i clienti collegati, uno dopo l\'altro'); }
     ok(H.nomi(L2, 'dal-telefono/eventi/').length === 0 && ['2026-11-23T07:00:00|61.2', 'fg1', 'dieta|2026-11-23|g1'].every(id => w.eval('telProf("giulia").ricevute').indexOf(id) >= 0),
        'clienti non aperti: salvati su disco, tolti dall\'hub e segnati fra le ricevute (il telefono li vede «al PC»)');
     /* un file illeggibile non si riscrive mai: l'arrivo resta sull'hub */
@@ -5879,7 +5913,7 @@ console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima s
     r = P(Object.assign({}, D, { regola: 'uguale' }), [{ peso: 60, rip: 9, rir: 1 }], 2);
     ok(r.caso === 'uguale' && r.righe[0].peso === 60 && r.righe[0].rip === 9 && r.righe[0].rir === 1 && r.righe[1] === null, 'come l\'ultima volta: valori copiati; la riga in più resta com\'è');
     ok(P(Object.assign({}, D, { regola: 'tieni' }), [{ peso: 60, rip: 9 }], 1).righe[0] === null && P(D, [], 2).caso === 'nessuno', 'lascia com\'è e nessun dato: nessuna riga cambia');
-    ok(E('progPassoDi("Panca piana con bilanciere")') === 2.5 && E('progPassoDi("Curl con manubri")') === 2, 'aumento di serie dall\'attrezzatura del catalogo');
+    ok(E('progPassoDi("Panca piana con bilanciere")') === 2.5 && E('progPassoDi("Curl con manubri")') === 1, 'aumento di serie dall\'attrezzatura (bilanciere 2,5; manubri col set di serie, salto minimo 1 kg)');
     ok(E('JSON.stringify(progParNorm({regola:"x",min:12,max:9,passo:-1},{regola:"doppia",min:8,max:10,passo:2.5,rirObi:2}))') === J({ regola: 'doppia', min: 12, max: 12, passo: 2.5, rirObi: 2, scSerie: 50, scKg: 10 }),
        'parametri sporchi: regola sconosciuta, massimo sotto il minimo e aumento negativo si sistemano'); }
 
@@ -6147,6 +6181,8 @@ console.log('--- T20: carichi in % del massimale (A4) ---');
   const ST = (scheda, esercizio, serie, rip, peso, test) => ({ scheda, esercizio, seduta: 1, test: !!test, serie, rip, peso, rest: '', rir: null, set: 'Palestra' });
   E('DOC.storico=' + J([ST(prev, 'Squat con bilanciere', 4, 5, 100), ST(prev, 'Trazioni alla sbarra (pull-up)', 3, 8, 10), ST(vecchia, 'Squat con bilanciere', 1, 1, 150, true)]));
   const tondo = (x, p) => Math.round(x / p) * p;
+  /* il caricabile più vicino a passi di p, a pari distanza il più leggero (la regola di kgCaricabile) */
+  const vicino = (x, p) => { const g = Math.floor(x / p + 1e-9) * p, su = g + p; return (su - x) < (x - g) - 1e-9 ? su : g; };
 
   /* massimale di riferimento */
   { const mx = JSON.parse(E('JSON.stringify(massimaleRif("Squat con bilanciere"))'));
@@ -6205,11 +6241,11 @@ console.log('--- T20: carichi in % del massimale (A4) ---');
   E('schedaRows()[0].peso=80; DOC.storico.push(' + J(ST(prev, 'Squat con bilanciere', 1, 5, 110)) + '); renderAllenamento()'); await settle(60);
   d.getElementById('btn-prefill').click(); await settle(60); d.getElementById('prog-avanti').click(); await settle(80);
   { const b = [...M().querySelectorAll('tbody[data-pr-blk]')].find(x => x.dataset.prBlk === 'Squat con bilanciere|1'), sel = b.querySelector('[data-pr-reg]');
-    const kg = tondo(E('rm1(110,5)') * 0.75, 2.5);
+    const kg = vicino(E('rm1(110,5)') * 0.75, 2.5);   /* 128,33 × 0,75 = 96,25: a metà fra 95 e 97,5 → 95 */
     ok(sel.value === 'pct' && [...sel.options].map(o => o.value).join(',') === 'pct,scarico,tieni', 'Progressioni: esercizio in % con la regola «Dal massimale (%)» (e solo Scarico o Lascia com\'è)');
     ok(+b.querySelector('[data-pr-kg="0"]').value === kg && /\(75 %\)/.test(b.textContent) && /In % del massimale/.test(b.textContent), 'la proposta: i kg dalla % e dal massimale nuovo (' + kg + '), col perché'); }
   d.getElementById('prog-ok').click(); await settle(80);
-  ok(E('schedaRows()[0].peso') === tondo(E('rm1(110,5)') * 0.75, 2.5) && E('schedaRows()[0].pct') === 75 && E('(DOC.scheda.progressione||{})["Squat con bilanciere"]') === undefined,
+  ok(E('schedaRows()[0].peso') === vicino(E('rm1(110,5)') * 0.75, 2.5) && E('schedaRows()[0].pct') === 75 && E('(DOC.scheda.progressione||{})["Squat con bilanciere"]') === undefined,
      'Applica: kg aggiornati, la % resta, «Dal massimale» non diventa una regola salvata');
   /* scarico di una riga in %: scende la % con i kg */
   E('scaricoPrepara()'); await settle(60);
@@ -6223,7 +6259,7 @@ console.log('--- T20: carichi in % del massimale (A4) ---');
   E('schedaRows()[0].peso=150; renderAllenamento()'); await settle(40);   /* come se il cliente avesse fatto di più */
   d.getElementById('btn-save-sched').click(); await settle(60); d.getElementById('m-ok').click(); await settle(150);
   { const kg = E('pctKg("Squat con bilanciere",75).kg');
-    ok(E('DOC.storico.some(function(r){return +r.scheda===' + cur + ' && r.esercizio==="Squat con bilanciere" && +r.peso===150;})') && E('schedaRows()[0].peso') === kg && kg === tondo(E('rm1(150,5)') * 0.75, 2.5)
+    ok(E('DOC.storico.some(function(r){return +r.scheda===' + cur + ' && r.esercizio==="Squat con bilanciere" && +r.peso===150;})') && E('schedaRows()[0].peso') === kg && kg === vicino(E('rm1(150,5)') * 0.75, 2.5)
        && avvisi.some(x => /Righe in % del massimale: 1/.test(x)), 'dopo il salvataggio: nello Storico i kg fatti, in scheda i kg della % sul massimale aggiornato'); }
   /* inglese e nota */
   E('LANG="en"; renderAllenamento()'); await settle(40);
@@ -6241,7 +6277,8 @@ console.log('--- T21: la palestra del cliente (B6) ---');
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
   const ES = (nome, macro, prim, attr) => ({ nome, macro, gruppo: macro, tipo: 'Multi-articolare', fattore: 1, muscoli_primari: prim, muscoli_secondari: [], target: prim.join(', '), attrezzatura: attr });
   await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'eva', nome: 'Eva', creato: '2026-01-01' }], active: 'eva' }));
-  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'), ES('Curl con manubri', 'Braccia', ['bicipiti'], 'manubri')]));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'), ES('Curl con manubri', 'Braccia', ['bicipiti'], 'manubri'),
+    ES('Curl con bilanciere EZ', 'Braccia', ['bicipiti'], 'bilanciere ez')]));
   await fsmem.writeFile('TMS_Dati/eva/scheda.json', J({ settimanale: [
       { giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 100, rest: '3:00' },
       { giorno: 'Giorno 1', esercizio: 'Curl con manubri', note: '', serie: 3, rip: 10, peso: 12, rest: '1:00' }],
@@ -6254,13 +6291,15 @@ console.log('--- T21: la palestra del cliente (B6) ---');
   const w = dom.window, d = w.document; w.alert = () => {}; w.confirm = () => true;
   const E = s => w.eval(s), M = () => d.getElementById('modal');
   /* senza palestra: valori di serie */
-  ok(E('progPassoDi("Squat con bilanciere")') === 2.5 && E('progPassoDi("Curl con manubri")') === 2, 'senza la palestra del cliente: bilanciere 2,5 kg, manubri 2');
+  ok(E('progPassoDi("Squat con bilanciere")') === 2.5 && E('progPassoDi("Curl con manubri")') === 1, 'senza la palestra del cliente: bilanciere 2,5 kg; manubri col set di serie (1 kg fino a 10, poi 2)');
   /* vincolo dei kg (Marco, 01/12: «vincolato a scalini e salti minimi rispetto ai dischi disponibili al cliente»):
      senza palestra gli stessi valori di serie del telefono */
   ok(E('kgCaricabile("Squat con bilanciere",72)') === 72.5 && E('kgCaricabile("Squat con bilanciere",15)') === 20 && E('saltoMinimo("Squat con bilanciere")') === 2.5
-     && E('kgCaricabile("Curl con manubri",13)') === null, 'vincolo di serie: bilanciere da 20 coi dischi fino a 1,25 (72 → 72,5; sotto il bilanciere → 20); manubri liberi');
+     && E('kgCaricabile("Curl con manubri",13)') === 12 && E('kgCaricabile("Curl con manubri",13,1)') === 14 && E('kgCaricabile("Curl con manubri",7)') === 7,
+     'vincolo di serie: bilanciere da 20 coi dischi fino a 1,25 (72 → 72,5; sotto il bilanciere → 20); manubri col set di serie (13 → 12, in salita 14; 7 c\'è)');
   E('anagraficaModal()'); await settle(30);
-  ok(/Valori di serie/.test(d.getElementById('m-palestra').textContent) && /La mia palestra/.test(d.getElementById('m-palestra').textContent), 'Profilo › parametri: «Palestra» con i valori di serie e dove li scrive il cliente'); E('closeModal()');
+  ok(/Valori di serie/.test(d.getElementById('m-palestra').textContent) && /Impostazioni › Palestre/.test(d.getElementById('m-palestra').textContent) && d.getElementById('m-palestra-id'),
+     'Profilo › parametri: «Palestra» con i valori di serie, la scelta e dove si scrivono le palestre'); E('closeModal()');
   /* l'evento dal telefono, ripulito */
   ok(E('pulisciPalestra({bil:20, dischi:[1.25,"25",25,-5,80], man:2.5, data:"2026-12-01T10:00:00Z"}).dischi.join(",")') === '25,1.25' && E('pulisciPalestra({bil:99, dischi:[5]})') === null && E('pulisciPalestra({bil:20, dischi:[]})') === null,
      'evento ripulito: dischi validi, unici e in ordine; bilanciere fuori misura o senza dischi = scartato');
@@ -6291,14 +6330,26 @@ console.log('--- T21: la palestra del cliente (B6) ---');
   E('closeModal()');
   E('anagraficaModal()'); await settle(30);
   { const tx = d.getElementById('m-palestra').textContent;
-    ok(/Bilanciere 15 kg/.test(tx) && /dischi 20, 10, 5, 2,5, 0,5/.test(tx) && /manubri ogni 1 kg/.test(tx) && /dal telefono il 01\/12\/2026/.test(tx) && /arrotondano il bilanciere a 1 kg/.test(tx),
-       'Profilo › parametri: la palestra del cliente in sola lettura, con l\'arrotondamento che ne viene'); }
-  ok(!d.querySelector('#m-palestra input'), 'la palestra non si modifica dal PC');
+    ok(/scritta dal cliente sul telefono/.test(tx) && /bilanciere 15 kg/.test(tx) && /EZ 10 kg/.test(tx) && /dischi 20, 10, 5, 2,5, 0,5/.test(tx) && /manubri a set ogni 1 kg/.test(tx) && /dal telefono il 01\/12\/2026/.test(tx) && /Sul PC i kg di bilanciere, EZ e manubri/.test(tx),
+       'Profilo › parametri: senza palestra del coach vale quella scritta dal cliente sul telefono (1.13.0), con l\'arrotondamento che ne viene'); }
+  ok(/quella scritta dal cliente sul telefono/.test(d.querySelector('#m-palestra-id option[value=""]').textContent), 'la scelta vuota dice che vale quella del telefono');
   d.getElementById('m-ok').click(); await settle(400);
   ok(JSON.parse(await fsmem.readFile('TMS_Dati/eva/corpo.json')).dati_utente.palestra.bil === 15, 'salvando i parametri la palestra resta (in corpo.json)');
+  /* bilanciere EZ e manubri modulari (01/12/2026) */
+  ok(E('kgCaricabile("Curl con bilanciere EZ",31)') === 31 && E('kgCaricabile("Curl con bilanciere EZ",8)') === 10 && E('saltoMinimo("Curl con bilanciere EZ")') === 1,
+     'EZ: bilanciere EZ (10 kg di serie) + coppie dei dischi del cliente');
+  E('DOC.dati_utente.palestra=pulisciPalestra({bil:20, ez:8, dischi:[5,2.5,1.25], man:{tipo:"mod", manico:2}, data:"2026-12-01T11:00:00Z"})');
+  ok(E('kgCaricabile("Curl con manubri",13.3)') === 14.5 && E('kgCaricabile("Curl con manubri",13.3,-1)') === 12 && E('kgCaricabile("Curl con bilanciere EZ",8)') === 8
+     && E('saltoMinimo("Curl con manubri")') === 2.5 && /manubri modulari, manubrio scarico 2 kg/.test(E('palestraTesto(DOC.dati_utente)')),
+     'manubri modulari: manubrio scarico + coppie di dischi (13,3 → 14,5, in discesa 12); EZ da 8 kg; la riga del profilo lo dice');
+  ok(E('JSON.stringify(pulisciPalestra({bil:20, dischi:[5], man:2}).man)') === J({ tipo: 'set', p1: 2, fino: 50, p2: 2, max: 50 }) && E('pulisciPalestra({bil:20, dischi:[5]}).ez') === 10,
+     'palestra della 1.13.0 (passo dei manubri, senza EZ): si legge come set e con l\'EZ di serie');
+  E('DOC.dati_utente.palestra=pulisciPalestra({bil:15, dischi:[20,10,5,2.5,0.5], man:1, data:"2026-12-01T10:00:00Z"})');
   /* al telefono: la lista degli esercizi col bilanciere */
   ok(E('JSON.stringify(costruisciSchedaJSON({},true).bilanciere)') === J(['Squat con bilanciere']) && E('JSON.stringify(telExtra({}).dati.bilanciere)') === J(['Squat con bilanciere']),
      'al telefono va la lista degli esercizi col bilanciere (scheda da file e collegata)');
+  ok(E('JSON.stringify(costruisciSchedaJSON({},true).attrezzi)') === J({ 'Squat con bilanciere': 'bilanciere', 'Curl con manubri': 'manubri' }) && E('telExtra({}).dati.attrezzi["Curl con manubri"]') === 'manubri',
+     'al telefono va anche l\'attrezzo di ogni esercizio con bilanciere, EZ o manubri');
   ok(errors.length === 0, 'palestra: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
 }
@@ -6356,6 +6407,128 @@ console.log('--- T22: «Salva nello Storico» propone la settimana giusta (allen
   E('closeModal()');
   ok(errors.length === 0, 'settimana proposta: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
+}
+
+console.log('--- T23: le palestre del coach (P1) ---');
+{
+  /* 01/12/2026, Marco: «ogni training set (gruppo) può essere assegnata una palestra con i suoi dischi, bilancieri, set
+     manubri e soprattutto macchinari: questo permette di filtrare la lista degli esercizi» e «le palestre vivono all'interno
+     dell'app del coach e non del cliente». Scenario autosufficiente (gira anche in CI). */
+  const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
+  const ES = (nome, macro, prim, attr) => ({ nome, macro, gruppo: macro, tipo: 'Multi-articolare', fattore: 1, muscoli_primari: prim, muscoli_secondari: [], target: prim.join(', '), attrezzatura: attr });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'lia', nome: 'Lia', creato: '2026-01-01' }], active: 'lia' }));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'), ES('Curl con manubri', 'Braccia', ['bicipiti'], 'manubri'),
+    ES('Lat machine', 'Schiena', ['dorsali'], 'macchina'), ES('Piegamenti', 'Petto', ['pettorali'], 'peso corporeo'), ES('Rematore con banda', 'Schiena', ['dorsali'], 'bande elastiche')]));
+  await fsmem.writeFile('TMS_Dati/lia/scheda.json', J({ settimanale: [
+      { giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 60, rest: '3:00' },
+      { giorno: 'Giorno 1', esercizio: 'Curl con manubri', note: '', serie: 3, rip: 10, peso: 12, rest: '1:00' }],
+    mensile: [], riscaldamento: {}, setAttivo: 'Forza', setsOrdine: ['Forza'], setsSalvati: {} }));
+  await fsmem.writeFile('TMS_Dati/lia/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/lia/corpo.json', J({ dati_utente: { sesso: 'F', nascita: '1995-01-01', peso: 58, altezza: 165 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/lia/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document; const avvisi = []; w.alert = m => { avvisi.push(String(m)); }; w.confirm = () => true;
+  const E = s => w.eval(s), M = () => d.getElementById('modal');
+  ok(E('JSON.stringify(DOC.palestre)') === '[]' && E('palestraAttiva().fonte') === 'serie', 'senza palestre.json: elenco vuoto e valori di serie');
+  /* Impostazioni › Palestre: nuova */
+  await E('impostazioniModal()'); await settle(30);
+  ok(d.getElementById('imp-pal') && /Tutto incluso/.test(d.getElementById('imp-pal').textContent) && M().querySelector('[data-pal-mod="pal-tutto"]') && !M().querySelector('[data-pal-togli="pal-tutto"]'),
+     'Impostazioni: sezione «Palestre» con «Tutto incluso» già pronta, che non si toglie');
+  d.getElementById('imp-pal-nuova').click(); await settle(20);
+  ok(d.getElementById('pal-nome') && M().querySelectorAll('[data-pal-attr]').length === 10 && M().querySelectorAll('[data-pal-attr]:checked').length === 10 && M().querySelectorAll('[data-pal-disco]:checked').length === 7,
+     'nuova palestra: tutti gli attrezzi spuntati e i dischi di serie');
+  d.getElementById('pal-ok').click(); await settle(20);
+  ok(avvisi.some(m => /nome alla palestra/.test(m)) && d.getElementById('pal-nome'), 'senza nome non si salva');
+  d.getElementById('pal-nome').value = 'FitClub';
+  M().querySelector('[data-pal-attr="cavi"]').checked = false; M().querySelector('[data-pal-attr="bande elastiche"]').checked = false;
+  d.getElementById('pal-bil').value = '15';
+  d.getElementById('pal-man-tipo').value = 'mod'; d.getElementById('pal-man-tipo').dispatchEvent(new w.Event('change'));
+  ok(d.getElementById('pal-man-set').hidden && !d.getElementById('pal-man-mod').hidden, 'manubri modulari: al posto dei numeri del set il manubrio scarico');
+  d.getElementById('pal-manico').value = '2.5';
+  d.getElementById('pal-ok').click(); await settle(400);
+  { const el = JSON.parse(E('JSON.stringify(DOC.palestre)')), f = JSON.parse(await fsmem.readFile('TMS_Dati/palestre.json'));
+    ok(el.length === 1 && el[0].nome === 'FitClub' && el[0].bil === 15 && el[0].attrezzi.indexOf('cavi') < 0 && el[0].attrezzi.indexOf('macchina') >= 0 && el[0].man.tipo === 'mod' && el[0].man.manico === 2.5
+       && f.length === 1 && f[0].id === el[0].id, 'la palestra si salva nell\'elenco del coach (TMS_Dati/palestre.json)');
+    ok(d.getElementById('imp-pal') && /FitClub/.test(d.getElementById('imp-pal').textContent) && /Macchine/.test(d.getElementById('imp-pal').textContent), 'dopo il salvataggio si torna alle Impostazioni, con la palestra nell\'elenco'); }
+  /* stesso nome: rifiutato */
+  d.getElementById('imp-pal-nuova').click(); await settle(20); d.getElementById('pal-nome').value = 'fitclub'; d.getElementById('pal-ok').click(); await settle(20);
+  ok(avvisi.some(m => /Esiste già una palestra/.test(m)) && E('DOC.palestre.length') === 1, 'due palestre non possono avere lo stesso nome');
+  d.getElementById('pal-annulla').click(); await settle(30);
+  E('closeModal()');
+  /* il cliente: Profilo › Modifica anagrafica */
+  E('anagraficaModal()'); await settle(30);
+  { const sl = d.getElementById('m-palestra-id'), id = E('DOC.palestre[0].id');
+    ok([...sl.options].map(o => o.textContent).join('|') === 'Nessuna: valori di serie|Tutto incluso|FitClub', 'Profilo: la palestra si sceglie dall\'elenco del coach');
+    sl.value = id; sl.dispatchEvent(new w.Event('change'));
+    ok(/bilanciere 15 kg/.test(d.getElementById('m-palestra').textContent) && /Gestisci i gruppi/.test(d.getElementById('m-palestra').textContent), 'scegliendola, sotto si legge cosa c\'è');
+    d.getElementById('m-ok').click(); await settle(400);
+    ok(JSON.parse(await fsmem.readFile('TMS_Dati/lia/corpo.json')).dati_utente.palestraId === id && E('palestraAttiva().fonte') === 'cliente', 'la palestra del cliente si salva nel suo corpo.json e vale per i suoi set'); }
+  ok(E('kgCaricabile("Squat con bilanciere",60)') === 60 && E('kgCaricabile("Squat con bilanciere",14)') === 15 && E('kgCaricabile("Curl con manubri",12.5)') === 12.5 && E('kgCaricabile("Curl con manubri",13.3)') === 12.5,
+     'kg caricabili con la palestra del cliente: bilanciere da 15, manubri modulari da 2,5');
+  /* un gruppo di Training Set con un\'altra palestra */
+  E('DOC.palestre.push(pulisciPalestraCoach({id:"pal-casa", nome:"Casa di Lia", attrezzi:["manubri","bande elastiche"], bil:0, dischi:[5,2.5,1.25], man:{tipo:"set",p1:2,fino:20,p2:2,max:20}})); persist("palestre")');
+  E('tsNuovoGruppo("Casa"); tsAssegnaGruppo(DOC.scheda.setAttivo, "Casa"); persist("scheda")');
+  E('tsGruppiModal()'); await settle(30);
+  { const sl = M().querySelector('[data-tsm-pal="Casa"]');
+    ok(sl && sl.value === '' && [...sl.options].map(o => o.textContent).join('|') === 'Palestra del cliente|Tutto incluso|FitClub|Casa di Lia', 'Gestisci i gruppi: ogni gruppo sceglie la sua palestra (vuoto = quella del cliente)');
+    sl.value = 'pal-casa'; sl.dispatchEvent(new w.Event('change')); await settle(400); }
+  ok(E('DOC.scheda.palestreGruppi.Casa') === 'pal-casa' && E('palestraAttiva().fonte') === 'gruppo' && JSON.parse(await fsmem.readFile('TMS_Dati/lia/scheda.json')).palestreGruppi.Casa === 'pal-casa',
+     'la palestra del gruppo si salva in scheda.json e vale per il set aperto');
+  ok(E('kgCaricabile("Curl con manubri",13)') === 12 && E('kgCaricabile("Curl con manubri",25)') === 20, 'kg caricabili con la palestra del gruppo (manubri a set da 2 a 20)');
+  E('closeModal()');
+  /* scelta dell'esercizio: solo quelli che si fanno con gli attrezzi del gruppo, con la spunta per vederli tutti */
+  E('showTab("allenamento")'); await settle(150);
+  d.querySelector('#panel-allenamento tr[data-i="0"] .ex-pick').click(); await settle(30);
+  { const nomi = () => [...M().querySelectorAll('#exp-list .exp-it')].map(x => x.dataset.nome);
+    ok(d.getElementById('exp-pal') && d.getElementById('exp-pal').checked && /Casa di Lia/.test(M().querySelector('.exp-pal').textContent), 'scelta dell\'esercizio: spunta «solo gli esercizi che si fanno con gli attrezzi di Casa di Lia»');
+    ok(nomi().indexOf('Curl con manubri') >= 0 && nomi().indexOf('Piegamenti') >= 0 && nomi().indexOf('Rematore con banda') >= 0 && nomi().indexOf('Squat con bilanciere') < 0 && nomi().indexOf('Lat machine') < 0,
+       'si vedono manubri, bande e corpo libero; non bilanciere e macchine');
+    const q = d.getElementById('exp-q'); q.value = 'lat machine'; q.dispatchEvent(new w.Event('input')); await settle(10);
+    ok(/togli la spunta/.test(d.getElementById('exp-list').textContent), 'cercando un esercizio che la palestra non permette, lo dice');
+    d.getElementById('exp-pal').checked = false; d.getElementById('exp-pal').dispatchEvent(new w.Event('change')); await settle(10);
+    ok(nomi().indexOf('Lat machine') >= 0, 'togliendo la spunta si vedono tutti');
+    E('closeModal()'); }
+  /* al telefono va la palestra che vale */
+  ok(E('costruisciSchedaJSON({},true).palestra.nome') === 'Casa di Lia' && E('telExtra({}).dati.palestra.nome') === 'Casa di Lia' && E('JSON.stringify(telExtra({}).dati.palestra.attrezzi)') === J(['manubri', 'bande elastiche']),
+     'al telefono va la palestra del set aperto (nome, attrezzi, bilancieri, dischi, manubri)');
+  /* rinomina e togli il gruppo: la palestra lo segue */
+  E('tsRinominaGruppo("Casa","A casa")');
+  ok(E('DOC.scheda.palestreGruppi["A casa"]') === 'pal-casa' && E('DOC.scheda.palestreGruppi.Casa') === undefined, 'rinominando il gruppo la palestra lo segue');
+  E('tsTogliGruppo("A casa")');
+  ok(E('DOC.scheda.palestreGruppi') === undefined && E('palestraAttiva().fonte') === 'cliente', 'togliendo il gruppo si torna alla palestra del cliente');
+  /* il file .tms del cliente porta le sue palestre */
+  ok(E('pkPalestreDi({palestreGruppi:{X:"pal-casa"}}, {dati_utente:{palestraId:DOC.palestre[0].id}}, DOC.palestre).length') === 2 && E('pkPalestreDi({}, {dati_utente:{}}, DOC.palestre).length') === 0,
+     'esportando un cliente vanno le palestre che usa (la sua e quelle dei gruppi), non le altre');
+  /* togli una palestra dalle Impostazioni: chi la usava torna ai valori di serie */
+  await E('impostazioniModal()'); await settle(30);
+  M().querySelector('[data-pal-togli="' + E('DOC.palestre[0].id') + '"]').click(); await settle(400);
+  ok(E('DOC.palestre.length') === 1 && E('palestraAttiva().fonte') === 'serie' && JSON.parse(await fsmem.readFile('TMS_Dati/palestre.json')).length === 1,
+     'togliendo la palestra del cliente valgono i valori di serie');
+  E('closeModal()');
+  /* «Tutto incluso»: tutti gli attrezzi, quindi nella scelta dell'esercizio niente filtro; i suoi kg si cambiano */
+  E('DOC.dati_utente.palestraId="pal-tutto"; showTab("allenamento")'); await settle(150);
+  ok(E('palestraAttiva().fonte') === 'cliente' && E('palestraAttiva().p.attrezzi.length') === 10 && E('palestraCompleta(palestraDi())'), '«Tutto incluso» si sceglie come le altre e ha tutti gli attrezzi');
+  d.querySelector('#panel-allenamento tr[data-i="0"] .ex-pick').click(); await settle(30);
+  { const nomi = new Set([...M().querySelectorAll('#exp-list .exp-it')].map(x => x.dataset.nome));
+    ok(!d.getElementById('exp-pal') && nomi.has('Lat machine') && nomi.has('Squat con bilanciere') && nomi.has('Rematore con banda'), 'con «Tutto incluso» la scelta dell\'esercizio mostra tutto il catalogo, senza spunta'); }
+  E('closeModal()'); await E('impostazioniModal()'); await settle(30);
+  M().querySelector('[data-pal-mod="pal-tutto"]').click(); await settle(20);
+  ok([...M().querySelectorAll('[data-pal-attr]')].every(x => x.checked && x.disabled), '«Tutto incluso»: gli attrezzi sono tutti spuntati e non si tolgono');
+  d.getElementById('pal-bil').value = '15'; d.getElementById('pal-ok').click(); await settle(400);
+  { const f = JSON.parse(await fsmem.readFile('TMS_Dati/palestre.json')), tu = f.find(p => p.id === 'pal-tutto');
+    ok(tu && tu.bil === 15 && tu.attrezzi.length === 10 && E('palestreElenco()[0].id') === 'pal-tutto' && E('palestreElenco().length') === 2 && E('kgCaricabile("Squat con bilanciere",14)') === 15,
+       '«Tutto incluso» modificata: si salva col suo id, resta prima e una sola, e vale per i kg'); }
+  E('closeModal()');
+  ok(errors.length === 0, 'palestre del coach: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* palestre.json che non si legge: come gli altri file condivisi, le scritture si bloccano (non si riscrive vuoto) */
+  await fsmem.writeFile('TMS_Dati/palestre.json', '[{rotto');
+  const r2 = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(r2.dom, fsmem); await settle(400);
+  ok(!!r2.dom.window.eval('scrittureBloccate') && /palestre\.json/.test(r2.dom.window.eval('scrittureBloccate.file')) && fsmem._files.get('TMS_Dati/palestre.json') === '[{rotto',
+     'palestre.json illeggibile: scritture bloccate col nome del file, il file resta com\'è');
+  r2.dom.window.close();
 }
 
 console.log('');

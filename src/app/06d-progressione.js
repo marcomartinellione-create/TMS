@@ -44,9 +44,10 @@ function progKg(x){ x=Math.abs(+x||0); const c=Math.round(x*100); return nf(x, c
 /* passo di serie in kg, dall'attrezzatura del catalogo (il personal lo cambia nella finestra). Con la palestra del
    cliente (B6, 06g): bilanciere = 2 × il disco più piccolo che c'è, manubri = il passo scritto dal cliente */
 function progPassoDi(nome){
-  const e=esLookup(nome)||{}, a=String(e.attrezzatura||'').toLowerCase(), pal=palestraDi();
-  if(a==='bilanciere' && pal) return progArr(2*Math.min(...pal.dischi));
-  if(a==='manubri') return (pal && pal.man>0)? pal.man : 2;
+  const e=esLookup(nome)||{}, a=String(e.attrezzatura||'').toLowerCase();
+  /* bilanciere, EZ e manubri: il salto minimo dell'attrezzatura (06g); i kg proposti vanno poi al primo caricabile */
+  { const sm=saltoMinimo(nome); if(sm) return sm; }
+  if(a==='manubri') return 2;
   if(a==='kettlebell') return 4;
   if(a==='bande elastiche' || a==='fitball' || a==='foam roller' || a==='palla medica') return 0;
   if(a==='peso corporeo') return quotaCorpo(nome)>0? 2.5 : 0;
@@ -149,7 +150,7 @@ function progPerche(par, es, ultime, vecchie){
     case 'nessuno': s=t('Nessun dato dalla scorsa volta: resta com’è.'); break;
     case 'tieni': s=t('La riga resta com’è.'); break;
     case 'uguale': s=t('Gli stessi valori dell’ultima volta.'); break;
-    case 'su': s=t('Tutte le serie a')+' '+par.max+' '+t('ripetizioni')+': +'+kg(par.passo)+' '+t('e si riparte da')+' '+par.min+'.'; break;
+    case 'su': s=t('Tutte le serie a')+' '+par.max+' '+t('ripetizioni')+': +'+kg(es.dv>0? es.dv : par.passo)+' '+t('e si riparte da')+' '+par.min+'.'; break;
     case 'piena': s=t('Fascia completata e nessun passo in kg: alza la fascia o aggiungi carico a mano.'); break;
     case 'sotto': s=t('Sotto la fascia')+' ('+par.min+'–'+par.max+'): '+t('stesso carico, una ripetizione in più per serie.'); break;
     case 'rip': s=t('Non ancora')+' '+par.max+' '+t('ripetizioni in tutte le serie: stesso carico, una ripetizione in più.'); break;
@@ -248,8 +249,13 @@ function progAvanti(){
   _prog.blocchi=bl; _prog.passo=2; progDisegna();
 }
 function progEsito(b){ const es=progProponi(b.par, b.ultime, b.idx.length, b.corpo, b.righe); if(b.mx) es.mx=b.mx;
-  /* B6: i kg proposti sono sempre caricabili coi dischi del cliente */
-  es.righe.forEach(p=>{ if(p && !p.togli && p.peso!=null){ const c=kgCaricabile(b.esercizio, p.peso); if(c!=null) p.peso=c; } });
+  /* B6: i kg proposti sono sempre caricabili coi dischi del cliente; un aumento va al primo caricabile sopra, un calo al
+     primo sotto (col manubrio da 14 e il set 12-14-16, +1 kg diventa 16, non torna a 14) */
+  es.righe.forEach((p,j)=>{ if(!p || p.togli || p.peso==null) return;
+    const base=b.par.regola==='scarico'? +((b.righe[j]||{}).peso||0) : +((b.ultime[j]||{}).peso||0);
+    const verso=(base>0 && p.peso>base+1e-9)? 1 : (base>0 && p.peso<base-1e-9)? -1 : 0;
+    const c=kgCaricabile(b.esercizio, p.peso, verso); if(c!=null) p.peso=c; });
+  if(es.caso==='su'){ const p=es.righe.find(x=>x && !x.togli), u=b.ultime[0]; if(p && u) es.dv=progArr(p.peso-(+u.peso||0)); }
   return es; }
 function progValori(b, j, es){   /* proposta della riga j, con le correzioni a mano del personal */
   const p=es.righe[j]; if(!p) return null; if(p.togli) return {togli:true}; const m=b.man[j]||{};

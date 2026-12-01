@@ -1041,6 +1041,15 @@ svg.graf-lin.g-entra .g-clip{animation:grafEntra .95s cubic-bezier(.3,.75,.25,1)
 .tsm-riga.is-att .tsm-nome{color:var(--ink)}
 .tsm-tipo{font-size:12px; color:var(--ink-3)}
 .modal .tsm-riga select{width:auto; min-width:150px; max-width:220px}
+.modal .tsm-gr__tit select{width:auto; min-width:150px; max-width:220px}
+.modal .row[hidden]{display:none}
+/* palestre del coach (P1): spunte su più colonne, riga dell'elenco col riassunto sotto il nome, filtro nella scelta */
+.pal-scelte{display:flex; flex-wrap:wrap; gap:6px 16px; margin:4px 0 6px}
+.modal .pal-scelte label.optchk{display:inline-flex; align-items:center; gap:6px; cursor:pointer}
+.imp-riga.pal-riga > span:first-child{min-width:0}
+.imp-riga .pal-azioni{display:flex; gap:6px; flex:none}
+.imp-riga.pal-riga small{display:block; color:var(--ink-3); font-size:12px; line-height:1.35; margin-top:2px}
+.modal label.optchk.exp-pal{display:flex; align-items:center; gap:8px; cursor:pointer; margin:0 0 6px; font-size:13px; color:var(--ink-2)}
 .tsm-ed{display:flex; align-items:center; gap:6px; flex:1 1 260px}
 .modal .tsm-ed input{flex:1; width:auto; min-width:120px}
 .tsm-vuoto{font-size:12.5px; color:var(--ink-3); padding:6px 0}
