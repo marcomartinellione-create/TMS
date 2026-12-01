@@ -37,7 +37,7 @@ if hasattr(sys.stdout, 'reconfigure'):
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(QUI, '..'))
-ZIP_DEF = os.path.abspath(os.path.join(ROOT, '..', 'Documentazione', 'Esercizzi', 'Grafico Distribuzione fra i gruppi',
+ZIP_DEF = os.path.abspath(os.path.join(ROOT, '..', 'Documentazione', 'Grafico Distribuzione fra i gruppi',
                                        '01 Originali', 'TMS_dataset_e_approccio_v0.7.zip'))
 META = os.path.join(ROOT, 'Doc', 'meta-analisi')
 OUT_JS = os.path.join(ROOT, 'src', 'dati', '05-riferimenti-distribuzione.js')

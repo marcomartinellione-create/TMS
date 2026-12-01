@@ -15,7 +15,7 @@ Sesso, età, agonismo, attrezzatura e qualità della fonte sono solo filtri di c
 
 | origine | dove | licenza | uso |
 |---|---|---|---|
-| pacchetto Codex v0.7 (ZIP intatto) | `..\Documentazione\Esercizzi\Grafico Distribuzione fra i gruppi\01 Originali\` | vedi sotto | letto direttamente dallo ZIP |
+| pacchetto Codex v0.7 (ZIP intatto) | `..\Documentazione\Grafico Distribuzione fra i gruppi\01 Originali\` | vedi sotto | letto direttamente dallo ZIP |
 | · corpus di evidenza (359 record, 37 fonti) | nello ZIP | raccolta privata; articoli citati voce per voce | raccolta «Protocolli di studio» |
 | · depot.fitness 2026.10.13 (101 programmi) | nello ZIP | CC BY 4.0 | raccolta «Schede pubblicate» (solo i 5 programmi con le serie per esercizio) |
 | · mappa smyrdev (1.324 esercizi) | nello ZIP | MIT | conteggio alternativo «mappa esterna» (proposta) |

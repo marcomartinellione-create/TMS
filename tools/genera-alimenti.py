@@ -2,10 +2,10 @@
 """
 genera-alimenti.py — pipeline ufficiale della banca dati alimenti del TMS (dal 2026-11: DUE fonti).
 
-Fonti (cartella ..\\Documentazione\\Alimentazione, FUORI dal repo: materiale di terzi):
-  1. Schweizer_Nahrwertdatenbank.xlsx   banca dati svizzera dei valori nutritivi (USAV/BLV),
+Fonti (cartella ..\\Documentazione\\Banche dati, FUORI dal repo: materiale di terzi; nomi riordinati l'1/12/2026):
+  1. USAV_2026_banca-dati-svizzera-valori-nutritivi.xlsx   banca dati svizzera dei valori nutritivi (USAV/BLV),
      foglio "Generische Lebensmittel" (i prodotti di marca restano esclusi, scelta storica).
-  2. Table Ciqual 2025_FR_2025_11_03.xlsx   tabella Ciqual 2025 (ANSES, Francia).
+  2. ANSES_2025_tabella-ciqual.xlsx   tabella Ciqual 2025 (ANSES, Francia; versione del 03/11/2025).
 
 Nomi in italiano:
   - Svizzera: gli alimenti già presenti nella banca precedente tengono ESATTAMENTE il nome che
@@ -33,9 +33,9 @@ import openpyxl, json, re, os, sys, io, glob, hashlib, datetime, warnings
 warnings.filterwarnings('ignore')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONTI = os.path.join(os.path.dirname(ROOT), 'Documentazione', 'Alimentazione')
-XLSX_CH = os.path.join(FONTI, 'Schweizer_Nahrwertdatenbank.xlsx')
-XLSX_FR = os.path.join(FONTI, 'Table Ciqual 2025_FR_2025_11_03.xlsx')
+FONTI = os.path.join(os.path.dirname(ROOT), 'Documentazione', 'Banche dati')
+XLSX_CH = os.path.join(FONTI, 'USAV_2026_banca-dati-svizzera-valori-nutritivi.xlsx')
+XLSX_FR = os.path.join(FONTI, 'ANSES_2025_tabella-ciqual.xlsx')
 XLSX_CH_IT_VECCHIO = os.path.join(ROOT, 'Doc', 'Banca_dati_svizzera_dei_valori_nutritivi.xlsx')
 LOTTI = os.path.join(ROOT, 'Doc', 'alimenti-2026-11')
 JSON_OUT = os.path.join(ROOT, 'src', 'dati', 'alimenti-usav.json')
