@@ -97,6 +97,12 @@
  .zp-diag summary{cursor:pointer;font-size:14px;color:var(--ink-2);padding:6px 0}
  .zp-diag pre{white-space:pre-wrap;word-break:break-word;font-family:var(--sans);font-size:12px;line-height:1.45;max-height:280px;overflow:auto;margin:6px 0 0;padding:8px 10px;background:var(--carta);color:var(--ink-2);border:1px solid var(--filo-2);border-radius:var(--r-sm)}
  .imp-gruppo{margin-bottom:12px}
+ /* «La mia palestra» (B6, 01/12/2026): i dischi si spuntano; sotto gli esercizi col bilanciere la riga «per lato» */
+ .pal-dischi{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+ .pal-disco{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--filo);border-radius:999px;background:var(--carta);font-size:15px;font-variant-numeric:tabular-nums}
+ .pal-disco input{width:18px;height:18px;margin:0}
+ .ex-dischi{margin:10px 2px 0;font-size:13.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+ .ex-dischi:empty{display:none}
  .imp-riga{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px 10px 16px}
  .imp-riga+.macro-card{border-top:1px solid var(--filo)}
  #col .imp-lingua{flex:none;margin:0;width:auto}
@@ -1172,6 +1178,21 @@
     <div class="bil-stato" id="sempre-stato"></div>
     <p class="col-spieg" data-i18n-html>Il telefono resta collegato al bracciale (o alla fascia) anche con l’app chiusa e dopo il riavvio; con la chiave del bracciale scarica sonno e dati del giorno <b>ogni 30 minuti</b> e li manda al tuo personal. Consuma un po’ di batteria in più: poca sul telefono (Bluetooth a basso consumo e uno scarico ogni mezz’ora), qualcosa sul bracciale, che resta collegato. <b>Finché è acceso, Zepp non può collegarsi al bracciale</b>: per usare Zepp spegnilo qui, o tocca «Scollega» nella notifica.</p>
   </div>
+  <div class="imp-sez" id="imp-sez-pal" data-i18n>La mia palestra</div>
+  <div class="box imp-box" id="pal-box">
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-manubrio"/></svg></span><span class="imp-tit"><span data-i18n>Bilanciere e dischi</span><small data-i18n>per sapere cosa caricare</small></span><span class="imp-pill" id="pal-pill"></span><button type="button" class="imp-apri" data-apri="pal-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+    <p class="col-spieg" data-i18n-html>Scrivi il peso del bilanciere e spunta i dischi della tua palestra: sotto ogni esercizio col bilanciere l’app ti dice <b>cosa mettere per lato</b>. Arrivano anche al tuo personal, che li usa per arrotondare i carichi.</p>
+    <div class="imp-azioni">
+    <label class="col-lab" for="pal-bil" data-i18n>Bilanciere (kg)</label>
+    <input id="pal-bil" class="col-in" type="number" inputmode="decimal" min="0" max="50" step="0.5" placeholder="20">
+    <div class="col-lab" data-i18n>Dischi che ci sono (kg)</div>
+    <div class="pal-dischi" id="pal-dischi"></div>
+    <label class="col-lab" for="pal-man" data-i18n>Manubri ogni (kg)</label>
+    <input id="pal-man" class="col-in" type="number" inputmode="decimal" min="0" max="10" step="0.5" placeholder="2">
+    <button type="button" class="btn-lite" id="pal-salva"><svg class="ic"><use href="#i-check"/></svg><span data-i18n>Salva</span></button>
+    <div class="bil-stato" id="pal-stato"></div>
+    </div>
+  </div>
   <div class="imp-sez" id="imp-sez-avv" data-i18n>Promemoria</div>
   <div class="box imp-box" id="avv-box" hidden>
     <label class="col-riga"><input type="checkbox" id="avv-on"><span data-i18n>Ogni sera la pesata, il lunedì anche le foto</span></label>
@@ -1256,7 +1277,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.6';
+const CVER='5.7';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1347,6 +1368,14 @@ const TT={en:{
   'Solo da leggere: il riscaldamento lo decide il coach e non torna indietro.':'Read only: the warm-up is set by the coach and doesn\'t go back.',
   'Il coach non ha previsto un riscaldamento per questo giorno.':'The coach didn\'t plan a warm-up for this day.',
   'ultima volta:':'last time:',
+  'settimana di scarico':'deload week',
+  /* B6 — la mia palestra */
+  'La mia palestra':'My gym', 'Bilanciere e dischi':'Barbell and plates', 'per sapere cosa caricare':'to know what to load',
+  'Scrivi il peso del bilanciere e spunta i dischi della tua palestra: sotto ogni esercizio col bilanciere l’app ti dice <b>cosa mettere per lato</b>. Arrivano anche al tuo personal, che li usa per arrotondare i carichi.':'Write the barbell weight and tick your gym’s plates: under every barbell exercise the app tells you <b>what to put on each side</b>. They also reach your coach, who uses them to round the loads.',
+  'Bilanciere (kg)':'Barbell (kg)', 'Dischi che ci sono (kg)':'Plates available (kg)', 'Manubri ogni (kg)':'Dumbbells every (kg)',
+  'Bilanciere':'Barbell', 'per lato':'per side', 'più vicino':'closest', 'solo il bilanciere':'barbell only', 'meno del bilanciere':'less than the barbell',
+  'di serie':'default', 'dischi':'plates', 'Salvata':'Saved', 'arrivata al PC':'received by the PC', 'in viaggio verso il PC':'on its way to the PC',
+  'Spunta almeno un disco.':'Tick at least one plate.', 'Il bilanciere va da 0 a 50 kg.':'The barbell goes from 0 to 50 kg.',
   'Chiudi':'Close',
   'Stai per creare il file da rimandare al coach: ecco cosa contiene.':'You\'re about to create the file to send back to the coach: here\'s what it contains.',
   'esercizi segnati':'exercises marked',
@@ -1831,7 +1860,8 @@ function giorniDi(righe){ const seen=[]; righe.forEach(r=>{ const g=String(r.gio
       I valori «fatti» (serie/rip/peso/RIR/note) restano nei campi + bozza piatta come prima. ── */
 function normRow(r,rid){ return {rid:+rid, uid:String(r.uid||''), giorno:String(r.giorno||''), esercizio:String(r.esercizio||''),
   note:r.note||'', video:r.video||'', serie:+r.serie||0, rip:+r.rip||0, peso:+r.peso||0,
-  rir:(r.rir===''||r.rir==null)?null:+r.rir, rest:r.rest||'', custom:!!r.custom, test:!!r.test}; }
+  rir:(r.rir===''||r.rir==null)?null:+r.rir, rest:r.rest||'', custom:!!r.custom, test:!!r.test,
+  pct:(r.pct===''||r.pct==null||!(+r.pct>0))?null:+r.pct}; }   /* % del massimale scritta dal coach (A4): solo da leggere */
 function buildWrows(){
   WROWS=[]; ridSeq=0; let saved=null;
   if(stOk){ try{ const raw=localStorage.getItem(BK); if(raw){ const o=JSON.parse(raw); if(Array.isArray(o._wrows)&&o._wrows.length) saved=o._wrows; } }catch(e){} }
@@ -1863,7 +1893,7 @@ function avvia(){
   WROWS.forEach(r=>{ if(r.giorno && GIORNI.indexOf(r.giorno)<0) GIORNI.push(r.giorno); });
   { const ct=$('ciao-t'), nome=((SCHEDA.profilo||{}).nome)||''; if(ct){ ct.textContent=tt('Ciao')+(nome?' '+nome:''); ct.hidden=false; } }
   $('sub').hidden=true;   /* con la scheda, in alto c'è solo «Ciao Nome» */
-  $('scheda-info').innerHTML=ico('appunti')+'<span>'+tt('Scheda del')+' <b>'+esc((SCHEDA.profilo||{}).nome||'')+'</b> · '+tt('esportata il')+' <b>'+esc(SCHEDA.esportata||'?')+'</b>'+(SCHEDA.app?' · TMS v'+esc(SCHEDA.app):'')+'</span>';
+  $('scheda-info').innerHTML=ico('appunti')+'<span>'+tt('Scheda del')+' <b>'+esc((SCHEDA.profilo||{}).nome||'')+'</b> · '+tt('esportata il')+' <b>'+esc(SCHEDA.esportata||'?')+'</b>'+(SCHEDA.app?' · TMS v'+esc(SCHEDA.app):'')+'</span>'+pillScarico();
   colIntestazione();
   $('vai-alim').disabled=!haDietaScheda();
   alimMeta();
@@ -1895,7 +1925,7 @@ function renderScheda(){
   $('days').innerHTML=days;
   let pagine=''; GIORNI.forEach((g,gi)=>{ pagine+=paginaGiorno(g,gi); });
   $('pagine').innerHTML=pagine;
-  wire(); caricaBozza(); aggiornaStato();
+  wire(); caricaBozza(); aggiornaStato(); palRigheTutte();
 }
 /* una giornata = una SEDUTA in fasi: 🔥 riscaldamento (se c'è) · 🏋 esercizi · ✅ fine */
 function paginaGiorno(g,gi){
@@ -1940,7 +1970,8 @@ function rigaEsercizio(r){
   const i=r.rid, ed=canEdit();
   const rir=(r.rir===''||r.rir==null)?null:+r.rir;
   const coll=colCollegata();
-  const prev=coll? (r.rest?('rest '+esc(r.rest)):'') : (+r.serie||0)+'×'+(+r.rip||0)+' @'+(+r.peso||0)+' kg'+(rir!=null?(' · RIR '+rir):'')+(r.rest?(' · rest '+esc(r.rest)):'');
+  const pc=(r.pct!=null&&+r.pct>0)? (+r.pct)+' %' : '';
+  const prev=coll? [r.rest?('rest '+esc(r.rest)):'', pc].filter(Boolean).join(' · ') : (+r.serie||0)+' × '+(+r.rip||0)+' × '+(+r.peso||0)+' kg'+(pc?' ('+pc+')':'')+(rir!=null?(' · RIR '+rir):'')+(r.rest?(' · rest '+esc(r.rest)):'');
   const u=ultimaDi(r.esercizio);
   const ultima=u?('<div class="ex-last">'+tt('ultima volta:')+' <b>'+(+u.peso||0)+' kg × '+(+u.rip||0)+'</b>'+(u.rir!=null?(' · RIR '+u.rir):'')+'</div>'):'';
   const vb=(r.video&&SCHEDA.video&&SCHEDA.video[r.video])?'<button type="button" class="vbtn" data-v="'+esc(r.video)+'" title="'+esc(tt('Guarda il video'))+'">'+ico('play','p')+tt('Video')+'</button>':'';
@@ -1963,6 +1994,7 @@ function rigaEsercizio(r){
         '<div class="fld"><label>RIR</label><input id="rir-'+i+'" type="number" inputmode="numeric" min="0" max="9" step="1" value="'+(coll&&rir!=null?rir:'')+'" placeholder="–" title="'+esc(tt('Quante ripetizioni avevi ancora in canna: si compila DOPO l’allenamento'))+'"></div>'+
         '<div class="fld wide"><label>'+tt('Note')+'</label><input id="n-'+i+'" type="text" value="'+(coll?esc(r.note||''):'')+'" placeholder="'+esc(tt('com’è andata?'))+'"></div>'+
       '</div>'+
+      (eBilanciere(r.esercizio)?'<div class="ex-dischi" id="dischi-'+i+'"></div>':'')+
       '<div class="ex-actions">'+vb+rec+(ed?(star+
         '<button type="button" class="mini solo dx" data-edit="'+i+'" title="'+esc(tt('Modifica'))+'" aria-label="'+esc(tt('Modifica'))+'">'+ico('matita')+'</button>'+
         '<button type="button" class="mini del solo" data-del="'+i+'" title="'+esc(tt('Elimina'))+'" aria-label="'+esc(tt('Elimina'))+'">'+ico('cestino')+'</button>'):'')+'</div>'+
@@ -5975,6 +6007,7 @@ async function colRicevute(st){
   let cpf=false; SEDUTE_PESI_FC.forEach(x=>{ if(x && !x.pc && ric.has(String(x.id))){ x.pc=true; cpf=true; } });
   if(cpf) await fcpSalva();
   await zpEventiRicevuti(ric);
+  { const pa=palLeggi(); if(pa && pa.id && !pa.pc && ric.has(String(pa.id))){ pa.pc=true; palScrivi(pa); if(!$('col').hidden) palRender(); } }
   if(SCHEDA){ const o=dietaLeggi(); let cd=false;
     Object.keys(o.mod).forEach(d=>{ if(o.pc[d]!==o.mod[d] && ric.has(dietaId(d, o.mod[d]))){ o.pc[d]=o.mod[d]; cd=true; } });
     if(cd){ dietaScrivi(o); if(!$('alim').hidden) renderAlim(); } }
@@ -6045,14 +6078,15 @@ function colApplica(d, ex, prima){
   if(stessa){ WROWS.forEach(w=>{ if(w.uid) ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(TOCCATI.has(px+w.rid)) tocc.add(px+w.uid); }); });
     GIORNI.forEach((g,gi)=>{ ['rpe-','min-','fatto-'].forEach(px=>{ if(TOCCATI.has(px+gi)) tocc.add(px+'|'+g); }); }); }
   const righe=(d.righe||[]).filter(r=>!r.del).slice().sort(colOrdine).map(r=>({uid:r.uid, giorno:r.giorno, esercizio:r.esercizio,
-    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, note:r.note, rest:r.rest, test:!!r.test, video:(ex.videoDi||{})[r.esercizio]||''}));
+    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, note:r.note, rest:r.rest, test:!!r.test, video:(ex.videoDi||{})[r.esercizio]||'',
+    pct:(ex.pct||{})[r.uid]}));
   const vecchia=colCollegata()? SCHEDA : null;
   const nuova={tipo:'tms-scheda', versione:1, collegata:true, modificabile:true, app:ex.app||'', rpe:ex.rpe!==false,
     profilo:{slug:slug, nome:colConf().nome||slug}, esportata:'collegata', corpo:ex.corpo||{}, righe:righe,
     riscaldamento:ex.riscaldamento||[], ultima:ex.ultima||{}, dieta:ex.dieta||null, diete:Array.isArray(ex.diete)? ex.diete : null, catalogo:ex.catalogo||[],
     video:(vecchia&&vecchia.video)||{}, videoFirma:(vecchia&&vecchia.videoFirma)||'', extra:ex, sync:{settimana:sett}};
   const n={_t:[], _wrows:righe.map((r,i)=>({rid:i, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note, video:r.video,
-    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:false, test:r.test}))};
+    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:false, test:r.test, pct:r.pct}))};
   righe.forEach((r,i)=>{ if(r.serie) n['s-'+i]=String(r.serie); if(r.rip) n['r-'+i]=String(r.rip); if(r.peso) n['p-'+i]=String(r.peso);
     if(r.rir!=null) n['rir-'+i]=String(r.rir); if(r.note) n['n-'+i]=r.note;
     ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(tocc.has(px+r.uid)) n._t.push(px+i); }); });
@@ -6076,8 +6110,12 @@ function colRidisegna(){
 }
 function colIntestazione(){
   if(!colCollegata()) return;
-  const si=$('scheda-info'); if(si) si.innerHTML=ico('link')+'<span>'+esc(tt('Scheda collegata al TMS sul PC'))+' · '+esc(tt('settimana'))+' <b>'+(+((SCHEDA.sync||{}).settimana)||1)+'</b></span>';
+  const si=$('scheda-info'); if(si) si.innerHTML=ico('link')+'<span>'+esc(tt('Scheda collegata al TMS sul PC'))+' · '+esc(tt('settimana'))+' <b>'+(+((SCHEDA.sync||{}).settimana)||1)+'</b></span>'+pillScarico();
 }
+/* settimana di scarico (A3, 30/11/2026): la prepara il personal sul PC; qui solo la pill accanto alla scheda.
+   Scheda collegata: arriva con gli extra; scheda da file: nel file. */
+function schedaScarico(){ return !!(SCHEDA && (SCHEDA.scarico || (SCHEDA.extra && SCHEDA.extra.scarico))); }
+function pillScarico(){ return schedaScarico()? '<span class="ex-tag" id="pill-scarico" style="margin-top:0">'+esc(tt('settimana di scarico'))+'</span>' : ''; }
 /* un giro sulla scheda: data le modifiche fatte qui, unisce quelle del PC, applica, scrive */
 async function colSincronizza(lista){
   let remota=null;
@@ -6166,6 +6204,10 @@ async function colEventi(){
     await colScrivi(dir+colNomeFile('sedutafc', x.id), await colCifra({tipo:'tms-seduta-fc', seduta:sd}));
     x.ev=new Date().toISOString(); cpf=true; }
   if(cpf) await fcpSalva();
+  /* la mia palestra (B6): l'ultima versione, finché il PC non la conferma */
+  { const pa=palLeggi(); if(pa && pa.id && daMandare(pa)){
+      await colScrivi(dir+colNomeFile('palestra', pa.id), await colCifra({tipo:'tms-palestra', id:pa.id, palestra:{bil:pa.bil, dischi:pa.dischi, man:pa.man, data:pa.data}}));
+      pa.ev=new Date().toISOString(); palScrivi(pa); } }
   /* sonno e dati del giorno dal bracciale: un file per notte e uno per giorno (il più recente prende il posto) */
   await zpEventiDaMandare(daMandare, async (nome, corpo)=>{ await colScrivi(dir+nome, await colCifra(corpo)); });
   /* i giorni della dieta: un file per ogni cambio (sì, no o tolto), finché il PC non lo conferma */
@@ -6178,6 +6220,66 @@ async function colEventi(){
     /* si rilegge: durante l'invio il cliente può aver cambiato un giorno, e quel cambio non si perde */
     if(partiti.length){ const f=dietaLeggi(); partiti.forEach(([d, mod, ora])=>{ if(f.mod[d]===mod) f.ev[d]=ora; }); dietaScrivi(f); } }
 }
+/* ── LA MIA PALESTRA (B6, 01/12/2026, elenco di Marco; posto deciso in Doc/coordinamento/PIANO_MIGLIORIE_UI.md).
+      Il cliente scrive bilanciere, dischi e passo dei manubri (dati scritti da lui: si salvano e vanno al PC,
+      dove il personal li vede in Profilo › parametri e li usano Progressioni, scarico e carichi in %).
+      Sotto i campi degli esercizi col bilanciere (attrezzatura del catalogo, la lista arriva con la scheda) una
+      riga dice cosa mettere per lato; se i kg non si possono caricare, il più vicino. Niente pannelli (R11). ── */
+const PAL_KEY='tms-palestra', PAL_TUTTI=[25,20,15,10,5,2.5,2,1.25,1,0.5], PAL_DEF={bil:20, dischi:[25,20,15,10,5,2.5,1.25], man:2};
+function palLeggi(){ try{ const o=JSON.parse(localStorage.getItem(PAL_KEY)||'null'); if(o && Array.isArray(o.dischi) && o.dischi.length) return o; }catch(e){} return null; }
+function palScrivi(o){ try{ localStorage.setItem(PAL_KEY, JSON.stringify(o)); }catch(e){} }
+function palUsa(){ return palLeggi()||PAL_DEF; }
+function palN(x){ x=Math.round(x*1000)/1000; const s=String(x); return LANGP==='en'? s : s.replace('.',','); }
+/* esercizi della scheda col bilanciere (dal catalogo del coach) */
+function eBilanciere(nome){ const l=(SCHEDA && (SCHEDA.bilanciere || (SCHEDA.extra && SCHEDA.extra.bilanciere)))||[]; return Array.isArray(l) && l.indexOf(String(nome||'').trim())>=0; }
+/* cosa mettere per lato (funzione pura): {sotto} sotto il bilanciere, {lato:[…]} se si carica esatto, altrimenti
+   anche {vicino}: il totale caricabile più vicino (a pari distanza quello più leggero). Coppie di dischi senza limite. */
+function palCarica(kg, pal){
+  pal=pal||PAL_DEF; kg=+kg||0; const bar=+pal.bil||0;
+  const dischi=[...new Set((pal.dischi||[]).map(Number).filter(x=>x>0))].sort((a,b)=>b-a);
+  if(!(kg>0) || !dischi.length) return null;
+  if(kg<bar-1e-9) return {bar, sotto:true};
+  const U=x=>Math.round(x*100), T=U((kg-bar)/2), D=dischi.map(U), M=T+D[0];
+  const n=new Array(M+1).fill(Infinity), da=new Array(M+1).fill(-1); n[0]=0;
+  for(let x=1;x<=M;x++) D.forEach((d,j)=>{ if(d<=x && n[x-d]+1<n[x]){ n[x]=n[x-d]+1; da[x]=j; } });
+  const lato=x=>{ const o=[]; while(x>0 && da[x]>=0){ o.push(dischi[da[x]]); x-=D[da[x]]; } return o.sort((a,b)=>b-a); };
+  if(n[T]<Infinity) return {bar, lato:lato(T)};
+  let giu=T, su=T; while(giu>0 && n[giu]===Infinity) giu--; while(su<M && n[su]===Infinity) su++;
+  const x=(n[su]<Infinity && (su-T)<(T-giu))? su : giu;
+  return {bar, lato:lato(x), vicino:Math.round((bar+2*x/100)*1000)/1000};
+}
+function palTesto(kg){
+  const c=palCarica(kg, palUsa()); if(!c) return '';
+  if(c.sotto) return tt('meno del bilanciere')+' ('+palN(c.bar)+' kg)';
+  const lato=c.lato.length? c.lato.map(palN).join(' + ') : '';
+  if(c.vicino==null) return lato? tt('Bilanciere')+' '+palN(c.bar)+' kg · '+tt('per lato')+': '+lato : tt('solo il bilanciere')+' ('+palN(c.bar)+' kg)';
+  return tt('Bilanciere')+' '+palN(c.bar)+' kg · '+tt('più vicino')+': '+palN(c.vicino)+' kg'+(lato? ' ('+tt('per lato')+' '+lato+')' : '');
+}
+function palRiga(rid){ const el=$('dischi-'+rid), inp=$('p-'+rid); if(el && inp) el.textContent=palTesto(String(inp.value).replace(',','.')); }
+function palRigheTutte(){ document.querySelectorAll('.ex-dischi').forEach(el=>palRiga(String(el.id).replace('dischi-',''))); }
+document.addEventListener('input', e=>{ const id=(e.target && e.target.id)||''; if(/^p-\d+$/.test(id)) palRiga(id.slice(2)); });
+/* Impostazioni › La mia palestra */
+function palRender(){
+  const box=$('pal-box'); if(!box) return;
+  const pa=palLeggi(), u=pa||PAL_DEF;
+  { const b=$('pal-bil'); if(b && document.activeElement!==b) b.value=pa? palN(pa.bil).replace(',','.') : ''; }
+  { const m=$('pal-man'); if(m && document.activeElement!==m) m.value=pa && pa.man? String(pa.man) : ''; }
+  const d=$('pal-dischi'); if(d) d.innerHTML=PAL_TUTTI.map(x=>'<label class="pal-disco"><input type="checkbox" value="'+x+'"'+(u.dischi.indexOf(x)>=0?' checked':'')+'><span>'+palN(x)+'</span></label>').join('');
+  const pl=$('pal-pill'); if(pl){ pl.textContent=pa? palN(pa.bil)+' kg · '+pa.dischi.length+' '+tt('dischi') : tt('di serie'); pl.classList.toggle('si', !!pa); }
+  const st=$('pal-stato'); if(st) st.textContent=!pa? '' : pa.pc? '✔ '+tt('arrivata al PC') : (colAttivo && colAttivo())? '⏳ '+tt('in viaggio verso il PC') : '✔ '+tt('Salvata');
+  impTendina('pal-box', !!pa);
+}
+function palSalva(){
+  const bil=+String(($('pal-bil')||{}).value||'20').replace(',','.'), man=+String(($('pal-man')||{}).value||'0').replace(',','.');
+  const dischi=[...document.querySelectorAll('#pal-dischi input:checked')].map(x=>+x.value).sort((a,b)=>b-a);
+  const st=$('pal-stato');
+  if(!(isFinite(bil) && bil>=0 && bil<=50)){ if(st) st.textContent=tt('Il bilanciere va da 0 a 50 kg.'); return; }
+  if(!dischi.length){ if(st) st.textContent=tt('Spunta almeno un disco.'); return; }
+  palScrivi({bil, dischi, man:(isFinite(man) && man>0 && man<=10)? man : 0, data:new Date().toISOString(), id:'pal-'+Date.now().toString(36), ev:null, pc:false});
+  palRender(); palRigheTutte();
+  try{ if(typeof colModificata==='function') colModificata(); }catch(e){}
+}
+document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('#pal-salva')) palSalva(); });
 function colSegnoPesata(p){
   if(!colAttivo()) return '';
   if(p.pc) return ' <span class="pc-ok" title="'+esc(tt('arrivata al PC'))+'">'+ico('check')+esc(tt('al PC'))+'</span>';
@@ -6294,7 +6396,7 @@ function colStacca(){
   if(colCollegata()){ SCHEDA.collegata=false; salvaScheda(SCHEDA); }
   COL.msgErr=false; COL.msg=c.nome? tt('Scollegato da')+' «'+c.nome+'».' : ''; colRender();
 }
-function colApri(){ try{ fcStato(FC.stato); zpRender(); dispRender(); if(dispHa('hc')) hcControlla(); }catch(e){} navEntra(); if(!SCHEDA){ $('benvenuto').hidden=true; ['menu','home','alim','foto','bil','fc','sal'].forEach(x=>{ $(x).hidden=true; }); $('col').hidden=false; } else mostra('col'); colRender(); avvRender(); colPresto(); }
+function colApri(){ try{ fcStato(FC.stato); zpRender(); dispRender(); if(dispHa('hc')) hcControlla(); palRender(); }catch(e){} navEntra(); if(!SCHEDA){ $('benvenuto').hidden=true; ['menu','home','alim','foto','bil','fc','sal'].forEach(x=>{ $(x).hidden=true; }); $('col').hidden=false; } else mostra('col'); colRender(); avvRender(); colPresto(); }
 function colEsci(){ if(SCHEDA){ aggiornaStato(); mostra('menu'); } else { $('col').hidden=true; avvia(); } }
 function colRender(){
   const P=colPuo(), conf=colConf(), att=colAttivo();

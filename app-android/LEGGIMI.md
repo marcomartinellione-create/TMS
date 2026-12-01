@@ -193,6 +193,18 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   · **Digestione uguale al PC**: il PC manda `diete` (periodi degli ultimi 20 giorni coi totali del piano, `dietePerTelefono`
     in 09g; nel collegamento dentro `telExtra`); `kcDietaDi` usa il periodo che copre il giorno come il PC; lista vuota =
     10 %; senza il campo (PC vecchio) il piano attuale come nella 1.11.0.
+- **APK 1.13.0 (CVER 5.7, cache v45), 01/12/2026, elenco di Marco** (migliorie A3, A4, B6 di
+  `Doc/coordinamento/PIANO_MIGLIORIE_UI.md`, pubblicate con la TMS v1.1.49):
+  · **Sommario dell'esercizio** «4 × 8 × 80 kg» (Marco: «×» al posto di «@», come la finestra Progressioni del PC).
+  · **Settimana di scarico** (A3): pill «settimana di scarico» accanto alla scheda (`pillScarico`, `schedaScarico`); il segno
+    arriva nel file della scheda o, collegata, fra gli extra (`telExtra`, `scarico`). Nello scarico il RIR obiettivo è vuoto.
+  · **Carichi in % del massimale** (A4): «4 × 5 × 80 kg (75 %)»; nella scheda collegata «rest 2:00 · 75 %». La % arriva
+    per riga (file) o per uid fra gli extra (`pct`); `normRow` la tiene, solo da leggere.
+  · **La mia palestra** (B6): Impostazioni › «La mia palestra» (bilanciere, dischi da spuntare, passo dei manubri;
+    `tms-palestra` in localStorage, `pal*`); sotto i campi degli esercizi col bilanciere (lista `bilanciere` dal PC) la riga
+    `.ex-dischi` «Bilanciere 20 kg · per lato: 25 + 1,25» o il totale più vicino (`palCarica`: combinazione esatta, coppie
+    senza limite). Va al PC con l'evento cifrato `tms-palestra` (confermato con le ricevute, come le pesate); il PC vincola
+    i kg del bilanciere a quei dischi.
 - **❤ Salute** (dalla 1.8.1; voce `#vai-sal` del menu, pagina `#sal`, funzioni `sal*`): battito adesso (`FC.bpm` della
   fascia collegata nella pagina, o `bpm` dello stato del servizio, aggiornato ogni 5 s), zona (`fcZona`), passi di oggi
   (`ZPD.passi`, ora dal cursore del tipo 1), batteria, ultimo campione di stress (19/18), SpO2 (37), pelle (46),
