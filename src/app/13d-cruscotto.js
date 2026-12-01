@@ -72,8 +72,11 @@ function triageCorrente(slug){
   const stale=settimaneFa(st.last), staleBody=settimaneFa(bo.last);
   const prs=prUltimaSettimana();
   const hasData=ag.length>0 || st.last>0;
+  /* A3: «scarico consigliato» entra nel testo del semaforo (non cambia le soglie del 17/06): solo su dati
+     recenti e se la settimana di scarico non è già pronta nella scheda */
+  const sc=statoCarico(), scarico=(sc && scaricoRecente(sc) && sc.livello==='consigliato' && !scaricoAttivoPer('settimanale'))? sc : null;
   return {slug, nome:p.nome||slug, level:cruscottoLivello({hasData,acwr,stale,monoHigh}),
-    acwr, mono, hasRpe, monoHigh, stale, staleBody, prs, hasData};
+    acwr, mono, hasRpe, monoHigh, stale, staleBody, prs, hasData, scarico};
 }
 
 /* raccoglie i triage di TUTTI i profili (read-only); ordina dal più critico al più tranquillo */
@@ -98,7 +101,8 @@ function semaforoSummaryHTML(tg){
   const stTxt=tg.stale==null?`<span style="color:var(--danger)">${t('mai aggiornata')}</span>`:(tg.stale<=0?`<span style="color:var(--ok)">${t('questa sett.')}</span>`:(tg.stale>=3?`<span style="color:var(--danger)">${tg.stale} ${t('sett. fa')}</span>`:(tg.stale===2?`<span style="color:var(--warn)">2 ${t('sett. fa')}</span>`:`1 ${t('sett. fa')}`)));
   const monoTxt=tg.hasRpe?` · mono <b style="color:${tg.monoHigh?'var(--danger)':'inherit'}">${tg.mono==null?'—':nf(tg.mono,2)}</b>`:'';
   const prTxt=tg.prs&&tg.prs.length?` · <span style="color:var(--ok)" title="${esc(tg.prs.slice(0,5).map(p=>exName(p.nome)+' '+nf(p.peso,0)+' kg').join(' · '))}">${tg.prs.length} PR</span>`:'';
-  return `ACWR <b style="color:${acwrCol}">${acwrTxt}</b> · ${t('scheda')} ${stTxt}${monoTxt}${prTxt}`;
+  const scTxt=tg.scarico? ` · <span style="color:var(--danger)" title="${esc(scaricoRagioniBrevi(tg.scarico))}">${t('scarico consigliato')}</span>` : '';
+  return `ACWR <b style="color:${acwrCol}">${acwrTxt}</b> · ${t('scheda')} ${stTxt}${monoTxt}${scTxt}${prTxt}`;
 }
 /* testo del tooltip sul pallino: perché è di quel colore */
 function semaforoTitolo(tg){
@@ -108,12 +112,14 @@ function semaforoTitolo(tg){
     if(tg.acwr!=null&&tg.acwr>1.5) m.push(t('carico alto (ACWR')+' '+nf(tg.acwr,2)+')');
     if(tg.stale!=null&&tg.stale>=3) m.push(t('scheda ferma da')+' '+tg.stale+' '+t('settimane'));
     if(tg.monoHigh&&tg.acwr!=null&&tg.acwr>1.3) m.push(t('monotonia alta col carico elevato'));
+    if(tg.scarico) m.push(t('scarico consigliato')+' ('+scaricoRagioniBrevi(tg.scarico)+')');
     return t('A rischio:')+' '+(m.join(' · ')||t('segnali critici'));
   }
   if(tg.level==='warn'){
     if(tg.acwr!=null&&(tg.acwr>1.3||tg.acwr<0.8)) m.push(t('ACWR fuori zona (')+nf(tg.acwr,2)+')');
     if(tg.stale!=null&&tg.stale>=2) m.push(t('scheda ferma da')+' '+tg.stale+' '+t('settimane'));
     if(tg.monoHigh) m.push(t('monotonia alta'));
+    if(tg.scarico) m.push(t('scarico consigliato')+' ('+scaricoRagioniBrevi(tg.scarico)+')');
     return t('Attenzione:')+' '+(m.join(' · ')||t('da tenere d\'occhio'));
   }
   return t('Tutto in zona e aggiornato');

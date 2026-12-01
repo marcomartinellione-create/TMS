@@ -131,6 +131,8 @@ function anagraficaModal(){
     <div class="field"><label>${t('Cardio · frequenza cardiaca')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— migliorano il TRIMP delle attività cardio')}</span></label>
       <div class="row" style="margin-top:4px"><div class="field"><label>${t('FC a riposo (bpm)')}</label><input id="m-fcrip" type="number" min="0" value="${u.fcRiposo??''}" placeholder="60"></div>
         <div class="field"><label>${t('FC max (bpm)')} <span class="muted" style="text-transform:none">${t('vuota = stimata')}</span></label><input id="m-fcmax" type="number" min="0" value="${u.fcMax??''}" placeholder="${(()=>{const e=etaOf(u);return e?Math.round(208-0.7*e):'';})()}"></div></div></div>
+    <div class="field"><label>${t('Palestra')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— dal telefono del cliente, sola lettura')}</span></label>
+      <div class="lat-nota" id="m-palestra" style="margin-top:4px">${palestraTesto(u)}</div></div>
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
   document.getElementById('m-ok').onclick=()=>{ const nome=document.getElementById('m-nome').value.trim();
     u.nome=nome; u.sesso=document.getElementById('m-sesso').value;

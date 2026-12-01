@@ -168,6 +168,12 @@ function lineChart(series,opts){
     g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/>`+
        `<text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end">${(opts.fmt||(x=>nf(x,grafDec(mn,mx,Math.abs(mx)<10?1:0))))(v)}</text>`;}
   if(opts.band){ const yl=Y(opts.band[0]), yh=Y(opts.band[1]); g+=`<rect x="${P.l}" y="${Math.min(yl,yh).toFixed(1)}" width="${(W-P.l-P.r).toFixed(1)}" height="${Math.abs(yl-yh).toFixed(1)}" fill="${opts.band[2]||'rgba(47,125,79,.12)'}"/>`; }
+  /* SETTIMANE DI SCARICO (A3, 30/11/2026): opts.scarichi = indici dei punti da segnare con una fascia chiara
+     verticale, larga quasi una settimana, così il calo di quelle settimane si capisce a colpo d'occhio */
+  if(opts.scarichi && opts.scarichi.length && n>0){
+    const larga=n>1? Math.max(5, Math.min(40, (W-P.l-P.r)/Math.max(1,n-1)*0.8)) : 24;
+    opts.scarichi.forEach(i=>{ if(!(i>=0 && i<n)) return; const xa=Math.max(P.l, X(i)-larga/2), xb=Math.min(W-P.r, X(i)+larga/2);
+      g+=`<rect class="g-scarico" x="${xa.toFixed(1)}" y="${P.t}" width="${Math.max(0,xb-xa).toFixed(1)}" height="${H-P.t-P.b}" fill="var(--ink-4)" fill-opacity=".16"/>`; }); }
   const labels=opts.labels||series[0].data.map(d=>d.x);
   const fmtV=opts.fmtTip||opts.fmt||(x=>nf(x,Math.abs(x)<10?2:(Math.abs(x)<100?1:0)));
   g+=grafEtichX(labels.slice(0,n),X,W,FS,Math.ceil(n/grafNEtich(opts,W-P.l-P.r,labels,FS)),H-8);

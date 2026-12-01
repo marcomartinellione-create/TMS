@@ -355,9 +355,13 @@ function migrateExNames(){
 /* «Ultima scheda» = l'ultima settimana in cui QUELL'esercizio è stato fatto in quella
    seduta, non l'ultima settimana salvata in assoluto: con due Training Set alternati, o
    saltando un esercizio per una settimana, il confronto spariva proprio quando serviva. */
-function ultimaSchedaCon(nome,seduta){
-  let mx=0; DOC.storico.forEach(r=>{ if(r.esercizio===nome && !r.test && (+(r.seduta||1))===seduta){ const s=+r.scheda||0; if(s>mx) mx=s; } });
-  return mx;
+/* `senzaScarico` (A3, 30/11/2026): salta le settimane segnate «di scarico» (campo `scarico` delle righe dello
+   Storico, scritto dal personal in «Salva nello Storico»). Dopo uno scarico la progressione e il pallino del
+   carico ripartono da com'era prima, non dai kg più bassi di quella settimana. Senza settimane normali si
+   torna all'ultima, scarico compreso. */
+function ultimaSchedaCon(nome,seduta,senzaScarico){
+  let mx=0, mxN=0; DOC.storico.forEach(r=>{ if(r.esercizio===nome && !r.test && (+(r.seduta||1))===seduta){ const s=+r.scheda||0; if(s>mx) mx=s; if(!r.scarico && s>mxN) mxN=s; } });
+  return (senzaScarico && mxN)? mxN : mx;
 }
 function lastBlockSets(nome,seduta){
   const maxS=ultimaSchedaCon(nome,seduta); if(!maxS) return [];
@@ -366,7 +370,7 @@ function lastBlockSets(nome,seduta){
 /* pesi dei singoli set (in ordine) dell'ultima scheda salvata: per il LED del co-pilota
    (confronto del peso digitato col set di pari posizione). Esclude i test (★). */
 function lastBlockPesi(nome,seduta){
-  const maxS=ultimaSchedaCon(nome,seduta); if(!maxS) return [];
+  const maxS=ultimaSchedaCon(nome,seduta,true); if(!maxS) return [];   /* dopo uno scarico: i kg di prima */
   return DOC.storico.filter(r=>r.esercizio===nome && (+r.scheda)===maxS && (+(r.seduta||1))===seduta && !r.test).map(r=>+r.peso||0);
 }
 

@@ -461,6 +461,48 @@ Due modi per registrare una seduta:
   del personal (DOC.scheda.progressione, per esercizio, viaggia col Training Set) e i valori applicati:
   le proposte no; nulla si scrive prima di «Applica» («Indietro» torna alla scelta). Nota metodologica
   «progressione-proposta».
+- **Stato del carico e settimana di scarico (06e-scarico.js)**: riquadro «Stato del carico» in cima al
+  pannello laterale dei Pesi, calcolato a ogni vista sull'ultima settimana salvata. Segnale forte: ACWR
+  sopra 1,5; segnali medi: ACWR fra 1,3 e 1,5, monotonia sopra 2 (solo col Session-RPE), 6 o piu' settimane
+  di fila senza scarico (si contano all'indietro fino a una settimana segnata di scarico o a una settimana
+  di calendario senza allenamento; con ritmo di registrazione non settimanale si contano le settimane dall'ultimo
+  scarico segnato). Verdetto: «scarico consigliato» con un segnale forte o due medi, «valuta uno scarico»
+  con uno medio, altrimenti «nessuno scarico necessario»; ACWR sotto 0,8 e' scritto ma non conta. Con
+  «consigliato» su dati recenti (ultima settimana salvata questa o la scorsa) c'e' un avviso in cima ai Pesi
+  (al massimo due avvisi in vista, gli altri in «altri N») e il motivo entra nel semaforo del Profilo.
+  «Prepara la settimana di scarico» apre la finestra di Progressioni con la regola «Scarico» per tutti
+  (c'e' anche fra le scelte del primo passo): dalla scheda di adesso, serie dell'esercizio T' = max(1,
+  round(T × 0,5)) assegnate dalla prima riga (le righe senza serie si tolgono per la settimana), carico
+  × 0,9 arrotondato all'aumento e mai sopra quello di prima; ripetizioni uguali e RIR obiettivo tolto; percentuali
+  modificabili per esercizio. Applicando, la scheda di prima si mette da parte (DOC.scheda.scarico, viaggia
+  col Training Set) e «Togli lo scarico» la rimette subito. «Scarico» non diventa la regola salvata
+  dell'esercizio. Nota metodologica «stato-carico».
+- **Carichi in % del massimale (06f-percentuale.js)**: un clic sulla cella %1RM di una riga dei Pesi la rende
+  scrivibile; il personal scrive la percentuale (campo pct della riga, l'unico dato salvato) e il TMS scrive i kg:
+  massimale di riferimento M = l'ultimo test ★ se fatto nelle ultime 8 settimane (massimale stimato della sua serie
+  migliore), altrimenti il massimale stimato piu' alto delle ultime 4 settimane in cui l'esercizio e' stato fatto
+  (formula del profilo su ripetizioni + RIR); kg = M × % − corpo × quota, arrotondato all'aumento
+  dell'attrezzatura, mai sotto zero (per trazioni, dip e leg raise i kg sono la zavorra). Righe in %: percentuale in
+  grassetto, kg in corsivo, al passaggio del mouse da quale massimale vengono. I kg si ricalcolano quando il
+  personal scrive la %, dopo «Salva nello Storico» (dal massimale aggiornato) e in Progressioni con la regola «Dal
+  massimale (%)» (per gli esercizi in % ci sono solo questa, Scarico e Lascia com'e'); scrivendo i kg a mano o
+  cancellando la % la riga torna in kg. Scarico di una riga in %: la % scende della stessa quota dei kg. Il
+  telefono mostra «4 × 5 × 80 kg (75 %)» (scheda collegata: la % arriva fra gli extra, per riga). Nota
+  metodologica «carico-percentuale».
+- **La palestra del cliente (06g-palestra.js, B6)**: sul telefono, Impostazioni › «La mia palestra»: peso del
+  bilanciere, dischi che ci sono, passo dei manubri (scritti dal cliente, salvati sul telefono e mandati al PC con
+  un evento cifrato tms-palestra; vince il piu' recente). Sotto i campi degli esercizi col bilanciere (lista dei nomi
+  con attrezzatura «bilanciere» che arriva con la scheda) una riga dice cosa mettere per lato o il totale caricabile
+  piu' vicino (combinazione esatta dei dischi, coppie senza limite). Sul PC: DOC.dati_utente.palestra, in sola
+  lettura in Profilo › Modifica parametri › Palestra; progPassoDi usa bilanciere = 2 × il disco piu' piccolo e
+  manubri = il passo scritto (valori di serie 2,5 e 2 senza palestra), quindi Progressioni, scarico e carichi in %
+  arrotondano con quelli. VINCOLO (Marco, 01/12/2026): sul PC i kg del bilanciere sono sempre caricabili coi dischi del
+  cliente (bilanciere + coppie di dischi; senza palestra i valori di serie del telefono, bilanciere 20 e dischi da 25
+  a 1,25): kgCaricabile da' il totale caricabile piu' vicino (a pari distanza il piu' leggero). Si applica ai kg
+  scritti a mano nei Pesi (uscendo dal campo), alle correzioni in Progressioni, alle proposte di Progressioni e
+  scarico e ai carichi in %; l'aumento delle Progressioni non scende sotto il salto minimo (2 × il disco piu'
+  piccolo). Manubri: multipli del passo scritto dal cliente (senza, nessun vincolo). I kg registrati dal cliente
+  sul telefono restano come li ha scritti; nei Pesi un peso non caricabile ha il bordo tratteggiato.
 - Per ogni riga l'app mostra al volo: 1RM stimato, %1RM, TL (carico della riga) e il
   «Δ TL set» (questo set vs il set di pari posizione della scorsa scheda).
 - **Co-pilota LED passivo**: un pallino verde/giallo/rosso nella riga di servizio sotto il nome
@@ -471,8 +513,14 @@ Due modi per registrare una seduta:
   con ACWR>1.5 (meglio scaricare). Niente pallino se manca lo storico del set o per i test.
   È SOLO un suggerimento visivo (tooltip col motivo): non modifica né scrive nulla.
 - «Salva nello Storico» registra la settimana (anno + numero settimana ISO,
-  proposti in automatico); se il Session-RPE è abilitato si registrano anche fatica
-  (RPE 0-10) e durata in minuti per seduta. Se manca la settimana precedente compare un avviso rosso (qui e in Corpo);
+  proposti in automatico: settimanaDaSalvare sceglie la settimana dove cadono piu' giorni fatti, con le date del
+  battito delle sedute coi pesi e dell'ora in cui il cliente ha segnato fatto, fatica o durata sul telefono collegato;
+  senza date, se manca solo la settimana prima di oggi, quella; altrimenti quella di oggi; mai una gia' salvata o
+  futura; una riga nella finestra dice perche' quando non e' quella di oggi); se il Session-RPE è abilitato si registrano anche fatica
+  (RPE 0-10) e durata in minuti per seduta. La casella «Settimana di scarico» (gia' spuntata se la scheda
+  e' la settimana di scarico) mette il campo scarico sulle righe della settimana: la scheda torna com'era
+  prima dello scarico, i grafici TL e ACWR dei Progressi mostrano quella settimana con una fascia chiara,
+  e Progressioni e pallino del carico ripartono dalla settimana prima. Se manca la settimana precedente compare un avviso rosso (qui e in Corpo);
   quando lo storico è in regola non compare nulla. In cima al tab Profilo un pallino verde o rosso dà lo stesso stato.
 
 ## 5 · Progressi, Storico, Corpo (tab Progressi · Corpo; archivi dal tab Profilo)
@@ -480,7 +528,8 @@ Due modi per registrare una seduta:
 - **Progressi**: grafici piccoli e affiancati in una griglia compatta (fino a quattro per
   riga su schermo largo, uno per riga in una finestra stretta), divisi per argomento in
   quest'ordine: «Segnali» automatici (record al salvataggio, esercizi in stallo con TL
-  fermo da 3+ schede, suggerimento deload se ACWR alto, monotonia alta) · «Carico e
+  fermo da 3+ schede, carico molto alto con ACWR sopra 1,5 e rimando allo Stato del carico dei Pesi,
+  monotonia alta) · «Carico e
   volume» (TL totale con media mobile, ACWR con la zona sicura evidenziata, tonnellaggio,
   variazione % del TL) · «Carico interno · session-RPE» (se abilitato: carico interno sRPE,
   monotonia, strain, interno contro esterno) · «Forza e record»: a sinistra, grande, il
@@ -1214,7 +1263,10 @@ la Bilancia, le Foto o l'Alimentazione.
 - «Nuovo cliente/atleta» → Profilo → ＋ Nuovo profilo.
 - «Vedere a colpo d'occhio quali clienti sono a rischio / non aggiornano» → Profilo: il
   semaforo accanto al nome di ogni profilo (verde/giallo/rosso) con ACWR, settimane
-  dall'ultimo aggiornamento e PR recenti sotto al nome.
+  dall'ultimo aggiornamento e PR recenti sotto al nome; se lo Stato del carico dice «scarico
+  consigliato» la riga lo scrive, col motivo.
+- «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
+  di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 
   Modifica parametri.
 - «Cambiare la fase alimentare (Bulk/Mant/Cut)» → Alimentazione → bottoni in cima al tab.

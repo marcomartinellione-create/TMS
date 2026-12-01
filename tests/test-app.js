@@ -1093,6 +1093,37 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
       ok(pag0.querySelector('[data-fase="e"]').hidden === false, 'app cliente v2: si torna al tab 🏋 Esercizi'); }
     /* «l'ultima volta» dallo Storico, sotto il previsto */
     ok(sd.querySelector('#ex-0 .ex-last') !== null && /kg/.test(sd.querySelector('#ex-0 .ex-last').textContent), 'app cliente v2: «ultima volta» mostrata sotto l\'esercizio');
+    /* 30/11/2026 (Marco: «Sì»): il sommario usa «×» come la finestra Progressioni del PC, niente «@» */
+    { const sub0 = sd.querySelector('#ex-0 .ex-sub');
+      ok(sub0 && /^\d+ × \d+ × [\d.]+ kg/.test(sub0.textContent) && !/@/.test(sub0.textContent), 'app cliente: sommario «serie × ripetizioni × kg», senza «@»'); }
+    /* settimana di scarico (A3): la pill accanto alla scheda c'è solo se il personal l'ha preparata */
+    ok(!sd.getElementById('pill-scarico') && sub.window.eval('pillScarico()') === '' && /settimana di scarico/.test(sub.window.eval('SCHEDA.scarico=true; var _p=pillScarico(); delete SCHEDA.scarico; _p')),
+       'app cliente: pill «settimana di scarico» solo con la scheda di scarico');
+    /* carichi in % del massimale (A4): la % scritta dal coach accanto ai kg, solo da leggere */
+    ok(/^4 × 5 × 80 kg \(75 %\)/.test(sub.window.eval('(function(){var d=document.createElement("div"); d.innerHTML=rigaEsercizio(normRow({giorno:"G",esercizio:"Squat",serie:4,rip:5,peso:80,pct:75},900)); return d.querySelector(".ex-sub").textContent;})()'))
+       && sub.window.eval('normRow({esercizio:"x"},1).pct') === null, 'app cliente: «4 × 5 × 80 kg (75 %)» con la % del massimale; senza % niente');
+    /* B6 · la mia palestra: cosa caricare per lato (funzione pura) */
+    { const C = (kg, pal) => JSON.parse(sub.window.eval('JSON.stringify(palCarica(' + kg + ',' + JSON.stringify(pal || null) + '))'));
+      ok(C(72.5).lato.join('+') === '25+1.25' && C(72.5).vicino === undefined, 'dischi: 72,5 kg col bilanciere da 20 → per lato 25 + 1,25');
+      ok(C(81).vicino === 80 && C(81.5).vicino === 82.5 && C(20).lato.length === 0 && C(15).sotto === true, 'dischi: kg che non si caricano → il più vicino (81 → 80, 81,5 → 82,5); 20 = solo il bilanciere; sotto il bilanciere lo dice');
+      ok(C(60, { bil: 20, dischi: [15, 10] }).lato.join('+') === '10+10' && C(52.5, { bil: 15, dischi: [20, 10, 5, 2.5, 1.25] }).lato.join('+') === '10+5+2.5+1.25',
+         'dischi: si cerca la combinazione vera, non solo la più golosa (20 per lato con 15 e 10 = 10 + 10), col bilanciere della palestra');
+      ok(sub.window.eval('palTesto(72.5)') === 'Bilanciere 20 kg · per lato: 25 + 1,25' && /più vicino: 80 kg/.test(sub.window.eval('palTesto(81)')), 'dischi: il testo della riga, coi decimali italiani'); }
+    /* la riga «per lato» c'è solo sotto gli esercizi col bilanciere (lista che arriva con la scheda) e segue il peso scritto */
+    { const bil = schedaCli.bilanciere || [], i0 = schedaCli.righe.findIndex(r => bil.indexOf(r.esercizio) >= 0), iN = schedaCli.righe.findIndex(r => bil.indexOf(r.esercizio) < 0);
+      ok(bil.length > 0 && i0 >= 0 && sd.getElementById('dischi-' + i0) && (iN < 0 || !sd.getElementById('dischi-' + iN)), 'app cliente: riga dei dischi solo per gli esercizi col bilanciere');
+      const p = sd.getElementById('p-' + i0); p.value = '72.5'; p.dispatchEvent(new sub.window.Event('input', { bubbles: true }));
+      ok(/per lato: 25 \+ 1,25/.test(sd.getElementById('dischi-' + i0).textContent), 'app cliente: scrivendo il peso la riga dei dischi si aggiorna'); }
+    /* Impostazioni › La mia palestra: si salva sul telefono */
+    sub.window.eval('palRender()');
+    ok(sd.getElementById('pal-pill').textContent === 'di serie' && sd.querySelectorAll('#pal-dischi input').length === 10 && sd.querySelectorAll('#pal-dischi input:checked').length === 7,
+       'La mia palestra: senza dati i valori di serie (bilanciere 20, sette dischi spuntati)');
+    sd.getElementById('pal-bil').value = '15'; sd.querySelector('#pal-dischi input[value="1.25"]').checked = false; sd.querySelector('#pal-dischi input[value="0.5"]').checked = true;
+    sd.getElementById('pal-man').value = '2.5'; sd.getElementById('pal-salva').click();
+    { const pa = JSON.parse(sub.window.localStorage.getItem('tms-palestra'));
+      ok(pa.bil === 15 && pa.dischi.join(',') === '25,20,15,10,5,2.5,0.5' && pa.man === 2.5 && /^pal-/.test(pa.id) && pa.pc === false && sd.getElementById('pal-pill').textContent === '15 kg · 7 dischi',
+         'La mia palestra: si salva sul telefono (bilanciere, dischi, manubri) col suo id, pronta per il PC'); }
+    sub.window.localStorage.removeItem('tms-palestra');
     /* v2.2 (richiesta Marco): NIENTE sotto-menù — i campi di ogni esercizio sono già tutti
        visibili nella lista, senza tocchi per aprire e senza barra avanti/indietro */
     ok(sub.window.eval('document.querySelectorAll("#s-0").length') === 1, 'app cliente v2: un solo campo Serie per esercizio nel DOM (nessun doppione)');
@@ -3922,8 +3953,8 @@ console.log('--- T12d: bracciale Zepp OS con la chiave (canale cifrato; braccial
       ok(!/00112233|0011 2233|00 11 22 33 44 55/.test(dg) && !/[0-9a-f]{2}( [0-9a-f]{2}){20}/.test(dg), 'la diagnosi non contiene la chiave né blocchi lunghi di byte (niente chiave di sessione o segreto)');
       ok(a.sd.getElementById('zp-diag').hidden === false && /Prova collegamento/.test(a.sd.getElementById('zp-diag-testo').textContent) && a.sd.getElementById('zp-diag-copia'),
          'Impostazioni › Bracciale: «Dettagli tecnici dell’ultimo collegamento» con «Copia i dettagli»'); }
-    ok(a.sd.getElementById('zp-pill').textContent === 'collegato' && a.sd.getElementById('zp-pill').classList.contains('si') && a.sd.querySelectorAll('#col .imp-sez').length === 4 &&
-       a.sd.querySelectorAll('#imp-lingua button').length === 2 && a.sd.querySelector('#imp-lingua button.on').textContent === 'Italiano', 'Impostazioni in sezioni: stato «collegato» accanto al Bracciale, lingua come interruttore Italiano | English');
+    ok(a.sd.getElementById('zp-pill').textContent === 'collegato' && a.sd.getElementById('zp-pill').classList.contains('si') && a.sd.querySelectorAll('#col .imp-sez').length === 5 && a.sd.getElementById('imp-sez-pal') &&
+       a.sd.querySelectorAll('#imp-lingua button').length === 2 && a.sd.querySelector('#imp-lingua button.on').textContent === 'Italiano', 'Impostazioni in sezioni (con «La mia palestra»): stato «collegato» accanto al Bracciale, lingua come interruttore Italiano | English');
     ok(a.B.staccati.length === 1 && a.sw.localStorage.getItem('tms-bracciale-id') === 'C8:0F:10:00:00:09', 'dopo la prova il bracciale si stacca e si ricorda');
     /* trasferimento dello storico (START / TRANSFER / ACK) */
     await sw.eval('(async()=>{ const S=zpSessione("C8", (c,b)=>window.tmsBLE.scrivi("C8",c,b,ZP_FEE0)); let coda=Promise.resolve();' +
@@ -4683,6 +4714,8 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     H.metti(L2, 'dal-telefono/eventi/foto-g1.json', await cifra({ tipo: 'tms-foto', foto: { id: 'fg1', tag: 'fronte', data: '2026-11-23', img: 'data:image/jpeg;base64,/9j/AAAA' } }));
     H.metti(L2, 'dal-telefono/eventi/dieta-g1.json', await cifra({ tipo: 'tms-dieta', id: 'dieta|2026-11-23|g1', data: '2026-11-23', valore: 'si', ora: '2026-11-23T20:00:00.000Z' }));
     H.metti(L2, 'dal-telefono/eventi/cardio-g1.json', await cifra({ tipo: 'tms-cardio', seduta: { id: '2026-11-23T18:00:00|fc', data: '2026-11-23', ora: '18:00:00', tipo: 'Corsa', durata: 30, rpe: 5, fcMedia: 145, fcPicco: 170, fc: [140, 150], fcPasso: 5 } }));
+    /* B6: la palestra del cliente (bilanciere e dischi scritti sul telefono) */
+    H.metti(L2, 'dal-telefono/eventi/palestra-g1.json', await cifra({ tipo: 'tms-palestra', id: 'pal-g1', palestra: { bil: 15, dischi: [20, 10, 1.25], man: 2, data: '2026-11-23T09:00:00.000Z' } }));
     const pesatePrima = w.eval('JSON.stringify(DOC.pesate)');
     await w.eval('telGiroAltri()');
     const co = JSON.parse(fsmem._files.get('TMS_Dati/giulia/corpo.json')), al = JSON.parse(fsmem._files.get('TMS_Dati/giulia/alimentazione.json'));
@@ -4691,6 +4724,8 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     ok(Array.isArray(co.cardio) && co.cardio.length === 1 && co.cardio[0].fcMedia === 145 && co.cardio[0].fc.length === 2 && w.eval('telProf("giulia").ricevute').indexOf('2026-11-23T18:00:00|fc') >= 0,
        'clienti non aperti: anche la seduta della fascia cardio finisce nel loro corpo.json (tab Cardio)');
     ok(co.storico_io.find(r => r.scheda === sett).peso === 60 && co.dati_utente.peso === 61.2, 'clienti non aperti: i valori scritti a mano nello Storico misure restano, il peso del profilo si aggiorna');
+    ok(co.dati_utente.palestra && co.dati_utente.palestra.bil === 15 && co.dati_utente.palestra.dischi.join(',') === '20,10,1.25' && w.eval('telProf("giulia").ricevute').indexOf('pal-g1') >= 0,
+       'clienti non aperti: la palestra del cliente (B6) arriva nei parametri del suo profilo e il telefono la vede «al PC»');
     ok(w.eval('JSON.stringify(DOC.pesate)') === pesatePrima && w.eval('activeProfile') === 'prova', 'clienti non aperti: il profilo aperto non cambia');
     ok(H.nomi(L2, 'dal-telefono/eventi/').length === 0 && ['2026-11-23T07:00:00|61.2', 'fg1', 'dieta|2026-11-23|g1'].every(id => w.eval('telProf("giulia").ricevute').indexOf(id) >= 0),
        'clienti non aperti: salvati su disco, tolti dall\'hub e segnati fra le ricevute (il telefono li vede «al PC»)');
@@ -5845,7 +5880,7 @@ console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima s
     ok(r.caso === 'uguale' && r.righe[0].peso === 60 && r.righe[0].rip === 9 && r.righe[0].rir === 1 && r.righe[1] === null, 'come l\'ultima volta: valori copiati; la riga in più resta com\'è');
     ok(P(Object.assign({}, D, { regola: 'tieni' }), [{ peso: 60, rip: 9 }], 1).righe[0] === null && P(D, [], 2).caso === 'nessuno', 'lascia com\'è e nessun dato: nessuna riga cambia');
     ok(E('progPassoDi("Panca piana con bilanciere")') === 2.5 && E('progPassoDi("Curl con manubri")') === 2, 'aumento di serie dall\'attrezzatura del catalogo');
-    ok(E('JSON.stringify(progParNorm({regola:"x",min:12,max:9,passo:-1},{regola:"doppia",min:8,max:10,passo:2.5,rirObi:2}))') === J({ regola: 'doppia', min: 12, max: 12, passo: 2.5, rirObi: 2 }),
+    ok(E('JSON.stringify(progParNorm({regola:"x",min:12,max:9,passo:-1},{regola:"doppia",min:8,max:10,passo:2.5,rirObi:2}))') === J({ regola: 'doppia', min: 12, max: 12, passo: 2.5, rirObi: 2, scSerie: 50, scKg: 10 }),
        'parametri sporchi: regola sconosciuta, massimo sotto il minimo e aumento negativo si sistemano'); }
 
   /* il pulsante si chiama «Progressioni» e il clic apre SOLO la scelta (Marco, 30/11) */
@@ -5854,8 +5889,9 @@ console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima s
   const scheda0 = E('JSON.stringify(schedaRows())');
   ok(/Progressioni/.test(d.getElementById('btn-prefill').textContent) && !/Dalla scorsa/.test(d.getElementById('panel-allenamento').textContent), 'il pulsante dei Pesi si chiama «Progressioni»');
   d.getElementById('btn-prefill').click(); await settle(80);
-  ok(M().querySelector('h3').textContent === 'Progressioni' && M().querySelectorAll('input[name="prog-scelta"]').length === 3 && !M().querySelector('tbody[data-pr-blk]')
-     && M().querySelector('input[name="prog-scelta"]:checked').value === 'doppia', 'primo passo: solo la scelta della progressione (senza regole salvate: tre scelte, doppia di serie), nessun dato');
+  ok(M().querySelector('h3').textContent === 'Progressioni' && M().querySelectorAll('input[name="prog-scelta"]').length === 4 && !M().querySelector('tbody[data-pr-blk]')
+     && M().querySelector('input[name="prog-scelta"]:checked').value === 'doppia' && M().querySelector('input[name="prog-scelta"][value="scarico"]'),
+     'primo passo: solo la scelta della progressione (senza regole salvate: quattro scelte con la settimana di scarico, doppia di serie), nessun dato');
   /* senza storico: lo dice nella finestra, dopo «Avanti» */
   d.getElementById('prog-avanti').click(); await settle(50);
   ok(/Nello Storico non c’è ancora/.test(M().textContent) && !d.getElementById('modal-bk').classList.contains('hidden') && avvisi.length === 0, 'senza storico: il messaggio resta nella finestra della scelta, niente avvisi sopra');
@@ -5871,7 +5907,7 @@ console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima s
   await settle(80);
   d.getElementById('btn-prefill').click(); await settle(80);
   const pan = 'Panca piana con bilanciere|1', sq = 'Squat con bilanciere|1', rem = 'Rematore con bilanciere|1';
-  ok(M().querySelectorAll('input[name="prog-scelta"]').length === 4 && M().querySelector('input[name="prog-scelta"]:checked').value === 'propria' && !M().querySelector('tbody[data-pr-blk]'),
+  ok(M().querySelectorAll('input[name="prog-scelta"]').length === 5 && M().querySelector('input[name="prog-scelta"]:checked').value === 'propria' && !M().querySelector('tbody[data-pr-blk]'),
      'con regole salvate la prima scelta è «Ognuno con la sua regola»; ancora nessuna proposta');
   d.getElementById('prog-avanti').click(); await settle(80);
   ok(!d.getElementById('modal-bk').classList.contains('hidden') && M().querySelector('h3').textContent === 'Progressioni · Prossima settimana' && M().querySelectorAll('tbody[data-pr-blk]').length === 4,
@@ -5944,6 +5980,381 @@ console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima s
     M().querySelector('#col-tutte').click(); await settle(40); E('closeModal()'); }
   ok(E('!!(SPIEG["progressione-proposta"] && SPIEG_EN["progressione-proposta"])'), 'la nota c\'è in italiano e in inglese');
   ok(errors.length === 0, 'progressione: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+}
+
+console.log('--- T19: stato del carico e settimana di scarico (A3) ---');
+{
+  /* 30/11/2026, A3 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): riquadro «Stato del carico» nei Pesi,
+     regola «Scarico» nella finestra di Progressioni, casella in «Salva nello Storico», scheda che torna com'era.
+     Scenario autosufficiente (gira anche in CI). */
+  const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
+  const ES = (nome, macro, prim, attr) => ({ nome, macro, gruppo: macro, tipo: 'Multi-articolare', fattore: 1, muscoli_primari: prim, muscoli_secondari: [], target: prim.join(', '), attrezzatura: attr });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'leo', nome: 'Leo', creato: '2026-01-01' }], active: 'leo' }));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Panca piana con bilanciere', 'Petto', ['pettorali'], 'bilanciere'),
+    ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'), ES('Curl con manubri', 'Braccia', ['bicipiti'], 'manubri')]));
+  const scheda0 = [
+    { giorno: 'Giorno 1', esercizio: 'Panca piana con bilanciere', note: '', serie: 4, rip: 8, peso: 80, rir: 2, rest: '2:00' },
+    { giorno: 'Giorno 1', esercizio: 'Curl con manubri', note: '', serie: 3, rip: 12, peso: 14, rest: '1:00' },
+    { giorno: 'Giorno 2', esercizio: 'Squat con bilanciere', note: '', serie: 1, rip: 5, peso: 100, rest: '3:00' },
+    { giorno: 'Giorno 2', esercizio: 'Squat con bilanciere', note: '', serie: 1, rip: 5, peso: 110, rest: '3:00' },
+    { giorno: 'Giorno 2', esercizio: 'Squat con bilanciere', note: '', serie: 1, rip: 5, peso: 120, rest: '3:00' }];
+  await fsmem.writeFile('TMS_Dati/leo/scheda.json', J({ settimanale: scheda0, mensile: [], riscaldamento: {}, setAttivo: 'Palestra', setsOrdine: ['Palestra'], setsSalvati: {} }));
+  await fsmem.writeFile('TMS_Dati/leo/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/leo/corpo.json', J({ dati_utente: { sesso: 'M', nascita: '1990-01-01', peso: 80, altezza: 180 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/leo/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  /* nelle prove avviso() e conferma() passano da alert e confirm (load): qui si raccolgono i testi */
+  const w = dom.window, d = w.document, avvisi = [], conferme = []; w.alert = x => { avvisi.push(String(x)); }; w.confirm = x => { conferme.push(String(x)); return true; };
+  const E = s => w.eval(s), M = () => d.getElementById('modal');
+  const V = x => JSON.parse(E('JSON.stringify(scaricoVerdetto(' + J(x) + '))'));
+
+  /* il verdetto (funzione pura) */
+  ok(V({ acwr: 1.0, mono: null, fila: 3 }).livello === 'no' && V({ acwr: 1.35, fila: 2 }).livello === 'valuta' && V({ acwr: 1.6, fila: 1 }).livello === 'consigliato',
+     'verdetto: ACWR in zona → nessuno; 1,3–1,5 → valuta; sopra 1,5 → consigliato');
+  ok(V({ acwr: 1.0, mono: 2.4, fila: 7 }).livello === 'consigliato' && V({ acwr: 1.0, mono: null, fila: 6 }).livello === 'valuta' && V({ acwr: 1.0, fila: 5 }).livello === 'no',
+     'verdetto: due segnali medi (monotonia sopra 2 e 6+ settimane di fila) → consigliato; uno solo → valuta');
+  { const v = V({ acwr: 0.6, fila: 2 }); ok(v.livello === 'no' && v.ragioni.length === 1 && v.ragioni[0].chi === 'acwr-basso', 'verdetto: ACWR sotto 0,8 è una ragione scritta ma non conta'); }
+
+  /* settimane di fila (funzione pura) */
+  const cur = E('(function(){var x=isoWeek(new Date());return schedaCode(x.anno,x.sett);})()');
+  const sett = [cur]; for (let i = 0; i < 12; i++) sett.unshift(E('weekPrev(' + sett[0] + ')'));   /* 13 settimane fino a questa */
+  const F = (codes, seg) => JSON.parse(E('JSON.stringify(scaricoFila(' + J(codes.map(c => ({ scheda: c }))) + ', new Set(' + J(seg || []) + ')))'));
+  ok(F(sett.slice(5, 12)).fila === 7 && F(sett.slice(5, 12)).motivo === 'inizio', 'fila: 7 settimane una dopo l\'altra = 7');
+  { const f = F(sett.slice(2, 12), [sett[6]]); ok(f.fila === 5 && f.motivo === 'scarico' && f.ultimo === sett[6], 'fila: si conta dall\'ultimo scarico segnato'); }
+  { const c = sett.slice(2, 12).filter(x => x !== sett[8]); const f = F(c); ok(f.fila === 3 && f.motivo === 'pausa', 'fila: una settimana senza allenamento interrompe il conto (pausa = riposo)'); }
+  ok(F(sett.slice(5, 12), [sett[11]]).fila === 0, 'fila: se l\'ultima settimana è di scarico, zero');
+  { const c = [sett[0], sett[2], sett[4], sett[6], sett[8], sett[10]]; ok(F(c).fila === null && F(c, [sett[2]]).fila === 8 && F(c, [sett[2]]).motivo === 'calendario',
+      'fila: con un ritmo di registrazione non settimanale si contano le settimane di calendario dall\'ultimo scarico segnato'); }
+
+  /* la regola «Scarico» (funzione pura) */
+  const PS = (righe, corpo, passo) => JSON.parse(E('JSON.stringify(progScarico({regola:"scarico",min:8,max:10,passo:' + (passo == null ? 2.5 : passo) + ',rirObi:2,scSerie:50,scKg:10},' + J(righe) + ',' + righe.length + ',' + (corpo || 0) + '))'));
+  { const r = PS([{ serie: 4, rip: 8, peso: 80 }]); ok(r.caso === 'scarico' && r.righe[0].serie === 2 && r.righe[0].peso === 72.5 && r.righe[0].rip === 8 && r.serie[1] === 2, 'scarico: 4 × 8 × 80 → 2 × 8 × 72,5 (come nella nota)'); }
+  { const r = PS([{ serie: 1, rip: 5, peso: 100 }, { serie: 1, rip: 5, peso: 110 }, { serie: 1, rip: 5, peso: 120 }]);
+    ok(r.righe[0].peso === 90 && r.righe[1].peso === 100 && r.righe[2].togli === true, 'scarico: tre righe da una serie → due righe (90 e 100 kg), la terza tolta per la settimana'); }
+  ok(PS([{ serie: 3, rip: 12, peso: 14 }], 0, 2).righe[0].peso === 12 && PS([{ serie: 3, rip: 12, peso: 2 }], 0, 2).righe[0].peso === 2, 'scarico coi manubri: 14 → 12 kg; sotto il primo peso non si va');
+  ok(PS([{ serie: 4, rip: 8, peso: 5 }], 80).righe[0].peso === 0 && PS([{ serie: 4, rip: 8, peso: 10 }], 0, 0).righe[0].peso === 10, 'scarico a corpo libero: si toglie la zavorra; senza aumento in kg restano i kg');
+
+  /* storico: 7 settimane di fila, l'ultima (la scorsa) più pesante → ACWR 1,39 + 7 di fila → consigliato */
+  const ST = (scheda, serie) => ({ scheda, esercizio: 'Panca piana con bilanciere', seduta: 1, test: false, serie, rip: 8, peso: 80, rest: '', rir: 2, set: 'Palestra' });
+  E('DOC.storico=' + J(sett.slice(5, 11).map(c => ST(c, 5)).concat([ST(sett[11], 8)])) + '; showTab("allenamento")'); await settle(200);
+  const box = () => d.getElementById('pesi-carico');
+  ok(box() && box().closest('#pesi-side') && box().parentElement.id === 'pesi-carico-box' && /Stato del carico/.test(box().textContent), 'riquadro «Stato del carico» in cima al pannello laterale dei Pesi');
+  ok(/Scarico consigliato/.test(box().textContent) && /1,39/.test(box().textContent) && /7 settimane di fila/.test(box().textContent) && box().querySelector('[data-spieg="stato-carico"]'),
+     'il riquadro dice il verdetto con le ragioni (ACWR 1,39, 7 settimane di fila) e ha la nota «?»');
+  ok(d.getElementById('scar-avviso') && /Scarico consigliato/.test(d.getElementById('scar-avviso').textContent), 'con «scarico consigliato» c\'è l\'avviso in cima ai Pesi');
+  d.getElementById('scar-vai').click(); await settle(20);
+  ok(box().classList.contains('lat--evid'), 'l\'avviso porta al riquadro');
+  /* scrivendo nella scheda il riquadro resta (si ridisegna solo «Come sta venendo la scheda») */
+  { const inp = d.querySelector('#panel-allenamento tr[data-i="0"] input[data-f="rip"]'); inp.value = '9'; inp.dispatchEvent(new w.Event('input', { bubbles: true })); await settle(20);
+    ok(box() && /Scarico consigliato/.test(box().textContent), 'mentre si digita il riquadro dello stato del carico resta'); inp.value = '8'; inp.dispatchEvent(new w.Event('input', { bubbles: true })); await settle(400); }
+  /* semaforo del Profilo */
+  { const tg = JSON.parse(E('JSON.stringify(triageCorrente("leo"))'));
+    ok(tg.scarico && /scarico consigliato/.test(E('semaforoTitolo(triageCorrente("leo"))')) && /scarico consigliato/.test(E('semaforoSummaryHTML(triageCorrente("leo"))')),
+       'il motivo «scarico consigliato» entra nel semaforo del Profilo'); }
+  /* striscia degli avvisi: al massimo due in vista */
+  ok(/altri 1/.test(E('strisciaAvvisi(["<p>a</p>","<p>b</p>","<p>c</p>"])')) && !/altri/.test(E('strisciaAvvisi(["<p>a</p>","",null])')), 'striscia: tre avvisi → due in vista e «altri 1»');
+
+  /* «Prepara la settimana di scarico» → la finestra di Progressioni con la regola Scarico per tutti */
+  d.getElementById('scar-prepara').click(); await settle(80);
+  const blk = k => [...M().querySelectorAll('tbody[data-pr-blk]')].find(x => x.dataset.prBlk === k);
+  ok(M().querySelector('h3').textContent === 'Progressioni · Settimana di scarico' && [...M().querySelectorAll('[data-pr-reg]')].every(x => x.value === 'scarico'),
+     'il pulsante apre la stessa finestra di Progressioni, con «Scarico» per ogni esercizio (anche senza storico)');
+  ok(blk('Panca piana con bilanciere|1').querySelector('[data-pr-kg="0"]').value === '72.5' && /^2 ×/.test(blk('Panca piana con bilanciere|1').querySelector('.prog-prop').textContent.trim())
+     && /da 4 a 2 serie/.test(blk('Panca piana con bilanciere|1').textContent) && /senza RIR obiettivo/.test(blk('Panca piana con bilanciere|1').textContent), 'panca: 2 serie a 72,5 kg, col perché (anche senza RIR obiettivo)');
+  ok(/tolta per questa settimana/.test(blk('Squat con bilanciere|1').textContent) && blk('Squat con bilanciere|1').querySelector('[data-pr-par="scSerie"]').value === '50',
+     'squat: la terza riga si toglie per la settimana; i parametri dello scarico sono nella cella della regola');
+  ok(d.getElementById('prog-ok').textContent === 'Applica (3)' && E('JSON.stringify(schedaRows())') === J(scheda0), 'fino ad «Applica» la scheda non cambia');
+  d.getElementById('prog-ok').click(); await settle(80);
+  { const r = JSON.parse(E('JSON.stringify(schedaRows())'));
+    ok(r.length === 4 && r[0].serie === 2 && r[0].peso === 72.5 && r[1].peso === 12 && r[2].peso === 90 && r[3].peso === 100, 'Applica: scheda di scarico (panca 2 × 72,5, curl 12 kg, squat su due righe)');
+    ok(r[0].rir === '' && E('costruisciSchedaJSON({},true).righe[0].rir') === null, 'scarico: il RIR obiettivo si toglie (Marco, 01/12: «non ha senso»), anche sul telefono');
+    ok(E('DOC.scheda.scarico.modo') === 'settimanale' && E('DOC.scheda.scarico.righe.length') === 5 && E('JSON.stringify((DOC.scheda.progressione||{})["Panca piana con bilanciere"])') === undefined,
+       'la scheda di prima è messa da parte; «Scarico» non diventa la regola dell\'esercizio'); }
+  ok(d.querySelector('#pesi-carico .scar-attivo') && d.getElementById('scar-togli') && !d.getElementById('scar-prepara') && !d.getElementById('scar-avviso'),
+     'scheda di scarico: il riquadro lo dice, «Togli lo scarico» al posto di «Prepara», niente avviso');
+  ok(E('costruisciSchedaJSON({},true).scarico') === true && E('telExtra({}).dati.scarico') === true, 'il telefono riceve il segno della settimana di scarico');
+  ok(E('JSON.stringify(tsFoto(DOC.scheda).scarico.righe.length)') === '5' && E('(function(){var o={scarico:{righe:[]}}; tsCarica(o,{settimanale:[]}); return o.scarico===undefined;})()'),
+     'la scheda messa da parte viaggia col Training Set');
+  d.getElementById('btn-prefill').click(); await settle(60);
+  ok(!M().querySelector('input[name="prog-scelta"][value="scarico"]'), 'con la scheda di scarico, Progressioni non la propone di nuovo'); E('closeModal()');
+
+  /* «Salva nello Storico»: la casella è già spuntata; salvando la settimana si segna e la scheda torna com'era */
+  d.getElementById('btn-save-sched').click(); await settle(60);
+  ok(d.getElementById('m-scarico') && d.getElementById('m-scarico').checked, '«Salva nello Storico»: la casella «Settimana di scarico» è spuntata');
+  d.getElementById('m-ok').click(); await settle(150);
+  ok(E('DOC.storico.filter(function(r){return +r.scheda===' + cur + ';}).length') === 4 && E('DOC.storico.filter(function(r){return +r.scheda===' + cur + ';}).every(function(r){return r.scarico===true;})')
+     && E('DOC.storico.filter(function(r){return r.scarico;}).length') === 4, 'le righe della settimana salvata portano il segno «scarico» (solo quelle)');
+  ok(E('JSON.stringify(schedaRows())') === J(scheda0) && E('DOC.scheda.scarico') === undefined && E('schedaRows()[0].rir') === 2, 'dopo il salvataggio la scheda torna com\'era prima dello scarico (RIR compreso)');
+  ok(avvisi.some(x => /Settimana di scarico finita: la scheda torna com’era prima/.test(x)), 'il messaggio dopo il salvataggio lo dice');
+  await settle(500);
+  ok(JSON.parse(await fsmem.readFile('TMS_Dati/leo/storico.json')).filter(r => r.scarico).length === 4 && JSON.parse(await fsmem.readFile('TMS_Dati/leo/scheda.json')).scarico === undefined,
+     'su disco: il segno nello Storico, la scheda di prima e niente copia');
+  { const sc = JSON.parse(E('JSON.stringify(statoCarico())'));
+    ok(sc.fila === 0 && sc.ultimo === cur && sc.livello === 'no', 'dopo lo scarico: zero settimane di fila, ultimo scarico questa settimana, nessuno scarico necessario'); }
+  /* dopo lo scarico: progressione e pallino ripartono dalla settimana prima */
+  ok(E('lastBlockPesi("Panca piana con bilanciere",1)[0]') === 80 && E('lastBlockSets("Panca piana con bilanciere",1).length') === 1, 'il pallino del carico confronta coi kg di prima dello scarico');
+  d.getElementById('btn-prefill').click(); await settle(60); d.getElementById('prog-avanti').click(); await settle(80);
+  ok(/prima dello scarico/.test(blk('Panca piana con bilanciere|1').textContent) && /8 × 80 kg/.test(blk('Panca piana con bilanciere|1').querySelector('.prog-ult').textContent),
+     'Progressioni dopo lo scarico: «ultima volta» è la settimana prima dello scarico'); E('closeModal()');
+  /* Progressi: fascia chiara sulle settimane di scarico */
+  E('showTab("progressi")'); await settle(200);
+  ok(d.querySelectorAll('#panel-progressi rect.g-scarico').length >= 2 && /Fascia chiara: settimana di scarico/.test(d.getElementById('panel-progressi').textContent),
+     'Progressi: le settimane di scarico hanno una fascia chiara nei grafici TL e ACWR');
+  E('showTab("allenamento")'); await settle(150);
+
+  /* «Togli lo scarico»: la scheda torna subito com'era */
+  E('scaricoPrepara()'); await settle(60); d.getElementById('prog-ok').click(); await settle(80);
+  ok(E('schedaRows().length') === 4 && E('scaricoAttivo()') === true, 'di nuovo la scheda di scarico');
+  d.getElementById('scar-togli').click(); await settle(80);
+  ok(conferme.some(x => /Rimetto la scheda com’era prima dello scarico/.test(x)), '«Togli lo scarico» chiede conferma');
+  ok(E('JSON.stringify(schedaRows())') === J(scheda0) && E('scaricoAttivo()') === false && d.getElementById('scar-prepara'), '«Togli lo scarico» rimette la scheda di prima');
+  /* in inglese e la nota */
+  E('LANG="en"; renderAllenamento()'); await settle(60);
+  ok(/Load status/.test(box().textContent) && /Prepare the deload week/.test(box().textContent), 'in inglese: «Load status» e i pulsanti tradotti');
+  E('LANG="it"; renderAllenamento()'); await settle(40);
+  ok(E('!!(SPIEG["stato-carico"] && SPIEG_EN["stato-carico"] && SPIEG["stato-carico"].b.length===5)'), 'la nota «?» c\'è in italiano e in inglese, con le fonti');
+  box().querySelector('[data-spieg="stato-carico"]').click(); await settle(30);
+  ok(/Rogerson/.test(M().textContent) && /5,6 ± 2,3/.test(M().textContent), 'la nota si apre con metodo e fonti'); E('closeModal()');
+  ok(errors.length === 0, 'scarico: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+}
+
+console.log('--- T20: carichi in % del massimale (A4) ---');
+{
+  /* 30/11/2026, A4 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): la cella %1RM si scrive, i kg li
+     calcola il TMS dal massimale di riferimento. Scenario autosufficiente (gira anche in CI). */
+  const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
+  const ES = (nome, macro, prim, attr) => ({ nome, macro, gruppo: macro, tipo: 'Multi-articolare', fattore: 1, muscoli_primari: prim, muscoli_secondari: [], target: prim.join(', '), attrezzatura: attr });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'ada', nome: 'Ada', creato: '2026-01-01' }], active: 'ada' }));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'),
+    ES('Trazioni alla sbarra (pull-up)', 'Schiena', ['dorsali'], 'peso corporeo'), ES('Panca piana con bilanciere', 'Petto', ['pettorali'], 'bilanciere')]));
+  const scheda0 = [
+    { giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 4, rip: 5, peso: 100, rest: '3:00' },
+    { giorno: 'Giorno 1', esercizio: 'Trazioni alla sbarra (pull-up)', note: '', serie: 3, rip: 8, peso: 10, rest: '2:00' },
+    { giorno: 'Giorno 1', esercizio: 'Panca piana con bilanciere', note: '', serie: 3, rip: 8, peso: 70, rest: '2:00' }];
+  await fsmem.writeFile('TMS_Dati/ada/scheda.json', J({ settimanale: scheda0, mensile: [], riscaldamento: {}, setAttivo: 'Palestra', setsOrdine: ['Palestra'], setsSalvati: {} }));
+  await fsmem.writeFile('TMS_Dati/ada/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/ada/corpo.json', J({ dati_utente: { sesso: 'M', nascita: '1990-01-01', peso: 80, altezza: 180 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/ada/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, avvisi = []; w.alert = x => { avvisi.push(String(x)); }; w.confirm = () => true;
+  const E = s => w.eval(s), M = () => d.getElementById('modal');
+  const cur = E('(function(){var x=isoWeek(new Date());return schedaCode(x.anno,x.sett);})()');
+  const prev = E('weekPrev(' + cur + ')'); let vecchia = prev; for (let i = 0; i < 10; i++) vecchia = E('weekPrev(' + vecchia + ')');
+  const ST = (scheda, esercizio, serie, rip, peso, test) => ({ scheda, esercizio, seduta: 1, test: !!test, serie, rip, peso, rest: '', rir: null, set: 'Palestra' });
+  E('DOC.storico=' + J([ST(prev, 'Squat con bilanciere', 4, 5, 100), ST(prev, 'Trazioni alla sbarra (pull-up)', 3, 8, 10), ST(vecchia, 'Squat con bilanciere', 1, 1, 150, true)]));
+  const tondo = (x, p) => Math.round(x / p) * p;
+
+  /* massimale di riferimento */
+  { const mx = JSON.parse(E('JSON.stringify(massimaleRif("Squat con bilanciere"))'));
+    ok(mx.fonte === 'stima' && Math.abs(mx.kg - E('rm1(100,5)')) < 1e-9 && mx.scheda === prev, 'massimale: senza test recente, il 1RM stimato delle ultime settimane (il test di 11 settimane fa non conta)'); }
+  E('DOC.storico.push(' + J(ST(prev, 'Squat con bilanciere', 1, 1, 130, true)) + ')');
+  { const mx = JSON.parse(E('JSON.stringify(massimaleRif("Squat con bilanciere"))'));
+    ok(mx.fonte === 'test' && mx.kg === 130, 'massimale: un test ★ recente vince, e una singola vale il peso sollevato (130, non 134,3)'); }
+  ok(E('massimaleRif("Panca piana con bilanciere")') === null && E('pctKg("Panca piana con bilanciere",75)') === null, 'senza storico dell\'esercizio non c\'è massimale');
+  ok(E('pctKg("Squat con bilanciere",75).kg') === 97.5, 'kg dalla %: 130 × 0,75 = 97,5');
+  E('DOC.storico=DOC.storico.filter(function(r){return !(r.test && +r.peso===130);})');
+  { const m = E('rm1(100,5)'); ok(E('pctKg("Squat con bilanciere",75).kg') === tondo(m * 0.75, 2.5), 'kg dalla % arrotondati all\'aumento del bilanciere (2,5)'); }
+  { const mT = E('rm1(90,8)'), x = JSON.parse(E('JSON.stringify(pctKg("Trazioni alla sbarra (pull-up)",80))'));
+    ok(x.corpo === 80 && x.kg === tondo(mT * 0.8 - 80, 2.5), 'trazioni: la % vale sul carico totale e i kg sono la zavorra (meno 80 kg di corpo)');
+    ok(E('pctKg("Trazioni alla sbarra (pull-up)",50).kg') === 0, 'trazioni: se la % sta sotto il peso del corpo, zavorra 0'); }
+
+  /* la cella %1RM si clicca e si scrive */
+  E('showTab("allenamento")'); await settle(200);
+  const cella = i => d.querySelector('#panel-allenamento tr[data-i="' + i + '"] .pct-btn');
+  const scrivi = async (i, v) => { cella(i).click(); await settle(20); const inp = d.querySelector('#panel-allenamento tr[data-i="' + i + '"] .pct-in'); inp.value = v;
+    inp.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle(60); };
+  ok(cella(0) && !cella(0).classList.contains('pct-scritta') && d.querySelector('#panel-allenamento thead [data-spieg="carico-percentuale"]'), 'la cella %1RM è un pulsante; la colonna ha la nota «?»');
+  cella(0).click(); await settle(20);
+  ok(d.querySelector('#panel-allenamento tr[data-i="0"] .pct-in'), 'un clic rende la cella scrivibile');
+  d.querySelector('#panel-allenamento tr[data-i="0"] .pct-in').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await settle(40);
+  ok(E('schedaRows()[0].pct') === undefined && cella(0), 'Esc lascia tutto com\'era');
+  await scrivi(0, '75');
+  { const kg = tondo(E('rm1(100,5)') * 0.75, 2.5);
+    ok(E('schedaRows()[0].pct') === 75 && E('schedaRows()[0].peso') === kg, 'scritto 75: la % si salva nella riga e i kg li calcola il TMS (' + kg + ')');
+    ok(cella(0).classList.contains('pct-scritta') && cella(0).querySelector('b').textContent === '75' && /di .* kg \(stima da 100 kg × 5/.test(cella(0).title)
+       && d.querySelector('#panel-allenamento tr[data-i="0"] input[data-f="peso"]').hasAttribute('data-pct-kg'),
+       'riga in %: la % in grassetto, al passaggio del mouse da quale massimale vengono i kg, i kg in corsivo'); }
+  await settle(500);
+  ok(JSON.parse(await fsmem.readFile('TMS_Dati/ada/scheda.json')).settimanale[0].pct === 75, 'su disco: la % scritta dal personal');
+  /* scrivendo un numero diverso si ricalcola; uguale non tocca i kg (magari scritti dal telefono) */
+  E('schedaRows()[0].peso=95; renderAllenamento()'); await scrivi(0, '75');
+  ok(E('schedaRows()[0].peso') === 95 && /in scheda 95 kg/.test(cella(0).title), 'riscrivendo la stessa % i kg in scheda restano, e il passaggio del mouse dice che sono diversi');
+  await scrivi(0, '150');
+  ok(E('schedaRows()[0].pct') === 75 && avvisi.some(x => /La percentuale va da 1 a 110/.test(x)), '150 % non si accetta');
+  /* esercizio senza storico */
+  await scrivi(2, '70');
+  ok(E('schedaRows()[2].pct') === 70 && E('schedaRows()[2].peso') === 70 && avvisi.some(x => /Manca un massimale/.test(x)), 'senza massimale: la % si scrive, i kg restano e un avviso lo dice');
+  await scrivi(2, '');
+  ok(E('schedaRows()[2].pct') === undefined, 'cancellando la % la riga torna in kg');
+  /* kg scritti a mano: la riga torna in kg */
+  await scrivi(1, '80');
+  ok(E('schedaRows()[1].pct') === 80 && E('schedaRows()[1].peso') === tondo(E('rm1(90,8)') * 0.8 - 80, 2.5), 'trazioni in %: la zavorra');
+  { const inp = d.querySelector('#panel-allenamento tr[data-i="1"] input[data-f="peso"]'); inp.value = '12.5'; inp.dispatchEvent(new w.Event('input', { bubbles: true })); await settle(30);
+    ok(E('schedaRows()[1].pct') === undefined && E('schedaRows()[1].peso') === 12.5 && !inp.hasAttribute('data-pct-kg') && !cella(1).classList.contains('pct-scritta'), 'kg scritti a mano: la riga torna in kg'); }
+
+  /* telefono */
+  E('schedaRows()[0].uid="r-sq"');
+  ok(E('costruisciSchedaJSON({},true).righe[0].pct') === 75 && E('costruisciSchedaJSON({},true).righe[1].pct') === null && E('telExtra({}).dati.pct["r-sq"]') === 75,
+     'la % va al telefono (nel file della scheda e, collegata, fra gli extra per riga)');
+
+  /* Progressioni: gli esercizi in % seguono la loro % */
+  E('schedaRows()[0].peso=80; DOC.storico.push(' + J(ST(prev, 'Squat con bilanciere', 1, 5, 110)) + '); renderAllenamento()'); await settle(60);
+  d.getElementById('btn-prefill').click(); await settle(60); d.getElementById('prog-avanti').click(); await settle(80);
+  { const b = [...M().querySelectorAll('tbody[data-pr-blk]')].find(x => x.dataset.prBlk === 'Squat con bilanciere|1'), sel = b.querySelector('[data-pr-reg]');
+    const kg = tondo(E('rm1(110,5)') * 0.75, 2.5);
+    ok(sel.value === 'pct' && [...sel.options].map(o => o.value).join(',') === 'pct,scarico,tieni', 'Progressioni: esercizio in % con la regola «Dal massimale (%)» (e solo Scarico o Lascia com\'è)');
+    ok(+b.querySelector('[data-pr-kg="0"]').value === kg && /\(75 %\)/.test(b.textContent) && /In % del massimale/.test(b.textContent), 'la proposta: i kg dalla % e dal massimale nuovo (' + kg + '), col perché'); }
+  d.getElementById('prog-ok').click(); await settle(80);
+  ok(E('schedaRows()[0].peso') === tondo(E('rm1(110,5)') * 0.75, 2.5) && E('schedaRows()[0].pct') === 75 && E('(DOC.scheda.progressione||{})["Squat con bilanciere"]') === undefined,
+     'Applica: kg aggiornati, la % resta, «Dal massimale» non diventa una regola salvata');
+  /* scarico di una riga in %: scende la % con i kg */
+  E('scaricoPrepara()'); await settle(60);
+  { const b = [...M().querySelectorAll('tbody[data-pr-blk]')].find(x => x.dataset.prBlk === 'Squat con bilanciere|1'); ok(/\(67,5 %\)/.test(b.textContent), 'scarico: la % della riga scende a 67,5'); }
+  d.getElementById('prog-ok').click(); await settle(80);
+  ok(E('schedaRows()[0].pct') === 67.5 && E('schedaRows()[0].peso') === E('pctKg("Squat con bilanciere",67.5).kg') && E('schedaRows()[0].serie') === 2, 'scarico: % e kg restano coerenti (67,5 % del massimale), serie dimezzate');
+  E('scaricoRipristina(); renderAllenamento()'); await settle(40);
+  ok(E('schedaRows()[0].pct') === 75, 'tolto lo scarico torna il 75 %');
+
+  /* «Salva nello Storico»: le righe in % ripartono dal massimale aggiornato */
+  E('schedaRows()[0].peso=150; renderAllenamento()'); await settle(40);   /* come se il cliente avesse fatto di più */
+  d.getElementById('btn-save-sched').click(); await settle(60); d.getElementById('m-ok').click(); await settle(150);
+  { const kg = E('pctKg("Squat con bilanciere",75).kg');
+    ok(E('DOC.storico.some(function(r){return +r.scheda===' + cur + ' && r.esercizio==="Squat con bilanciere" && +r.peso===150;})') && E('schedaRows()[0].peso') === kg && kg === tondo(E('rm1(150,5)') * 0.75, 2.5)
+       && avvisi.some(x => /Righe in % del massimale: 1/.test(x)), 'dopo il salvataggio: nello Storico i kg fatti, in scheda i kg della % sul massimale aggiornato'); }
+  /* inglese e nota */
+  E('LANG="en"; renderAllenamento()'); await settle(40);
+  ok(/Click to write the load as % of the max/.test(cella(2).title), 'in inglese: il suggerimento della cella tradotto');
+  E('LANG="it"; renderAllenamento()'); await settle(40);
+  ok(E('!!(SPIEG["carico-percentuale"] && SPIEG_EN["carico-percentuale"])'), 'la nota «?» c\'è in italiano e in inglese');
+  ok(errors.length === 0, '% del massimale: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+}
+
+console.log('--- T21: la palestra del cliente (B6) ---');
+{
+  /* 01/12/2026, B6 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): bilanciere e dischi arrivano dal
+     telefono, il PC li mostra in sola lettura e li usa per arrotondare. Scenario autosufficiente (gira anche in CI). */
+  const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
+  const ES = (nome, macro, prim, attr) => ({ nome, macro, gruppo: macro, tipo: 'Multi-articolare', fattore: 1, muscoli_primari: prim, muscoli_secondari: [], target: prim.join(', '), attrezzatura: attr });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'eva', nome: 'Eva', creato: '2026-01-01' }], active: 'eva' }));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'), ES('Curl con manubri', 'Braccia', ['bicipiti'], 'manubri')]));
+  await fsmem.writeFile('TMS_Dati/eva/scheda.json', J({ settimanale: [
+      { giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 100, rest: '3:00' },
+      { giorno: 'Giorno 1', esercizio: 'Curl con manubri', note: '', serie: 3, rip: 10, peso: 12, rest: '1:00' }],
+    mensile: [], riscaldamento: {}, setAttivo: 'Palestra', setsOrdine: ['Palestra'], setsSalvati: {} }));
+  await fsmem.writeFile('TMS_Dati/eva/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/eva/corpo.json', J({ dati_utente: { sesso: 'F', nascita: '1992-01-01', peso: 60, altezza: 168 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/eva/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document; w.alert = () => {}; w.confirm = () => true;
+  const E = s => w.eval(s), M = () => d.getElementById('modal');
+  /* senza palestra: valori di serie */
+  ok(E('progPassoDi("Squat con bilanciere")') === 2.5 && E('progPassoDi("Curl con manubri")') === 2, 'senza la palestra del cliente: bilanciere 2,5 kg, manubri 2');
+  /* vincolo dei kg (Marco, 01/12: «vincolato a scalini e salti minimi rispetto ai dischi disponibili al cliente»):
+     senza palestra gli stessi valori di serie del telefono */
+  ok(E('kgCaricabile("Squat con bilanciere",72)') === 72.5 && E('kgCaricabile("Squat con bilanciere",15)') === 20 && E('saltoMinimo("Squat con bilanciere")') === 2.5
+     && E('kgCaricabile("Curl con manubri",13)') === null, 'vincolo di serie: bilanciere da 20 coi dischi fino a 1,25 (72 → 72,5; sotto il bilanciere → 20); manubri liberi');
+  E('anagraficaModal()'); await settle(30);
+  ok(/Valori di serie/.test(d.getElementById('m-palestra').textContent) && /La mia palestra/.test(d.getElementById('m-palestra').textContent), 'Profilo › parametri: «Palestra» con i valori di serie e dove li scrive il cliente'); E('closeModal()');
+  /* l'evento dal telefono, ripulito */
+  ok(E('pulisciPalestra({bil:20, dischi:[1.25,"25",25,-5,80], man:2.5, data:"2026-12-01T10:00:00Z"}).dischi.join(",")') === '25,1.25' && E('pulisciPalestra({bil:99, dischi:[5]})') === null && E('pulisciPalestra({bil:20, dischi:[]})') === null,
+     'evento ripulito: dischi validi, unici e in ordine; bilanciere fuori misura o senza dischi = scartato');
+  { const u = JSON.parse(E('(function(){ var u={}; palestraUnisci(u, [pulisciPalestra({bil:15, dischi:[20,10,0.5], man:1, data:"2026-12-01T10:00:00Z"}), pulisciPalestra({bil:20, dischi:[25], man:2, data:"2026-11-30T10:00:00Z"})]); return JSON.stringify(u); })()'));
+    ok(u.palestra.bil === 15 && u.palestra.dischi.join(',') === '20,10,0.5', 'fra due palestre arrivate vince la più recente'); }
+  /* arrivata: la usano gli arrotondamenti */
+  E('DOC.dati_utente.palestra=pulisciPalestra({bil:15, dischi:[20,10,5,2.5,0.5], man:1, data:"2026-12-01T10:00:00Z"})');
+  ok(E('progPassoDi("Squat con bilanciere")') === 1 && E('progPassoDi("Curl con manubri")') === 1, 'con la palestra: bilanciere ogni 1 kg (dischi da 0,5) e manubri ogni 1 kg');
+  ok(E('kgCaricabile("Squat con bilanciere",72.3)') === 72 && E('kgCaricabile("Squat con bilanciere",10)') === 15 && E('kgCaricabile("Curl con manubri",12.4)') === 12 && E('saltoMinimo("Curl con manubri")') === 1,
+     'vincolo coi dischi del cliente: 72,3 → 72 (15 + 2 × 28,5), sotto il bilanciere → 15, manubri a multipli di 1');
+  ok(E('(function(){ var s=DOC.dati_utente.palestra; DOC.dati_utente.palestra={bil:20,dischi:[20,10],man:0}; var r=[kgCaricabile("Squat con bilanciere",50), kgCaricabile("Squat con bilanciere",55), kgCaricabile("Squat con bilanciere",80)]; DOC.dati_utente.palestra=s; return r.join(","); })()') === '40,60,80',
+     'vincolo con soli dischi da 20 e 10: 50 → 40 (a pari distanza il più leggero), 55 → 60, 80 = 20 + 2 × (20 + 10)');
+  /* nei Pesi: uscendo dal campo i kg vanno al caricabile più vicino; un valore vecchio non caricabile ha il bordo tratteggiato */
+  E('schedaRows()[0].peso=72.3; showTab("allenamento")'); await settle(150);
+  { const inp = d.querySelector('#panel-allenamento tr[data-i="0"] input[data-f="peso"]');
+    ok(inp.hasAttribute('data-kg-fuori') && /il più vicino è 72 kg/.test(inp.title) && inp.getAttribute('step') === '1', 'Pesi: kg che non si caricano col bordo tratteggiato e il più vicino al passaggio del mouse; le frecce del campo vanno a salti di 1 kg');
+    inp.value = '81.7'; inp.dispatchEvent(new w.Event('input', { bubbles: true })); inp.dispatchEvent(new w.Event('change', { bubbles: true })); await settle(30);
+    ok(E('schedaRows()[0].peso') === 82 && inp.value === '82' && !inp.hasAttribute('data-kg-fuori'), 'Pesi: scritto 81,7 a mano, uscendo dal campo diventa 82 (caricabile)'); }
+  /* Progressioni: l'aumento non scende sotto il salto minimo e le proposte sono caricabili */
+  E('DOC.storico=[{scheda:weekPrev((function(){var x=isoWeek(new Date());return schedaCode(x.anno,x.sett);})()),esercizio:"Squat con bilanciere",seduta:1,test:false,serie:3,rip:7,peso:82,rest:"",rir:null,set:"Palestra"}]; renderAllenamento()'); await settle(60);
+  d.getElementById('btn-prefill').click(); await settle(60); d.getElementById('prog-avanti').click(); await settle(80);
+  { const blk = () => [...M().querySelectorAll('tbody[data-pr-blk]')].find(x => x.dataset.prBlk === 'Squat con bilanciere|1');
+    ok(blk().querySelector('[data-pr-par="passo"]').value === '1', 'Progressioni: l\'aumento di serie è il salto minimo dei dischi del cliente (1 kg)');
+    const ps = blk().querySelector('[data-pr-par="passo"]'); ps.value = '0.25'; ps.dispatchEvent(new w.Event('change')); await settle(30);
+    ok(blk().querySelector('[data-pr-par="passo"]').value === '1', 'Progressioni: un aumento più piccolo del salto minimo torna al minimo');
+    const k = blk().querySelector('[data-pr-kg="0"]'); k.value = '83.3'; k.dispatchEvent(new w.Event('input')); k.dispatchEvent(new w.Event('change')); await settle(20);
+    ok(blk().querySelector('[data-pr-kg="0"]').value === '83', 'Progressioni: i kg corretti a mano vanno al caricabile più vicino'); }
+  E('closeModal()');
+  E('anagraficaModal()'); await settle(30);
+  { const tx = d.getElementById('m-palestra').textContent;
+    ok(/Bilanciere 15 kg/.test(tx) && /dischi 20, 10, 5, 2,5, 0,5/.test(tx) && /manubri ogni 1 kg/.test(tx) && /dal telefono il 01\/12\/2026/.test(tx) && /arrotondano il bilanciere a 1 kg/.test(tx),
+       'Profilo › parametri: la palestra del cliente in sola lettura, con l\'arrotondamento che ne viene'); }
+  ok(!d.querySelector('#m-palestra input'), 'la palestra non si modifica dal PC');
+  d.getElementById('m-ok').click(); await settle(400);
+  ok(JSON.parse(await fsmem.readFile('TMS_Dati/eva/corpo.json')).dati_utente.palestra.bil === 15, 'salvando i parametri la palestra resta (in corpo.json)');
+  /* al telefono: la lista degli esercizi col bilanciere */
+  ok(E('JSON.stringify(costruisciSchedaJSON({},true).bilanciere)') === J(['Squat con bilanciere']) && E('JSON.stringify(telExtra({}).dati.bilanciere)') === J(['Squat con bilanciere']),
+     'al telefono va la lista degli esercizi col bilanciere (scheda da file e collegata)');
+  ok(errors.length === 0, 'palestra: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+}
+
+console.log('--- T22: «Salva nello Storico» propone la settimana giusta (allenamento finito il lunedì dopo) ---');
+{
+  /* 01/12/2026, Marco: «mi è capitato di sforare e chiudere l'allenamento il lunedì di quella dopo: la scheda è conclusa ma
+     l'allenamento mi viene salvato nella scheda successiva». Scenario autosufficiente (gira anche in CI). */
+  const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'ivo', nome: 'Ivo', creato: '2026-01-01' }], active: 'ivo' }));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([{ nome: 'Squat con bilanciere', macro: 'Gambe', gruppo: 'Gambe', tipo: 'Multi-articolare', fattore: 1, muscoli_primari: ['quadricipiti'], muscoli_secondari: [], target: 'quadricipiti', attrezzatura: 'bilanciere' }]));
+  await fsmem.writeFile('TMS_Dati/ivo/scheda.json', J({ settimanale: [
+      { giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 100 },
+      { giorno: 'Giorno 2', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 100 },
+      { giorno: 'Giorno 3', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 100 }],
+    mensile: [], riscaldamento: {}, setAttivo: 'Palestra', setsOrdine: ['Palestra'], setsSalvati: {} }));
+  await fsmem.writeFile('TMS_Dati/ivo/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/ivo/corpo.json', J({ dati_utente: { sesso: 'M', nascita: '1990-01-01', peso: 80, altezza: 180 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/ivo/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document; w.alert = () => {}; w.confirm = () => true;
+  const E = s => w.eval(s), S = (o, u, dt) => JSON.parse(E('JSON.stringify(settimanaDaSalvare(' + o + ',' + u + ',' + J(dt || []) + '))'));
+  /* la funzione (pura), con le settimane del 2026: 202647 = 16/11, 202648 = 23/11 (lun) … 29/11, 202649 = 30/11 */
+  ok(E('weekNext(202647)') === 202648 && E('weekNext(202653)') === 202701 && E('weekPrev(202701)') === 202653, 'settimana dopo e prima, anche a cavallo d\'anno (il 2026 ha 53 settimane)');
+  { const r = S(202649, 202647, ['2026-11-24', '2026-11-26', '2026-11-28', '2026-11-30']);
+    ok(r.code === 202648 && r.motivo === 'date' && r.n === 3 && r.tot === 4, 'date dei giorni fatti: tre nella settimana del 23/11 e il lunedì 30/11 → la settimana del 23/11'); }
+  ok(S(202649, 202647, ['2026-11-24', '2026-11-30']).code === 202648, 'a parità di giorni, la prima settimana');
+  ok(S(202649, 202648, ['2026-11-24', '2026-12-01']).code === 202649, 'le date di settimane già salvate non contano');
+  ok(S(202649, 202647, []).code === 202648 && S(202649, 202647, []).motivo === 'mancante', 'senza date: se manca solo la settimana prima di oggi, quella');
+  ok(S(202649, 202648, []).code === 202649 && S(202649, 202645, []).code === 202649 && S(202649, 0, []).code === 202649,
+     'senza date: in regola, con più settimane di pausa o senza storico → la settimana di oggi');
+  /* la finestra: con l'ultima settimana salvata due settimane fa propone quella di mezzo e lo dice */
+  const cur = E('(function(){var x=isoWeek(new Date());return schedaCode(x.anno,x.sett);})()'), prev = E('weekPrev(' + cur + ')'), prev2 = E('weekPrev(' + prev + ')');
+  E('DOC.storico=[{scheda:' + prev2 + ',esercizio:"Squat con bilanciere",seduta:1,test:false,serie:3,rip:5,peso:95,rest:"",rir:null,set:"Palestra"}]; showTab("allenamento")'); await settle(150);
+  d.getElementById('btn-save-sched').click(); await settle(60);
+  ok(d.getElementById('m-codeprev').textContent === String(prev) && /Proposta la settimana del/.test(d.getElementById('m-perche').textContent) && /sola non ancora salvata/.test(d.getElementById('m-perche').textContent),
+     'finestra: propone la settimana non ancora salvata (' + prev + ') e dice perché');
+  E('closeModal()');
+  /* con le date del battito delle sedute coi pesi: due giorni nella settimana scorsa, uno in questa */
+  const lun = E('(function(){var d=isoWeekMonday(' + Math.floor(cur / 100) + ',' + (cur % 100) + '); return d.toISOString().slice(0,10);})()');
+  const giornoPrima = n => E('(function(){var d=new Date("' + lun + 'T12:00:00Z"); d.setUTCDate(d.getUTCDate()-' + n + '); return d.toISOString().slice(0,10);})()');
+  E('DOC.storico=[]; DOC.storico.push({scheda:' + prev2 + ',esercizio:"Squat con bilanciere",seduta:1,test:false,serie:3,rip:5,peso:95,rest:"",rir:null,set:"Palestra"}); ' +
+    'DOC.scheda.fcSedute={"Giorno 1":{id:"a",giorno:"Giorno 1",data:"' + giornoPrima(5) + '"},"Giorno 2":{id:"b",giorno:"Giorno 2",data:"' + giornoPrima(3) + '"},"Giorno 3":{id:"c",giorno:"Giorno 3",data:"' + lun + '"}}');
+  ok(JSON.stringify(JSON.parse(E('JSON.stringify(dateGiorniFatti())')).sort()) === J([giornoPrima(5), giornoPrima(3), lun].sort()), 'le date dei giorni fatti vengono dal battito delle sedute coi pesi');
+  d.getElementById('btn-save-sched').click(); await settle(60);
+  ok(d.getElementById('m-codeprev').textContent === String(prev) && /2 dei 3 giorni fatti/.test(d.getElementById('m-perche').textContent), 'finestra: due giorni su tre nella settimana scorsa → propone quella, col conto dei giorni');
+  d.getElementById('m-ok').click(); await settle(150);
+  ok(E('DOC.storico.filter(function(r){return +r.scheda===' + prev + ';}).length') === 3 && E('DOC.storico.filter(function(r){return +r.scheda===' + cur + ';}).length') === 0,
+     'salvando senza cambiare nulla l\'allenamento va nella settimana in cui è stato fatto, non in quella dopo');
+  /* allenamento tutto in questa settimana: si propone questa, senza righe in più */
+  E('DOC.scheda.fcSedute={"Giorno 1":{id:"d",giorno:"Giorno 1",data:"' + lun + '"}}; closeModal()');
+  d.getElementById('btn-save-sched').click(); await settle(60);
+  ok(d.getElementById('m-codeprev').textContent === String(cur) && !d.getElementById('m-perche'), 'tutto in questa settimana: propone questa e non aggiunge spiegazioni');
+  E('closeModal()');
+  ok(errors.length === 0, 'settimana proposta: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
 }
 

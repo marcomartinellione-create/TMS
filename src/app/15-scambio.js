@@ -61,7 +61,8 @@ function costruisciSchedaJSON(videoMap, modificabile){
   const righe=righeSchedaCliente();
   const rows=righe.map(r=>({giorno:r.giorno, esercizio:String(r.esercizio).trim(),
     serie:+r.serie||0, rip:+r.rip||0, peso:+r.peso||0, rest:r.rest||'',
-    rir:(r.rir===''||r.rir==null)?null:+r.rir, test:!!r.test, note:r.note||'', video:videoOf(r.esercizio)||''}));
+    rir:(r.rir===''||r.rir==null)?null:+r.rir, test:!!r.test, note:r.note||'', video:videoOf(r.esercizio)||'',
+    pct:pctDi(r)}));   /* A4: carico in % del massimale scritto dal personal (il telefono lo mostra accanto ai kg) */
   const warm=righeRiscaldamentoCliente().map(r=>({giorno:String(r.giorno||''), esercizio:String(r.esercizio).trim(),
     serie:+r.serie||0, rip:+r.rip||0, min:+r.min||0, note:r.note||'', video:videoOf(r.esercizio)||''}));
   /* `rpe`: il profilo usa il Session-RPE? Se no, l'app del cliente non mostra fatica e
@@ -88,6 +89,9 @@ function costruisciSchedaJSON(videoMap, modificabile){
       fase:['bulk','mant','cut'].includes(u.faseAlim)? u.faseAlim : '', esperienza:ESPERIENZE.includes(u.esperienza)? u.esperienza : '',
       metab_basale:+u.metab_basale||0, livello_attivita:+u.livello_attivita||0},
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(rows),
+    scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
+    /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */
+    bilanciere:[...new Set(rows.filter(r=>String((esLookup(r.esercizio)||{}).attrezzatura||'').toLowerCase()==='bilanciere').map(r=>r.esercizio))],
     video:videoMap, dieta:costruisciDietaJSON(), diete:dietePerTelefono(), catalogo:catalogo};   /* diete: periodi per la digestione (09g) */
 }
 

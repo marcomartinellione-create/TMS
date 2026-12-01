@@ -833,6 +833,20 @@ input:focus,select:focus,textarea:focus{outline:none; border-color:var(--orange)
 .prog-tab .prog-ult{white-space:nowrap}
 .prog-tab .prog-prop{display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
 .prog-tab .prog-perche{font-size:12px; color:var(--ink-2); min-width:200px; max-width:320px}
+/* «Stato del carico» (scarico, 06e): verdetto col pallino, riquadro evidenziato dall'avviso, avvisi in più chiusi */
+.scar-verdetto{display:flex; align-items:center; gap:8px; font-size:13.5px; margin:0 0 6px}
+.scar-led{display:inline-block; width:10px; height:10px; border-radius:50%; flex:0 0 auto}
+.lat .scar-attivo{margin:0 0 9px; padding:9px 11px; font-size:12.5px}
+.lat--evid{box-shadow:0 0 0 2px var(--orange); transition:box-shadow .3s}
+.avv-altri{margin:0 0 12px}
+.avv-altri > summary{cursor:pointer; font-size:12.5px; color:var(--ink-3); margin-bottom:6px}
+/* carichi in % del massimale (06f): la cella %1RM si clicca; nelle righe in % la % in grassetto e i kg in corsivo */
+.pct-btn{all:unset; cursor:pointer; display:inline-block; min-width:34px; padding:1px 3px; border-radius:var(--r-sm); font:inherit; color:inherit}
+.pct-btn:hover, .pct-btn:focus-visible{background:var(--paper-3); outline:1px dashed var(--border-2)}
+.pct-btn.pct-scritta b{color:var(--ember-2)}
+.cell-in[data-pct-kg]{font-style:italic}
+/* kg che non si caricano coi dischi del cliente (06g, B6) */
+.cell-in[data-kg-fuori]{border-color:var(--warn); border-style:dashed}
 .cell-in.txt{text-align:left; background:var(--campo); font-family:var(--font-body); font-size:13px}
 .note-area{resize:none; overflow:hidden; min-height:24px; line-height:1.4; padding:2px 4px; box-sizing:border-box; vertical-align:top; font-family:inherit; font-size:inherit}
 .cell-calc{font-family:var(--font-num); color:var(--ink-2); font-variant-numeric:lining-nums tabular-nums}

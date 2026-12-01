@@ -64,10 +64,13 @@ function tsCopy(o){ try{ return JSON.parse(JSON.stringify(o||[])); }catch(e){ re
 function tsFoto(s){ const f={settimanale:tsCopy(s.settimanale||[]), mensile:tsCopy(s.mensile||[]), riscaldamento:tsCopy(s.riscaldamento||{})};
   /* regole della progressione suggerita (06d): ogni Training Set ha le sue fasce e i suoi passi */
   if(s.progressione && typeof s.progressione==='object' && !Array.isArray(s.progressione)) f.progressione=tsCopy(s.progressione);
+  /* settimana di scarico (06e): la scheda di prima, messa da parte, resta col suo Training Set */
+  if(s.scarico && typeof s.scarico==='object' && Array.isArray(s.scarico.righe)) f.scarico=tsCopy(s.scarico);
   if(TIPI_ALLEN.includes(s.tipoAllenamento)) f.tipoAllenamento=s.tipoAllenamento;
   const g=tsGruppoNorm(s.gruppo); if(g) f.gruppo=g; return f; }
 function tsCarica(s,src){ src=src||{}; s.settimanale=tsCopy(src.settimanale||[]); s.mensile=tsCopy(src.mensile||[]); s.riscaldamento=tsCopy(src.riscaldamento||{});
   if(src.progressione && typeof src.progressione==='object' && !Array.isArray(src.progressione)) s.progressione=tsCopy(src.progressione); else delete s.progressione;
+  if(src.scarico && typeof src.scarico==='object' && Array.isArray(src.scarico.righe)) s.scarico=tsCopy(src.scarico); else delete s.scarico;
   if(TIPI_ALLEN.includes(src.tipoAllenamento)) s.tipoAllenamento=src.tipoAllenamento; else delete s.tipoAllenamento;
   const g=tsGruppoNorm(src.gruppo); if(g) s.gruppo=g; else delete s.gruppo; }
 function ensureSets(){ const s=DOC.scheda; if(!s||typeof s!=='object') return s;
@@ -592,6 +595,7 @@ function renderAllenamento(){
   const deltaW=prevTotal>0? (totTLnoTest/prevTotal-1):null;
   let body='', lastDay=null; const blockSeen={}, setIdx={}, lastSetsCache={}, lastPesiCache={}, lpCache={};
   const sigCarico=caricoSignals();
+  const statoC=statoCarico();   /* A3: riquadro «Stato del carico» e avviso, dallo Storico (non cambia mentre si digita) */
   rows.forEach((r,i)=>{
     if(r.giorno && r.giorno!==lastDay){ lastDay=r.giorno;
       const fcS=(DOC.scheda.fcSedute||{})[r.giorno];
@@ -612,6 +616,9 @@ function renderAllenamento(){
     /* esercizio a corpo libero: nella colonna Peso va SOLO la zavorra, il corpo lo somma
        l'app nei calcoli — va detto, altrimenti «Peso 0» con un TL alto sembra un errore */
     const clibQ=quotaCorpo(r.esercizio), clib=clibQ>0, clibKg=clib?pesoCorpoScheda(0)*clibQ:0;
+    /* B6: kg vincolati ai dischi del cliente (salto minimo nelle frecce del campo; bordo tratteggiato se non si caricano) */
+    const salto=r.esercizio? saltoMinimo(r.esercizio) : 0, kgC=(salto && +r.peso>0)? kgCaricabile(r.esercizio, r.peso) : null;
+    const kgFuori=kgC!=null && Math.abs(kgC-(+r.peso))>0.001;
     /* con quota parziale (leg raise) la pillola dice quanto corpo entra DAVVERO e in che
        proporzione, altrimenti «+29 kg» su un peso di 73 sembrerebbe un errore */
     const clibTip= clibQ>=1? t('A corpo libero: al peso scritto (la zavorra) si somma il tuo peso corporeo per 1RM, TL e record. Lo aggiorni dal tab Corpo.')
@@ -622,11 +629,11 @@ function renderAllenamento(){
       <td class="l col-note"><textarea class="cell-in txt note-area" data-f="note" placeholder="${t('note')}" style="min-width:90px">${esc(r.note||'')}</textarea></td>
       <td><input class="cell-in" type="number" min="0" value="${r.serie??''}" data-f="serie" style="width:48px"></td>
       <td><input class="cell-in" type="number" min="0" value="${r.rip??''}" data-f="rip" style="width:52px"></td>
-      <td><input class="cell-in" type="number" min="0" step="0.5" value="${r.peso??''}" data-f="peso" style="width:60px"${clib?` placeholder="0" title="${esc(t('Solo la zavorra: 0 = a corpo libero. Il peso del corpo lo somma l’app nei calcoli.'))}"`:''}></td>
+      <td><input class="cell-in" type="number" min="0" step="${salto||0.5}" value="${r.peso??''}" data-f="peso" style="width:60px"${kgFuori? ` data-kg-fuori="1" title="${esc(t('Non si carica coi dischi del cliente: il più vicino è')+' '+progKg(kgC)+' kg')}"` : pctDi(r)!=null? ` data-pct-kg="1" title="${esc(t('Calcolati dalla % del massimale: scrivendo i kg a mano la riga torna in kg.'))}"` : clib?` placeholder="0" title="${esc(t('Solo la zavorra: 0 = a corpo libero. Il peso del corpo lo somma l’app nei calcoli.'))}"`:''}></td>
       <td class="rir-col"><input class="cell-in" type="number" min="0" max="10" value="${r.rir??''}" data-f="rir" style="width:42px" placeholder="–" title="Reps In Reserve · RPE=10−RIR"></td>
       <td class="col-rest"><input class="cell-in" value="${esc(r.rest||'')}" data-f="rest" style="width:54px" placeholder="m:ss"></td>
       <td class="cell-calc num col-rm"${clib?` title="${esc(t('Massimale stimato come ZAVORRA: quanto potresti appenderti per una ripetizione singola (il peso del corpo è già scontato).'))}"`:''}>${m?nf(m,1):'—'}</td>
-      <td class="cell-calc num col-rm">${p?nf(p,1):'—'}</td>
+      <td class="cell-calc num col-rm">${pctCella(r,i,p)}</td>
       <td class="cell-out num col-tl">${tl?nfk(tl):'—'}</td>
       <td class="col-dtl num ${dperc==null?'muted':dperc>=0?'delta-up':'delta-dn'}" title="${t('Δ TL del set vs il set di pari posizione della scorsa scheda')}">${dperc==null?'—':(dperc>=0?'▲':'▼')+' '+nf(Math.abs(dperc)*100,1)+'%'}</td>
       <td style="white-space:nowrap"><span class="fascia ${fc}">${t(fl)}</span>
@@ -644,20 +651,21 @@ function renderAllenamento(){
      <button class="btn btn--ember" id="btn-save-sched">${ico('salva')}${t('Salva nello Storico')}</button>
    </div>
    <div class="pag"><div class="pag__main">
-   ${statusBanner(DOC.storico,'Storico allenamento')}
+   ${strisciaAvvisi([statusBanner(DOC.storico,'Storico allenamento'), avvisoGiorni(), scaricoAvviso(statoC)])}
    ${telRigaPesi()}
-   ${avvisoGiorni()}
    <div class="sec">${t('Scheda '+schedaMode)} <span class="pill">${rows.length} ${t('righe-set')}</span><span class="pill" id="hdr-tottl" style="margin-left:6px">${t('TL totale')} ${nfk(totTL)}</span><span id="hdr-delta">${deltaW==null?'':`<span class="pill" style="margin-left:6px;border-color:${deltaW>=0?'var(--ok)':'var(--danger)'};color:${deltaW>=0?'var(--ok)':'var(--danger)'}">Δ ${t(schedaMode==='mensile'?'mese':'settimana')} ${deltaW>=0?'▲':'▼'} ${nf(Math.abs(deltaW)*100,1)}%</span><span class="pill muted" style="margin-left:6px" title="${t('TL totale ultima scheda salvata')}">${t('ultima')} ${nfk(prevTotal)}</span>`}</span><button class="btn btn--sm no-print" id="btn-colonne" style="margin-left:auto" title="${t('Scegli quali colonne mostrare')}">${ico('colonne')}${t('Colonne')}</button></div>
    <div class="tbl-wrap"><table class="${useRirActive()?'':'hide-rir'} ${classiColonnePesi()}">
-     <thead><tr><th class="l">${t('Esercizio')}</th><th class="l col-note">${t('Note')}</th><th>${t('Serie')}</th><th>${t('Rip.')}</th><th>${t('Peso')}</th><th class="rir-col" title="Reps In Reserve (RPE=10−RIR)">RIR</th><th class="col-rest">${t('Rest')}</th><th class="col-rm">1RM</th><th class="col-rm">%1RM</th><th class="col-tl">TL</th><th class="col-dtl" title="${t('Δ del carico del set vs lo stesso set (pari posizione) della scorsa scheda')}">Δ TL set</th><th>${t('Fascia / azioni')}</th></tr></thead>
+     <thead><tr><th class="l">${t('Esercizio')}</th><th class="l col-note">${t('Note')}</th><th>${t('Serie')}</th><th>${t('Rip.')}</th><th>${t('Peso')}</th><th class="rir-col" title="Reps In Reserve (RPE=10−RIR)">RIR</th><th class="col-rest">${t('Rest')}</th><th class="col-rm">1RM</th><th class="col-rm">%1RM${spiegaBtn('carico-percentuale',null,true)}</th><th class="col-tl">TL</th><th class="col-dtl" title="${t('Δ del carico del set vs lo stesso set (pari posizione) della scorsa scheda')}">Δ TL set</th><th>${t('Fascia / azioni')}</th></tr></thead>
      <tbody>${body||`<tr><td colspan="12" class="empty"><span class="empty__ico">${ico('manubrio')}</span>${t('<b>La scheda è vuota.</b><br>Aggiungi il primo esercizio: scegli il giorno e poi l\'esercizio dal catalogo.')}<br><button class="btn btn--ember" onclick="aggiungiEsercizioModal()">${t('＋ Aggiungi il primo esercizio')}</button></td></tr>`}</tbody>
    </table></div>
    <div class="callout callout--info"><div>${t('<b>1RM</b>=Peso·(1+Rip/30) · <b>%1RM</b>=Peso/1RM · <b>TL</b>=Serie·Rip·Peso·(%1RM/100)·Fattore · <b>ΔTL set</b>: ogni set confrontato col set di pari posizione (1° vs 1°, 2° vs 2°…) della stessa seduta nella scorsa scheda. Ripeti lo stesso esercizio con <b>＋set</b> per i set incrementali; se compare in un secondo giorno della settimana diventa automaticamente <b>S2</b>. <b></b>=test 1RM (escluso dalla progressione). Il <b>pallino</b> nella cella dell\'esercizio è un suggerimento del co-pilota sul Peso (<span style="color:var(--ok)"></span> progressione sensata · <span style="color:var(--warn)"></span> attenzione · <span style="color:var(--danger)"></span> salto troppo grande o meglio scaricare): passaci sopra per il perché. <b>Non scrive nulla</b>, decidi tu.')}</div></div>
-   </div><aside class="pag__side no-print" id="pesi-side">${pannelloCostruzione()}</aside></div>`;
+   </div><aside class="pag__side no-print" id="pesi-side"><div id="pesi-carico-box">${statoCaricoHTML(statoC)}</div><div id="pesi-costr">${pannelloCostruzione()}</div></aside></div>`;
   wireBarSelettori();
   // auto-resize note textareas
   /* oninput (non addEventListener): il pannello resta lo stesso a ogni ridisegno, e con
      addEventListener si accumulava un ascoltatore in più a ogni render */
+  /* A4: clic sulla cella %1RM = la % del massimale si scrive (delegato: la cella si ridisegna mentre si digita) */
+  document.getElementById('panel-allenamento').onclick=e=>{ const b=e.target.closest && e.target.closest('.pct-btn'); if(b) pctModifica(+b.dataset.pct, b.closest('td')); };
   document.getElementById('panel-allenamento').oninput=e=>{
     if(e.target.classList.contains('note-area')){
       e.target.style.height='auto';
@@ -672,6 +680,7 @@ function renderAllenamento(){
   document.getElementById('btn-addday').onclick=addDay;
   { const pf=document.getElementById('btn-prefill'); if(pf) pf.onclick=progressioneModal; }
   document.getElementById('btn-save-sched').onclick=saveSchedaModal;
+  scaricoAggancia();
   telAggancia();
   /* anche le textarea: la Nota è una <textarea>, e con il solo selettore «input» ciò che
      si digitava lì non arrivava mai ai dati (restava a video fino al ridisegno successivo) */
@@ -680,10 +689,18 @@ function renderAllenamento(){
       const tr=e.target.closest('tr'); if(!tr||tr.dataset.i==null)return; const i=+tr.dataset.i; const f=e.target.dataset.f;
       if(!f||!schedaRows()[i]) return;
       let v=e.target.value; if(['serie','rip','peso','rir'].includes(f)) v=v===''?'':+v;
+      /* kg scritti a mano su una riga in % del massimale (A4): la riga torna in kg */
+      if(f==='peso' && pctDi(schedaRows()[i])!=null){ delete schedaRows()[i].pct; e.target.removeAttribute('data-pct-kg'); e.target.removeAttribute('title'); }
       schedaRows()[i][f]=v; persist('scheda');
       if(['serie','rip','peso','rir'].includes(f)) refreshSchedaCalc();  /* aggiornamento dal vivo, mantiene il focus */
     });
   });
+  /* B6: uscendo dal campo Peso, i kg vanno al caricabile più vicino coi dischi del cliente */
+  document.querySelectorAll('#panel-allenamento input[data-f="peso"]').forEach(inp=>inp.addEventListener('change',e=>{
+    const tr=e.target.closest('tr'); if(!tr||tr.dataset.i==null) return; const r=schedaRows()[+tr.dataset.i]; if(!r) return;
+    const c=kgCaricabile(r.esercizio, e.target.value);
+    if(c!=null && Math.abs(c-(+e.target.value))>0.001){ r.peso=c; e.target.value=c; persist('scheda'); refreshSchedaCalc(); }
+    if(e.target.hasAttribute('data-kg-fuori')){ e.target.removeAttribute('data-kg-fuori'); e.target.removeAttribute('title'); } }));
   document.querySelectorAll('#panel-allenamento [data-rpe-day]').forEach(inp=>inp.addEventListener('input',e=>{
     const g=e.target.dataset.rpeDay, fld=e.target.dataset.rpeF, m=schedaRpe();
     if(!m[g])m[g]={}; m[g][fld]=e.target.value===''?'':+e.target.value; persist('scheda');
@@ -740,7 +757,7 @@ function refreshSchedaCalc(){
     const m=rmMostrato(r), p=sPct(r), tl=sTL(r), fa=fascia(p);
     totTL+=tl; if(!r.test) totTLnoTest+=tl;
     if(c[7])c[7].textContent=m?nf(m,1):'—';
-    if(c[8])c[8].textContent=p?nf(p,1):'—';
+    if(c[8]) c[8].innerHTML=pctCella(r,i,p);
     if(c[9])c[9].textContent=tl?nfk(tl):'—';
     const fsp=c[11]&&c[11].querySelector('.fascia'); if(fsp){fsp.className='fascia '+fa[1]; fsp.textContent=t(fa[0]);}
     const sd=rowSeduta(smap,r), bk=r.esercizio+'|'+sd;
@@ -757,7 +774,7 @@ function refreshSchedaCalc(){
   const prevTotal=tlUltimaScheda();
   const deltaW=prevTotal>0?(totTLnoTest/prevTotal-1):null;
   const ht=document.getElementById('hdr-tottl'); if(ht)ht.textContent=t('TL totale')+' '+nfk(totTL);
-  { const ps=document.getElementById('pesi-side'); if(ps) ps.innerHTML=pannelloCostruzione(); }   /* il pannello laterale segue ciò che si digita */
+  { const ps=document.getElementById('pesi-costr'); if(ps) ps.innerHTML=pannelloCostruzione(); }   /* il pannello laterale segue ciò che si digita (lo Stato del carico no: viene dallo Storico) */
   const hd=document.getElementById('hdr-delta'); if(hd)hd.innerHTML=deltaW==null?'':`<span class="pill" style="margin-left:6px;border-color:${deltaW>=0?'var(--ok)':'var(--danger)'};color:${deltaW>=0?'var(--ok)':'var(--danger)'}">Δ ${t(schedaMode==='mensile'?'mese':'settimana')} ${deltaW>=0?'▲':'▼'} ${nf(Math.abs(deltaW)*100,1)}%</span><span class="pill muted" style="margin-left:6px">${t('ultima')} ${nfk(prevTotal)}</span>`;
 }
 /* ＋ Esercizio: chiede in quale giorno aggiungerlo e lo inserisce in fondo a quel giorno
@@ -818,8 +835,51 @@ function addDay(){
   document.getElementById('m-ok').onclick=()=>{ const g=document.getElementById('m-day').value;
     inserisciGiorno(schedaRows(), {giorno:g,esercizio:'',note:'',serie:3,rip:10,peso:0,rest:'1:30'}); persist('scheda'); closeModal(); renderAllenamento(); };
 }
+/* ── SETTIMANA DA PROPORRE in «Salva nello Storico» (01/12/2026, Marco: «mi è capitato di sforare e chiudere
+      l'allenamento il lunedì di quella dopo: la scheda è conclusa ma l'allenamento mi viene salvato nella scheda
+      successiva»). Prima si proponeva sempre la settimana di oggi. Ora (solo scheda settimanale):
+      1. con le date dei giorni fatti (telefono collegato: quando il cliente ha segnato fatto, fatica o durata; battito
+         delle sedute coi pesi) la settimana che ne raccoglie di più, a parità la prima;
+      2. senza date, se manca solo la settimana prima di oggi (l'ultima salvata è di due settimane fa), quella;
+      3. altrimenti quella di oggi.
+      Mai una settimana già salvata o futura. La finestra dice perché; la settimana si cambia sempre a mano. */
+function weekNext(code){ code=+code||0; const a=Math.floor(code/100), s=code%100;
+  if(!a||s<1||s>53) return code;
+  const d=isoWeekMonday(a,s); d.setUTCDate(d.getUTCDate()+7);
+  const w=isoWeek(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  return schedaCode(w.anno,w.sett); }
+/* pura: oggi e ultima = codici AAAASS, date = ['AAAA-MM-GG', …] dei giorni fatti → {code, motivo, n, tot} */
+function settimanaDaSalvare(oggi, ultima, date){
+  oggi=+oggi||0; ultima=+ultima||0;
+  const cand=(date||[]).filter(d=>/^\d{4}-\d\d-\d\d$/.test(String(d))).map(d=>{ const w=isoWeek(new Date(d+'T12:00:00')); return schedaCode(w.anno,w.sett); })
+    .filter(c=>c>ultima && c<=oggi);
+  if(cand.length){ const n={}; cand.forEach(c=>{ n[c]=(n[c]||0)+1; });
+    const best=Object.keys(n).map(Number).sort((a,b)=>(n[b]-n[a])||(a-b))[0];
+    return {code:best, motivo:'date', n:n[best], tot:cand.length}; }
+  const prima=weekPrev(oggi);
+  if(ultima && weekNext(ultima)===prima && prima!==oggi) return {code:prima, motivo:'mancante'};
+  return {code:oggi, motivo:'oggi'};
+}
+/* date dei giorni fatti nella scheda aperta: battito delle sedute coi pesi, poi l'ora in cui il cliente ha segnato
+   fatto, fatica o durata sul telefono collegato (l'«ombra» della scheda collegata) */
+function dateGiorniFatti(){
+  const per={}, gg=new Set(schedaDays(schedaRows()));
+  const fs=(DOC.scheda && DOC.scheda.fcSedute && typeof DOC.scheda.fcSedute==='object')? DOC.scheda.fcSedute : {};
+  Object.keys(fs).forEach(g=>{ const x=fs[g]; if(gg.has(g) && x && /^\d{4}-\d\d-\d\d$/.test(String(x.data||''))) per[g]=String(x.data); });
+  let p=null; try{ p=(typeof telProf==='function')? telProf() : null; }catch(e){ p=null; }
+  const os=(p && p.ombra && p.ombra.sedute) || {};
+  Object.keys(os).forEach(g=>{ if(per[g] || !gg.has(g)) return; const x=os[g]; if(!x || !x.t) return;
+    const ts=['fatto','rpe','min'].filter(c=>c==='fatto'? !!x.fatto : (+x[c]>0)).map(c=>+x.t[c]||0).filter(v=>v>0);
+    if(ts.length) per[g]=dataLocale(new Date(Math.max(...ts))); });
+  return Object.values(per);
+}
 function saveSchedaModal(){
-  const w=isoWeek(new Date());
+  const oggi=isoWeek(new Date()), codOggi=schedaCode(oggi.anno, oggi.sett);
+  const prop=schedaMode==='settimanale'? settimanaDaSalvare(codOggi, aggStatus(DOC.storico).last, dateGiorniFatti()) : {code:codOggi, motivo:'oggi'};
+  const w={anno:Math.floor(prop.code/100), sett:prop.code%100};
+  const perche=prop.code===codOggi? '' : prop.motivo==='date'
+    ? t('Proposta la settimana del')+' <b>'+schedaLabel(prop.code)+'</b>: '+prop.n+' '+t('dei')+' '+prop.tot+' '+t('giorni fatti sono di quella settimana (date dal telefono). Se è un’altra, cambiala qui sopra.')
+    : t('Proposta la settimana del')+' <b>'+schedaLabel(prop.code)+'</b>: '+t('è la sola non ancora salvata prima di questa. Se la scheda è di questa settimana, cambiala qui sopra.');
   const _pad=n=>String(n).padStart(2,'0'); const wk=w.anno+'-W'+_pad(w.sett);
   modal(`<h3>${t('Salva scheda nello Storico')}</h3>
     <p class="muted" style="font-size:13px;margin:0 0 8px">${t('Scegli la <b>settimana</b> dal calendario (oppure regola Anno/Settimana). Codice = Anno·100 + Settimana.')}</p>
@@ -827,7 +887,9 @@ function saveSchedaModal(){
     <div class="row"><div class="field"><label>${t('Anno')}</label><input id="m-anno" type="number" value="${w.anno}"></div>
       <div class="field"><label>${t('Settimana ISO')}</label><input id="m-sett" type="number" min="1" max="53" value="${w.sett}"></div></div>
     <p class="muted" style="font-size:13px;margin:6px 0 0">${t('Codice scheda:')} <b id="m-codeprev">${schedaCode(w.anno,w.sett)}</b></p>
+    ${perche? `<div class="callout callout--info" id="m-perche" style="margin:8px 0 0;padding:8px 11px;font-size:12.5px"><div>${perche}</div></div>` : ''}
     ${telRigaSalva()}
+    ${scaricoCasellaSalva()}
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button>
       <button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
   const _upd=()=>{ const a=+document.getElementById('m-anno').value, st=+document.getElementById('m-sett').value; const cp=document.getElementById('m-codeprev'); if(cp&&a&&st>=1&&st<=53) cp.textContent=schedaCode(a,st); };
@@ -837,6 +899,7 @@ function saveSchedaModal(){
     const anno=+document.getElementById('m-anno').value, sett=+document.getElementById('m-sett').value;
     if(!anno||sett<1||sett>53){avviso(t('Anno/settimana non validi'));return;}
     const code=schedaCode(anno,sett);
+    const scar=!!(document.getElementById('m-scarico')||{}).checked;   /* A3: settimana di scarico, scelta del personal */
     const exist=DOC.storico.filter(r=>(+r.scheda)===code).length;
     if(exist && !await conferma(t('Esiste già la scheda')+' '+code+' ('+exist+' '+t('righe). Le nuove righe verranno AGGIUNTE. Procedo?'))) return;
     /* record: si confronta il peso SCRITTO — per trazioni, dip e leg raise la zavorra.
@@ -849,7 +912,9 @@ function saveSchedaModal(){
          Progressi per analizzare un percorso alla volta (righe più vecchie: campo assente). */
       DOC.storico.push({scheda:code,esercizio:r.esercizio,seduta:rowSeduta(smap,r),test:!!r.test,
         serie:+r.serie||0,rip:+r.rip||0,peso:+r.peso||0,rest:r.rest||'',
-        rir:(r.rir===''||r.rir==null)?null:+r.rir,set:(ensureSets()||{}).setAttivo||''}); added++; });
+        rir:(r.rir===''||r.rir==null)?null:+r.rir,set:(ensureSets()||{}).setAttivo||''});
+      if(scar) DOC.storico[DOC.storico.length-1].scarico=true;
+      added++; });
     /* Foster: committa il carico interno dei giorni allenati in storico_rpe e azzera la bozza RPE della modalità salvata */
     if(useRpeActive()){ const days=schedaDays(schedaRows()), draft=schedaRpe();
       if(!Array.isArray(DOC.storico_rpe)) DOC.storico_rpe=[];
@@ -869,11 +934,16 @@ function saveSchedaModal(){
         if(mn>0 && gg.indexOf(r.giorno)>=0 && isCardio(esLookup(r.esercizio)))
           DOC.storico_risc.push({scheda:code,giorno:String(r.giorno||''),esercizio:String(r.esercizio||''),min:mn,set:setNome}); });
       persist('corpo'); }
+    /* finita la settimana di scarico, torna la scheda di prima (la copia messa da parte da Progressioni) */
+    const tornata=scar && scaricoRipristina();
+    const ricalcolate=pctRicalcola();   /* righe in % del massimale (A4): la settimana dopo parte dal massimale aggiornato */
     persist('scheda'); persist('storico'); closeModal();
     telSettimanaSalvata(code);   /* telefono collegato: la settimana si chiude anche lì */
     const prk=Object.keys(prs);
     let _msg=t('Scheda')+' '+code+' '+t('salvata —')+' '+added+' '+t('esercizi aggiunti allo Storico.');
     if(prk.length) _msg+='\n\n'+t('Nuovo record:')+' '+prk.map(k=>exName(k)+' '+nf(prs[k],1)+' kg').join(', ');
+    if(tornata) _msg+='\n\n'+t('Settimana di scarico finita: la scheda torna com’era prima.');
+    if(ricalcolate) _msg+='\n\n'+t('Righe in % del massimale:')+' '+ricalcolate+' '+t('con i kg ricalcolati dal massimale aggiornato.');
     avviso(_msg);
     if(curTab==='storico')renderStorico(); else renderAllenamento(); updateStatusDots();
   };

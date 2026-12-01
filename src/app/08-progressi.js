@@ -379,8 +379,12 @@ function renderProgressi(){
   const cards=`<div class="chart-box rec-box"><h4>${t('Record personali · carico massimo')}${(sf!=='__tutti__'||f)?`<span class="pill muted" style="text-transform:none">${t('su tutto il percorso')}</span>`:''}</h4><div class="cards rec-cards">${MAINLIFTS.map(L=>{ const n=nomeAttuale(L.nome), r=realMax(n), vai=exs.includes(n);
     const att=vai? ` role="button" tabindex="0" data-rec-ex="${esc(n)}" title="${t('Mostra la progressione di questo esercizio nel grafico qui sotto')}"` : (r? ` title="${t('Nessuna serie di questo esercizio nei dati scelti')}"` : '');
     return `<div class="card pr-card${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}"${att}><div class="pr-ex">${esc(t(L.label))}</div><div class="pr-val">${r?nf(r.peso,0):'—'}<span>kg</span></div><div class="pr-sub">${r?(t('record')+(r.rip?(' · ×'+nf(r.rip,0)):'')):t('nessun dato')}</div></div>`; }).join('')}</div></div>`;
-  const tlSeries=[{name:'TL',color:'var(--orange-b)',data:ag.map((a,i)=>({x:labels[i],y:a.tl||null}))},{name:t('Media mobile 4'),color:'var(--ink-3)',data:ag.map((a,i)=>({x:labels[i],y:mavg[i]}))}];
-  const acwrSeries=[{name:'ACWR',color:'var(--violet)',data:ag.map((a,i)=>({x:labels[i],y:acwr[i]}))}];
+  /* settimane di scarico segnate (A3): fascia chiara nei grafici TL e ACWR, «scarico» al passaggio del mouse */
+  const scarSet=scaricoSettimane(), scarIdx=ag.map((a,i)=>scarSet.has(+a.scheda)? i : -1).filter(i=>i>=0);
+  const scarNota=a=>scarSet.has(+a.scheda)? t('settimana di scarico') : undefined;
+  const scarLeg=scarIdx.length? `<div class="graf-nota">${t('Fascia chiara: settimana di scarico.')}</div>` : '';
+  const tlSeries=[{name:'TL',color:'var(--orange-b)',data:ag.map((a,i)=>({x:labels[i],y:a.tl||null,nota:scarNota(a)}))},{name:t('Media mobile 4'),color:'var(--ink-3)',data:ag.map((a,i)=>({x:labels[i],y:mavg[i]}))}];
+  const acwrSeries=[{name:'ACWR',color:'var(--violet)',data:ag.map((a,i)=>({x:labels[i],y:acwr[i],nota:scarNota(a)}))}];
   const dSeries=[{name:'Δ TL %',color:'var(--violet)',data:ag.map((a,i)=>({x:labels[i],y:i>0&&!ripresa.has(i)&&ag[i-1].tl?((a.tl/ag[i-1].tl)-1)*100:null}))}];
   const tonnSeries=[{name:t('Tonnellaggio'),color:'var(--gold-2)',data:ag.map((a,i)=>({x:labels[i],y:a.tonn||null}))}];
   /* ragnatela = DISTRIBUZIONE fra i gruppi dei pesi (quote %); il cardio sta nelle barre */
@@ -411,7 +415,8 @@ function renderProgressi(){
     else fosterSignal=`<div class="callout callout--info"><div>${t('Carico interno ultima settimana:')} <b>${nfk(lf.load)} AU</b>${lf.monotony!=null?` · ${t('monotonia')} <b>${nf(lf.monotony,2)}</b>`:''}${lf.strain!=null?` · ${t('strain')} <b>${nfk(lf.strain)}</b>`:''}.</div></div>`;
   }
   let segnali='';
-  if(lastAcwr!=null && lastAcwr>1.5) segnali+=`<div class="callout" style="background:var(--danger-t);border-color:#e6b8b8">${ico('attenzione','err')}<div>${t('<b>Carico molto alto</b> (ACWR')} ${nf(lastAcwr,2)}${t('): valuta una <b>settimana di scarico (deload)</b>.')}</div></div>`;
+  /* lo scarico ha la sua casa nel riquadro «Stato del carico» dei Pesi (A3): qui solo il rimando */
+  if(lastAcwr!=null && lastAcwr>1.5) segnali+=`<div class="callout" style="background:var(--danger-t);border-color:#e6b8b8">${ico('attenzione','err')}<div>${t('<b>Carico molto alto</b> (ACWR')} ${nf(lastAcwr,2)}${t('): il verdetto sullo scarico è nei Pesi, nel riquadro «Stato del carico».')} <button class="btn btn--sm" onclick="showTab('allenamento')">${t('Vai ai Pesi')}</button></div></div>`;
   else if(lastAcwr!=null && lastAcwr<0.8) segnali+=`<div class="callout callout--info">${ico('info')}<div>${t('<b>Carico basso</b> (ACWR')} ${nf(lastAcwr,2)}${t('): fase di scarico/ripresa. Se non voluto, aumenta gradualmente.')}</div></div>`;
   if(plats.length) segnali+=`<div class="callout">${ico('pausa','avv')}<div>${t('<b>In stallo</b> (TL fermo da ≥3 schede):')} ${plats.slice(0,6).map(p=>esc(exName(p.nome))+' <span class="muted">('+p.since+' '+t('sett.')+')</span>').join(' · ')}. ${t('Valuta variazione di carico, volume o esercizio.')}</div></div>`;
   if(!segnali) segnali=`<div class="callout" style="background:var(--ok-t);border-color:#bcdcc6">${ico('check','ok')}<div>${t('Nessun segnale critico: carico e progressione regolari.')}</div></div>`;
@@ -419,8 +424,8 @@ function renderProgressi(){
    <div class="sec">${t('Segnali')}${f?` <span class="sec-nota">· ${t('situazione attuale, su tutto il percorso')}</span>`:''}</div>${segnali}
    <div class="sec">${t('Carico e volume')}</div>
    <div class="chart-grid chart-grid--compatta">
-     <div class="chart-box"><h4>${t('TL totale + media mobile')}${spiegaBtn('tl')}</h4>${lineChart(tlSeries,gc({labels,fmt:nfk}))}</div>
-     <div class="chart-box"><h4>${t('ACWR (acuto:cronico) · zona 0.8–1.3')}${spiegaBtn('acwr')}</h4>${lineChart(acwrSeries,gc({labels,band:[0.8,1.3,'rgba(47,125,79,.13)']}))}</div>
+     <div class="chart-box"><h4>${t('TL totale + media mobile')}${spiegaBtn('tl')}</h4>${lineChart(tlSeries,gc({labels,fmt:nfk,scarichi:scarIdx}))}${scarLeg}</div>
+     <div class="chart-box"><h4>${t('ACWR (acuto:cronico) · zona 0.8–1.3')}${spiegaBtn('acwr')}</h4>${lineChart(acwrSeries,gc({labels,band:[0.8,1.3,'rgba(47,125,79,.13)'],scarichi:scarIdx}))}${scarLeg}</div>
      <div class="chart-box"><h4>${t('Tonnellaggio per scheda (kg)')}${spiegaBtn('tonnellaggio')}</h4>${lineChart(tonnSeries,gc({labels,fmt:nfk}))}</div>
      <div class="chart-box"><h4>${t('Δ Variazione TL %')}${spiegaBtn('delta-tl')}</h4>${lineChart(dSeries,gc({labels}))}</div>
    </div>
