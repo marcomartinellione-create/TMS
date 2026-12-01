@@ -4,6 +4,19 @@
 
 ---
 
+### 2026-12-01 — TMS v1.1.50: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.49
+**Descrizione**:
+- Palestre del coach: in Impostazioni › Palestre scrivi le palestre dei tuoi clienti (attrezzi e macchine, bilancieri, dischi, manubri a set o modulari); in cima c’è sempre «Tutto incluso», con tutti gli attrezzi. Ogni cliente ha la sua in Profilo › Modifica anagrafica e ogni gruppo di Training Set può averne una diversa: decide i kg che si caricano davvero e, quando scegli un esercizio, mostra solo quelli fattibili con i suoi attrezzi (togli la spunta per vederli tutti). App del telefono 1.14.0: Impostazioni a sotto-pagine come il Cardio, La mia palestra in sola lettura con la palestra scelta dal coach, bilanciere EZ e manubri a set o modulari nella riga «cosa caricare». Pesi: i giorni si rinumerano anche se resta il riscaldamento di giorni tolti; all’apertura il TMS aggiorna subito tutti i clienti collegati.
+- Telefono 1.14.0: Impostazioni a sotto-pagine, La mia palestra scelta dal coach, bilanciere EZ e manubri a set o modulari; prova sul telefono virtuale
+- PC: palestre del coach (anche per gruppo di Training Set, con Tutto incluso) che filtrano gli esercizi; giorni rinumerati col riscaldamento orfano; clienti aggiornati all'apertura
+
+**Test**: suite completa passata dentro `npm run release`.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-01)
+
+---
+
 ### 2026-12-01 — TMS v1.1.49: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.48
