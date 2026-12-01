@@ -6,7 +6,9 @@
 # script continua a copiare APK e versione.json anche nella cartella condivisa «6 - TMS\apk\»:
 # i telefoni con la 1.2.5 o prima guardano ancora lì, e da lì devono ricevere la 1.2.6 una volta.
 # Quando tutti i telefoni hanno la 1.2.6 il passo si può togliere. Con -SoloCrea si ferma a dist\.
-param([switch]$SoloCrea)
+# Con -Prova (lo usa «PROVA_APK.bat» per l'emulatore) l'APK va in dist\prova\TMS-Scheda-<versione>-prova.apk:
+# non prende il posto di quello da pubblicare e PUBBLICA.bat non lo vede.
+param([switch]$SoloCrea, [switch]$Prova)
 $ErrorActionPreference = 'Stop'
 $QUI = Split-Path -Parent $PSScriptRoot          # cartella app-android
 Set-Location $QUI
@@ -94,8 +96,9 @@ $apk = Join-Path $build 'app\outputs\apk\debug\app-debug.apk'
 if (-not (Test-Path $apk)) { throw "APK non trovato in $apk" }
 $versione = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $dest = Join-Path $QUI 'dist'
+if ($Prova) { $dest = Join-Path $dest 'prova'; $SoloCrea = $true }
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-$finale = Join-Path $dest "TMS-Scheda-$versione.apk"
+$finale = Join-Path $dest $(if ($Prova) { "TMS-Scheda-$versione-prova.apk" } else { "TMS-Scheda-$versione.apk" })
 Copy-Item $apk $finale -Force
 
 Passo "Transizione: copia nella cartella condivisa per i telefoni con la 1.2.5 o prima"

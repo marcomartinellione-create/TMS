@@ -205,6 +205,19 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
     `.ex-dischi` «Bilanciere 20 kg · per lato: 25 + 1,25» o il totale più vicino (`palCarica`: combinazione esatta, coppie
     senza limite). Va al PC con l'evento cifrato `tms-palestra` (confermato con le ricevute, come le pesate); il PC vincola
     i kg del bilanciere a quei dischi.
+- **Pagina 5.8 (cache v46), 01/12/2026, richieste di Marco** («nelle impostazioni dell'apk voglio dei sotto menu con la stessa
+  estetica della parte cardio», «esiste il bilanciere EZ e i manubri possono essere modulari o set»):
+  · **Impostazioni a sotto-pagine**: `#imp-voci` (righe `.day-card` come le discipline del Cardio: nome, stato, freccia)
+    e una `.imp-pag` per voce (pc, sens, pal, avv); `impMostra`, `IMP_SEZ`; titolo nella barra e «‹ Impostazioni»
+    (`barraAggiorna`); `risali` torna all'elenco; `colApri(sez)` apre direttamente una voce (Collega dal benvenuto →
+    pc; fascia e chiave del bracciale → sens).
+  · **La mia palestra la sceglie il coach** (Marco: «le palestre vivono all'interno dell'app del coach e non del
+    cliente»): arriva con la scheda (`extra.palestra`: nome, `bil`, `ez`, `dischi`, `man`, `attrezzi`; `palDalCoach`) e la
+    sotto-pagina la mostra in sola lettura (`palRender`, `#pal-elenco`: dischi e attrezzi come pillole); senza, i valori
+    di serie. Niente più campi né «Salva»; una palestra scritta con la 1.13.0 e non ancora partita parte comunque
+    (evento `tms-palestra`). Manubri `{tipo:'set', p1, fino, p2, max}` (di serie 1 kg fino a 10, poi 2 fino a 50) o
+    `{tipo:'mod', manico}`; `palMan` legge anche il passo della 1.13.0. La riga sotto l'esercizio (`attrezzoDi`, mappa
+    `attrezzi` dal PC) vale per bilanciere, EZ e manubri (`palTesto(kg, attr)`), coi valori della palestra del coach.
 - **❤ Salute** (dalla 1.8.1; voce `#vai-sal` del menu, pagina `#sal`, funzioni `sal*`): battito adesso (`FC.bpm` della
   fascia collegata nella pagina, o `bpm` dello stato del servizio, aggiornato ogni 5 s), zona (`fcZona`), passi di oggi
   (`ZPD.passi`, ora dal cursore del tipo 1), batteria, ultimo campione di stress (19/18), SpO2 (37), pelle (46),
@@ -352,7 +365,12 @@ Due cose scoperte sull'emulatore, da non togliere: il manifest dichiara `<querie
 La bilancia NON si prova sull'emulatore (niente Bluetooth vero): si prova sul telefono con la bilancia.
 Note sul protocollo, sulla formula e sul confronto con FitDays: `Doc/bilancia/NOTE_TECNICHE.md` (fuori da git).
 
-Collaudo sull'emulatore (telefono virtuale `TMS_Prova`, Android 15, in `D:\Android-build\avd`):
+Collaudo sull'emulatore (telefono virtuale `TMS_Prova`, Android 15, in `D:\Android-build\avd`): dal 01/12/2026 basta
+**`PROVA_APK.bat`** nella cartella del progetto (`scripts\prova-emulatore.ps1`): crea l'APK di prova in
+`dist\prova\TMS-Scheda-<versione>-prova.apk` (PUBBLICA.bat non lo vede), accende l'emulatore se serve, lo installa e apre
+l'app; `PROVA_APK.bat -SenzaCrea` reinstalla l'ultimo APK di prova. L'emulatore vuole `ANDROID_SDK_ROOT` **e**
+`ANDROID_HOME` su `D:\AndroidSdk` (l'`ANDROID_HOME` del PC punta a `D:\Android-SDK`, quello della compilazione, che non ha
+l'immagine del telefono: senza, si chiude subito con «Cannot find AVD system path»). A mano:
 
     set ANDROID_AVD_HOME=D:\Android-build\avd
     D:\AndroidSdk\emulator\emulator.exe -avd TMS_Prova
