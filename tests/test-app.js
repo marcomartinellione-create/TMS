@@ -7156,7 +7156,10 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
        'guide IT/EN e guida per AI descrivono la sostituzione (PC, telefono, Storico)');
     ok(/<b>kg e ripetizioni<\/b>/.test(it) && /un valore per set/.test(it) && /il peso parte dai kg del personal/.test(it) && /<b>kg and reps<\/b>/.test(en) && /one value per set/.test(en) &&
        /the weight starts from the coach's kg/.test(en) && /extra\.altv/.test(ai) && /\{n, kg, rip\}/.test(ai),
-       'guide IT/EN e guida per AI descrivono kg e ripetizioni delle alternative (un valore per set, da dove parte il telefono)'); }
+       'guide IT/EN e guida per AI descrivono kg e ripetizioni delle alternative (un valore per set, da dove parte il telefono)');
+    ok(/<b>pallini colorati<\/b>/.test(it) && /<b>rosso<\/b> importante/.test(it) && /<b>giallo<\/b> da sapere/.test(it) && /<b>coloured dots<\/b>/.test(en) && /<b>blue<\/b> to do/.test(en) &&
+       /PALLINI DELLE NOTIFICHE del telefono \(N1\)/.test(ai) && /niente notifiche di Android/.test(ai),
+       'guide IT/EN e guida per AI descrivono i pallini delle notifiche del telefono (rosso, blu, giallo; N1, 02/12/2026)'); }
   ok(errors.length === 0, 'sostituzione: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();
 }

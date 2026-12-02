@@ -694,7 +694,12 @@ Due modi per registrare una seduta:
   Mai una diagnosi («possibile», con le ragioni: «battito a riposo +7 bpm sul suo solito, …»); niente
   notifiche. La ragione entra nel semaforo del Profilo (anche per i clienti non aperti, leggendo recupero e
   campioni del bracciale dell'ultimo mese) senza cambiarne il colore; sul telefono stesso avviso in cima
-  a Salute e una riga nel menu. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
+  a Salute, una riga nel menu e il pallino rosso accanto a «Salute». PALLINI DELLE NOTIFICHE del telefono (N1): accanto
+  alle voci del menu e dentro le pagine sul punto che li causa; rosso importante (possibile malattia), blu da fare
+  (seduta o giorno da chiudere, cardio da salvare, dieta da segnare, pesata e foto solo coi promemoria accesi, collegamenti
+  da sistemare nelle Impostazioni), giallo da sapere (ultima notte più corta del bisogno di sonno); su una voce solo il più
+  importante; si spengono quando la cosa è fatta, il giallo anche dopo aver visto la Salute (stato «visto» solo sul
+  telefono); niente notifiche di Android. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
   temperatura della pelle come scarto dal solito (SOLO dalla finestra della notte che finisce quel giorno: un giorno senza notte non ha la pelle; una media vecchia di un telefono ≤ 1.9.0 conta solo se c'è quella notte e mai in un giorno coi campioni), respirazione, stress, passi con la media di 7
   giorni), l'ultima notte (orari, ore dormite = profondo + leggero + REM, punteggio, ipnogramma
   con le quattro fasi nel tempo, minuti e % per fase, sonnellini, e la riga «bisogno 8 h (per l'età) ·
