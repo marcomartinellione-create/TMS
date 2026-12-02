@@ -218,6 +218,10 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
     (evento `tms-palestra`). Manubri `{tipo:'set', p1, fino, p2, max}` (di serie 1 kg fino a 10, poi 2 fino a 50) o
     `{tipo:'mod', manico}`; `palMan` legge anche il passo della 1.13.0. La riga sotto l'esercizio (`attrezzoDi`, mappa
     `attrezzi` dal PC) vale per bilanciere, EZ e manubri (`palTesto(kg, attr)`), coi valori della palestra del coach.
+- **Pagina 5.10 (cache v48), 02/12/2026 — kg e ripetizioni delle alternative (B8), pelle solo nel sonno (C14), pallini delle
+  notifiche (N1)**: i valori del coach per le alternative arrivano in `extra.altv`; la temperatura della pelle del giorno
+  viene solo dalla finestra della notte; pallini rosso/blu/giallo nel menu e nelle pagine (`notifSegnali`, `notifDisegna`,
+  `notifAggiorna`). Il numero dell'APK lo sceglie `tools/pubblica.js` alla pubblicazione.
 - **Pagina 5.9 (cache v47, APK 1.15.0), 02/12/2026 — B8, sostituzione dell'esercizio** (elenco di Marco: «lo decide il coach
   se dare un esercizio sostitutivo o meno»; posto deciso da Marco: una pill nel sommario, la fila dei pulsanti resta di cinque):
   · le **alternative** le sceglie il coach sul PC (pulsantino «⇄» nei Pesi) e arrivano per uid fra gli extra (`extra.alt`;

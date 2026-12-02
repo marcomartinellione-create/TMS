@@ -3759,8 +3759,12 @@ console.log('--- T12c: seduta in corso nell\'app del telefono (parte aprendo il 
   sw.eval('SED.s.inizio=Date.now()-5*3600000; SED.s.ultima=Date.now()-4*3600000; sedSalva(true);');
   sd.getElementById('barra-ind').click(); await settle(20); sd.getElementById('barra-ind').click(); await settle(20);
   sw.eval('sedControlla()'); await settle(10);
-  ok(sd.getElementById('menu').hidden === false && /Seduta ancora aperta/.test(sd.getElementById('sed-avviso').textContent), 'seduta dimenticata: al menu c\'è l\'avviso');
-  sd.getElementById('sed-avv-apri').click(); await settle(30);
+  /* 02/12/2026 (pallini delle notifiche, regola R1): al menu niente riga doppia, il pallino blu su «Allenamento» e la fascia in alto */
+  { const pt = sd.querySelector('#vai-scheda .macro-name [data-notif]');
+    ok(sd.getElementById('menu').hidden === false && sd.getElementById('sed-avviso').textContent === '' && pt && pt.classList.contains('blu') &&
+       /aperta da molte ore/.test(pt.getAttribute('aria-label')) && sd.getElementById('sed-torna') !== null,
+       'seduta dimenticata: al menu il pallino blu su «Allenamento» e «Torna all\'allenamento» in alto (niente riga doppia)'); }
+  sd.getElementById('sed-torna').click(); await settle(30);
   ok(sd.getElementById('day-1').hidden === false && /aperta da molte ore/.test(sd.getElementById('sed-zona').textContent) && /60 min/.test(sd.getElementById('sed-zona').textContent) && sw.eval('SED.s.inizio') < Date.now() - 4.5 * 3600000,
      'seduta dimenticata: nel giorno chiede di chiuderla con la durata fino all\'ultima attività (60 min), senza ripartire');
   sd.getElementById('sed-dim-chiudi').click(); await settle(10);
@@ -6108,12 +6112,14 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
   const RT = JSON.parse(sw.eval('JSON.stringify(malTel())'));
   ok(RT && RT.acceso && RT.recente && J(RT.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) === J(R.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) && sw.eval('malRagioni(malTel())') === ragioniPC,
      'telefono: dai campioni del bracciale lo stesso segnale del PC, con le stesse ragioni → ' + sw.eval('malRagioni(malTel())') + (RT ? ' | ' + J(RT.segnali.map(x => [x.k, x.scarto])) + ' vs ' + J(R.segnali.map(x => [x.k, x.scarto])) + ' | PC: ' + ragioniPC : ''));
-  sw.eval('salAggiornaMenu()');
+  sw.eval('salAggiornaMenu()'); await settle(5);
   ok(/Possibile inizio di malattia/.test(sd.getElementById('sal-avviso-menu').textContent) && !!sd.querySelector('#sal-avviso-menu [data-salmal]'), 'telefono, menu: una riga nello spazio avvisi che porta a Salute');
+  { const pt = sd.querySelector('#vai-sal .macro-name [data-notif]');
+    ok(pt && pt.classList.contains('rosso') && /possibile inizio di malattia/i.test(pt.getAttribute('aria-label')), 'telefono, menu: il pallino rosso accanto a «Salute» (pallini delle notifiche, 02/12/2026)'); }
   ok(/Possibile inizio di malattia/.test(sw.eval('salHtmlMalattia()')) && /data-info="br-malattia"/.test(sw.eval('salHtmlMalattia()')) && sw.eval('"br-malattia" in SAL_INFO.it'),
      'telefono, Salute: l\'avviso in cima con le ragioni e la «i» della stessa nota');
-  sw.eval('ZPD.s[73]=ZPD.s[73].map(function(v){ return [v[0], 55]; }); ZPD.ultima=Date.now()+1; salAggiornaMenu()');
-  ok(sd.getElementById('sal-avviso-menu').textContent === '' && sw.eval('salHtmlMalattia()') === '', 'telefono: con l\'HRV nel solito l\'avviso sparisce');
+  sw.eval('ZPD.s[73]=ZPD.s[73].map(function(v){ return [v[0], 55]; }); ZPD.ultima=Date.now()+1; salAggiornaMenu()'); await settle(5);
+  ok(sd.getElementById('sal-avviso-menu').textContent === '' && sw.eval('salHtmlMalattia()') === '' && !sd.querySelector('#vai-sal [data-notif].rosso'), 'telefono: con l\'HRV nel solito l\'avviso e il pallino rosso spariscono (le notti di prova sono di 7 h: il giallo del sonno sotto il bisogno può restare)');
   /* la pelle solo nel sonno anche sul telefono: un giorno senza notte non ce l'ha, con la notte la media della sua finestra */
   { const A = fa(3), B = fa(2), a0 = new Date(A + 'T00:00:00').getTime(), b0 = new Date(B + 'T00:00:00').getTime();
     sw.eval('ZPD=zpdVuoto(); ZPD.notti[' + J(B) + ']={id:' + J(B) + ', inizio:' + J(A + 'T23:00') + ', fine:' + J(B + 'T07:00') + ', fasi:[[0,480,"leggero"]], _da:' + (b0 - 3600000) + ', _a:' + (b0 + 7 * 3600000) + '};' +

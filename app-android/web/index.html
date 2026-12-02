@@ -518,6 +518,12 @@
  .disp-tab thead th{font-family:var(--serif);font-size:14px}
  .disp-tab thead th i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 2px}
  .pt{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;flex:none;box-sizing:border-box}
+ /* pallini delle notifiche interne (02/12/2026): rosso importante, blu da fare, giallo da sapere. In riga col testo,
+    più bassi della riga: non spostano niente */
+ .notif-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:7px;vertical-align:middle;flex:none;position:relative;top:-1px}
+ .notif-pt.rosso{background:var(--err)} .notif-pt.blu{background:#2b7a9a} .notif-pt.giallo{background:var(--ocra)}
+ .macro-card.eroe .notif-pt{box-shadow:0 0 0 2px #fdf3dc}
+ .notif-leg .notif-pt{margin:0 3px 0 0}
  .pt-s{background:var(--c)}
  .pt-d{border:2px solid var(--c);background:linear-gradient(90deg,var(--c) 50%,transparent 50%)}
  .pt-n{width:11px;height:2px;border-radius:1px;background:var(--ink-4)}
@@ -1074,7 +1080,7 @@
     <button type="button" class="btn-lite" id="bil-riprova" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Riprova</span></button></div>
   <div id="bil-ris"></div>
   <div id="bil-and"></div>
-  <div class="box"><div class="pick-title" data-i18n>Le tue pesate</div><div id="bil-lista"></div></div>
+  <div class="box"><div class="pick-title"><span id="bil-tit" data-i18n>Le tue pesate</span></div><div id="bil-lista"></div></div>
   <div class="fine" data-i18n-html>Le pesate restano su <b>questo telefono</b> e arrivano da sole sul PC: nel TMS la media di ogni settimana va da sola nello Storico misure.</div>
   <button type="button" class="btn-lite quieto" id="bil-dimentica" hidden data-i18n>Usa un’altra bilancia</button>
 </div>
@@ -1116,7 +1122,7 @@
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-passi"/></svg><span data-i18n>Passi, ultimi 7 giorni</span><button type="button" class="info-b" data-info="br-passi" aria-label="Spiegazione">i</button></div><div id="sal-sett"></div></div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Calorie di oggi</span><small data-i18n>stima</small><button type="button" class="info-b" data-info="br-calorie" aria-label="Spiegazione">i</button></div><div id="sal-kcal"></div></div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Recupero</span><small id="sal-rec-n"></small></div><div id="sal-misure"></div></div>
-  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-calendario"/></svg><span data-i18n>Ultimo riposo</span><button type="button" class="info-b" data-info="br-sonno" aria-label="Spiegazione">i</button></div><div id="sal-sonno"></div></div>
+  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-calendario"/></svg><span id="sal-sonno-tit" data-i18n>Ultimo riposo</span><button type="button" class="info-b" data-info="br-sonno" aria-label="Spiegazione">i</button></div><div id="sal-sonno"></div></div>
   <div class="box" id="sal-fc-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Battito di oggi</span><small id="sal-fc-n"></small><button type="button" class="info-b" data-info="br-battito" aria-label="Spiegazione">i</button></div><div id="sal-fc"></div></div>
   <div class="box" id="sal-st-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Stress di oggi</span><small id="sal-st-n"></small><button type="button" class="info-b" data-info="br-stress" aria-label="Spiegazione">i</button></div><div id="sal-st"></div></div>
   <button type="button" class="btn-big" id="sal-aggiorna" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Aggiorna</span></button>
@@ -1215,6 +1221,7 @@
     <label class="col-riga"><input type="checkbox" id="avv-dieta"><span data-i18n>Ogni sera la domanda sulla dieta</span></label>
     <label class="col-riga"><span data-i18n>Alle ore</span><input type="time" id="avv-ora" value="21:00"></label>
     <div class="fine" id="avv-stato"></div>
+    <div class="fine notif-leg" data-i18n-html>Nell’app, accanto alle voci: <span class="notif-pt rosso"></span>importante (possibile malattia) · <span class="notif-pt blu"></span>da fare (pesata, foto, seduta da chiudere) · <span class="notif-pt giallo"></span>da sapere (sonno sotto il bisogno). Si spengono da soli.</div>
   </div>
   </div>
   <div id="imp-app">
@@ -1296,7 +1303,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.9';
+const CVER='5.10';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1809,6 +1816,19 @@ const TT={en:{
   'media':'average', 'obiettivo raggiunto':'goal reached', 'minimo':'min', 'massimo':'max', 'a riposo':'resting', 'battito adesso':'heart rate now',
   'in diretta':'live', 'aggiornati alle':'updated at', 'Obiettivo':'Goal', 'HRV':'HRV',
   'I colori confrontano ogni misura col <b>tuo solito</b> (le ultime due settimane): <b>verde</b> nella norma, <b>ocra</b> da tenere d’occhio, <b>rosso</b> lontano dal solito. I dati restano su <b>questo telefono</b>; al PC del tuo personal vanno il sonno e il riassunto di ogni giorno (Corpo › Recupero).':'The colours compare each reading with <b>your usual</b> (the last two weeks): <b>green</b> normal, <b>ochre</b> keep an eye on it, <b>red</b> far from usual. The data stay on <b>this phone</b>; your coach’s PC gets the sleep and a summary of each day (Body › Recovery).',
+  /* pallini delle notifiche interne (02/12/2026) */
+  'Importante: possibile inizio di malattia':'Important: possible onset of illness',
+  'Da fare: chiudi la seduta in corso':'To do: close the session in progress',
+  'Da fare: la seduta è aperta da molte ore, chiudila':'To do: the session has been open for many hours, close it',
+  'Da fare: chiudi la registrazione cardio':'To do: stop the cardio recording', 'Da fare: salva la registrazione cardio':'To do: save the cardio recording',
+  'Da fare: giorno iniziato, chiudilo con «Fine»':'To do: day started, close it with “Done”',
+  'Da fare: segna se hai seguito la dieta':'To do: log whether you followed the diet',
+  'Da fare: la pesata di stasera':'To do: tonight’s weigh-in', 'Da fare: le foto del lunedì':'To do: Monday’s photos',
+  'Da fare: collega il bracciale':'To do: connect the band', 'Da fare: consenti i dati in Health Connect':'To do: allow the data in Health Connect',
+  'Da fare: riaccendi il Bluetooth':'To do: turn Bluetooth back on', 'Da fare: ricollega il telefono al PC':'To do: reconnect the phone to the PC',
+  'Da sapere: hai dormito meno del tuo bisogno':'Good to know: you slept less than you need',
+  'Nell’app, accanto alle voci: <span class="notif-pt rosso"></span>importante (possibile malattia) · <span class="notif-pt blu"></span>da fare (pesata, foto, seduta da chiudere) · <span class="notif-pt giallo"></span>da sapere (sonno sotto il bisogno). Si spengono da soli.':
+    'In the app, next to the items: <span class="notif-pt rosso"></span>important (possible illness) · <span class="notif-pt blu"></span>to do (weigh-in, photos, session to close) · <span class="notif-pt giallo"></span>good to know (sleep below your need). They go off by themselves.',
   /* salute (1.8.1) */
   'Salute':'Health', 'battito, passi e ultimo riposo':'heart rate, steps and last rest', 'Ultime misure':'Latest readings', 'Ultimo riposo':'Last rest', 'Aggiorna':'Refresh',
   'I dati restano su <b>questo telefono</b>; al PC del tuo personal vanno il sonno e il riassunto di ogni giorno (Corpo › Recupero).':'The data stay on <b>this phone</b>; your coach’s PC gets the sleep and a summary of each day (Body › Recovery).',
@@ -1822,6 +1842,9 @@ function tt(s){ if(LANGP==='it'||s==null) return s; const v=TT.en[String(s)]; re
 /* icone disegnate (simboli in cima al <body>): ico('check'), ico('timer','p') = piccola */
 function ico(n,c){ return '<svg class="ic'+(c?' '+c:'')+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>'; }
 const SPUNTA='<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="vh">✔</span>';
+/* lo stato dei pallini delle notifiche interne (il codice sta vicino ai promemoria): qui in cima perché
+   mostra() e le altre funzioni di disegno lo usano già all'avvio */
+const NOTIF={prog:false, visita:new Map()};
 function applyI18n(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{ if(el.dataset.i18nSrc==null) el.dataset.i18nSrc=el.textContent.trim(); el.textContent=tt(el.dataset.i18nSrc); });
   document.querySelectorAll('[data-i18n-html]').forEach(el=>{ if(el.dataset.i18nHtmlSrc==null) el.dataset.i18nHtmlSrc=el.innerHTML.trim(); el.innerHTML=tt(el.dataset.i18nHtmlSrc); });
@@ -2055,6 +2078,7 @@ function rigaEsercizio(r){
     '</div></div>';
 }
 function mostra(id){ ['menu','home','alim','foto','bil','fc','sal','col'].forEach(s=>{ $(s).hidden=(id!==s); });
+  notifAggiorna();   /* i pallini delle notifiche: si cambia pagina (i gialli visti si spengono uscendo) */
   if(id!=='bil') bilEsci();   /* fuori dalla pagina Bilancia il Bluetooth si ferma */
   if(id!=='fc' && id!=='col' && id!=='sal') fcLasciaPagina();   /* la fascia collegata resta collegata; la ricerca si ferma */
   if(id==='menu'){ colPresto(); alimMeta(); }   /* di nuovo al menu: è il momento giusto per gli aggiornamenti dal PC */
@@ -2101,6 +2125,7 @@ function apriGiorno(gi){
 }
 /* piano alimentare del coach (sola lettura): pasti nell'ordine del piano, grammi in evidenza */
 function renderAlim(){
+  notifAggiorna();
   const box=$('alim-body'); if(!box) return; const D=SCHEDA&&SCHEDA.dieta;
   if(!D||!Array.isArray(D.righe)||!D.righe.length){ box.innerHTML='<div class="avviso">'+tt('Il coach non ha incluso l’alimentazione in questo file.')+'</div>'; return; }
   const pasti=[], byP={};
@@ -2208,6 +2233,7 @@ function dietaSegnoPc(o){
     : '<span class="pc-ok">'+ico('check')+tt('al PC')+'</span>'; }
 /* la riga «Alimentazione» del menu: il piano e, se c'è, la dieta da segnare */
 function alimMeta(){
+  notifAggiorna();
   const mt=$('meta-alim'); if(!mt) return;
   if(!haDietaScheda()){ mt.textContent=tt('non inclusa in questo file'); return; }
   const D=SCHEDA.dieta, d=dietaDaChiedere(new Date());
@@ -2428,6 +2454,7 @@ async function fotoRimuovi(vista){
 }
 function fotoQuante(){ return FOTO_VISTE.filter(v=>FOTO[v]&&FOTO[v].img).length; }
 function renderFoto(){
+  notifAggiorna();
   const box=$('foto-grid');
   const mf=$('meta-foto'); if(mf){ const n=fotoQuante();
     mf.textContent=n? (n+' '+tt('di')+' '+FOTO_VISTE.length) : tt('nessuna foto'); }
@@ -2477,7 +2504,7 @@ function giornoCompletato(gi){ const c=$('fatto-'+gi);
   if(c) return c.checked;
   return !!(num('rpe-'+gi) && num('min-'+gi)); }
 /* spunte ✔ (giorni ed esercizi) + barra di avanzamento della seduta */
-function aggiornaStato(){ if(!SCHEDA) return;
+function aggiornaStato(){ notifAggiorna(); if(!SCHEDA) return;
   GIORNI.forEach((g,gi)=>{
     const rows=wrowsDelGiorno(g); let fatti=0;
     rows.forEach(r=>{ const ok=exFatto(r.rid); if(ok) fatti++;
@@ -3325,6 +3352,7 @@ function homeLato(l){ HOME_LATO=l; const c=(l==='c');
   document.querySelectorAll('#home-fasi [data-hf]').forEach(b=>{ b.classList.toggle('on', b.dataset.hf===l); }); }
 /* Allenamento › Cardio: le DISCIPLINE (come i giorni della Palestra), con le sedute della settimana o le sottocategorie */
 function homeSport(){
+  notifAggiorna();
   const box=$('home-sport'); if(!box) return;
   const sett=lunediDi(dataLoc(new Date()));
   box.innerHTML=FC_DISC.map(d=>{ const n=SEDUTE_FC.filter(z=>fcDiscDi(z)===d.n && lunediDi(z.data)===sett).length;
@@ -3431,6 +3459,7 @@ function sedApri(gi){
   sedZona(); }
 function sedInizia(g){
   if(FC.reg) return;   /* niente doppioni: c'è una registrazione cardio in corso */
+  notifAggiorna();
   const ora=Date.now();
   SED.s={giorno:g, settimana:+(((SCHEDA&&SCHEDA.sync)||{}).settimana)||0, inizio:ora, ultima:ora, picco:0, secchi:{}, hr:[]};
   SED.chiudi=false; SED.dimenticata=false; SED.rpe=null; SED.chiedi=''; SED.annulla=false;
@@ -3561,10 +3590,13 @@ function sedZona(){
   on('sed-annulla-si', ()=>{ sedAnnulla(); });
   on('sed-annulla-no', ()=>{ SED.annulla=false; sedZona(); });
   z.querySelectorAll('[data-sedrpe]').forEach(b=>{ b.onclick=()=>{ SED.rpe=+b.getAttribute('data-sedrpe'); sedZona(); }; }); }
-/* al menu: una seduta dimenticata si segnala anche qui */
+/* al menu: la riga c'è solo per una seduta dimenticata di un giorno che non è più nella scheda (qui è l'unico modo di
+   chiuderla); negli altri casi bastano il pallino blu su «Allenamento» e la fascia in alto con «Torna all'allenamento»
+   (spazio avvisi del menu, regola R1: niente doppioni, 02/12/2026) */
 function sedAvvisoMenu(){
+  notifAggiorna();
   const box=$('sed-avviso'); if(!box) return;
-  if(!(SED.s && SED.dimenticata)){ box.innerHTML=''; return; }
+  if(!(SED.s && SED.dimenticata && sedGi()<0)){ box.innerHTML=''; return; }
   const s=SED.s, d=new Date(s.inizio);
   box.innerHTML='<div class="box sed-avv"><div class="pick-title">'+ico('attenzione')+'<span>'+esc(tt('Seduta ancora aperta'))+'</span></div>'+
     '<p>'+esc(tt('La seduta di'))+' <b>'+esc(s.giorno)+'</b> '+esc(tt('è aperta da'))+' '+esc(giornoBreve(dataLoc(d)))+' '+esc(oraLoc(d).slice(0,5))+'.</p>'+
@@ -4095,6 +4127,7 @@ const ZP_TESTI={
   risposta:'Il bracciale ha risposto in un modo che non conosco: forse il firmware è cambiato.',
   errore:'Il Bluetooth non risponde.'};
 function zpRender(){
+  notifAggiorna();
   const box=$('zp-box'); if(!box) return;
   box.hidden=!window.tmsBLE || !dispVuole('zepp');
   const cs=$('zp-chiave-stato'); if(cs) cs.innerHTML=ZP.chiave? tt('Chiave salvata su questo telefono:')+' <b>'+esc(zpMaschera(ZP.chiave))+'</b>' : tt('Nessuna chiave salvata.');
@@ -4383,6 +4416,7 @@ function hcTestoStato(){
   if(hcPronto()) return tt('Permessi dati. Tocca «Leggi adesso».');
   return ''; }
 function hcRender(){
+  notifAggiorna();
   const box=$('hc-box'); if(!box) return;
   box.hidden=!(hcPuo() && dispHa('hc'));
   const ok=hcPronto();
@@ -4691,6 +4725,7 @@ async function natSempreAvvio(){
   natSempre(); }
 window.tmsSempreStato=function(st){ SEMPRE.st=st||null; sempreRender(); try{ salAggiornaMenu(); renderSal(); }catch(e){} };
 function sempreRender(){
+  notifAggiorna();
   const box=$('sempre-box'); if(!box) return;
   box.hidden=!(window.tmsSeduta && window.tmsSeduta.sempre) || !(dispVuole('zepp') || dispVuole('battito'));
   const on=sempreVoluto(), d=sempreDispositivo(), st=SEMPRE.st||{};
@@ -4789,6 +4824,7 @@ function salBpm(){
   if(FC.id && FC.bpm) return FC.bpm;
   const st=SEMPRE.st; return (st && st.collegato && st.bpm>0)? st.bpm : null; }
 function salAggiornaMenu(){
+  notifAggiorna();
   const v=$('vai-sal'); if(v) v.hidden=!(window.tmsBLE && SCHEDA);
   try{ malMenu(); }catch(e){}   /* C14: la riga nello spazio avvisi del menu */
   const m=$('meta-sal'); if(!m) return;
@@ -5120,6 +5156,7 @@ function salRenderObi(){
   const ob=$('sal-obi-b'); if(ob) ob.onclick=()=>{ SAL.obi=true; salRenderObi(); };
   o.querySelectorAll('[data-salobi]').forEach(b=>{ b.onclick=()=>{ try{ localStorage.setItem(SAL_OBI_KEY, b.getAttribute('data-salobi')); }catch(e){} SAL.obi=false; renderSal(); salAggiornaMenu(); }; }); }
 function renderSal(){
+  notifAggiorna();
   const pg=$('sal'); if(!pg || pg.hidden) return;
   const tre=$('sal-tre'); if(tre) tre.dataset.f='';
   salVivo(); salRenderObi();
@@ -6699,6 +6736,7 @@ function impMeta(k){
   return '';
 }
 function impVoci(){
+  notifAggiorna();
   const box=$('imp-voci'); if(!box) return;
   box.innerHTML=IMP_VOCI.filter(v=>impDisponibile(v[0])).map(v=>{ const m=impMeta(v[0]);
     return '<button type="button" class="day-card" data-imp-vai="'+v[0]+'"><span class="day-l"><span class="day-name">'+esc(tt(v[1]))+'</span>'+
@@ -6832,6 +6870,7 @@ function colApri(sez){ try{ fcStato(FC.stato); zpRender(); dispRender(); if(disp
   IMP_DIRETTO=(typeof sez==='string' && !!sez); impMostra(typeof sez==='string'? sez : ''); if(!SCHEDA){ $('benvenuto').hidden=true; ['menu','home','alim','foto','bil','fc','sal'].forEach(x=>{ $(x).hidden=true; }); $('col').hidden=false; } else mostra('col'); colRender(); avvRender(); colPresto(); }
 function colEsci(){ if(SCHEDA){ aggiornaStato(); mostra('menu'); } else { $('col').hidden=true; avvia(); } }
 function colRender(){
+  notifAggiorna();
   const P=colPuo(), conf=colConf(), att=colAttivo();
   { const b=$('col-da-ben'); if(b) b.hidden=!P; }
   { const cb=$('col-box'); if(cb) cb.hidden=!P; const sz=$('imp-sez-pc'); if(sz) sz.hidden=!P;
@@ -6879,7 +6918,7 @@ function avvSalvaConf(c){ try{ localStorage.setItem(AVV_KEY, JSON.stringify(c));
 function avvLista(adesso){
   const c=avvConf(), dieta=c.dieta && haDietaScheda(); if(!SCHEDA || (!c.on && !dieta)) return [];
   const hm=c.ora.split(':').map(Number), oggi=dataLoc(adesso);
-  const pesOggi=PESATE.some(p=>p&&p.data===oggi), fotoOggi=FOTO_VISTE.some(v=>FOTO[v]&&FOTO[v].data===oggi), dietaOggi=!!dietaLeggi().giorni[oggi];
+  const fatto=avvFattiOggi(oggi), pesOggi=fatto.pesata, fotoOggi=fatto.foto, dietaOggi=fatto.dieta;
   const out=[];
   for(let k=0;k<28;k++){
     const d=new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate()+k, hm[0], hm[1], 0, 0);
@@ -6909,6 +6948,7 @@ function avvPianifica(){
     avvRender(); }, 400);
 }
 function avvRender(){
+  notifAggiorna();
   const c=avvConf(), on=$('avv-on'), ora=$('avv-ora'), st=$('avv-stato'); if(!on) return;
   on.checked=c.on; if(ora) ora.value=c.ora;
   { const dt=$('avv-dieta'); if(dt) dt.checked=c.dieta; }
@@ -6936,6 +6976,114 @@ function apriDaAvviso(pagina){
   else if(window.tmsBLE){ navEntra(); mostra('bil'); renderBil(); bilAvvia(); }
 }
 window.apriDaAvviso=apriDaAvviso;
+
+/* ── PALLINI DELLE NOTIFICHE INTERNE (02/12/2026, Marco: «se parte il trigger, aperta l'app, nella home vicino alla
+      scritta Salute, sulla sua destra, c'è un pallino colorato … rosso se si è in malattia: è una notifica importante;
+      blu un'azione da completare: pesarsi, foto, o allenarsi (scheda non ancora chiusa) etc.; giallo una notifica
+      (sonno sotto il consigliato). Applichiamo questa logica in tutta l'APK»). Solo dentro l'app, niente notifiche
+      di Android. Nel menu un pallino a destra del nome della voce, uno solo, del colore più importante (rosso > blu >
+      giallo); dentro la pagina lo stesso pallino sulla riga o sul riquadro che lo causa.
+      notifSegnali() dice cosa c'è; notifDisegna() lo mette nella pagina e toglie i pallini che non servono più.
+      Le funzioni che cambiano i dati o ridisegnano una pagina chiamano notifAggiorna(): il conto si fa una volta
+      sola, subito dopo che hanno finito. Spegnimento: il rosso quando il segnale di malattia si spegne; il blu solo
+      ad azione fatta; il giallo anche quando la pagina che lo mostra è stata vista (resta acceso fino all'uscita da
+      quella pagina e torna con una notte nuova). «Visto» è uno stato dell'interfaccia, come tms-sed-guardo: non è
+      un dato e non va al PC. ── */
+const NOTIF_KEY='tms-notif-visti', NOTIF_PESO={rosso:3, blu:2, giallo:1}, NOTIF_PAGINA={scheda:'home'}, NOTIF_TIENI=14;
+/* oggi: pesata fatta, foto fatte, dieta segnata (li usano i promemoria della sera e i pallini) */
+function avvFattiOggi(oggi){
+  return {pesata:PESATE.some(p=>p && p.data===oggi), foto:FOTO_VISTE.some(v=>FOTO[v] && FOTO[v].data===oggi), dieta:!!dietaLeggi().giorni[oggi]}; }
+function notifSel(s){ return String(s).replace(/["\\]/g, '\\$&'); }
+function notifVisti(){ try{ const o=JSON.parse(localStorage.getItem(NOTIF_KEY)||'{}'); return (o && typeof o==='object' && !Array.isArray(o))? o : {}; }catch(e){ return {}; } }
+/* i segnali accesi adesso: [{dove (voce del menu), colore, motivo, posti (selettori dentro la pagina), chiave}].
+   Con tutti=true anche i gialli già visti (servono a segnarli). */
+function notifSegnali(adesso, tutti){
+  adesso=adesso||new Date();
+  const out=[], oggi=dataLoc(adesso), tel=!!window.tmsBLE;
+  const metti=(dove, colore, motivo, posti, chiave)=>{ out.push({dove:dove, colore:colore, motivo:motivo, posti:posti||[], chiave:chiave||dove}); };
+  const prova=f=>{ try{ f(); }catch(e){} };   /* un segnale che non si riesce a calcolare non ferma gli altri */
+  if(!SCHEDA) return out;
+  const sens=['#imp-voci [data-imp-vai="sens"] .day-name'];
+  /* ROSSO · C14: possibile inizio di malattia (lo stesso segnale della riga in cima a Salute e nel menu) */
+  prova(()=>{ const r=tel? malTel() : null;
+    if(r && r.acceso && r.recente) metti('sal', 'rosso', 'Importante: possibile inizio di malattia', ['#sal-avviso .sal-malattia b'], 'mal'); });
+  /* BLU · la seduta coi pesi avviata e non chiusa */
+  prova(()=>{ if(!SED.s) return; const gi=sedGi();
+    metti('scheda', 'blu', SED.dimenticata? 'Da fare: la seduta è aperta da molte ore, chiudila' : 'Da fare: chiudi la seduta in corso',
+      ['#home-fasi [data-hf="p"]'].concat(gi>=0? ['#days [data-go="'+gi+'"] .day-name'] : []), 'sed'); });
+  /* BLU · la registrazione cardio in corso, o finita e ancora da salvare */
+  prova(()=>{ const r=FC.reg || FC.chiudi; if(!r) return;
+    metti('scheda', 'blu', FC.reg? 'Da fare: chiudi la registrazione cardio' : 'Da fare: salva la registrazione cardio',
+      ['#home-fasi [data-hf="c"]', '#home-sport [data-fcvai="'+notifSel(fcDiscDi(r))+'"] .day-name'], 'fc'); });
+  /* BLU · un giorno iniziato (qualcosa segnato) e non chiuso con «Fine»; quello della seduta aperta ha già il suo */
+  prova(()=>{ const sg=sedGi();
+    GIORNI.forEach((g,gi)=>{ if(gi===sg || giornoCompletato(gi)) return;
+      if(wrowsDelGiorno(g).some(r=>exFatto(r.rid)) || TOCCATI.has('rpe-'+gi) || TOCCATI.has('min-'+gi))
+        metti('scheda', 'blu', 'Da fare: giorno iniziato, chiudilo con «Fine»',
+          ['#home-fasi [data-hf="p"]', '#days [data-go="'+gi+'"] .day-name', '#day-'+gi+' .fasi [data-f="f"]'], 'giorno|'+g); }); });
+  /* BLU · la domanda della dieta in Alimentazione (la stessa che compare nella pagina) */
+  prova(()=>{ if(dietaDaChiedere(adesso)) metti('alim', 'blu', 'Da fare: segna se hai seguito la dieta', ['#alim-body .dieta-q .pick-title > span'], 'dieta'); });
+  /* BLU · pesata e foto: la regola dei promemoria della sera (accesi; dall'ora scelta a mezzanotte, finché non è fatto) */
+  prova(()=>{ const c=avvConf(); if(!c.on) return;
+    const hm=c.ora.split(':').map(Number); if(adesso.getHours()*60+adesso.getMinutes()<hm[0]*60+hm[1]) return;
+    const f=avvFattiOggi(oggi);
+    if(tel && !f.pesata) metti('bil', 'blu', 'Da fare: la pesata di stasera', ['#bil-tit'], 'pesata');
+    if(adesso.getDay()===1 && !f.foto) metti('foto', 'blu', 'Da fare: le foto del lunedì',
+      FOTO_VISTE.filter(v=>!(FOTO[v] && FOTO[v].data===oggi)).map(v=>'#foto-grid [data-foto="'+v+'"] .foto-lab, #foto-grid [data-foto="'+v+'"] .foto-ok'), 'foto'); });
+  /* BLU · Impostazioni: quello che si è fermato e si sistema solo a mano (gli stati di passaggio, «in ricerca» o un
+     errore di rete, si sistemano da soli e non hanno il pallino) */
+  prova(()=>{ if(tel && ZP.chiave && dispVuole('zepp') && !zpVerde() && !ZP.inCorso)
+    metti('col', 'blu', 'Da fare: collega il bracciale', sens.concat('#zp-box .imp-tit > span:first-child'), 'zp'); });
+  prova(()=>{ if(hcPuo() && dispHa('hc') && HC.info && HC.info.ok && !hcPronto())
+    metti('col', 'blu', 'Da fare: consenti i dati in Health Connect', sens.concat('#hc-box .imp-tit > span:first-child'), 'hc'); });
+  prova(()=>{ const st=SEMPRE.st;
+    if(window.tmsSeduta && window.tmsSeduta.sempre && sempreVoluto() && sempreDispositivo() && st && st.bluetooth===false)
+      metti('col', 'blu', 'Da fare: riaccendi il Bluetooth', sens.concat('#sempre-box .imp-tit > span:first-child'), 'bt'); });
+  prova(()=>{ if(colAttivo() && (COL.stato==='illeggibile' || COL.stato==='staccato'))
+    metti('col', 'blu', 'Da fare: ricollega il telefono al PC', ['#imp-voci [data-imp-vai="pc"] .day-name', '#col-box .imp-tit > span:first-child'], 'pc'); });
+  /* GIALLO · C17: l'ultima notte (finita oggi o ieri) più corta del bisogno di sonno */
+  prova(()=>{ if(!tel || !ZPD) return;
+    const notti=Object.keys(ZPD.notti).map(k=>ZPD.notti[k]).filter(n=>n && n.id && n.inizio && n.fine).sort((a,b)=>String(a.fine).localeCompare(String(b.fine)));
+    const n=notti[notti.length-1], ieri=dataLoc(new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate()-1));
+    if(!n || (n.id!==oggi && n.id!==ieri)) return;
+    const c=SCHEDA.corpo||{}, b=sonBisogno(c.eta, c.sonno_bisogno);
+    if(sonDormito(n)<b.ore*60) metti('sal', 'giallo', 'Da sapere: hai dormito meno del tuo bisogno', ['#sal-sonno-tit'], 'sonno|'+n.id); });
+  return tutti? out : notifSpegniVisti(out); }
+/* i gialli già visti si spengono; restano accesi solo durante la visita in cui sono stati visti */
+function notifSpegniVisti(l){ const v=notifVisti(); return l.filter(s=>s.colore!=='giallo' || !v[s.chiave] || NOTIF.visita.has(s.chiave)); }
+function notifPaginaAperta(dove){ const p=$(NOTIF_PAGINA[dove]||dove); return !!(p && !p.hidden); }
+/* la pagina che mostra un giallo è aperta: è visto (si ricorda per NOTIF_TIENI giorni, poi si dimentica) */
+function notifSegnaVisti(l, adesso){
+  NOTIF.visita.forEach((d,k)=>{ if(!notifPaginaAperta(d)) NOTIF.visita.delete(k); });   /* uscito dalla pagina: la visita è finita */
+  const v=notifVisti(), lim=dataLoc(new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate()-NOTIF_TIENI)); let cambia=false;
+  l.forEach(s=>{ if(s.colore==='giallo' && !v[s.chiave] && notifPaginaAperta(s.dove)){ v[s.chiave]=dataLoc(adesso); NOTIF.visita.set(s.chiave, s.dove); cambia=true; } });
+  Object.keys(v).forEach(k=>{ if(!(String(v[k])>=lim)){ delete v[k]; cambia=true; } });
+  if(cambia) try{ localStorage.setItem(NOTIF_KEY, JSON.stringify(v)); }catch(e){} }
+/* mette i pallini (nel menu e nelle pagine) e toglie quelli spenti; tocca la pagina solo dove cambia qualcosa */
+function notifDisegna(){
+  NOTIF.prog=false;
+  if(!document || !document.body) return;   /* pagina già chiusa */
+  const adesso=new Date(), tutti=notifSegnali(adesso, true);
+  notifSegnaVisti(tutti, adesso);
+  const mappa=new Map();   /* elemento → {colore, motivi} */
+  const aggiungi=(el, s)=>{ if(!el) return; const x=mappa.get(el)||{colore:'', motivi:[]};
+    if(!x.colore || NOTIF_PESO[s.colore]>NOTIF_PESO[x.colore]) x.colore=s.colore;
+    if(!x.motivi.some(m=>m.t===s.motivo)) x.motivi.push({t:s.motivo, p:NOTIF_PESO[s.colore]}); mappa.set(el, x); };
+  notifSpegniVisti(tutti).forEach(s=>{
+    aggiungi(document.querySelector('#vai-'+s.dove+' .macro-name'), s);
+    s.posti.forEach(q=>{ let l=[]; try{ l=document.querySelectorAll(q); }catch(e){} l.forEach(el=>aggiungi(el, s)); }); });
+  document.querySelectorAll('[data-notif]').forEach(p=>{ if(!mappa.has(p.parentNode)) p.remove(); });
+  mappa.forEach((x, el)=>{
+    let p=[...el.children].find(c=>c.hasAttribute('data-notif'));
+    if(!p){ p=document.createElement('span'); p.setAttribute('data-notif', '1'); p.setAttribute('role', 'img'); }
+    const cls='notif-pt '+x.colore, lab=x.motivi.sort((a,b)=>b.p-a.p).map(m=>tt(m.t)).join(' · ');
+    if(p.className!==cls) p.className=cls;
+    if(p.getAttribute('aria-label')!==lab) p.setAttribute('aria-label', lab);
+    if(el.lastChild!==p) el.appendChild(p); }); }
+/* da chiamare quando cambiano i dati o si ridisegna una pagina: il conto si fa una volta sola, appena finito */
+function notifAggiorna(){ if(NOTIF.prog) return; NOTIF.prog=true;
+  Promise.resolve().then(()=>{ try{ notifDisegna(); }catch(e){ NOTIF.prog=false; } }); }
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) notifAggiorna(); });   /* di ritorno nell'app: l'ora o il giorno possono essere cambiati */
 $('vai-col').onclick=()=>colApri(); $('col-da-ben').onclick=()=>colApri('pc'); $('ben-imp').onclick=()=>colApri();
 $('zp-salva').onclick=()=>{ zpSalvaChiave(); }; $('zp-prova').onclick=()=>{ zpProva(); }; $('zp-togli').onclick=()=>{ zpTogliChiave(); };
 $('zp-sinc').onclick=()=>{ zpSincronizza(true); };
