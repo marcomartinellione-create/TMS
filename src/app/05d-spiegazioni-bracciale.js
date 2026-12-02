@@ -120,6 +120,21 @@ const SPIEG_BR={
      'Morton RW, Murphy KT, McKellar SR, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. <i>Br J Sports Med</i> 52(6):376–384.',
      'Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.']},
 
+/* C17 (02/12/2026, valori da confermare con Marco): bisogno e debito di sonno (09i-sonno-bisogno.js; telefono sonBisogno/
+   sonDebito). Fonti controllate in rete il 02/12/2026 (abstract); le fasce NSF per 6–13 e 14–17 anni da ricontrollare. */
+'br-sonno-bisogno':{t:'Bisogno e debito di sonno',
+  dove:'Corpo › Recupero, riquadro «Ultima notte» e grafico «Sonno per fase» (PC) · Salute › Ultimo riposo (telefono)',
+  a:`Quante ore di sonno servono a notte (il bisogno) e quante ne sono mancate negli ultimi 7 giorni rispetto a quel bisogno (il debito). Il debito si accumula notte dopo notte; una notte più lunga lo ripaga in parte.`,
+  s:[['Il bisogno',`Di serie viene dalle raccomandazioni per età della National Sleep Foundation (Hirshkowitz e coll., 2015), al centro della fascia consigliata: <b>10 h</b> fino a 13 anni (fascia 9–11), <b>9 h</b> da 14 a 17 (8–10), <b>8 h</b> da 18 a 64 (7–9), <b>7 h 30</b> dai 65 anni (7–8). Senza data di nascita vale quello degli adulti. Il coach può scrivere un bisogno personale in Profilo › Modifica parametri (da 4 a 12 ore): allora vale quello, ed è l’unico dato che si salva.`],
+   ['Il debito',`Per ognuna delle notti dei 7 giorni fino all’ultima arrivata, la differenza fra il bisogno e il sonno dormito (le fasi profondo, leggero e REM, come «Dormito»): <div class="spf">debito = Σ (bisogno − dormito)</div> Le notti sopra il bisogno tolgono debito; se il totale va sotto zero è «nessun debito». Le notti senza dati non contano (fra parentesi quante sono state contate, se meno di 7); i sonnellini nemmeno.`],
+   ['Esempio svolto',`Bisogno 8 h. Ultimi 7 giorni: 6 h 30, 7 h, 7 h 15, 8 h 30, 6 h 45, 7 h 30, 7 h. Differenze: 1 h 30 + 1 h + 45 min − 30 min + 1 h 15 + 30 min + 1 h = <b>5 h 30</b> di debito.`],
+   ['Come leggerlo',`Restare per due settimane a 6 ore a notte ha peggiorato l’attenzione quanto una o due notti in bianco, e chi lo faceva non se ne accorgeva (Van Dongen e coll., 2003). Un debito che resta alto settimana dopo settimana conta più di una notte corta. Per gli adulti il consenso degli esperti è di almeno 7 ore a notte con regolarità (Watson e coll., 2015). La linea verde fitta nel grafico «Sonno per fase» è il bisogno.`],
+   ['Limiti',`Il bisogno vero cambia da persona a persona (genetica, allenamento, malattia): quello per età è una media, per questo il coach può scriverne uno personale. Il sonno dormito è quello del bracciale, che riconosce bene quando dormi e meno bene quando sei sveglio a letto (Chinoy e coll., 2021). Bisogno di serie, dormito e debito si ricalcolano ogni volta.`]],
+  b:['Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s sleep time duration recommendations: methodology and results summary. <i>Sleep Health</i> 1(1):40–43.',
+     'Watson NF, Badr MS, Belenky G, et al. (2015). Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. <i>Sleep</i> 38(6):843–844.',
+     'Van Dongen HPA, Maislin G, Mullington JM, Dinges DF (2003). The cumulative cost of additional wakefulness: dose-response effects on neurobehavioral functions and sleep physiology from chronic sleep restriction and total sleep deprivation. <i>Sleep</i> 26(2):117–126.',
+     'Chinoy ED, Cuellar JA, Huwa KE, et al. (2021). Performance of seven consumer sleep-tracking devices compared with polysomnography. <i>Sleep</i> 44(5):zsaa291.']},
+
 /* E23 (02/12/2026, valori da confermare con Marco): tendenza del peso, ritmo e data prevista (09h-peso-tendenza.js; telefono
    pesTendenza/pesRitmo). Fonti controllate in rete il 02/12/2026 (pagine del libro di Walker, abstract degli articoli). */
 'peso-tendenza':{t:'Tendenza del peso, ritmo e data prevista',

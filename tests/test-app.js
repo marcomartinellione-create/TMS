@@ -3220,7 +3220,7 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi' &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno' &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
@@ -5949,6 +5949,74 @@ console.log('--- T17b: E23 · tendenza del peso, ritmo e data prevista (PC e tel
   ok(sd.getElementById('infov').style.display === 'flex' && /Tendenza del peso, ritmo e data prevista/.test(sd.getElementById('info-corpo').textContent), 'telefono: la «i» apre la stessa nota del PC');
   sw.eval('PESATE.push({id:"oggi", data:dataLoc(new Date()), ora:"07:00:00", peso:76}); renderAndamento()');
   ok(sw.eval('pesPuntiTendenza().length') === 91, 'telefono: una pesata nuova, dopo l\'ultimo giorno del PC, entra subito nella tendenza');
+  sub.window.close();
+}
+
+console.log('--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi calcoli) ---');
+{
+  /* 02/12/2026, C17 dell'elenco di Marco (fatta in autonomia, valori da confermare): bisogno per età (centro della fascia NSF) o
+     scritto dal coach; debito = somma di (bisogno − dormito) delle notti dei 7 giorni fino all'ultima. Si salva solo il bisogno scritto. */
+  const { generaRecuperoFinto } = require(path.join(ROOT, 'tools', 'recupero-finto.js'));
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const finti = generaRecuperoFinto({ giorni: 21, seme: 11, fine: '2026-11-25' });
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'sara', nome: 'Sara', creato: '2026-01-01' }], active: 'sara' }));
+  await fsmem.writeFile('TMS_Dati/sara/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/sara/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/sara/corpo.json', J({ dati_utente: { nome: 'Sara', sesso: 'F', altezza: 165, nascita: '1955-03-01', peso: 60 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/sara/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  const B = (eta, s) => JSON.parse(E('JSON.stringify(sonnoBisogno(' + J(eta) + ',' + J(s) + '))'));
+  ok(B(30, '').ore === 8 && B(30, '').fonte === 'eta' && B(70, '').ore === 7.5 && B(16, '').ore === 9 && B(10, '').ore === 10 && B(0, '').ore === 8 && B(0, '').fonte === 'adulti' &&
+     B(30, 6.5).ore === 6.5 && B(30, 6.5).fonte === 'coach' && B(30, 20).ore === 8,
+     'bisogno: 8 h da 18 a 64 anni, 7 h 30 dai 65, 9 h da 14 a 17, 10 h sotto i 14; senza età quello degli adulti; quello scritto dal coach (4–12 h) vale sopra tutti');
+  /* l'esempio della nota: 6 h 30, 7, 7 h 15, 8 h 30, 6 h 45, 7 h 30, 7 h con bisogno 8 h → 5 h 30; una notte di 8 giorni prima non conta */
+  { const N = [[18, 600], [19, 390], [20, 420], [21, 435], [22, 510], [23, 405], [24, 450], [25, 420]].map(x => ({ id: '2026-11-' + x[0], min: x[1] }));
+    const r = JSON.parse(E('JSON.stringify(sonnoDebito(' + J(N) + ',8))'));
+    ok(r.min === 330 && r.notti === 7 && r.fine === '2026-11-25' && E('sonnoRiga(sonnoBisogno(30,""), sonnoDebito(' + J(N) + ',8))') === 'bisogno 8 h (per l’età) · debito degli ultimi 7 giorni 5 h 30',
+       'debito: l\'esempio della nota = 5 h 30 sulle 7 notti fino all\'ultima (quella di 8 giorni prima non conta)');
+    ok(E('sonnoRiga(sonnoBisogno(30,""), sonnoDebito(' + J(N.slice(-5).map(n => ({ id: n.id, min: 600 }))) + ',8))') === 'bisogno 8 h (per l’età) · nessun debito negli ultimi 7 giorni (5 notti)',
+       'debito: le notti lunghe ripagano (mai sotto zero) e la riga dice quante notti ha contato'); }
+  /* Corpo › Recupero */
+  E('recuperoUnisci(DOC,' + J(finti) + '); corpoVistaImposta("recupero"); recuperoPer=30; showTab("corpo")'); await settle(300);
+  const atteso = (() => { const nt = finti.notti.filter(n => n.id >= '2026-11-19'); let s = 0; nt.forEach(n => { s += 7.5 * 60 - n.fasi.filter(f => f[2] !== 'sveglio').reduce((a, f) => a + f[1] - f[0], 0); }); return Math.max(0, Math.round(s)); })();
+  const riga = d.querySelector('#recupero-box .recu-notte .recu-bisogno'), testo = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
+  ok(testo === E('sonnoProfilo(recuperoNorm(DOC.recupero).notti).riga') && testo.startsWith('bisogno 7 h 30 (per l’età) · ') && (atteso ? testo.includes(E('sonnoDurata(' + atteso + ')')) : /nessun debito/.test(testo)),
+     'Recupero › Ultima notte: «bisogno 7 h 30 (per l’età)» (71 anni) e il debito dei 7 giorni → ' + testo);
+  ok(!!d.querySelector('#recupero-box svg.recu-barre line.recu-bisogno-l') && /bisogno 7 h 30/.test(d.querySelector('#recupero-box svg.recu-barre').parentNode.querySelector('h4').textContent),
+     'Sonno per fase: la linea del bisogno nel grafico e nel titolo');
+  riga.querySelector('[data-spieg="br-sonno-bisogno"]').click(); await settle(30);
+  ok(/Bisogno e debito di sonno/.test(d.getElementById('modal').textContent) && /Van Dongen/.test(d.getElementById('modal').textContent), 'la riga ha il suo «?» con la nota e le fonti');
+  E('closeModal()');
+  /* il bisogno personale: Profilo › Modifica parametri, l'unico dato che si salva; va al telefono */
+  E('anagraficaModal()'); await settle(30);
+  ok(d.getElementById('m-sonno').value === '' && d.getElementById('m-sonno').getAttribute('placeholder') === '7.5', 'Modifica parametri: «Bisogno di sonno (ore)» vuoto, col valore per l\'età come suggerimento');
+  d.getElementById('m-sonno').value = '8.5'; d.getElementById('m-ok').click(); await settle(500);
+  { const co = JSON.parse(await fsmem.readFile('TMS_Dati/sara/corpo.json'));
+    ok(co.dati_utente.sonno_bisogno === 8.5 && !/debito|dormito/.test(J(co)) && E('costruisciSchedaJSON({}, false).corpo.sonno_bisogno') === 8.5,
+       'salvato solo il bisogno scritto (8,5 h), che va al telefono con la scheda; debito e dormito non si salvano'); }
+  E('showTab("corpo")'); await settle(200);
+  const rigaCoach = d.querySelector('#recupero-box .recu-bisogno').textContent.replace(/\?\s*$/, '').trim();
+  ok(rigaCoach.startsWith('bisogno 8 h 30 (scritto dal coach) · '), 'col bisogno del coach la riga lo dice → ' + rigaCoach);
+  ok(E('LANG="en"; var x=sonnoProfilo(recuperoNorm(DOC.recupero).notti).riga; LANG="it"; x').startsWith('need 8 h 30 (written by the coach) · '), 'EN: «need 8 h 30 (written by the coach) · …»');
+  ok(errors.length === 0, 'C17 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* il telefono: con le stesse notti e lo stesso bisogno, la stessa riga in Salute › Ultimo riposo */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'sara', nome: 'Sara' }, esportata: '2026-11-25',
+    corpo: { altezza: 165, sesso: 'F', eta: 71, sonno_bisogno: 8.5 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 40, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {}; } });
+  await settle(300);
+  const sw = sub.window;
+  sw.eval('ZPD=zpdVuoto(); ' + J(finti.notti) + '.forEach(function(n){ ZPD.notti[n.id]=n; })');
+  ok(sw.eval('sonRigaTel()') === rigaCoach, 'telefono: la stessa riga del PC (stessi calcoli) → ' + sw.eval('sonRigaTel()'));
+  ok(/bisogno 8 h 30/.test(sw.eval('salHtmlBisogno()')) && /data-info="br-sonno-bisogno"/.test(sw.eval('salHtmlBisogno()')) && sw.eval('"br-sonno-bisogno" in SAL_INFO.it'),
+     'telefono: la riga in Ultimo riposo con la «i» della stessa nota');
+  sw.eval('SCHEDA.corpo.sonno_bisogno=0');
+  ok(sw.eval('sonRigaTel()').startsWith('bisogno 7 h 30 (per l’età)'), 'telefono: senza bisogno del coach quello per l\'età (dall\'età della scheda)');
   sub.window.close();
 }
 

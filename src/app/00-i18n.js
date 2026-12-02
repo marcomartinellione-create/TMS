@@ -1408,6 +1408,10 @@ const EN={
   'Nessuna notte in questo periodo.':'No nights in this period.', 'Servono almeno 2 giorni con questo dato.':'At least 2 days with this value are needed.',
   'Media della settimana':'Weekly average', 'Recupero · media dei giorni':'Recovery · average of the days', 'Misure del Corpo':'Body measurements',
   'Notti':'Nights', 'Sonno':'Sleep', 'HRV ms':'HRV ms',
+  /* ── C17: bisogno e debito di sonno (09i-sonno-bisogno.js) e bisogno personale nei parametri ── */
+  'bisogno':'need', 'scritto dal coach':'written by the coach', 'per l’età':'for the age', 'adulti, senza data di nascita':'adults, no date of birth',
+  'debito degli ultimi 7 giorni':'debt over the last 7 days', 'nessun debito negli ultimi 7 giorni':'no debt over the last 7 days', 'notte':'night', 'notti':'nights',
+  'Bisogno di sonno (ore)':'Sleep need (hours)', '— vuoto = quello per l’età; il Recupero dice il debito degli ultimi 7 giorni':'— empty = the one for the age; Recovery shows the debt over the last 7 days',
   /* ── E23: tendenza del peso, ritmo e data prevista (09h-peso-tendenza.js) e peso obiettivo nei parametri ── */
   'Tendenza':'Trend', 'tendenza':'trend', 'tendenza stabile':'stable trend', 'kg a settimana':'kg a week',
   'tendenza: nessuna pesata nelle ultime 4 settimane':'trend: no weigh-in in the last 4 weeks',

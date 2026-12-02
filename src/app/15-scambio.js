@@ -94,7 +94,9 @@ function costruisciSchedaJSON(videoMap, modificabile){
       metab_basale:+u.metab_basale||0, livello_attivita:+u.livello_attivita||0,
       /* E23 (telefono dalla 1.15): il peso obiettivo scritto dal coach e i punti della tendenza del peso che ha il PC (pesate e
          misure scritte a mano degli ultimi 120 giorni, [data, kg]): il telefono fa gli stessi calcoli sugli stessi punti */
-      peso_obiettivo:(+u.peso_obiettivo>0)? +u.peso_obiettivo : 0, pesi:pesoPuntiTelefono(DOC)},
+      peso_obiettivo:(+u.peso_obiettivo>0)? +u.peso_obiettivo : 0, pesi:pesoPuntiTelefono(DOC),
+      /* C17: il bisogno di sonno scritto dal coach (0 = quello per l'età, che il telefono calcola dall'età qui sopra) */
+      sonno_bisogno:(+u.sonno_bisogno>=SONNO_MIN && +u.sonno_bisogno<=SONNO_MAX)? +u.sonno_bisogno : 0},
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(rows),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */

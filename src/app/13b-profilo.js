@@ -136,6 +136,8 @@ function anagraficaModal(){
       <div class="lat-nota" id="m-palestra" style="margin-top:4px">${palestraTesto(u)}</div></div>
     <div class="field"><label>${t('Peso obiettivo (kg)')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— vuoto = nessuno; nel grafico del peso il Corpo dice quando ci si arriva')}</span></label>
       <input id="m-pesobj" type="number" step="0.1" min="30" max="300" value="${(+u.peso_obiettivo>0)? u.peso_obiettivo : ''}"></div>
+    <div class="field"><label>${t('Bisogno di sonno (ore)')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— vuoto = quello per l’età; il Recupero dice il debito degli ultimi 7 giorni')}</span></label>
+      <input id="m-sonno" type="number" step="0.25" min="4" max="12" value="${(+u.sonno_bisogno>0)? u.sonno_bisogno : ''}" placeholder="${sonnoBisogno(etaOf(u), '').ore}"></div>
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
   { const ps=document.getElementById('m-palestra-id'), pn=document.getElementById('m-palestra'); if(ps && pn) ps.onchange=()=>{ pn.innerHTML=palestraTesto(u, ps.value); }; }
   document.getElementById('m-ok').onclick=()=>{ const nome=document.getElementById('m-nome').value.trim();
@@ -156,6 +158,10 @@ function anagraficaModal(){
     { const el=document.getElementById('m-pesobj'), v=el? el.value : '', n=+v, prima=+u.peso_obiettivo||0;
       if(v!=='' && n>=30 && n<=300) u.peso_obiettivo=Math.round(n*10)/10; else delete u.peso_obiettivo;
       if((+u.peso_obiettivo||0)!==prima) perTelefono=true; }
+    /* C17: il bisogno di sonno personale (scritto dal coach; vuoto = quello per l'età); va al telefono con la scheda */
+    { const el=document.getElementById('m-sonno'), v=el? el.value : '', n=+v, prima=+u.sonno_bisogno||0;
+      if(v!=='' && n>=SONNO_MIN && n<=SONNO_MAX) u.sonno_bisogno=Math.round(n*4)/4; else delete u.sonno_bisogno;
+      if((+u.sonno_bisogno||0)!==prima) perTelefono=true; }
     const p=profili.find(x=>x.slug===activeProfile); if(p&&nome)p.nome=nome;
     persist('corpo'); persist('profili'); closeModal(); renderProfilo();
     if(perTelefono && typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } };

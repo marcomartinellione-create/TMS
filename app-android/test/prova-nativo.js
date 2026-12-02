@@ -540,6 +540,9 @@ async function apri(opz = {}) {
     ok(Array.isArray(wg[1].kp) && wg[1].kp.length === 4 && Math.abs(wg[1].kp.reduce((a, b) => a + b, 0) - wg[1].kcal) <= 2 && wg[1].fcRip === 55 && wg[1].fcMax === 180 &&
        wg[1].L.battito === 'battito' && wg[1].L.kcalL === 'calorie' && wg[1].L.oggi === 'Oggi' && 'tipica' in wg[1],
        'widget a fasce: le quattro parti delle calorie (somma = totale), battito a riposo e massimo (208 − 0,7 × 40 = 180) per la barra del battito, la giornata tipica e i nomi delle fasce');
+    /* C17: con quella notte (400 minuti dormiti, 40 anni → bisogno 8 h) il debito dei 7 giorni è 1 h 20, su una notte sola */
+    ok(E('sonRigaTel()') === 'bisogno 8 h (per l’età) · debito degli ultimi 7 giorni 1 h 20 (1 notte)' && /class="fine sal-bisogno"/.test(E('salHtmlBisogno()')),
+       'Salute › Ultimo riposo: bisogno e debito di sonno (' + E('sonRigaTel()') + ')');
     const n = reg.chiamate.filter(x => x[0] === 'widget').length;
     E('widgetAggiorna()'); await attendi(20);
     ok(reg.chiamate.filter(x => x[0] === 'widget').length === n, 'widget: senza «forza» al massimo una volta al minuto');
@@ -589,7 +592,7 @@ async function apri(opz = {}) {
        'Salute: sotto le calorie di oggi il suggerimento della dieta per la fase (cut), da dove parte (5 giorni col bracciale) e il tasto della spiegazione');
     /* spiegazioni: tasto «i» → finestra coi testi del PC; indietro la chiude */
     const nTasti = d.querySelectorAll('#sal [data-info]').length;
-    const NOTE_TEL = ['br-battito', 'br-fc-riposo', 'br-hrv', 'br-pelle', 'br-resp', 'br-stress', 'br-passi', 'br-sonno', 'br-calorie', 'dieta-suggerita', 'peso-tendenza'];
+    const NOTE_TEL = ['br-battito', 'br-fc-riposo', 'br-hrv', 'br-pelle', 'br-resp', 'br-stress', 'br-passi', 'br-sonno', 'br-calorie', 'dieta-suggerita', 'peso-tendenza', 'br-sonno-bisogno'];
     ok(nTasti >= 7 && NOTE_TEL.every(k => E('"' + k + '" in SAL_INFO.it')) && E('Object.keys(SAL_INFO.en).join()') === E('Object.keys(SAL_INFO.it).join()'),
        'spiegazioni: ' + nTasti + ' tasti «i» nella Salute e ' + E('Object.keys(SAL_INFO.it).length') + ' spiegazioni in italiano e in inglese (anche la tendenza del peso)');
     d.querySelector('#sal [data-info="br-passi"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));

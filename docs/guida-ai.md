@@ -653,7 +653,14 @@ Due modi per registrare una seduta:
   sola. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
   temperatura della pelle come scarto dal solito, respirazione, stress, passi con la media di 7
   giorni), l'ultima notte (orari, ore dormite = profondo + leggero + REM, punteggio, ipnogramma
-  con le quattro fasi nel tempo, minuti e % per fase, sonnellini), il sonno per fase a barre,
+  con le quattro fasi nel tempo, minuti e % per fase, sonnellini, e la riga «bisogno 8 h (per l'età) ·
+  debito degli ultimi 7 giorni 3 h 20»: BISOGNO DI SONNO di serie al centro della fascia NSF per età
+  (Hirshkowitz 2015: 10 h sotto i 14 anni, 9 h 14-17, 8 h 18-64, 7 h 30 dai 65; senza età 8 h) o
+  quello scritto dal coach in Profilo › Modifica parametri (dati_utente.sonno_bisogno, 4-12 ore,
+  l'unico dato salvato, va al telefono come corpo.sonno_bisogno); DEBITO = somma di (bisogno −
+  dormito) delle notti dei 7 giorni fino all'ultima, mai sotto zero, notti senza dati e sonnellini
+  esclusi (09i-sonno-bisogno.js; nota br-sonno-bisogno; valori del 02/12/2026 da confermare con
+  Marco)), il sonno per fase a barre (con la linea verde fitta del bisogno),
   l'andamento di HRV e battito a riposo con la fascia «il suo solito» e la media della settimana
   (ISO) accanto a peso e massa grassa dello Storico misure. Periodo dei grafici: ultimi 30 giorni
   (predefinito) o 7. «Il suo solito» = media ± 1,5 deviazioni standard dei valori dei 30 giorni
@@ -1044,7 +1051,8 @@ respirazione, stress) col colore dello stato rispetto al SOLITO della persona (m
 prima, servono almeno 4 giorni; SpO2, stress e punteggio del sonno con soglie fisse): verde nella norma, ocra da tenere
 d'occhio, rosso lontano dal solito, grigio senza abbastanza storia, ognuno con la linea dei 14 giorni; l'ULTIMO RIPOSO (la
 notte appena passata, o il sonnellino più recente se è più nuovo) col punteggio nell'anello, l'ipnogramma a livelli
-(sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo; il battito di
+(sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo, e sotto la
+riga del bisogno e del debito di sonno degli ultimi 7 giorni (stessi calcoli del PC, nota br-sonno-bisogno); il battito di
 oggi minuto per minuto (dalle registrazioni del bracciale) e lo stress di oggi a mezz'ore coi colori dei livelli. «Aggiorna»
 sincronizza subito. Senza la chiave il battito c'è lo stesso e la parte del sonno porta a Impostazioni › Sensori ›
 Bracciale. Legge i dati già sul telefono; al PC vanno gli eventi tms-sonno e tms-bracciale (lo storico è in Corpo ›
