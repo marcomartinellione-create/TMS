@@ -122,8 +122,15 @@ function recMappa(R){
   R.notti.forEach(n=>{ const d=recDataOk(n.id)||recDataOk(String(n.fine||'').slice(0,10)); if(d) voce(d).n=n; });
   /* i giorni coi CAMPIONI del bracciale (APK 1.10.0, 09f-bracciale.js): i valori del giorno e SpO2, respirazione e HRV
      della notte si calcolano qui dai campioni e prendono il posto delle medie arrivate dai telefoni di prima */
-  brDateCaricate().forEach(d=>{ const g=brGiornoValori(d, R.notti); if(g){ const v=voce(d); v.g=Object.assign({}, v.g||{}, g); v.grezzo=true; } });
-  Object.keys(M).forEach(d=>{ const x=M[d]; if(x.n){ const nv=brNotteValori(x.n); if(nv) x.n=Object.assign({}, x.n, nv); } });
+  /* la temperatura della pelle conta solo nel sonno (02/12/2026, approvato da Marco; brGiornoValori): in un giorno coi campioni
+     vale SOLO quella ricalcolata dai campioni (anche se manca), mai una media vecchia salvata da un telefono di prima, che di
+     giorno poteva essere la media dell'intera giornata (il 26/11 di Marco: 32,14 °C) */
+  brDateCaricate().forEach(d=>{ const g=brGiornoValori(d, R.notti); if(g){ const v=voce(d), prima=Object.assign({}, v.g||{}); delete prima.tempPelle;
+    v.g=Object.assign(prima, g); v.grezzo=true; } });
+  Object.keys(M).forEach(d=>{ const x=M[d]; if(x.n){ const nv=brNotteValori(x.n); if(nv) x.n=Object.assign({}, x.n, nv); }
+    /* un giorno con le sole medie (telefoni fino alla 1.9.0) senza la notte che finisce quel giorno: la sua pelle era la media
+       della giornata (lo stesso ripiego di allora), quindi non conta; con la notte era quella della notte e resta */
+    else if(!x.grezzo && x.g && x.g.tempPelle!=null){ x.g=Object.assign({}, x.g); delete x.g.tempPelle; } });
   return M;
 }
 /* i mesi di campioni che servono ai grafici (periodo + i 30 giorni del «suo solito»), letti in sottofondo; arrivati,

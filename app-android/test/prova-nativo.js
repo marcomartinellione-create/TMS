@@ -588,6 +588,15 @@ async function apri(opz = {}) {
     E(`(function(){ ZPD.s[46]=(ZPD.s[46]||[]).concat([[Date.now()-33*86400000, 33.5], [Date.now()-31*86400000, 33.6]]); zpPota(); })()`);
     ok(!E('ZPD.s[46].some(v=>v[0]<Date.now()-32*86400000)') && E('ZPD.s[46].some(v=>v[1]===33.6)'),
        'bracciale: la temperatura della pelle si tiene 32 giorni (quella di 33 giorni fa si toglie, quella di 31 resta)');
+    /* la pelle conta solo nel sonno (02/12/2026, approvato da Marco): 6 e 5 giorni fa, la notte solo nel secondo */
+    { const g = n => E(`dataLoc(new Date(Date.now()-${n}*86400000))`), A = g(6), B = g(5);
+      const pelleDi = d => E(`(function(){ const v=zpGiornoValori('${d}'); return v && v.tempPelle!=null? v.tempPelle : null; })()`);
+      E(`(function(){ const a0=new Date('${A}T00:00:00').getTime(), b0=new Date('${B}T00:00:00').getTime();
+        ZPD.notti['${B}']={id:'${B}', inizio:'${A}T23:00', fine:'${B}T07:00', fasi:[[0,480,'leggero']], _da:b0-3600000, _a:b0+7*3600000};
+        ZPD.s[46]=(ZPD.s[46]||[]).concat([[a0+14*3600000, 31], [b0+2*3600000, 35.6], [b0+4*3600000, 35.8], [b0+14*3600000, 31]]); })()`);
+      ok(pelleDi(A) === null && pelleDi(B) === 35.7,
+         'bracciale: la pelle conta solo nel sonno (un giorno senza notte non ce l\'ha; con la notte la media della finestra, 35,7, senza il 31 del pomeriggio)');
+      E(`delete ZPD.notti['${B}']`); }
     await E('zpdSalva()');   /* la Salute rilegge i dati del bracciale dal telefono */
     await E('salApri()'); await attendi(80);
     const kc = d.getElementById('sal-kcal');
