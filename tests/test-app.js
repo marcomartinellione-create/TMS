@@ -6101,6 +6101,75 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
   sub.window.close();
 }
 
+console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefono, stessi calcoli) ---');
+{
+  /* 02/12/2026, E21 dell'elenco di Marco (fatta in autonomia, valori da confermare): consumo = kcal del piano nei giorni
+     «seguita» − ritmo del peso (E23) ÷ 7 × 7.700, sui 28 giorni fino all'ultima pesata; serve l'80 % dei giorni segnati. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  const PES = []; for (let i = 90; i >= 1; i--) PES.push({ id: fa(i) + 'T07:00:00|x', data: fa(i), ora: '07:00:00', peso: +(82 - (90 - i) * 0.4 / 7).toFixed(2) });
+  /* segnata «seguita» 25 dei 28 giorni fino all'ultima pesata (ieri), 2 «non seguita», 1 non segnato */
+  const ader = {}; for (let i = 1; i <= 28; i++) ader[fa(i)] = { v: (i === 5 || i === 9) ? 'no' : 'si' }; delete ader[fa(12)];
+  const righe = [{ pasto: 'Pranzo', alimento: 'Fiocchi di avena', grammi: 500 }];
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'rino', nome: 'Rino', creato: '2026-01-01' }], active: 'rino' }));
+  await fsmem.writeFile('TMS_Dati/rino/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/rino/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/rino/corpo.json', J({ dati_utente: { nome: 'Rino', sesso: 'M', altezza: 180, nascita: '1990-05-01', peso: 78, metab_basale: 1750, livello_attivita: 1.5, faseAlim: 'cut' }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/rino/alimentazione.json', J({ bulk: [], mant: [], cut: righe, periodi: [{ fase: 'cut', dal: fa(70), al: '', righe: righe }], aderenza: ader }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* il calcolo puro: l'esempio della nota */
+  { const G = n => Array.from({ length: 28 }, (_, i) => ({ data: 'g' + i, kcal: 2200, v: i < n ? 'si' : '' }));
+    const r = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(25)) + '))')), r2 = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(20)) + '))'));
+    ok(r.kcal === 2640 && E('consumoRiga(' + J(r) + ')') === 'consumo dal peso: ' + E('nf(2640,0)') + ' kcal (25 giorni segnati su 28)', 'calcolo: piano da 2.200 kcal seguito 25 giorni su 28, peso −0,4 kg a settimana → 2.640 kcal');
+    ok(r2.manca === 'dieta' && E('consumoRiga(' + J(r2) + ')') === 'consumo dal peso: servono 23 giorni su 28 con la dieta segnata «seguita» (finora 20)' &&
+       E('consumoRiga(consumoDalPeso(null,[]))') === 'consumo dal peso: servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni',
+       'se i dati non bastano la riga dice cosa manca (giorni segnati sotto l\'80 %, oppure il ritmo del peso)'); }
+  await E('pesateUnisci(DOC,' + J(PES) + ',function(){ return Promise.resolve(true); })'); E('persist("corpo"); showTab("alimentazione")'); await settle(300);
+  const kPiano = E('consumoPianoDi("' + fa(3) + '")'), ritmo = E('pesoTendenzaCorpo().ritmo.settimana');
+  const atteso = Math.round((kPiano - ritmo / 7 * 7700) / 10) * 10;
+  const riga = d.querySelector('#panel-alimentazione .ds-peso'), testo = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
+  ok(kPiano > 1000 && testo === 'consumo dal peso: ' + E('nf(' + atteso + ',0)') + ' kcal (25 giorni segnati su 28)',
+     'Alimentazione › Suggerimento: «consumo dal peso: … kcal (25 giorni segnati su 28)» (piano ' + kPiano + ' kcal, ritmo ' + (ritmo && ritmo.toFixed(2)) + ') → ' + testo);
+  ok(!!riga.querySelector('[data-spieg="consumo-dal-peso"]') && d.querySelectorAll('#panel-alimentazione [data-ds-base]').length === 2 && d.querySelector('#panel-alimentazione [data-ds-base="stima"]').classList.contains('is-on'),
+     'la riga ha il suo «?» e sotto la scelta «stimato / dal peso» (di serie lo stimato)');
+  const consumoStimato = d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent;
+  d.querySelector('#panel-alimentazione [data-ds-base="peso"]').click(); await settle(100);
+  ok(d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent === E('nf(' + atteso + ',0)') + ' kcal' && /dal peso e dalla dieta segnata/.test(d.querySelector('#panel-alimentazione .ds-box').textContent) &&
+     d.querySelector('#panel-alimentazione [data-ds-base="peso"]').classList.contains('is-on'),
+     'scelto «dal peso»: il suggerimento parte da quel consumo (prima ' + consumoStimato + ')');
+  { const co = J(JSON.parse(await fsmem.readFile('TMS_Dati/rino/corpo.json'))) + (fsmem._files.get('TMS_Dati/rino/alimentazione.json') || '');
+    ok(!/consumo|dsBase|peso"\s*:\s*"peso/.test(co.replace(/"peso":\s*[\d.]+/g, '')), 'niente si salva (né il consumo né la scelta)'); }
+  d.querySelector('#panel-alimentazione [data-ds-base="stima"]').click(); await settle(100);
+  ok(d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent === consumoStimato, 'di nuovo «stimato»: torna il consumo di prima');
+  ok(E('LANG="en"; var x=consumoRiga(consumoProfilo()); LANG="it"; x').startsWith('use from weight: '), 'EN: «use from weight: …»');
+  const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)')), dieteTel = JSON.parse(E('JSON.stringify(dietePerTelefono())'));
+  const rigaPC = E('consumoRiga(consumoProfilo())');
+  ok(dieteTel.length === 1 && dieteTel[0].kcal === kPiano, 'al telefono vanno i periodi degli ultimi 60 giorni coi totali del piano (arrotondati come sul PC)');
+  ok(errors.length === 0, 'E21 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* il telefono: stessi punti del peso, stessi periodi, i giorni segnati sul telefono → la stessa riga */
+  const segni = {}; Object.keys(ader).forEach(k => { segni[k] = ader[k].v; });
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'rino', nome: 'Rino' }, esportata: fa(0),
+    corpo: Object.assign({}, corpoTel, { eta: 36 }), diete: dieteTel, riscaldamento: [], ultima: {}, video: {},
+    dieta: { fase: 'cut', label: 'Cut', tot: { kcal: kPiano, proteine: 60, carboidrati: 300, grassi: 30, fibre: 40 }, righe: [{ pasto: 'Pranzo', alimento: 'Fiocchi di avena', grammi: 500, kcal: kPiano }] },
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {};
+      win.localStorage.setItem('tms-dieta-rino', J({ dal: fa(70), giorni: segni })); } });
+  await settle(300);
+  const sw = sub.window;
+  /* stessi numeri; il telefono scrive le migliaia col punto (salNum), il PC con nf: si confrontano senza */
+  const senzaMigliaia = s => String(s).replace(/(\d)\.(\d{3})/g, '$1$2');
+  ok(senzaMigliaia(sw.eval('cpRiga(cpTel())')) === senzaMigliaia(rigaPC), 'telefono: la stessa riga del PC → ' + sw.eval('cpRiga(cpTel())') + ' | PC: ' + rigaPC);
+  ok(/consumo dal peso/.test(sw.eval('salHtmlDieta()')) && /data-info="consumo-dal-peso"/.test(sw.eval('salHtmlDieta()')) && sw.eval('"consumo-dal-peso" in SAL_INFO.it'),
+     'telefono, Salute: la riga nel suggerimento della dieta, con la «i» della stessa nota');
+  sub.window.close();
+}
+
 console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');
 {
   /* 30/11/2026, A1 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): «Dalla scorsa» apre la finestra

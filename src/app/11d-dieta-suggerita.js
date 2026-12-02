@@ -38,9 +38,15 @@ function dsConsumo(){
   if(vals.length>=DS_MIN_GIORNI) return {kcal:vals.reduce((a,b)=>a+b, 0)/vals.length, giorni:vals.length, fonte:'bracciale', nBracciale:vals.length};
   const fabb=bodyCalc(DOC.dati_utente||{}).metab;
   return fabb>=800? {kcal:fabb, giorni:0, fonte:'profilo', nBracciale:vals.length} : null; }
+/* E21: quale consumo usa il suggerimento, scelto dal coach nel riquadro: 'stima' (bracciale o profilo, di serie) o 'peso'
+   (dal peso e dalla dieta segnata, 09k-consumo-peso.js). Resta finché l'app è aperta, per profilo, e non si salva. */
+const dsBaseScelta={};
+function dsBase(){ return dsBaseScelta[activeProfile]==='peso'? 'peso' : 'stima'; }
 /* il suggerimento del profilo aperto per una fase (quella del piano mostrato) */
-function dsPerProfilo(fase){
-  const c=dsConsumo(); if(!c) return null;
+function dsPerProfilo(fase, cp){
+  let c=dsConsumo();
+  if(dsBase()==='peso' && cp && cp.kcal>=800) c={kcal:cp.kcal, giorni:cp.segnati, fonte:'peso'};
+  if(!c) return null;
   const oggi=recYmd(new Date()), C=kcCorpoAl(oggi), P=kcProfiloAl(oggi);
   const s=dsSuggerisci({fase:fase, consumo:c.kcal, peso:C.peso, grasso:C.grasso, esperienza:(DOC.dati_utente||{}).esperienza, rmr:P? P.rmr : 0});
   if(s){ s.fonte=c.fonte; s.giorni=c.giorni; }
@@ -54,8 +60,12 @@ function dsCarica(){
 const dsKg=x=>(x>0? '+' : x<0? '−' : '±')+nf(Math.abs(x), 1);
 /* il riquadro accanto al piano: da mangiare, ritmo, proteine e grassi, e quanto si scosta il piano */
 function pannelloSuggerimento(fase, kcPiano){
-  const s=dsPerProfilo(fase), tit=`${t('Suggerimento per la fase')} <span class="muted">${esc(t(FASE_LAB[fase]||fase))}</span>${spiegaBtn('dieta-suggerita')}`;
-  if(!s) return `<div class="lat ds-box"><h4>${tit}</h4><div class="lat-nota">${t('Servono il peso e le calorie bruciate dal bracciale (almeno 4 giorni interi) o, nel tab Corpo, metabolismo basale e livello di attività.')}</div></div>`;
+  const cp=consumoProfilo(), s=dsPerProfilo(fase, cp), tit=`${t('Suggerimento per la fase')} <span class="muted">${esc(t(FASE_LAB[fase]||fase))}</span>${spiegaBtn('dieta-suggerita')}`;
+  /* E21: la riga del consumo dal peso e, quando c'è, la scelta di quale consumo usare */
+  const B=(k,lab)=>`<button class="btn btn--sm${dsBase()===k?' is-on':''}" data-ds-base="${k}" aria-pressed="${dsBase()===k}">${t(lab)}</button>`;
+  const rigaPeso=`<div class="lat-nota ds-peso">${esc(consumoRiga(cp))}${spiegaBtn('consumo-dal-peso','',true)}</div>`+
+    (cp.kcal>=800? `<div class="ds-base no-print" style="margin-top:6px"><span class="gruppo" role="group" aria-label="${esc(t('Consumo da usare'))}">${B('stima','stimato')}${B('peso','dal peso')}</span></div>` : '');
+  if(!s) return `<div class="lat ds-box"><h4>${tit}</h4><div class="lat-nota">${t('Servono il peso e le calorie bruciate dal bracciale (almeno 4 giorni interi) o, nel tab Corpo, metabolismo basale e livello di attività.')}</div>${rigaPeso}</div>`;
   const r=s.kgSett, ritmo= s.fase==='mant'? t('peso stabile')
     : `${s.fase==='cut'? `${dsKg(r[2])} / ${dsKg(r[0])}` : (r[0]===r[2]? dsKg(r[1]) : `${dsKg(r[0])} / ${dsKg(r[2])}`)} kg ${t('a settimana')}`;
   let conf='';
@@ -63,7 +73,8 @@ function pannelloSuggerimento(fase, kcPiano){
     conf=`<div class="lat-num ds-piano"><span>${t('Il piano')}</span><b style="color:${dentro? 'var(--ok)' : (d>0? 'var(--orange)' : 'var(--violet)')}">${dentro? t('dentro il suggerimento') : `${nf(Math.abs(d),0)} kcal ${d>0? t('sopra') : t('sotto')}`}</b></div>`; }
   return `<div class="lat ds-box"><h4>${tit}</h4>
     <div class="lat-num"><span>${t('Consumo')}</span><b>${nf(s.consumo,0)} kcal</b></div>
-    <div class="lat-nota">${s.fonte==='bracciale'? `${t('media di')} ${s.giorni} ${t('giorni interi col bracciale')}` : t('dal fabbisogno del profilo (metabolismo basale × livello di attività)')}</div>
+    <div class="lat-nota">${s.fonte==='bracciale'? `${t('media di')} ${s.giorni} ${t('giorni interi col bracciale')}` : s.fonte==='peso'? t('dal peso e dalla dieta segnata «seguita» (scelto qui sotto)') : t('dal fabbisogno del profilo (metabolismo basale × livello di attività)')}</div>
+    ${rigaPeso}
     <div class="lat-num ds-kcal"><span>${t('Da mangiare')}</span><b>≈ ${nf(s.kcal,0)} kcal</b></div>
     <div class="lat-nota">${s.min!==s.max? `${nf(s.min,0)}–${nf(s.max,0)} kcal · ` : ''}${ritmo}</div>
     <div class="lat-num"><span>${t('Proteine')}</span><b>${nf(s.prot[0],0)}–${nf(s.prot[1],0)} g</b></div>
@@ -71,3 +82,8 @@ function pannelloSuggerimento(fase, kcPiano){
     <div class="lat-num"><span>${t('Grassi')}</span><b>${nf(s.grassi[0],0)}–${nf(s.grassi[1],0)} g</b></div>
     ${conf}
     ${s.sottoRmr? `<div class="lat-nota ds-avviso">${t('Sotto il metabolismo a riposo: meglio un ritmo più lento.')}</div>` : ''}</div>`; }
+/* E21: «stimato / dal peso» nel riquadro (un ascoltatore solo: il riquadro si ridisegna a ogni cambio del piano) */
+if(typeof document!=='undefined') document.addEventListener('click', ev=>{
+  const b=ev.target && ev.target.closest && ev.target.closest('[data-ds-base]'); if(!b) return;
+  ev.preventDefault(); dsBaseScelta[activeProfile]=b.dataset.dsBase==='peso'? 'peso' : 'stima';
+  if(typeof renderAlimentazione==='function') renderAlimentazione(); });

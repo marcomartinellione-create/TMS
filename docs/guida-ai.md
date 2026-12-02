@@ -700,7 +700,7 @@ Due modi per registrare una seduta:
   stessi testi sono nel telefono (SAL_INFO), copiati da tools/copia-spiegazioni-telefono.js e
   controllati da npm run verifica. DIGESTIONE (Marco, 28/11/2026: «sì, dalla dieta»): nei
   giorni in cui la dieta è NOTA (un periodo alimentare copre quel giorno e il cliente non l'ha
-  segnato «dieta non seguita»; il PC manda al telefono i periodi degli ultimi 20 giorni coi
+  segnato «dieta non seguita»; il PC manda al telefono i periodi degli ultimi 60 giorni coi
   totali del piano, così il telefono usa gli stessi) si calcola dai macronutrienti del piano: proteine 25 %, carboidrati 7,5 %, grassi
   1,5 % della loro energia, i centri degli intervalli di Westerterp 2004 (20-30, 5-10, 0-3 %);
   per oggi la parte del giorno passata (kcDietaDi, KC_TEF). Negli altri giorni il 10 % del
@@ -731,6 +731,15 @@ Due modi per registrare una seduta:
   proteine 1,6-2,2 g/kg (Morton 2018). Mostra anche il ritmo previsto, quanto il piano se ne
   scosta e un avviso se si scende sotto il metabolismo a riposo. Calcolato, mai salvato; nota
   «dieta-suggerita» col «?». Lo stesso calcolo è sul telefono, nella Salute.
+  CONSUMO DAL PESO (E21, 09k-consumo-peso.js, nota consumo-dal-peso; valori del 02/12/2026 da confermare
+  con Marco): una riga sotto il consumo, «consumo dal peso: 2.640 kcal (25 giorni segnati su 28)» =
+  media delle kcal del piano del periodo nei giorni segnati «seguita» − ritmo del peso (E23, kg a
+  settimana) ÷ 7 × 7700, sui 28 giorni fino all'ultima pesata; servono i giorni «seguita» (con un
+  periodo che li copre) in almeno l'80 % della finestra e il ritmo del peso, se no la riga dice cosa
+  manca. Si presume che nei giorni «seguita» si sia mangiato il piano (E25, segnare cosa si mangia, per
+  ora no). Il coach sceglie col tasto «stimato / dal peso» da quale consumo parte il suggerimento (per
+  profilo, finché l'app è aperta, non salvato). Stessa riga, stessi calcoli nel suggerimento della dieta
+  del telefono (periodi degli ultimi 60 giorni mandati dal PC, giorni segnati del telefono).
 - Pasti personalizzabili e **riordinabili per trascinamento**: si prende il manico «⠿»
   accanto al nome del pasto e lo si rilascia su un altro pasto (si porta dietro tutti i
   suoi alimenti); allo stesso modo si trascina un singolo alimento, anche in un altro

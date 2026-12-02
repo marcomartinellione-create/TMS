@@ -151,6 +151,21 @@ const SPIEG_BR={
      'Miller DJ, Capodilupo JV, Lastella M, et al. (2020). Analyzing changes in respiratory rate to predict the risk of COVID-19 infection. <i>PLoS One</i> 15(12):e0243693.',
      'Smarr BL, Aschbacher K, Fisher SM, et al. (2020). Feasibility of continuous fever monitoring using wearable devices. <i>Sci Rep</i> 10:21640.']},
 
+/* E21 (02/12/2026, valori da confermare con Marco): consumo reale dal peso e dalla dieta (09k-consumo-peso.js; telefono cpConsumo).
+   Fonti controllate in rete il 02/12/2026 (abstract). */
+'consumo-dal-peso':{t:'Consumo reale dal peso e dalla dieta',
+  dove:'Alimentazione, riquadro «Suggerimento per la fase» (PC) · Salute, suggerimento della dieta (telefono)',
+  a:`Quante calorie consuma davvero il cliente, ricavate dal bilancio fra quello che mangia (la dieta del piano, nei giorni in cui l’ha segnata «seguita») e quanto cambia il suo peso. È un controllo della stima del bracciale e del fabbisogno del profilo: se il peso non va come previsto, è questo il consumo vero.`,
+  s:[['Il calcolo',`Bilancio dell’energia: quello che si consuma è quello che si mangia meno quello che il corpo mette da parte (o più quello che prende dalle sue riserve). <div class="spf">consumo = kcal del piano − ritmo del peso ÷ 7 × 7.700</div> Le kcal del piano sono la media del piano del periodo alimentare nei giorni segnati «seguita»; il ritmo è quello della tendenza del peso (kg a settimana, la riga sotto il grafico Peso); 7.700 kcal per kg come nel suggerimento della dieta.`],
+   ['Da quali giorni',`I 28 giorni fino all’ultima pesata, gli stessi del ritmo. Servono la dieta segnata «seguita», con un periodo alimentare che copre quel giorno, in <b>almeno l’80 % dei giorni</b> (23 su 28), e il ritmo del peso (3 pesate in almeno 14 giorni, l’ultima negli ultimi 28). Se manca qualcosa la riga dice cosa. I giorni «non seguita» e quelli non segnati non contano: per quelli non si sa cosa si è mangiato.`],
+   ['Quale consumo usare',`Sul PC il coach sceglie se il suggerimento parte dal consumo stimato (bracciale o profilo) o da questo; la scelta vale finché l’app resta aperta e non si salva. Sul telefono la riga si legge e basta.`],
+   ['Esempio svolto',`Piano da 2.200 kcal seguito 25 giorni su 28, peso che scende di 0,4 kg a settimana: 2.200 − (−0,4 ÷ 7 × 7.700) = 2.200 + 440 = <b>2.640 kcal</b> al giorno.`],
+   ['Come leggerlo',`Se è molto diverso dal consumo stimato, la stima del bracciale o il livello di attività del profilo vanno corretti: il peso è il controllo vero. Funziona tanto meglio quanto più il cliente segue davvero il piano nei giorni che segna.`],
+   ['Limiti',`Presume che nei giorni «seguita» il cliente abbia mangiato esattamente il piano (per ora non si segna cosa si mangia). Le 7.700 kcal per kg sono un’approssimazione: il valore vero dipende da quanto grasso si ha e cambia nelle prime settimane, quando si perdono acqua e glicogeno (Hall, 2008; Hall e coll., 2011). Sulle prime settimane di una dieta nuova il numero è meno affidabile. Niente si salva: si ricalcola a ogni vista.`]],
+  b:['Hall KD (2008). What is the required energy deficit per unit weight loss? <i>Int J Obes</i> 32(3):573–576.',
+     'Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.',
+     'Walker J (1991). <i>The Hacker’s Diet: how to lose weight and hair through stress and poor nutrition</i>. Fourmilab (edizione in rete: fourmilab.ch/hackdiet).']},
+
 /* E23 (02/12/2026, valori da confermare con Marco): tendenza del peso, ritmo e data prevista (09h-peso-tendenza.js; telefono
    pesTendenza/pesRitmo). Fonti controllate in rete il 02/12/2026 (pagine del libro di Walker, abstract degli articoli). */
 'peso-tendenza':{t:'Tendenza del peso, ritmo e data prevista',

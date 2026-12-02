@@ -1408,6 +1408,10 @@ const EN={
   'Nessuna notte in questo periodo.':'No nights in this period.', 'Servono almeno 2 giorni con questo dato.':'At least 2 days with this value are needed.',
   'Media della settimana':'Weekly average', 'Recupero · media dei giorni':'Recovery · average of the days', 'Misure del Corpo':'Body measurements',
   'Notti':'Nights', 'Sonno':'Sleep', 'HRV ms':'HRV ms',
+  /* ── E21: consumo reale dal peso e dalla dieta (09k-consumo-peso.js), nel riquadro del suggerimento della dieta ── */
+  'consumo dal peso':'use from weight', 'servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni':'weigh-ins over at least 2 weeks are needed, the last within 28 days',
+  'servono':'needed:', 'giorni su':'days out of', 'con la dieta segnata «seguita»':'with the diet marked “followed”', 'finora':'so far', 'giorni segnati su':'days marked out of',
+  'Consumo da usare':'Use to apply', 'stimato':'estimated', 'dal peso':'from weight', 'dal peso e dalla dieta segnata «seguita» (scelto qui sotto)':'from weight and the diet marked “followed” (chosen below)',
   /* ── C14: avviso di possibile malattia (09j-malattia.js), nel Recupero e nel semaforo del Profilo ── */
   'battito a riposo':'resting heart rate', 'temperatura della pelle':'skin temperature', 'respirazione':'breathing', 'sul suo solito':'from their usual',
   'Senza':'Without', 'il bracciale non l’ha mandato o manca la storia di 7 giorni.':'the band did not send it or the 7-day history is missing.',

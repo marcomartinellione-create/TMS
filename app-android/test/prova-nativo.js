@@ -594,9 +594,12 @@ async function apri(opz = {}) {
     ok(kc && /Da mangiare per la fase/.test(kc.textContent) && /Cut/.test(kc.textContent) && /consumo medio/.test(kc.textContent) && /5 giorni col bracciale/.test(kc.textContent) &&
        kc.querySelector('[data-info="dieta-suggerita"]'),
        'Salute: sotto le calorie di oggi il suggerimento della dieta per la fase (cut), da dove parte (5 giorni col bracciale) e il tasto della spiegazione');
+    /* E21: la riga del consumo dal peso; senza pesate dice cosa manca */
+    ok(kc.querySelector('.sal-ds-peso [data-info="consumo-dal-peso"]') && /consumo dal peso: servono pesate in almeno 2 settimane/.test(kc.querySelector('.sal-ds-peso').textContent),
+       'Salute: nel suggerimento la riga «consumo dal peso», che senza pesate dice cosa manca');
     /* spiegazioni: tasto «i» → finestra coi testi del PC; indietro la chiude */
     const nTasti = d.querySelectorAll('#sal [data-info]').length;
-    const NOTE_TEL = ['br-battito', 'br-fc-riposo', 'br-hrv', 'br-pelle', 'br-resp', 'br-stress', 'br-passi', 'br-sonno', 'br-calorie', 'dieta-suggerita', 'peso-tendenza', 'br-sonno-bisogno', 'br-malattia'];
+    const NOTE_TEL = ['br-battito', 'br-fc-riposo', 'br-hrv', 'br-pelle', 'br-resp', 'br-stress', 'br-passi', 'br-sonno', 'br-calorie', 'dieta-suggerita', 'peso-tendenza', 'br-sonno-bisogno', 'br-malattia', 'consumo-dal-peso'];
     ok(nTasti >= 7 && NOTE_TEL.every(k => E('"' + k + '" in SAL_INFO.it')) && E('Object.keys(SAL_INFO.en).join()') === E('Object.keys(SAL_INFO.it).join()'),
        'spiegazioni: ' + nTasti + ' tasti «i» nella Salute e ' + E('Object.keys(SAL_INFO.it).length') + ' spiegazioni in italiano e in inglese (anche la tendenza del peso)');
     d.querySelector('#sal [data-info="br-passi"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));

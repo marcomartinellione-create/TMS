@@ -44,11 +44,13 @@ function kcDietaDi(data){
   if(!p) return null;
   const m=kcMacroPeriodo(p);
   return m.kcal>0? {tef:kcTefMacro(m.proteine, m.carboidrati, m.grassi), kcal:m.kcal, fase:p.fase} : null; }
-/* al telefono (1.12.0, Marco: «sistemiamo il discorso della digestione»): i periodi degli ultimi 20 giorni coi totali del
+/* al telefono (1.12.0, Marco: «sistemiamo il discorso della digestione»): i periodi degli ultimi 60 giorni coi totali del
    piano, perché il telefono non ha la banca degli alimenti; così calcola la digestione con gli STESSI periodi del PC. I
-   totali si rifanno a ogni invio della scheda: se cambia un alimento o una formula, cambiano anche sul telefono. */
+   totali si rifanno a ogni invio della scheda: se cambia un alimento o una formula, cambiano anche sul telefono.
+   60 giorni (erano 20) dal 02/12/2026: il consumo dal peso (E21) usa i 28 giorni fino all'ultima pesata, che può essere
+   di 28 giorni fa. */
 function dietePerTelefono(){
-  const oggi=recYmd(new Date()), da=recPiuGiorni(oggi, -20);
+  const oggi=recYmd(new Date()), da=recPiuGiorni(oggi, -60);
   return (((DOC.alimentazione||{}).periodi)||[]).filter(p=>p && p.dal && (p.righe||[]).length && String(p.dal)<=oggi && periodoFine(p)>=da)
     .map(p=>{ const m=kcMacroPeriodo(p);
       return {dal:String(p.dal), al:String(p.al||''), kcal:Math.round(m.kcal), proteine:+m.proteine.toFixed(1), carboidrati:+m.carboidrati.toFixed(1), grassi:+m.grassi.toFixed(1)}; })
