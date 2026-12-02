@@ -311,6 +311,7 @@ function htmlRecupero(){
   return `<div class="recu-testa"><span class="pill">${t('dal bracciale')}</span>
       <span class="recu-agg${fa>2?' recu-fuori':''}">${t('ultimo dato')}: ${esc(giornoPesata(ultimo))} · ${esc(quando)}</span>
       <select id="recu-per" class="recu-per no-print" aria-label="${esc(t('Periodo dei grafici'))}"><option value="7"${recuperoPer===7?' selected':''}>${t('Ultimi 7 giorni')}</option><option value="30"${recuperoPer===30?' selected':''}>${t('Ultimi 30 giorni')}</option></select></div>
+    ${strisciaAvvisi([malattiaAvviso(malattiaSegnale(M, ultimo, oggi))])}
     <div class="cards recu-cards">${tessere.join('')}</div>
     <div class="recu-griglia">${notteHtml}${sonno}</div>
     <div class="recu-griglia">${grHrv}${grFc}</div>

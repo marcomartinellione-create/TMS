@@ -584,6 +584,10 @@ async function apri(opz = {}) {
     E(`(function(){ const t0=Date.now()-17*86400000, t1=Date.now()-15*86400000; ZPD.s[1].push([t0, 10, 60], [t1, 10, 60]); zpPota(); })()`);
     ok(!E('ZPD.s[1].some(v=>v[0]<Date.now()-16*86400000)') && E('ZPD.s[1].some(v=>Math.abs(v[0]-(Date.now()-15*86400000))<5000)'),
        'bracciale: i minuti di attività si tengono 16 giorni (quelli di 17 giorni fa si tolgono, quelli di 15 restano)');
+    /* C14: la pelle si tiene 32 giorni (il solito dei 30 giorni prima, come il PC) */
+    E(`(function(){ ZPD.s[46]=(ZPD.s[46]||[]).concat([[Date.now()-33*86400000, 33.5], [Date.now()-31*86400000, 33.6]]); zpPota(); })()`);
+    ok(!E('ZPD.s[46].some(v=>v[0]<Date.now()-32*86400000)') && E('ZPD.s[46].some(v=>v[1]===33.6)'),
+       'bracciale: la temperatura della pelle si tiene 32 giorni (quella di 33 giorni fa si toglie, quella di 31 resta)');
     await E('zpdSalva()');   /* la Salute rilegge i dati del bracciale dal telefono */
     await E('salApri()'); await attendi(80);
     const kc = d.getElementById('sal-kcal');
@@ -592,7 +596,7 @@ async function apri(opz = {}) {
        'Salute: sotto le calorie di oggi il suggerimento della dieta per la fase (cut), da dove parte (5 giorni col bracciale) e il tasto della spiegazione');
     /* spiegazioni: tasto «i» → finestra coi testi del PC; indietro la chiude */
     const nTasti = d.querySelectorAll('#sal [data-info]').length;
-    const NOTE_TEL = ['br-battito', 'br-fc-riposo', 'br-hrv', 'br-pelle', 'br-resp', 'br-stress', 'br-passi', 'br-sonno', 'br-calorie', 'dieta-suggerita', 'peso-tendenza', 'br-sonno-bisogno'];
+    const NOTE_TEL = ['br-battito', 'br-fc-riposo', 'br-hrv', 'br-pelle', 'br-resp', 'br-stress', 'br-passi', 'br-sonno', 'br-calorie', 'dieta-suggerita', 'peso-tendenza', 'br-sonno-bisogno', 'br-malattia'];
     ok(nTasti >= 7 && NOTE_TEL.every(k => E('"' + k + '" in SAL_INFO.it')) && E('Object.keys(SAL_INFO.en).join()') === E('Object.keys(SAL_INFO.it).join()'),
        'spiegazioni: ' + nTasti + ' tasti «i» nella Salute e ' + E('Object.keys(SAL_INFO.it).length') + ' spiegazioni in italiano e in inglese (anche la tendenza del peso)');
     d.querySelector('#sal [data-info="br-passi"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));

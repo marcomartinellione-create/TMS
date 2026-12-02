@@ -6020,6 +6020,87 @@ console.log('--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi c
   sub.window.close();
 }
 
+console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo del Profilo, telefono) ---');
+{
+  /* 02/12/2026, C14 dell'elenco di Marco (fatta in autonomia, valori da confermare): battito a riposo, pelle e respirazione sopra
+     il solito e HRV sotto, sull'ultimo giorno o su quello prima; mai una diagnosi; niente si salva. Date relative a oggi. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  /* 40 giorni normali (piccole oscillazioni fisse), poi ieri battito e pelle alti, oggi respirazione alta e HRV bassa */
+  const onda = [0, 1, -1, 0.5, -0.5, 1, 0, -1];
+  const giorni = (malato, senzaPelle) => { const g = []; for (let i = 40; i >= 0; i--) { const o = onda[i % onda.length];
+    const x = { data: fa(i), fcRiposo: 54 + o, tempPelle: +(33.6 + o * 0.1).toFixed(2), resp: +(14.5 + o * 0.3).toFixed(1), rmssd: 55 + Math.round(o * 3), passi: 8000 };   /* RMSSD intero, come lo arrotondano PC e telefono dai campioni */
+    if (malato && i === 1) { x.fcRiposo = 61; x.tempPelle = 34.4; }
+    if (malato && i === 0) { x.resp = 17.2; x.rmssd = 38; }
+    if (senzaPelle) delete x.tempPelle;
+    g.push(x); } return g; };
+  const fsmem = makeTmsFS();
+  const corpo = (gg) => J({ dati_utente: { nome: 'x', sesso: 'M', altezza: 178, nascita: '1990-01-01' }, storico_io: [], recupero: { notti: [], giorni: gg } });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'leo', nome: 'Leo', creato: '2026-01-01' }, { slug: 'ugo', nome: 'Ugo', creato: '2026-01-01' }], active: 'leo' }));
+  for (const s of ['leo', 'ugo']) {
+    await fsmem.writeFile('TMS_Dati/' + s + '/scheda.json', J({ settimanale: [], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + s + '/storico.json', '[]');
+    await fsmem.writeFile('TMS_Dati/' + s + '/alimentazione.json', J({ bulk: [], mant: [], cut: [] })); }
+  await fsmem.writeFile('TMS_Dati/leo/corpo.json', corpo(giorni(true)));
+  await fsmem.writeFile('TMS_Dati/ugo/corpo.json', corpo(giorni(true)));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  const R = JSON.parse(E('JSON.stringify(malattiaDOC())'));
+  ok(R && R.acceso && R.recente && R.segnali.length === 4 && R.segnali.every(x => !x.dentro) && R.mancano.length === 0 && R.giorni[1] === fa(0) &&
+     R.segnali.find(x => x.k === 'fcRiposo').giorno === fa(1) && R.segnali.find(x => x.k === 'rmssd').scarto < 0,
+     'segnale: battito e pelle sopra ieri, respirazione sopra e HRV sotto oggi → tutti e quattro in due giorni di fila: «possibile»');
+  E('corpoVistaImposta("recupero"); showTab("corpo")'); await settle(300);
+  { const av = d.getElementById('malattia-avviso'), box = d.getElementById('recupero-box');
+    ok(!!av && box.firstElementChild && box.querySelector('.recu-testa').nextElementSibling === av && /Possibile inizio di malattia/.test(av.textContent) &&
+       /battito a riposo \+7 bpm sul suo solito/.test(av.textContent) && /HRV −\d+ ms sul suo solito/.test(av.textContent) && /Non è una diagnosi/.test(av.textContent),
+       'Recupero: l\'avviso in cima (sopra le tessere) con le ragioni e «non è una diagnosi» → ' + (av ? av.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : '—'));
+    av.querySelector('[data-spieg="br-malattia"]').click(); await settle(30);
+    ok(/Avviso di possibile malattia/.test(d.getElementById('modal').textContent) && /Mishra/.test(d.getElementById('modal').textContent), 'l\'avviso ha il suo «?» con la nota e le fonti');
+    E('closeModal()'); }
+  /* tre su quattro non bastano; senza la pelle si usano gli altri tre e lo dice; dati vecchi: niente avviso */
+  { const prova = gg => JSON.parse(E('(function(){ var M=recMappa({notti:[],giorni:' + J(gg) + '.map(pulisciGiorno).filter(Boolean)}), dd=Object.keys(M).sort(); return JSON.stringify(malattiaSegnale(M, dd[dd.length-1], recYmd(new Date()))); })()'));
+    const tre = giorni(true); tre[tre.length - 1].rmssd = 55;
+    const r3 = prova(tre), rp = prova(giorni(true, true)), rv = prova(giorni(true).slice(0, -4)), rs = prova(giorni(false));
+    ok(r3.acceso === false && rs.acceso === false, 'HRV nel solito (tre segnali su quattro) o giorni normali: nessun avviso');
+    ok(rp.acceso === true && J(rp.mancano) === '["tempPelle"]' && rp.segnali.length === 3 && /Senza temperatura della pelle/.test(E('malattiaMancano(' + J(rp) + ')')),
+       'senza la temperatura della pelle: il segnale usa battito, respirazione e HRV e lo dice («Senza temperatura della pelle…»)');
+    ok(rv.recente === false && E('malattiaAvviso(' + J(rv) + ')') === '', 'ultimo dato di 4 giorni fa: niente avviso'); }
+  /* il semaforo del Profilo: la ragione nel testo (anche per il cliente non aperto, dai suoi file), il colore non cambia */
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(100);
+  { const sl = d.getElementById('cr-sum-leo'), su = d.getElementById('cr-sum-ugo'), led = d.getElementById('cr-led-ugo');
+    ok(sl && /possibile malattia/.test(sl.textContent) && su && /possibile malattia/.test(su.textContent) && /possibile malattia \(battito a riposo/.test(led.title) && E('cruscottoCache.find(function(x){return x.slug==="ugo";}).level') === 'none',
+       'Profilo: «possibile malattia» nel testo del semaforo del cliente aperto e di quello non aperto, le ragioni al passaggio del mouse; il colore resta quello di prima'); }
+  ok(!/acceso|malattia/.test(fsmem._files.get('TMS_Dati/leo/corpo.json')), 'niente si salva');
+  ok(E('LANG="en"; var x=malattiaRagioni(malattiaDOC()); LANG="it"; x').startsWith('resting heart rate +7 bpm from their usual'), 'EN: le ragioni in inglese');
+  const ragioniPC = E('malattiaRagioni(malattiaDOC())');
+  ok(errors.length === 0, 'C14 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* il telefono: gli stessi giorni come campioni del bracciale → lo stesso segnale, in cima a Salute e una riga nel menu */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'leo', nome: 'Leo' }, esportata: fa(0),
+    corpo: { altezza: 178, sesso: 'M', eta: 36 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {};
+      win.tmsBLE = { prepara: async () => ({ ok: true }), cerca: async () => {}, fermaRicerca: async () => {}, collega: async () => {}, scrivi: async () => {}, stacca: async () => {} }; } });
+  await settle(300);
+  const sw = sub.window, sd = sub.window.document;
+  sw.eval('ZPD=zpdVuoto(); ZPD.ultima=Date.now(); ' + J(giorni(true)) + '.forEach(function(g){ var d0=new Date(g.data+"T00:00:00").getTime();' +
+    ' ZPD.s[58]=(ZPD.s[58]||[]).concat([[d0+5*3600000, g.fcRiposo]]); ZPD.s[73]=(ZPD.s[73]||[]).concat([[d0+4*3600000, g.rmssd]]);' +
+    ' ZPD.s[46]=(ZPD.s[46]||[]).concat([[d0+3*3600000, g.tempPelle]]); ZPD.s[56]=(ZPD.s[56]||[]).concat([[d0+3*3600000, g.resp]]); })');
+  const RT = JSON.parse(sw.eval('JSON.stringify(malTel())'));
+  ok(RT && RT.acceso && RT.recente && J(RT.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) === J(R.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) && sw.eval('malRagioni(malTel())') === ragioniPC,
+     'telefono: dai campioni del bracciale lo stesso segnale del PC, con le stesse ragioni → ' + sw.eval('malRagioni(malTel())') + (RT ? ' | ' + J(RT.segnali.map(x => [x.k, x.scarto])) + ' vs ' + J(R.segnali.map(x => [x.k, x.scarto])) + ' | PC: ' + ragioniPC : ''));
+  sw.eval('salAggiornaMenu()');
+  ok(/Possibile inizio di malattia/.test(sd.getElementById('sal-avviso-menu').textContent) && !!sd.querySelector('#sal-avviso-menu [data-salmal]'), 'telefono, menu: una riga nello spazio avvisi che porta a Salute');
+  ok(/Possibile inizio di malattia/.test(sw.eval('salHtmlMalattia()')) && /data-info="br-malattia"/.test(sw.eval('salHtmlMalattia()')) && sw.eval('"br-malattia" in SAL_INFO.it'),
+     'telefono, Salute: l\'avviso in cima con le ragioni e la «i» della stessa nota');
+  sw.eval('ZPD.s[73]=ZPD.s[73].map(function(v){ return [v[0], 55]; }); ZPD.ultima=Date.now()+1; salAggiornaMenu()');
+  ok(sd.getElementById('sal-avviso-menu').textContent === '' && sw.eval('salHtmlMalattia()') === '', 'telefono: con l\'HRV nel solito l\'avviso sparisce');
+  sub.window.close();
+}
+
 console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');
 {
   /* 30/11/2026, A1 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): «Dalla scorsa» apre la finestra

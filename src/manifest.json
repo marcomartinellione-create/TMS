@@ -46,6 +46,7 @@
     "app/09g-calorie.js",
     "app/09h-peso-tendenza.js",
     "app/09i-sonno-bisogno.js",
+    "app/09j-malattia.js",
     "app/10-storico-corpo.js",
     "app/11-alimentazione.js",
     "app/11c-ricette.js",

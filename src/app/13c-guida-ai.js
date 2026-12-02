@@ -654,7 +654,16 @@ Due modi per registrare una seduta:
   per giorno (passi, battito a riposo, HRV RMSSD e SDNN, SpO2 media e minima, stress medio e
   massimo 0-100 di Zepp, temperatura della pelle in gradi, respirazione, PAI, batteria); se arriva
   di nuovo lo stesso giorno, la voce nuova prende il posto della vecchia. Senza dati c'è una riga
-  sola. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
+  sola. AVVISO DI POSSIBILE MALATTIA (C14, 09j-malattia.js, nota br-malattia; valori del 02/12/2026 da
+  confermare con Marco): nella striscia degli avvisi in cima (sopra i riquadri, priorità 1 della regola
+  degli avvisi) quando battito a riposo, temperatura della pelle e respirazione sono SOPRA il suo solito
+  e l'HRV SOTTO (fuori dalla fascia media ± 1,5 DS dei 30 giorni prima), ognuno sull'ultimo giorno con
+  dati o su quello prima; un valore che manca (non mandato o meno di 7 giorni di storia) non conta e
+  l'avviso lo dice; con meno di due valori niente; solo se l'ultimo dato è di oggi, ieri o l'altro ieri.
+  Mai una diagnosi («possibile», con le ragioni: «battito a riposo +7 bpm sul suo solito, …»); niente
+  notifiche. La ragione entra nel semaforo del Profilo (anche per i clienti non aperti, leggendo recupero e
+  campioni del bracciale dell'ultimo mese) senza cambiarne il colore; sul telefono stesso avviso in cima
+  a Salute e una riga nel menu. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
   temperatura della pelle come scarto dal solito, respirazione, stress, passi con la media di 7
   giorni), l'ultima notte (orari, ore dormite = profondo + leggero + REM, punteggio, ipnogramma
   con le quattro fasi nel tempo, minuti e % per fase, sonnellini, e la riga «bisogno 8 h (per l'età) ·
@@ -1050,7 +1059,9 @@ del PC) o, senza grasso, Mifflin-St Jeor 1990; vita quotidiana coi multipli del 
 130 = 6 MET, CADENCE-Adults 2019; kcal/min = MET × 3,5 × kg / 200), dal battito oltre il 40 % della riserva cardiaca con
 l'equazione di Keytel 2005 e dalle sedute registrate col telefono (cardio col battito della fascia o coi MET del
 Compendium 2024, pesi coi MET del Compendium secondo la fatica RPE) più la digestione (10 % del totale); il PC fa lo
-stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); il RECUPERO in sei riquadri (HRV, battito a riposo, SpO2, temperatura della pelle come scarto dal solito,
+stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); in cima, se c'è, l'AVVISO DI POSSIBILE MALATTIA (stessi
+calcoli del PC, malSegnale; la temperatura della pelle si tiene 32 giorni per il solito dei 30 giorni) e una riga nello spazio
+avvisi del menu che porta a Salute; il RECUPERO in sei riquadri (HRV, battito a riposo, SpO2, temperatura della pelle come scarto dal solito,
 respirazione, stress) col colore dello stato rispetto al SOLITO della persona (media e deviazione standard dei 14 giorni
 prima, servono almeno 4 giorni; SpO2, stress e punteggio del sonno con soglie fisse): verde nella norma, ocra da tenere
 d'occhio, rosso lontano dal solito, grigio senza abbastanza storia, ognuno con la linea dei 14 giorni; l'ULTIMO RIPOSO (la
@@ -1311,7 +1322,8 @@ la Bilancia, le Foto o l'Alimentazione.
 - «Vedere a colpo d'occhio quali clienti sono a rischio / non aggiornano» → Profilo: il
   semaforo accanto al nome di ogni profilo (verde/giallo/rosso) con ACWR, settimane
   dall'ultimo aggiornamento e PR recenti sotto al nome; se lo Stato del carico dice «scarico
-  consigliato» la riga lo scrive, col motivo.
+  consigliato» la riga lo scrive, col motivo; se il Recupero mostra l'avviso di possibile malattia
+  la riga scrive «possibile malattia» e il pallino ne dice le ragioni (il colore non cambia).
 - «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
   di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 

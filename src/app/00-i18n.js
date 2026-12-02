@@ -1408,6 +1408,11 @@ const EN={
   'Nessuna notte in questo periodo.':'No nights in this period.', 'Servono almeno 2 giorni con questo dato.':'At least 2 days with this value are needed.',
   'Media della settimana':'Weekly average', 'Recupero · media dei giorni':'Recovery · average of the days', 'Misure del Corpo':'Body measurements',
   'Notti':'Nights', 'Sonno':'Sleep', 'HRV ms':'HRV ms',
+  /* ── C14: avviso di possibile malattia (09j-malattia.js), nel Recupero e nel semaforo del Profilo ── */
+  'battito a riposo':'resting heart rate', 'temperatura della pelle':'skin temperature', 'respirazione':'breathing', 'sul suo solito':'from their usual',
+  'Senza':'Without', 'il bracciale non l’ha mandato o manca la storia di 7 giorni.':'the band did not send it or the 7-day history is missing.',
+  'Possibile inizio di malattia':'Possible start of an illness', 'possibile malattia':'possible illness',
+  'Non è una diagnosi: sono segnali del bracciale fuori dal suo solito tutti insieme. Meglio sentire il cliente prima di un allenamento duro.':'It is not a diagnosis: these are band signals all outside their usual at once. Better check with the client before a hard session.',
   /* ── C17: bisogno e debito di sonno (09i-sonno-bisogno.js) e bisogno personale nei parametri ── */
   'bisogno':'need', 'scritto dal coach':'written by the coach', 'per l’età':'for the age', 'adulti, senza data di nascita':'adults, no date of birth',
   'debito degli ultimi 7 giorni':'debt over the last 7 days', 'nessun debito negli ultimi 7 giorni':'no debt over the last 7 days', 'notte':'night', 'notti':'nights',
