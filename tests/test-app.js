@@ -6170,6 +6170,75 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   sub.window.close();
 }
 
+console.log('--- T17f: F27 · tutti i clienti in una vista (Profilo: righe allargate, voci cliccabili, ordine) ---');
+{
+  /* 02/12/2026, F27 dell'elenco di Marco (fatta in autonomia, valori da confermare). Sola lettura; date relative a oggi. */
+  const J = o => JSON.stringify(o);
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  const onda = [0, 1, -1, 0.5, -0.5, 1, 0, -1];
+  const malato = []; for (let i = 40; i >= 0; i--) { const o = onda[i % onda.length];
+    const x = { data: fa(i), fcRiposo: 54 + o, tempPelle: +(33.6 + o * 0.1).toFixed(2), resp: +(14.5 + o * 0.3).toFixed(1), rmssd: 55 + Math.round(o * 3) };
+    if (i === 1) { x.fcRiposo = 61; x.tempPelle = 34.4; } if (i === 0) { x.resp = 17.2; x.rmssd = 38; } malato.push(x); }
+  const ader = {}; [1, 2, 3, 4].forEach(i => { ader[fa(i)] = { v: 'si' }; }); ader[fa(5)] = { v: 'no' }; ader[fa(9)] = { v: 'no' };
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'cris', nome: 'Cris', creato: '2026-01-01' }, { slug: 'bea', nome: 'Bea', creato: '2026-01-01' }, { slug: 'ada', nome: 'Ada', creato: '2026-01-01' }], active: 'ada' }));
+  for (const s of ['ada', 'bea', 'cris']) { await fsmem.writeFile('TMS_Dati/' + s + '/storico.json', '[]'); await fsmem.writeFile('TMS_Dati/' + s + '/scheda.json', J({ settimanale: [], mensile: [] })); }
+  await fsmem.writeFile('TMS_Dati/ada/scheda.json', J({ settimanale: [
+    { giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00' },
+    { giorno: 'Giorno 1', esercizio: 'Panca piana con bilanciere', serie: 3, rip: 5, peso: 60, rest: '2:00' },
+    { giorno: 'Giorno 2', esercizio: 'Stacco da terra', serie: 3, rip: 5, peso: 100, rest: '3:00' }], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/ada/corpo.json', J({ dati_utente: { nome: 'Ada', sesso: 'F', altezza: 165 }, storico_io: [],
+    pesate: [{ id: 'p1', data: fa(10), ora: '07:00', peso: 60.4 }, { id: 'p2', data: fa(3), ora: '07:00', peso: 60.1 }] }));
+  await fsmem.writeFile('TMS_Dati/ada/alimentazione.json', J({ bulk: [], mant: [], cut: [], aderenza: ader }));
+  await fsmem.writeFile('TMS_Dati/bea/corpo.json', J({ dati_utente: { nome: 'Bea', sesso: 'F' }, storico_io: [], recupero: { notti: [], giorni: malato } }));
+  await fsmem.writeFile('TMS_Dati/bea/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  await fsmem.writeFile('TMS_Dati/cris/corpo.json', J({ dati_utente: { nome: 'Cris' }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/cris/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* una seduta di questa settimana salvata nello Storico (Giorno 1) */
+  E('(function(){ var x=isoWeek(new Date()); DOC.storico.push({scheda:schedaCode(x.anno,x.sett), seduta:"Giorno 1", esercizio:"Squat con bilanciere", serie:3, rip:5, peso:80}); })()');
+  E('try{ localStorage.removeItem("tms-prof-ordine"); }catch(e){} showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  const ordine = () => [...d.querySelectorAll('#prof-elenco > .prof-item')].map(x => x.dataset.slug).join(',');
+  const f = s => (d.getElementById('cr-f27-' + s) || {}).textContent || '';
+  ok(ordine() === 'ada,bea,cris' && d.querySelector('[data-prof-ordine="nome"]').classList.contains('is-on'), 'Profilo: di serie ordinati per nome (Ada, Bea, Cris), col tasto «per nome» acceso');
+  ok(/sedute 1\/2/.test(f('ada')) && /pesata 3 giorni fa/.test(f('ada')) && /dieta 4\/5/.test(f('ada')),
+     'riga di Ada allargata: sedute 1/2 (Storico di questa settimana su 2 giorni di scheda), pesata 3 giorni fa, dieta 4/5 (ultimi 7 giorni) → ' + f('ada'));
+  ok(/possibile malattia/.test(d.getElementById('cr-sum-bea').textContent) && !!d.querySelector('#cr-sum-bea .cr-voce[data-f27="recupero"]') && f('cris') === '',
+     'Bea (non aperta): «possibile malattia» nel semaforo, cliccabile; Cris senza dati: niente seconda riga');
+  /* «per chi seguire prima»: prima chi ha l'avviso di malattia */
+  d.querySelector('[data-prof-ordine="priorita"]').click(); await settle(150);
+  ok(ordine().startsWith('bea,') && d.querySelector('[data-prof-ordine="priorita"]').classList.contains('is-on') && E('localStorage.getItem("tms-prof-ordine")') === 'priorita',
+     '«per chi seguire prima»: Bea (possibile malattia) in cima → ' + ordine());
+  d.querySelector('[data-prof-ordine="nome"]').click(); await settle(150);
+  ok(ordine() === 'ada,bea,cris', 'di nuovo «per nome»');
+  /* le voci si cliccano: attivano il cliente e aprono il tab dove si agisce */
+  d.querySelector('#cr-f27-ada .cr-voce[data-f27="misure"]').click(); await settle(300);
+  ok(E('curTab') === 'corpo' && E('corpoVista()') === 'misure' && E('activeProfile') === 'ada', '«pesata» → Corpo › Misure');
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  d.querySelector('#cr-f27-ada .cr-voce[data-f27="alimentazione"]').click(); await settle(300);
+  ok(E('curTab') === 'alimentazione', '«dieta» → Alimentazione');
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  d.querySelector('#cr-sum-bea .cr-voce[data-f27="recupero"]').click(); await settle(600);
+  ok(E('activeProfile') === 'bea' && E('curTab') === 'corpo' && E('corpoVista()') === 'recupero' && !!d.getElementById('malattia-avviso'),
+     '«possibile malattia» di Bea → si attiva Bea e si apre Corpo › Recupero con l\'avviso in cima');
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  d.querySelector('#cr-f27-ada .cr-voce[data-f27="allenamento"]').click(); await settle(600);
+  ok(E('activeProfile') === 'ada' && E('curTab') === 'allenamento', '«sedute» → si torna ad Ada e si aprono i Pesi');
+  ok(E('profOpen') === null, 'cliccare una voce non apre la tendina della riga');
+  /* col telefono collegato: le sedute segnate «fatto» e l'ultimo arrivo */
+  E('telStato().profili.ada={codice:"C", lid:"L", ultimoTelefono:"2026-12-01T18:03:00.000Z", ombra:{sedute:{"Giorno 1":{fatto:true}, "Giorno 2":{fatto:true}}}}');
+  ok(JSON.parse(E('JSON.stringify(f27Dati("ada"))')).sedute.fonte === 'telefono' && /sedute <b>2\/2<\/b>/.test(E('f27Html({slug:"ada", f27:f27Dati("ada")})')) && /telefono <b>/.test(E('f27Html({slug:"ada", f27:f27Dati("ada")})')),
+     'col telefono collegato: sedute segnate «fatto» sul telefono (2/2) e «telefono» con l\'ultimo arrivo');
+  E('delete telStato().profili.ada');
+  ok(!/f27|cr-voce|prof-ordine/.test(J([...fsmem._files.keys()].filter(k => /corpo|scheda|alimentazione/.test(k)).map(k => fsmem._files.get(k)))), 'niente si salva nei file dei clienti');
+  ok(E('LANG="en"; var x=f27Html({slug:"ada", f27:f27Dati("ada")}); LANG="it"; x').includes('sessions'), 'EN: le voci in inglese');
+  ok(errors.length === 0, 'F27: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+}
+
 console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');
 {
   /* 30/11/2026, A1 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): «Dalla scorsa» apre la finestra

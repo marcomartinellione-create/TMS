@@ -18,7 +18,7 @@ function riepilogoProfiloAperto(){
 function renderProfilo(){
   profParamCache[activeProfile]=DOC.dati_utente;
   const FL={epley:'Epley',brzycki:'Brzycki',lombardi:'Lombardi',media:t('Media')};
-  const items=profili.map(p=>{
+  const items=f27ProfiliOrdinati().map(p=>{   /* F27: per nome o per chi seguire prima */
     const isAct=p.slug===activeProfile, open=profOpen===p.slug, u=profParamCache[p.slug];
     let body='';
     if(open){
@@ -42,13 +42,14 @@ function renderProfilo(){
         </div>`;
       } else { body=`<div class="muted" style="padding:8px">${t('Caricamento parametri…')}</div>`; }
     }
-    return `<div class="prof-item" style="border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;background:${isAct?'var(--gold-t)':'var(--paper-2)'}">
+    return `<div class="prof-item" data-slug="${esc(p.slug)}" style="border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;background:${isAct?'var(--gold-t)':'var(--paper-2)'}">
       <div data-popen="${esc(p.slug)}" style="display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer">
         <span style="display:inline-flex;color:var(--ink-3)">${ico(open?'giu':'avanti','p')}</span>
         <span class="cr-led" id="cr-led-${esc(p.slug)}" style="font-size:13px;color:var(--ink-4);flex:0 0 auto" title="Stato in calcolo…">●</span>
         <div style="flex:1;min-width:0">
           <div style="font-family:var(--font-disp);font-size:17px;display:flex;align-items:center;gap:7px">${ico('utente')}${esc(p.nome)}${isAct?` <span class="pill">${t('attivo')}</span>`:''}</div>
           <div class="muted" id="cr-sum-${esc(p.slug)}" style="font-size:11.5px;margin-top:2px">…</div>
+          <div class="muted" id="cr-f27-${esc(p.slug)}" style="font-size:11.5px;margin-top:1px" hidden></div>
           ${p.creato?`<div class="muted mono" style="font-size:10.5px;margin-top:1px">${t('creato il')} ${esc(p.creato)}</div>`:''}
         </div>
         <span class="gruppo no-print" title="${t('Archivi del profilo')}">
@@ -63,7 +64,9 @@ function renderProfilo(){
      <span class="no-print" style="display:flex;gap:8px"><label class="btn" style="cursor:pointer" title="${t('Aggiunge un cliente da un file .tms')}">${ico('carica','p')}${t('Importa cliente')}<input type="file" id="prof-importa" accept=".tms" style="display:none"></label>
      <button class="btn btn--ember" id="prof-new">${t('＋ Nuovo profilo')}</button></span></div>
    <div class="pag"><div class="pag__main">
-   ${items||`<div class="empty">${t('Nessun profilo.')}</div>`}
+   ${profili.length>1? `<div class="bar no-print" style="margin:0 0 8px"><span class="muted" style="align-self:center;font-size:12px">${t('Ordina')}</span>
+     <span class="gruppo" role="group" aria-label="${esc(t('Ordine dei clienti'))}">${[['nome','per nome'],['priorita','per chi seguire prima']].map(([k,lab])=>`<button class="btn btn--sm${f27Ordine()===k?' is-on':''}" data-prof-ordine="${k}" aria-pressed="${f27Ordine()===k}">${t(lab)}</button>`).join('')}</span></div>` : ''}
+   <div id="prof-elenco">${items||`<div class="empty">${t('Nessun profilo.')}</div>`}</div>
    </div><aside class="pag__side no-print">${riepilogoProfiloAperto()}
    <div class="sec no-print" style="margin-top:4px">${t('Backup (tutti i profili insieme)')}</div>
    <div class="bar no-print"><button class="btn btn--ember" id="prof-backup" title="${t('Tutto il TMS in un file .tmsb: profili, foto, catalogo, ricette, video personali, impostazioni')}">${ico('scarica')}${t('Backup')}</button> <label class="btn" style="cursor:pointer" title="${t('Riprende un backup: tutto, oppure un cliente alla volta')}">${ico('carica')}${t('Ripristina')}<input type="file" id="prof-restore" accept=".tmsb,.json,application/json" style="display:none"></label></div>
@@ -109,6 +112,9 @@ function renderProfilo(){
       getProfileData(want).then(d=>{ profParamCache[want]=d.dati_utente||{}; if(profOpen===want) renderProfilo(); }).catch(()=>{ profParamCache[want]={}; if(profOpen===want) renderProfilo(); }); }
   });
   document.querySelectorAll('#panel-profilo [data-pact]').forEach(b=>b.onclick=()=>switchProfile(b.dataset.pact));
+  /* F27: l'ordine dell'elenco (preferenza dell'app su questo PC, non un dato dei clienti) */
+  document.querySelectorAll('#panel-profilo [data-prof-ordine]').forEach(b=>b.onclick=()=>{
+    try{ localStorage.setItem(F27_ORDINE_KEY, b.dataset.profOrdine==='priorita'? 'priorita' : 'nome'); }catch(e){} renderProfilo(); });
   document.querySelectorAll('#panel-profilo [data-pedit]').forEach(b=>b.onclick=async()=>{ const slug=b.dataset.pedit; if(slug!==activeProfile){ await switchProfile(slug); } anagraficaModal(); });
   document.querySelectorAll('#panel-profilo [data-pren]').forEach(b=>b.onclick=()=>renameProfile(b.dataset.pren));
   document.querySelectorAll('#panel-profilo [data-pdel]').forEach(b=>b.onclick=()=>deleteProfile(b.dataset.pdel));

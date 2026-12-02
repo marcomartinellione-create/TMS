@@ -1333,6 +1333,15 @@ la Bilancia, le Foto o l'Alimentazione.
   dall'ultimo aggiornamento e PR recenti sotto al nome; se lo Stato del carico dice «scarico
   consigliato» la riga lo scrive, col motivo; se il Recupero mostra l'avviso di possibile malattia
   la riga scrive «possibile malattia» e il pallino ne dice le ragioni (il colore non cambia).
+  TUTTI I CLIENTI IN UNA VISTA (F27, 13d-cruscotto.js; 02/12/2026, valori da confermare): una seconda
+  riga per cliente con le sedute fatte su previste (giorni della scheda segnati «fatto» sul telefono
+  collegato, se no i giorni della settimana di calendario salvati nello Storico), l'ultima pesata (o
+  misura a mano; arancio oltre 14 giorni), la dieta seguita negli ultimi 7 giorni (sì su segnati; arancio
+  sotto l'80 %) e l'ultimo arrivo dal telefono. Ogni voce (e «possibile malattia») si clicca: attiva il
+  cliente e apre Pesi, Corpo › Misure, Alimentazione o Corpo › Recupero. Sopra l'elenco «Ordina: per nome
+  / per chi seguire prima» (possibile malattia, poi rosso, giallo, verde, senza dati; a pari merito chi
+  aggiorna da più tempo); l'ordine è una preferenza dell'app (localStorage tms-prof-ordine), nessun dato
+  dei clienti si salva.
 - «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
   di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 

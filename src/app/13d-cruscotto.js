@@ -84,8 +84,10 @@ function triageCorrente(slug){
   const sc=statoCarico(), scarico=(sc && scaricoRecente(sc) && sc.livello==='consigliato' && !scaricoAttivoPer('settimanale'))? sc : null;
   /* C14: «possibile malattia» entra nel testo del semaforo (come lo scarico, non cambia il colore) */
   let malattia=null; try{ malattia=malattiaDOC(); }catch(e){ logErrore('cruscotto/malattia', e); }
+  /* F27: sedute, pesata, dieta e telefono per la seconda riga del cliente */
+  let f27={}; try{ f27=f27Dati(slug); }catch(e){ logErrore('cruscotto/f27', e); }
   return {slug, nome:p.nome||slug, level:cruscottoLivello({hasData,acwr,stale,monoHigh}),
-    acwr, mono, hasRpe, monoHigh, stale, staleBody, prs, hasData, scarico, malattia};
+    acwr, mono, hasRpe, monoHigh, stale, staleBody, prs, hasData, scarico, malattia, f27};
 }
 
 /* raccoglie i triage di TUTTI i profili (read-only); ordina dal più critico al più tranquillo */
@@ -107,7 +109,8 @@ const CR_COL={danger:'var(--danger)', warn:'var(--warn)', ok:'var(--ok)', none:'
 const CR_LED={danger:'●', warn:'●', ok:'●', none:'●'};   /* pallino colorato (CR_COL) */
 /* riga di sintesi (grigia) sotto il nome del profilo: ACWR · aggiornamento · monotonia · PR */
 function semaforoSummaryHTML(tg){
-  const malTxt=tg.malattia? ` · <span class="cr-malattia" style="color:var(--warn)" title="${esc(malattiaRagioni(tg.malattia))}">${t('possibile malattia')}</span>` : '';
+  /* C14, e con la F27 si clicca: attiva il cliente e apre Corpo › Recupero */
+  const malTxt=tg.malattia? ` · <a href="#" class="cr-malattia cr-voce" data-f27="recupero" data-pslug="${esc(tg.slug)}" style="color:var(--warn);text-decoration:none" title="${esc(malattiaRagioni(tg.malattia))}">${t('possibile malattia')}</a>` : '';
   if(!tg.hasData) return `<span style="color:var(--ink-3)">${t('nessun dato registrato')}</span>${malTxt}`;
   const acwrCol=tg.acwr==null?'var(--ink-3)':(tg.acwr>1.5?'var(--danger)':((tg.acwr<0.8||tg.acwr>1.3)?'var(--warn)':'var(--ok)'));
   const acwrTxt=tg.acwr==null?'—':nf(tg.acwr,2);
@@ -147,7 +150,10 @@ function applicaSemafori(dati){
     if(led){ led.textContent=CR_LED[tg.level]; led.style.color=CR_COL[tg.level]; led.title=semaforoTitolo(tg); }
     const sum=document.getElementById('cr-sum-'+tg.slug);
     if(sum) sum.innerHTML=semaforoSummaryHTML(tg);
+    const f=document.getElementById('cr-f27-'+tg.slug);   /* F27: la seconda riga */
+    if(f){ const h=f27Html(tg); f.innerHTML=h; f.hidden=!h; }
   });
+  f27Riordina(dati);
 }
 let cruscottoCache=null, cruscottoTime=0, cruscottoGen=0;
 function cruscottoInvalida(){ cruscottoCache=null; }   /* forza il ricalcolo al prossimo render (dati cambiati) */
@@ -162,3 +168,74 @@ async function aggiornaSemafori(force){
   cruscottoCache=dati; cruscottoTime=Date.now();
   applicaSemafori(dati);
 }
+
+/* ── F27 · TUTTI I CLIENTI IN UNA VISTA (02/12/2026, fatta in autonomia: valori da confermare) ──
+   Piano delle migliorie (scheda F27): niente tab nuovo, la riga di ogni cliente col semaforo si allarga con una seconda riga:
+   sedute fatte su previste (questa settimana), ultima pesata (giorni fa), dieta seguita (sì su segnati, ultimi 7 giorni),
+   ultimo arrivo dal telefono; l'avviso di recupero (C14) sta già nella prima riga e si clicca anche lui. Ogni voce attiva il
+   cliente e apre il tab dove si agisce (Pesi, Corpo › Misure, Alimentazione, Corpo › Recupero). Sopra l'elenco «Ordina per
+   nome / per chi seguire prima». Sola lettura: niente si salva (l'ordine scelto è una preferenza dell'app su questo PC).
+   · sedute: i giorni della scheda settimanale; fatte = quelli segnati «fatto» sul telefono collegato (la settimana della
+     scheda in corso), senza telefono i giorni della settimana di calendario già salvati nello Storico;
+   · pesata: l'ultimo punto della tendenza del peso (E23: pesata del giorno o misura a mano, al giovedì);
+   · dieta: gli ultimi 7 giorni (oggi compreso) segnati dal cliente; in arancio sotto l'80 % (la soglia dell'Analisi);
+   · telefono: l'ultimo arrivo (come nella panoramica di Impostazioni › Telefono collegato). */
+const F27_PESATA_VECCHIA=14;   /* giorni: oltre, la voce della pesata è in arancio (da confermare) */
+function f27Dati(slug){
+  const out={}, oggi=recYmd(new Date());
+  const p=(typeof telProf==='function')? telProf(slug) : null, coll=!!(p && typeof telCollegato==='function' && telCollegato(p));
+  const righe=((DOC.scheda&&DOC.scheda.settimanale)||[]).filter(r=>r && String(r.esercizio||'').trim());
+  const giorni=[...new Set(righe.map(r=>String(r.giorno||'')))].filter(Boolean);
+  if(giorni.length){
+    if(coll && p.ombra && p.ombra.sedute) out.sedute={fatte:giorni.filter(g=>p.ombra.sedute[g] && p.ombra.sedute[g].fatto).length, previste:giorni.length, fonte:'telefono'};
+    else { const w=isoWeek(new Date()), c=schedaCode(w.anno,w.sett);
+      out.sedute={fatte:new Set((DOC.storico||[]).filter(r=>r && +r.scheda===c && r.seduta).map(r=>r.seduta)).size, previste:giorni.length, fonte:'storico'}; } }
+  const pp=pesoPunti(DOC); if(pp.length){ const u=pp[pp.length-1]; out.pesata={giorni:Math.max(0, pesoGiorni(u.data, oggi)), mano:!!u.mano}; }
+  const ad=((DOC.alimentazione||{}).aderenza)||{}; let si=0, segn=0;
+  for(let i=0;i<7;i++){ const v=(ad[recPiuGiorni(oggi,-i)]||{}).v; if(v==='si' || v==='no'){ segn++; if(v==='si') si++; } }
+  if(segn) out.dieta={si:si, segnati:segn};
+  if(coll){ const pan=(typeof TEL_PANORAMICA!=='undefined' && TEL_PANORAMICA[slug])||{}; out.telefono={ultimo:(slug===activeProfile? p.ultimoTelefono : (pan.ultimo||p.ultimoTelefono))||''}; }
+  return out; }
+function f27Quando(g){ return g<=0? t('oggi') : g===1? t('ieri') : g+' '+t('giorni fa'); }
+/* la seconda riga del cliente (voci cliccabili) */
+function f27Html(tg){
+  const f=tg.f27||{}, v=[];
+  const A=(dove, html, tit, col)=>`<a href="#" class="cr-voce" data-f27="${dove}" data-pslug="${esc(tg.slug)}" title="${esc(tit||'')}" style="color:${col||'inherit'};text-decoration:none">${html}</a>`;
+  if(f.sedute) v.push(A('allenamento', `${t('sedute')} <b>${f.sedute.fatte}/${f.sedute.previste}</b>`,
+    f.sedute.fonte==='telefono'? t('giorni segnati come fatti sul telefono, su quelli della scheda') : t('giorni salvati nello Storico questa settimana, su quelli della scheda')));
+  if(f.pesata) v.push(A('misure', `${f.pesata.mano? t('misura') : t('pesata')} <b>${esc(f27Quando(f.pesata.giorni))}</b>`,
+    t('ultima misura del peso (Corpo › Misure)'), f.pesata.giorni>F27_PESATA_VECCHIA? 'var(--warn)' : ''));
+  if(f.dieta) v.push(A('alimentazione', `${t('dieta')} <b>${f.dieta.si}/${f.dieta.segnati}</b>`,
+    t('giorni segnati «seguita» negli ultimi 7, su quelli segnati'), f.dieta.si<CP_SOGLIA*f.dieta.segnati? 'var(--warn)' : ''));
+  if(f.telefono) v.push(A('allenamento', `${t('telefono')} <b>${f.telefono.ultimo? esc(telOra(f.telefono.ultimo)) : t('niente ancora')}</b>`, t('ultimo arrivo dal telefono')));
+  return v.join(' · '); }
+/* «per chi seguire prima»: possibile malattia, poi rosso, giallo, verde, senza dati; a pari merito chi aggiorna da più tempo */
+function f27Priorita(a,b){ const P={danger:1, warn:2, ok:3, none:4}, pa=a.malattia? 0 : P[a.level], pb=b.malattia? 0 : P[b.level];
+  return (pa-pb) || ((b.stale||0)-(a.stale||0)) || String(a.nome).localeCompare(String(b.nome)); }
+const F27_ORDINE_KEY='tms-prof-ordine';
+function f27Ordine(){ try{ return localStorage.getItem(F27_ORDINE_KEY)==='priorita'? 'priorita' : 'nome'; }catch(e){ return 'nome'; } }
+/* rimette in ordine le righe già disegnate (senza ridisegnare: le tendine aperte restano) */
+function f27Riordina(dati){
+  const box=document.getElementById('prof-elenco'); if(!box) return;
+  const righe=[...box.querySelectorAll(':scope > .prof-item[data-slug]')]; if(righe.length<2) return;
+  const nome=s=>(profili.find(p=>p.slug===s)||{}).nome||s;
+  let ordine;
+  if(f27Ordine()==='priorita' && dati && dati.length){ const per={}; dati.forEach(x=>{ per[x.slug]=x; });
+    ordine=righe.map(r=>r.dataset.slug).sort((a,b)=>(per[a] && per[b])? f27Priorita(per[a], per[b]) : String(nome(a)).localeCompare(String(nome(b)))); }
+  else ordine=righe.map(r=>r.dataset.slug).sort((a,b)=>String(nome(a)).localeCompare(String(nome(b))));
+  ordine.forEach(s=>{ const r=righe.find(x=>x.dataset.slug===s); if(r) box.appendChild(r); }); }
+async function f27Vai(slug, dove){
+  if(slug!==activeProfile) await switchProfile(slug);
+  if(dove==='misure' || dove==='recupero'){ corpoVistaImposta(dove==='recupero'? 'recupero' : 'misure'); showTab('corpo'); }
+  else showTab(dove==='alimentazione'? 'alimentazione' : 'allenamento'); }
+/* un ascoltatore solo, in cattura: la voce cliccata non apre né chiude la tendina della riga */
+if(typeof document!=='undefined') document.addEventListener('click', ev=>{
+  const a=ev.target && ev.target.closest && ev.target.closest('#panel-profilo .cr-voce'); if(!a) return;
+  ev.preventDefault(); ev.stopPropagation();
+  f27Vai(a.dataset.pslug, a.dataset.f27).catch(e=>logErrore('profilo/voce', e)); }, true);
+/* l'elenco dei profili nell'ordine scelto (per il disegno del tab; dopo il calcolo f27Riordina lo rimette a posto) */
+function f27ProfiliOrdinati(){
+  const l=profili.slice(), nome=p=>String(p.nome||p.slug);
+  if(f27Ordine()==='priorita' && cruscottoCache){ const per={}; cruscottoCache.forEach(x=>{ per[x.slug]=x; });
+    return l.sort((a,b)=>(per[a.slug] && per[b.slug])? f27Priorita(per[a.slug], per[b.slug]) : nome(a).localeCompare(nome(b))); }
+  return l.sort((a,b)=>nome(a).localeCompare(nome(b))); }

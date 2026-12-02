@@ -1408,6 +1408,14 @@ const EN={
   'Nessuna notte in questo periodo.':'No nights in this period.', 'Servono almeno 2 giorni con questo dato.':'At least 2 days with this value are needed.',
   'Media della settimana':'Weekly average', 'Recupero · media dei giorni':'Recovery · average of the days', 'Misure del Corpo':'Body measurements',
   'Notti':'Nights', 'Sonno':'Sleep', 'HRV ms':'HRV ms',
+  /* ── F27: tutti i clienti in una vista (13d-cruscotto.js): seconda riga del cliente e ordine dell'elenco ── */
+  'sedute':'sessions', 'misura':'measurement', 'pesata':'weigh-in', 'dieta':'diet', 'telefono':'phone', 'niente ancora':'nothing yet',
+  'giorni segnati come fatti sul telefono, su quelli della scheda':'days marked as done on the phone, out of those in the program',
+  'giorni salvati nello Storico questa settimana, su quelli della scheda':'days saved to History this week, out of those in the program',
+  'ultima misura del peso (Corpo › Misure)':'latest weight measurement (Body › Measurements)',
+  'giorni segnati «seguita» negli ultimi 7, su quelli segnati':'days marked “followed” in the last 7, out of those marked',
+  'ultimo arrivo dal telefono':'latest arrival from the phone', 'Ordina':'Sort', 'Ordine dei clienti':'Order of the clients',
+  'per nome':'by name', 'per chi seguire prima':'who to follow first',
   /* ── E21: consumo reale dal peso e dalla dieta (09k-consumo-peso.js), nel riquadro del suggerimento della dieta ── */
   'consumo dal peso':'use from weight', 'servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni':'weigh-ins over at least 2 weeks are needed, the last within 28 days',
   'servono':'needed:', 'giorni su':'days out of', 'con la dieta segnata «seguita»':'with the diet marked “followed”', 'finora':'so far', 'giorni segnati su':'days marked out of',
