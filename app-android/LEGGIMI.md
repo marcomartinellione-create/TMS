@@ -222,6 +222,11 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   notifiche (N1)**: i valori del coach per le alternative arrivano in `extra.altv`; la temperatura della pelle del giorno
   viene solo dalla finestra della notte; pallini rosso/blu/giallo nel menu e nelle pagine (`notifSegnali`, `notifDisegna`,
   `notifAggiorna`). Il numero dell'APK lo sceglie `tools/pubblica.js` alla pubblicazione.
+- **Pagina 5.11 (cache v49), 02/12/2026 — andature di corsa (C20)**: nella pagina Cardio, quando la disciplina è la
+  corsa, il riquadro «Le tue andature» (`#fc-and`: facile, maratona, soglia, intervalli e ripetute al km, da quale prova
+  vengono, la «i» della nota `cardio-forma` del PC). C’è solo se il coach accende le andature sul PC: la prova arriva con la
+  scheda in `corpo.andature` = `{data, tipo, m, sec}`; VDOT, VO2max e andature si calcolano qui con le stesse formule del PC
+  (`andProva`, `andAndature`). Niente si salva.
 - **Pagina 5.9 (cache v47, APK 1.15.0), 02/12/2026 — B8, sostituzione dell'esercizio** (elenco di Marco: «lo decide il coach
   se dare un esercizio sostitutivo o meno»; posto deciso da Marco: una pill nel sommario, la fila dei pulsanti resta di cinque):
   · le **alternative** le sceglie il coach sul PC (pulsantino «⇄» nei Pesi) e arrivano per uid fra gli extra (`extra.alt`;

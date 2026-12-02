@@ -291,6 +291,20 @@ const SPIEG_EN={
    ['Limitations',`RPE is subjective; cardio AU do not enter the weights’ TL or ACWR.`]],
   b:['Foster C et al. (2001). A new approach to monitoring exercise training. <i>J Strength Cond Res</i> 15(1):109–115.']},
 
+'cardio-zone':{t:'Time in heart rate zones and Edwards TRIMP',
+  dove:'Cardio (side panel)',
+  a:`For the activities with a recorded heart rate (heart rate strap linked to the phone, or a watch file) it counts the minutes spent in each of the 5 heart rate zones and turns them into a load: each minute is worth its zone number.`,
+  s:[['What it shows',`The last 8 weeks with at least one activity with heart rate: a bar split into the 5 zones (as long as the minutes of the week compared with the longest week), the Edwards TRIMP and the minutes. Below, how many activities have the heart rate.`],
+   ['The zones',`As a percentage of max HR: <b>Z1</b> 50–60 %, <b>Z2</b> 60–70 %, <b>Z3</b> 70–80 %, <b>Z4</b> 80–90 %, <b>Z5</b> 90–100 % (below 50 % does not count). They are the same zones as on the phone. Max HR is the one in the Profile or, if missing, the estimate from age (208 − 0.7 × age, Tanaka); if the heart rate in the activity went above it, the activity peak counts.`],
+   ['Method and formulas',`<div class="spf">TRIMP<sub>Edwards</sub> = Σ minutes in zone<sub>i</sub> × i &nbsp;(i = 1…5)<span class="spn">(1)</span></div>
+     The minutes come from the heart rate samples (one every 5 seconds): each sample adds 5 seconds to its zone.`],
+   ['Worked example',`A 40-minute run: 10 in Z2, 25 in Z3 and 5 in Z4 → 10 × 2 + 25 × 3 + 5 × 4 = <b>115</b>.`],
+   ['How to read it',`The share in Z4–Z5 tells how much hard work there was; in endurance sports most of the time usually sits in the low zones (Seiler, 2010). Next to sRPE (declared effort) it gives a load measure that does not depend on how one feels.`],
+   ['Limits',`Only activities with heart rate count. It differs from the TRIMP in the table (Banister), which uses the session’s average HR. With an estimated max HR the zones can be off by about ten beats; wrist heart rate is less accurate than a chest strap. Nothing is saved: it is recomputed at every view.`]],
+  b:['Edwards S (1993). <i>The Heart Rate Monitor Book</i>. Sacramento: Fleet Feet Press.',
+     'Seiler S (2010). What is best practice for training intensity and duration distribution in endurance athletes? <i>Int J Sports Physiol Perform</i> 5(3):276–291.',
+     'Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. <i>J Am Coll Cardiol</i> 37(1):153–156.']},
+
 'cardio-sport':{t:'Breakdown of minutes across sports',
   dove:'Cardio (side panel)',
   a:`Shows how the minutes of all recorded cardio activities are divided among the different sports.`,

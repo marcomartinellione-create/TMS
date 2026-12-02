@@ -136,7 +136,8 @@ function anagraficaModal(){
     <div class="field"><label>${t('Formula 1RM stimato')}</label><select id="m-e1rm"><option value="epley"${(u.e1rm||'epley')==='epley'?' selected':''}>${t('Epley (default)')}</option><option value="brzycki"${u.e1rm==='brzycki'?' selected':''}>Brzycki</option><option value="lombardi"${u.e1rm==='lombardi'?' selected':''}>Lombardi</option><option value="media"${u.e1rm==='media'?' selected':''}>${t('Media delle 3')}</option></select></div>
     <div class="field"><label>${t('Cardio · frequenza cardiaca')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— migliorano il TRIMP delle attività cardio')}</span></label>
       <div class="row" style="margin-top:4px"><div class="field"><label>${t('FC a riposo (bpm)')}</label><input id="m-fcrip" type="number" min="0" value="${u.fcRiposo??''}" placeholder="60"></div>
-        <div class="field"><label>${t('FC max (bpm)')} <span class="muted" style="text-transform:none">${t('vuota = stimata')}</span></label><input id="m-fcmax" type="number" min="0" value="${u.fcMax??''}" placeholder="${(()=>{const e=etaOf(u);return e?Math.round(208-0.7*e):'';})()}"></div></div></div>
+        <div class="field"><label>${t('FC max (bpm)')} <span class="muted" style="text-transform:none">${t('vuota = stimata')}</span></label><input id="m-fcmax" type="number" min="0" value="${u.fcMax??''}" placeholder="${(()=>{const e=etaOf(u);return e?Math.round(208-0.7*e):'';})()}"></div></div>
+      <label class="optchk" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-top:7px"><input type="checkbox" id="m-andtel" style="width:auto;flex:0 0 auto;margin-top:2px" ${u.andature_tel?'checked':''}> <span>${t('Mostra le <b>andature di corsa</b> nell’app del telefono (dalla prova più recente di Cardio › Forma e andature)')}</span></label></div>
     <div class="field"><label>${t('Palestra')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— decide i kg che si caricano e gli esercizi che si vedono')}</span></label>
       <select id="m-palestra-id">${palestraOpzioni(palestraCliente(u)? u.palestraId : '', (u.palestra && Array.isArray(u.palestra.dischi) && u.palestra.dischi.length)? t('Nessuna: quella scritta dal cliente sul telefono') : t('Nessuna: valori di serie'))}</select>
       <div class="lat-nota" id="m-palestra" style="margin-top:4px">${palestraTesto(u)}</div></div>
@@ -164,6 +165,9 @@ function anagraficaModal(){
     { const el=document.getElementById('m-pesobj'), v=el? el.value : '', n=+v, prima=+u.peso_obiettivo||0;
       if(v!=='' && n>=30 && n<=300) u.peso_obiettivo=Math.round(n*10)/10; else delete u.peso_obiettivo;
       if((+u.peso_obiettivo||0)!==prima) perTelefono=true; }
+    /* C20: le andature di corsa nel telefono (scelta del coach); va al telefono con la scheda */
+    { const el=document.getElementById('m-andtel'), prima=!!u.andature_tel; if(el && el.checked) u.andature_tel=true; else delete u.andature_tel;
+      if(!!u.andature_tel!==prima) perTelefono=true; }
     /* C17: il bisogno di sonno personale (scritto dal coach; vuoto = quello per l'età); va al telefono con la scheda */
     { const el=document.getElementById('m-sonno'), v=el? el.value : '', n=+v, prima=+u.sonno_bisogno||0;
       if(v!=='' && n>=SONNO_MIN && n<=SONNO_MAX) u.sonno_bisogno=Math.round(n*4)/4; else delete u.sonno_bisogno;

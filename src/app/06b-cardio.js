@@ -77,7 +77,7 @@ function cardioEquivSets(code){ return Math.round(((cardioMinByWeek()[code]||0)*
       il carico delle ultime settimane e come si dividono i minuti fra gli sport */
 function pannelloCardio(){
   const list=cardioList().filter(s=>s&&s.data);
-  if(!list.length) return `<div class="lat"><h4>${t('In sintesi')}</h4><div class="empty">${t('Registra la prima attività: qui vedrai la settimana contro le linee guida, il carico nel tempo e gli sport.')}</div></div>`;
+  if(!list.length) return `<div class="lat"><h4>${t('In sintesi')}</h4><div class="empty">${t('Registra la prima attività: qui vedrai la settimana contro le linee guida, il carico nel tempo e gli sport.')}</div></div>`+cfPannelloForma();
   const sett={}, sport={};
   list.forEach(s=>{ const w=isoWeek(new Date(s.data+'T12:00:00')), c=schedaCode(w.anno,w.sett);
     (sett[c]=sett[c]||{au:0,min:0}); sett[c].au+=srpeCardio(s); sett[c].min+=(+s.durata||0);
@@ -90,8 +90,10 @@ function pannelloCardio(){
       <div class="lat-num"><span>${t('Minuti')}</span><b>${nf(mOggi,0)}</b></div>
       <div class="lat-barra" style="position:relative"><span style="width:${Math.min(100,mOggi/300*100).toFixed(1)}%;background:${mOggi>=150?'var(--ok)':'var(--orange)'}"></span><span style="position:absolute;left:50%;top:0;width:2px;height:100%;background:var(--ink-3)"></span></div>
       <div class="lat-nota">${esc(stato)} · ${t('la tacca è a 150 minuti')}</div></div>
+    ${cfPannelloForma()}
     <div class="lat"><h4>${t('Carico per settimana')} <span class="muted">sRPE (AU)</span>${spiegaBtn('cardio-carico')}</h4>
       <div class="lat-giorni">${ult.map(c=>`<span class="mono">${esc(schedaLabel(c))}</span><span class="lat-barra" style="margin:0"><span style="width:${((sett[c].au||sett[c].min)/maxA*100).toFixed(1)}%;background:var(--gold-2)"></span></span><span class="mono">${nfk(sett[c].au)} · ${nf(sett[c].min,0)}′</span>`).join('')}</div></div>
+    ${cfPannelloZone()}
     <div class="lat"><h4>${t('Sport')} <span class="muted">${t('quota dei minuti')}</span>${spiegaBtn('cardio-sport')}</h4>
       <div class="lat-giorni">${nomi.slice(0,8).map(n=>`<span>${esc(t(n))}</span><span class="lat-barra" style="margin:0"><span style="width:${(sport[n]/totM*100).toFixed(1)}%;background:var(--violet)"></span></span><span class="mono">${nf(sport[n]/60,1)} h · ${Math.round(sport[n]/totM*100)}%</span>`).join('')}</div></div>`;
 }
@@ -123,6 +125,7 @@ function renderCardio(){
      <tbody>${rows||`<tr><td colspan="12" class="empty">${t('Nessuna attività cardio registrata. Aggiungine una col bottone ＋.')}</td></tr>`}</tbody></table></div>
    </div><aside class="pag__side no-print">${pannelloCardio()}</aside></div>`;
   document.getElementById('cardio-add').onclick=()=>cardioModal(-1);
+  cfBind();   /* «Test e gare» nel riquadro Forma e andature (C20) */
   { const imp=document.getElementById('cardio-imp'); if(imp) imp.onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; e.target.value='';
       let p=null;
       try{
@@ -139,6 +142,9 @@ function renderCardio(){
 }
 function cardioModal(idx, preset){
   const s= idx>=0? cardioList()[idx] : Object.assign({data:new Date().toISOString().slice(0,10),tipo:'',durata:'',rpe:'',distanza:'',quota:'',fcMedia:'',fcMax:'',fcPicco:'',note:''}, preset||{});
+  /* seduta del telefono col grezzo (06c-sedute-grezze.js): distanza, dislivello e FC media sono calcolati dalla registrazione,
+     quindi si vedono ma non si scrivono (regola dei dati grezzi) */
+  const grezzo=!!(idx>=0 && s.grezzo && +s.inizio>0), daReg=grezzo? ' disabled title="'+esc(t('calcolato dalla registrazione del telefono'))+'"' : '';
   const opts=cardioSportDisponibili().map(sp=>`<option value="${esc(sp)}"${String(s.tipo||'').toLowerCase()===sp.toLowerCase()?' selected':''}>${esc(t(sp))}</option>`).join('');
   modal(`<h3>${idx>=0?t('Modifica attività'):t('Nuova attività cardio')}</h3>
     ${preset?`<div class="callout callout--info" style="margin:0 0 10px"><div>${t('Dati letti dal file. Controlla, aggiungi la <b>fatica RPE</b> e salva.')}</div></div>`:''}
@@ -147,10 +153,11 @@ function cardioModal(idx, preset){
         <input id="c-tipo-altro" placeholder="${t('nome dello sport')}" value="${esc(cardioSportDisponibili().some(x=>x.toLowerCase()===String(s.tipo||'').toLowerCase())?'':(s.tipo||''))}" style="margin-top:5px;display:none"></div></div>
     <div class="row"><div class="field"><label>${t('Durata (min)')}</label><input id="c-min" type="number" min="0" value="${s.durata??''}"></div>
       <div class="field"><label>${t('Fatica RPE (0–10)')}</label><input id="c-rpe" type="number" min="0" max="10" step="0.5" value="${s.rpe??''}" placeholder="–"></div></div>
-    <div class="row"><div class="field" id="c-dist-wrap"><label>${t('Distanza (km)')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-dist" type="number" min="0" step="0.1" value="${s.distanza??''}"></div>
-      <div class="field" id="c-quota-wrap"><label>${t('Dislivello D+ (m)')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-quota" type="number" min="0" value="${s.quota??''}"></div></div>
-    <div class="row"><div class="field"><label>${t('FC media (bpm)')} <span class="muted" style="text-transform:none">${t('per il TRIMP')}</span></label><input id="c-fc" type="number" min="0" value="${s.fcMedia??''}" placeholder="–"></div>
+    <div class="row"><div class="field" id="c-dist-wrap"><label>${t('Distanza (km)')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-dist" type="number" min="0" step="0.1" value="${s.distanza??''}"${daReg}></div>
+      <div class="field" id="c-quota-wrap"><label>${t('Dislivello D+ (m)')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-quota" type="number" min="0" value="${s.quota??''}"${daReg}></div></div>
+    <div class="row"><div class="field"><label>${t('FC media (bpm)')} <span class="muted" style="text-transform:none">${t('per il TRIMP')}</span></label><input id="c-fc" type="number" min="0" value="${s.fcMedia??''}" placeholder="–"${daReg}></div>
       <div class="field"><label>${t('FC max')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-fcmax" type="number" min="0" value="${s.fcMax??''}" placeholder="${t('da età')}" title="${t('La tua frequenza cardiaca massima, se la conosci. Vuota = quella del Profilo o stimata dall\'età.')}">${+s.fcPicco>0?`<div class="muted" style="font-size:11px;margin-top:3px">${t('picco in questa seduta:')} ${nf(s.fcPicco,0)} bpm</div>`:''}</div></div>
+    ${grezzo?`<div class="lat-nota" style="margin:-4px 0 8px">${t('Distanza, dislivello e FC media sono calcolati dalla registrazione del telefono: non si scrivono a mano.')}</div>`:''}
     <div class="field"><label>${t('Note')}</label><input id="c-note" value="${esc(s.note||'')}"></div>
     ${cardioHaTraccia(s)?`<div class="field"><label>${t('Battito della seduta')} <span class="muted" style="text-transform:none">${esc(s.dispositivo||'')}</span></label>${graficoFcSeduta(s)}</div>`:''}
     ${cardioHaPercorso(s)?`<div class="field"><label>${t('Percorso')} <span class="muted" style="text-transform:none">${t('GPS del telefono')}${s.tempoMov?' · '+t('in movimento')+' '+Math.floor(s.tempoMov/60)+' min':''}</span></label>${graficoPercorso(s)}</div>`:''}
@@ -179,7 +186,14 @@ function cardioModal(idx, preset){
     if(!obj.tipo){ avviso(t('Scegli o indica lo sport.')); return; }
     if(!obj.durata){ avviso(t('Indica la durata in minuti.')); return; }
     /* i campi che il modulo non mostra (id, ora e traccia del battito delle sedute dal telefono) restano */
-    if(idx>=0){ ['id','ora','fc','fcPasso','dispositivo'].forEach(k=>{ if(s[k]!=null && s[k]!=='') obj[k]=s[k]; }); cardioList()[idx]=obj; }
+    if(idx>=0){
+      /* anche variante, disciplina, parziali, percorso e tempo in movimento delle sedute del telefono (prima si perdevano); col
+         grezzo restano grezzo e inizio e i valori calcolati si riattaccano in memoria, non come campi del file */
+      ['id','ora','dispositivo','variante','disc','grezzo','inizio'].concat(grezzo? [] : ['fc','fcPasso','tempoMov','parziali','percorso'])
+        .forEach(k=>{ if(s[k]!=null && s[k]!=='') obj[k]=s[k]; });
+      if(grezzo){ ['distanza','quota','fcMedia','fcPicco'].forEach(k=>{ delete obj[k]; });
+        const v={}; SG_CALCOLATI.forEach(k=>{ if(s[k]!==undefined) v[k]=s[k]; }); sgAttacca(obj, v); }
+      cardioList()[idx]=obj; }
     else cardioList().push(obj);
     persist('corpo'); closeModal(); renderCardio();
   };

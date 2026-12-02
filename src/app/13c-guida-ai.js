@@ -432,7 +432,25 @@ Due modi per registrare una seduta:
   questa seduta», km, ritmo e D+ riempiono le loro colonne. Accanto alla FC media c'è un pulsante che apre il modulo della
   seduta col **grafico del battito** (minuti in basso, la FC media tratteggiata); accanto allo sport, se c'è il percorso, un
   pulsante che apre il **percorso sulla mappa** di OpenStreetMap (tessere scaricate da internet), il profilo della quota e i parziali. La stessa
-  seduta arrivata due volte non si duplica; una seduta tolta a mano non torna.
+  seduta arrivata due volte non si duplica; una seduta tolta a mano non torna. Modificando a mano una seduta arrivata col
+  grezzo (grezzo:1) distanza, dislivello e FC media si vedono ma non si scrivono (vengono dalla registrazione) e restano
+  grezzo, inizio, variante e disciplina; nelle sedute senza grezzo restano anche traccia del battito, parziali e percorso.
+- **Forma e andature** (pannello laterale, 06i-forma-cardio.js, C20): il coach scrive con «Test e gare» una gara o una
+  prova a tempo corsa a tutta (da 1,5 km alla maratona) o il test di Cooper (metri in 12 minuti); si salvano SOLO in
+  dati_utente.cardio_test = [{id, data, tipo gara|cooper, m metri, sec secondi, nota}] e conta la più recente (oltre 120
+  giorni il riquadro lo dice). Si ricalcolano ogni volta: VDOT di Daniels e Gilbert (costo d'ossigeno della velocità e
+  frazione del massimo che si regge per quel tempo; valido fra 3,5 e 300 minuti), usato come VO2max stimato; col Cooper il
+  VO2max di Cooper (metri − 504,9) ÷ 44,73 e il VDOT degli stessi 12 minuti, tutti e due; le andature al km: facile 59–74 %
+  del VDOT, maratona = passo della maratona prevista, soglia 88 %, intervalli 97,5 %, ripetute 105 % (riproducono le
+  tabelle di Daniels: VDOT 50 → soglia 4:15, intervalli 3:55); in un riquadro che si apre le previsioni di gara (5 km,
+  10 km, mezza, maratona) per bisezione. Valori scelti in autonomia, da confermare con Marco. Con «Mostra le andature di
+  corsa» in Profilo › Modifica parametri (dati_utente.andature_tel) la prova più recente va al telefono con la scheda
+  (corpo.andature = {data, tipo, m, sec}, null se spento) e il cliente vede il riquadro «Le tue andature» nella pagina
+  Cardio quando la disciplina è la corsa, con gli stessi calcoli del PC (andProva, andAndature) e la «i» della stessa nota.
+- **Tempo nelle zone** (pannello laterale): per le ultime 8 settimane con attività col battito (traccia ogni 5 s, dalla
+  fascia o da un file) i minuti nelle 5 zone (50/60/70/80/90 % della FC max, come il telefono; FC max dal Profilo, dall'età
+  o dal picco della seduta) in una barra divisa per zona, col TRIMP di Edwards = Σ minuti in zona × numero della zona.
+  Niente si salva.
 - **Progressione per sport** (tab Progressi): in fondo c'è «Cardio · progressione per sport»
   con un selettore; per lo sport scelto mostra l'andamento nel tempo di sRPE, FC media e — dove
   ha senso — distanza, passo (min/km, più basso = meglio) o velocità, dislivello. Così vedi se

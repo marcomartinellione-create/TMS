@@ -5,8 +5,8 @@
    sonRiga, sonDormito; le prove controllano che diano lo stesso testo).
    ── IL BISOGNO ── di serie dalle raccomandazioni per età della National Sleep Foundation (Hirshkowitz et al., Sleep Health
    2015), al CENTRO della fascia consigliata: fino a 13 anni 10 h (9–11), 14–17 anni 9 h (8–10), 18–64 anni 8 h (7–9), dai 65
-   anni 7 h 30 (7–8); senza data di nascita quello degli adulti. Le fasce 6–13 e 14–17 non sono state ricontrollate
-   sull'articolo (da verificare). Il coach può scrivere un bisogno personale in Profilo › Modifica parametri
+   anni 7 h 30 (7–8); senza data di nascita quello degli adulti. Fasce controllate il 02/12/2026 sul rapporto
+   finale della NSF (Hirshkowitz et al., Sleep Health 1(4), 2015), portato da Marco. Il coach può scrivere un bisogno personale in Profilo › Modifica parametri
    (dati_utente.sonno_bisogno, ore, 4–12): è un dato scritto, si salva e va al telefono con la scheda (corpo.sonno_bisogno).
    ── IL DEBITO ── le notti dei 7 giorni fino all'ultima arrivata (giorno del risveglio): somma di (bisogno − dormito), dove
    dormito è quello del riquadro «Dormito» (fasi profondo, leggero e REM; notteDormito). Una notte lunga ripaga quelle corte;

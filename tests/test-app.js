@@ -1769,8 +1769,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(w.eval('Object.keys(SPIEG).filter(function(k){ return !(k in SPIEG_BR); }).every(function(k){ var v=SPIEG[k]; return v.t && v.a && v.dove && v.s.length>=5 && v.b.length>=1 && v.s.some(function(x){ return /spf/.test(x[1]); }); })'),
        'Note dei grafici: ognuna ha titolo, sommario, almeno 5 sezioni, una formula e la bibliografia');
     /* spiegazioni dei valori del bracciale e del suggerimento della dieta (28/11/2026): niente formule, ma le stesse parti */
-    ok(w.eval('Object.keys(SPIEG_BR).length')===15 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
-       'Spiegazioni del bracciale: 15 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso) con almeno 4 parti, le fonti e la versione inglese'); 
+    ok(w.eval('Object.keys(SPIEG_BR).length')===16 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
+       'Spiegazioni del bracciale: 16 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa) con almeno 4 parti, le fonti e la versione inglese'); 
     const copertura = {};
     ['allenamento', 'storico', 'progressi', 'corpo', 'cardio', 'alimentazione', 'analisi'].forEach(tab => {
       w.eval('showTab("' + tab + '")');
@@ -3220,11 +3220,11 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno' &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature' && c.andature === null &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), e nient\'altro del corpo'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -6265,6 +6265,135 @@ console.log('--- T17f: F27 · tutti i clienti in una vista (Profilo: righe allar
   ok(E('LANG="en"; var x=f27Html({slug:"ada", f27:f27Dati("ada")}); LANG="it"; x').includes('sessions'), 'EN: le voci in inglese');
   ok(errors.length === 0, 'F27: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
+}
+
+console.log('--- T17g: C20 · forma e andature, tempo nelle zone (PC e telefono, stessi calcoli) ---');
+{
+  /* 02/12/2026, C20 dell'elenco di Marco (fatta in autonomia, valori da confermare). Scenario autosufficiente (gira anche in CI):
+     date relative a oggi. Si salvano solo le prove scritte dal coach (data, tipo, metri, secondi) e l'interruttore del telefono. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  /* 40 minuti di battito ogni 5 s con FC max 200: 10 min a 130 (Z2), 25 a 150 (Z3), 5 a 170 (Z4) → TRIMP di Edwards 115 */
+  const FC = [].concat(Array(120).fill(130), Array(300).fill(150), Array(60).fill(170));
+  const CARDIO = [
+    { id: 'c1', data: fa(3), ora: '07:00:00', tipo: 'Corsa', variante: 'Pista', durata: 40, rpe: 6, distanza: 8, quota: '', fcMedia: 150, fcMax: '', fcPicco: 170, note: '', fc: FC, fcPasso: 5, parziali: [300, 290] },
+    { data: fa(2), tipo: 'Bici', durata: 30, rpe: 4, distanza: '', quota: '', fcMedia: '', fcMax: '', note: '' },
+    { id: 'raw1', data: fa(1), ora: '08:00:00', tipo: 'Corsa', durata: 20, rpe: 7, fcMax: '', note: 'registrata col telefono', disc: 'Corsa', variante: 'All’aperto', grezzo: 1, inizio: Date.now() - 864e5 }];
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'rino', nome: 'Rino', creato: '2026-01-01' }], active: 'rino' }));
+  await fsmem.writeFile('TMS_Dati/rino/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/rino/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/rino/corpo.json', J({ dati_utente: { nome: 'Rino', sesso: 'M', altezza: 178, nascita: '1990-05-01', fcMax: 200,
+    cardio_test: [{ id: 't1', data: fa(10), tipo: 'gara', m: 10000, sec: 2480 }] }, storico_io: [], cardio: CARDIO }));
+  await fsmem.writeFile('TMS_Dati/rino/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true, dialoghiVeri: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s);
+  /* le formule, contro le tabelle di Daniels (VDOT 50: 10 km 41:21, maratona 3:10:49, soglia 4:15, intervalli 3:55 al km) e Cooper */
+  ok(Math.abs(E('cfVdot(10000, 2480)') - 50.0) < 0.05 && Math.abs(E('cfPrevisione(50, 42195)') - (3 * 3600 + 10 * 60 + 49)) < 15 && Math.abs(E('cfPrevisione(50, 5000)') - (19 * 60 + 57)) < 3,
+     'VDOT: 10 km in 41:20 → 50,0; previsioni a VDOT 50 come le tabelle di Daniels (maratona 3:10:49, 5 km 19:57, entro pochi secondi)');
+  { const a = JSON.parse(E('JSON.stringify(cfAndature(50))'));
+    ok(E('cfFmtPasso(' + a.T + ')') === '4:15' && E('cfFmtPasso(' + a.I + ')') === '3:55' && E('cfFmtPasso(' + a.M + ')') === '4:31' && a.E.length === 2 && a.E[0] < a.E[1] && a.R < a.I,
+       'andature a VDOT 50: soglia 4:15, intervalli 3:55, maratona 4:31 al km; facile è un intervallo; ripetute più veloci degli intervalli'); }
+  ok(Math.abs(E('cfCooper(2800)') - 51.31) < 0.01 && E('cfCooper(900)') === null && Math.abs(E('cfVdot(2800, 720)') - 43.9) < 0.05, 'Cooper: 2800 m → VO2max 51,3; VDOT degli stessi 12 minuti 43,9; fuori campo → niente');
+  ok(E('cfLeggiTempo("45:12")') === 2712 && E('cfLeggiTempo("1:31:35")') === 5495 && E('cfLeggiTempo("45")') === 2700 && E('cfLeggiTempo("45.12")') === 2712 &&
+     E('cfLeggiTempo("abc")') === null && E('cfLeggiTempo("45:70")') === null, 'tempo scritto: mm:ss, h:mm:ss, minuti, col punto; sbagliato → niente');
+  ok(E('cfTestPulito({tipo:"gara", data:"2026-11-01", m:800, sec:150})') === null && E('cfTestPulito({tipo:"gara", data:"2026-11-01", m:10000, sec:60})') === null &&
+     E('cfTestPulito({tipo:"x", data:"2026-11-01", m:10000, sec:2480})') === null && E('cfTestPulito({tipo:"cooper", data:"2026-11-01", m:2800, sec:5}).sec') === 720,
+     'prove scartate: sotto 1,5 km, tempo impossibile, tipo sconosciuto; nel Cooper il tempo è sempre 12 minuti');
+  /* tempo nelle zone */
+  { const z = JSON.parse(E('JSON.stringify(cfZoneSeduta(DOC.cardio[0]))'));
+    ok(z.trimp === 115 && Math.abs(z.min[1] - 10) < 1e-6 && Math.abs(z.min[2] - 25) < 1e-6 && Math.abs(z.min[3] - 5) < 1e-6 && z.min[0] === 0 && z.min[4] === 0,
+       'zone: 10 min in Z2, 25 in Z3, 5 in Z4 (FC max 200) → TRIMP di Edwards 10×2 + 25×3 + 5×4 = 115');
+    const W = JSON.parse(E('JSON.stringify(cfZoneSettimane(8))'));
+    ok(W.reduce((a, x) => a + x.trimp, 0) === 115 && W.reduce((a, x) => a + x.n, 0) === 1, 'zone per settimana: solo l\'attività col battito conta (quella senza traccia no)'); }
+  /* il pannello del Cardio */
+  E('showTab("cardio")'); await settle(150);
+  const pan = () => d.querySelector('#panel-cardio .pag__side').textContent.replace(/\s+/g, ' ');
+  ok(/Forma e andature/.test(pan()) && /VO2max stimato \(VDOT\) ?50,0/.test(pan()) && /Soglia \(T\) ?4:15/.test(pan()) && /gara 10 km in 41:20/.test(pan()) && /Previsioni di gara/.test(pan()) && /Maratona ?3:10:/.test(pan()),
+     'Cardio › pannello: «Forma e andature» con VO2max 50,0, le andature (soglia 4:15) e le previsioni nel riquadro che si apre');
+  ok(/Nel telefono le andature sono nascoste/.test(pan()), 'pannello: dice che nel telefono le andature sono spente');
+  ok(/Tempo nelle zone/.test(pan()) && /115 · 40′/.test(pan()) && /Col battito 1 attività su/.test(pan()) && d.querySelectorAll('#panel-cardio .lat-barra span[title^="Zona"]').length === 3,
+     'pannello: «Tempo nelle zone» con TRIMP 115 e 40 minuti, la barra divisa nelle 3 zone toccate');
+  { const b = d.querySelector('#panel-cardio [data-spieg="cardio-forma"]'); if (b) b.click(); await settle(30);
+    ok(!!b && /VO2max, VDOT, andature e previsioni di gara/.test(d.getElementById('modal').textContent) && /Daniels/.test(d.getElementById('modal').textContent) && /Cooper KH \(1968\)/.test(d.getElementById('modal').textContent),
+       '«?» di Forma e andature: la nota con formule e fonti (Daniels, Cooper)');
+    const z = d.querySelector('#panel-cardio [data-spieg="cardio-zone"]'); if (z) z.click(); await settle(30);
+    ok(!!z && /Edwards/.test(d.getElementById('modal').textContent) && /115/.test(d.getElementById('modal').textContent), '«?» del tempo nelle zone: la nota (Edwards, esempio 115)');
+    E('closeModal()'); }
+  /* «Test e gare»: si aggiunge un Cooper; si salvano solo data, tipo, metri e secondi */
+  d.getElementById('cardio-test').click(); await settle(40);
+  ok(/Test e gare/.test(d.getElementById('modal').textContent) && d.querySelectorAll('#modal [data-cftdel]').length === 1 && !!d.getElementById('cft-att'), 'finestra «Test e gare»: la prova scritta e il modulo, con «Da un’attività registrata»');
+  { const sa = d.getElementById('cft-att'); sa.value = '0'; sa.onchange(); }
+  ok(d.getElementById('cft-km').value === '8' && d.getElementById('cft-tempo').value === '40:00' && d.getElementById('cft-data').value === fa(3), 'da un’attività: data, 8 km e 40:00 nel modulo (da correggere a mano)');
+  d.getElementById('cft-tempo').value = 'abc'; d.getElementById('cft-ok').click(); await settle(30);
+  ok(!d.getElementById('dlg-bk').classList.contains('hidden') && /h:mm:ss/.test(d.getElementById('dlg').textContent) && E('cfTestList().length') === 1, 'tempo sbagliato: avviso, niente aggiunto');
+  d.getElementById('dlg-ok').click(); await settle(20);
+  d.getElementById('cft-tipo').value = 'cooper'; d.getElementById('cft-tipo').onchange(); d.getElementById('cft-m').value = '2800'; d.getElementById('cft-data').value = fa(1);
+  d.getElementById('cft-ok').click(); await settle(500);
+  ok(E('cfTestList().length') === 2 && E('cfTestUsato().tipo') === 'cooper' && d.querySelectorAll('#modal [data-cftdel]').length === 2, 'Cooper aggiunto: è la prova più recente, la finestra si riapre con due prove');
+  { const co = JSON.parse(await fsmem.readFile('TMS_Dati/rino/corpo.json')), ct = co.dati_utente.cardio_test;
+    ok(ct.length === 2 && ct.every(x => Object.keys(x).every(k => ['id', 'data', 'tipo', 'm', 'sec', 'nota'].includes(k))) && !/vdot|vo2max|andature|trimp/i.test(J(co)),
+       'corpo.json: solo le prove scritte (data, tipo, metri, secondi); niente VO2max, VDOT, andature o TRIMP'); }
+  ok(/VO2max \(Cooper\) ?51,3/.test(pan()) && /VDOT, base delle andature ?43,9/.test(pan()), 'pannello col Cooper: VO2max di Cooper 51,3 e VDOT 43,9, tutti e due');
+  { const b = [...d.querySelectorAll('#modal [data-cftdel]')].find(x => x.dataset.cftdel !== 't1'); b.click(); await settle(30);
+    ok(!d.getElementById('dlg-bk').classList.contains('hidden') && /Eliminare la prova/.test(d.getElementById('dlg').textContent), 'eliminare una prova chiede conferma');
+    d.getElementById('dlg-si').click(); await settle(400);
+    ok(E('cfTestList().length') === 1 && E('cfTestUsato().id') === 't1', 'confermato: resta la gara'); E('closeModal()'); }
+  /* l'interruttore del telefono (Profilo › Modifica parametri) e la scheda per il telefono */
+  ok(JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)')).andature === null, 'scheda per il telefono: senza interruttore nessuna prova');
+  E('anagraficaModal()'); await settle(30);
+  ok(d.getElementById('m-andtel').checked === false, 'Modifica parametri: «Mostra le andature di corsa» spento');
+  d.getElementById('m-andtel').checked = true; d.getElementById('m-ok').click(); await settle(500);
+  const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)'));
+  ok(E('DOC.dati_utente.andature_tel') === true && J(corpoTel.andature) === J({ data: fa(10), tipo: 'gara', m: 10000, sec: 2480 }), 'acceso: va al telefono la prova più recente (data, tipo, metri, secondi)');
+  /* modificare una seduta del telefono col grezzo: i valori calcolati si vedono ma non si scrivono; i campi del telefono restano */
+  { const ir = E('DOC.cardio.findIndex(function(x){ return x.id==="raw1"; })');
+    E('sgAttacca(DOC.cardio[' + ir + '], {distanza:4.1, quota:12, fcMedia:140, fcPicco:160, fc:[120,140,160], fcPasso:5})');
+    E('cardioModal(' + ir + ')'); await settle(30);
+    ok(d.getElementById('c-dist').disabled === true && d.getElementById('c-fc').disabled === true && d.getElementById('c-dist').value === '4.1' && d.getElementById('c-rpe').disabled === false,
+       'modulo di una seduta col grezzo: distanza e FC media si vedono ma non si scrivono');
+    d.getElementById('c-rpe').value = '8'; d.getElementById('c-ok').click(); await settle(500);
+    const co = JSON.parse(await fsmem.readFile('TMS_Dati/rino/corpo.json')), e = co.cardio.find(x => x.id === 'raw1') || {};
+    ok(e.grezzo === 1 && e.inizio > 0 && e.variante === 'All’aperto' && e.disc === 'Corsa' && e.rpe === 8 && !('distanza' in e) && !('fcMedia' in e) && !('fc' in e) && !('fcPicco' in e),
+       'salvata: RPE nuovo, restano grezzo, inizio, variante e disciplina; niente valori calcolati in corpo.json');
+    ok(E('DOC.cardio[' + ir + '].distanza') === 4.1 && E('DOC.cardio[' + ir + '].fc.length') === 3, 'in memoria la seduta ha ancora i valori calcolati (non enumerabili)');
+    E('cardioModal(0)'); await settle(30); d.getElementById('c-ok').click(); await settle(300);
+    ok(E('DOC.cardio[0].variante') === 'Pista' && J(E('DOC.cardio[0].parziali')) === J([300, 290]) && E('DOC.cardio[0].fc.length') === 480, 'una seduta senza grezzo modificata tiene variante, parziali e traccia del battito'); }
+  /* EN */
+  ok(/Fitness and paces/.test(E('LANG="en"; var x=cfPannelloForma()+cfPannelloZone(); LANG="it"; x')) && /Threshold/.test(E('LANG="en"; var x=cfPannelloForma(); LANG="it"; x')) && /Time in zones/.test(E('LANG="en"; var x=cfPannelloZone(); LANG="it"; x')),
+     'EN: «Fitness and paces», «Threshold», «Time in zones»');
+  { const it = E('guidaCompleta()'), en = E('guidaCompletaEN()'), ai = E('guidaAITesto()');
+    ok(/<b>Forma e andature<\/b>/.test(it) && /<b>tempo nelle zone<\/b>/.test(it) && /<b>Le tue andature<\/b>/.test(it) && /<b>Fitness and paces<\/b>/.test(en) && /<b>Your running paces<\/b>/.test(en) &&
+       /dati_utente\.cardio_test/.test(ai) && /corpo\.andature/.test(ai) && /TRIMP di Edwards/.test(ai) && /si vedono ma non si scrivono/.test(ai),
+       'guide IT/EN e guida per AI descrivono Forma e andature, il tempo nelle zone e le andature del telefono (C20, 02/12/2026)'); }
+  const andPC = JSON.parse(E('JSON.stringify([35, 50, 62.3].map(function(v){ return cfAndature(v); }))')), vPC = E('cfVdot(10000, 2480)');
+  ok(errors.length === 0, 'C20 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+
+  /* il telefono: le stesse formule; il riquadro solo con la corsa e solo se la prova arriva */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'rino', nome: 'Rino' }, esportata: fa(0),
+    corpo: Object.assign({ altezza: 178, sesso: 'M', eta: 36 }, corpoTel), riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.localStorage.setItem('tms-fc-disc', 'Corsa'); win.scrollTo = () => {};
+      win.tmsBLE = { prepara: async () => ({ ok: true }), cerca: async () => {}, fermaRicerca: async () => {}, collega: async () => {}, scrivi: async () => {}, stacca: async () => {} }; } });
+  await settle(300);
+  const sw = sub.window, sd = sw.document;
+  ok(J(JSON.parse(sw.eval('JSON.stringify([35, 50, 62.3].map(function(v){ return andAndature(v); }))'))) === J(andPC) && sw.eval('andProva().vdot') === vPC,
+     'telefono: VDOT e andature identici a quelli del PC');
+  sw.eval('fcApri()'); await settle(40);
+  { const b = sd.getElementById('fc-and'), tx = b ? b.textContent.replace(/\s+/g, ' ') : '';
+    ok(/Le tue andature/.test(tx) && /Soglia \(T\)4:15/.test(tx) && /Intervalli \(I\)3:55/.test(tx) && /VO2max stimato 50,0/.test(tx), 'Cardio › Corsa: «Le tue andature» (soglia 4:15, intervalli 3:55) e da quale prova vengono');
+    b.querySelector('[data-info="cardio-forma"]').click(); await settle(20);
+    ok(sd.getElementById('infov').style.display === 'flex' && /VO2max, VDOT, andature e previsioni di gara/.test(sd.getElementById('info-corpo').textContent), 'telefono: la «i» apre la stessa nota del PC'); sw.eval('infoChiudi()'); }
+  sw.eval('FC.disc="Bici"; renderFc()');
+  ok(sd.getElementById('fc-and').textContent === '', 'Cardio › Bici: niente andature di corsa');
+  sw.eval('FC.disc="Corsa"; SCHEDA.corpo.andature=null; renderFc()');
+  ok(sd.getElementById('fc-and').textContent === '', 'telefono: senza la prova (interruttore spento sul PC) niente riquadro');
+  ok(['Le tue andature', 'Facile', 'Soglia', 'Intervalli', 'Ripetute', 'Dalla prova del', 'VO2max stimato'].every(k => typeof sw.eval('TT.en[' + J(k) + ']') === 'string'), 'telefono EN: le scritte delle andature hanno la traduzione');
+  sub.window.close();
 }
 
 console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');

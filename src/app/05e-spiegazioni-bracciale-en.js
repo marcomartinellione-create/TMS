@@ -125,6 +125,7 @@ const SPIEG_BR_EN={
    ['How to read it',`Two weeks at 6 hours a night worsened attention as much as one or two sleepless nights, and the people doing it did not notice (Van Dongen et al., 2003). A debt that stays high week after week matters more than one short night. For adults the experts’ consensus is at least 7 hours a night on a regular basis (Watson et al., 2015). The dense green line in the “Sleep by stage” chart is the need.`],
    ['Limits',`The real need varies from person to person (genetics, training, illness): the one by age is an average, which is why the coach can write a personal one. Sleep slept is the band’s, which recognises well when you sleep and less well when you lie awake in bed (Chinoy et al., 2021). Default need, sleep slept and debt are recalculated every time.`]],
   b:['Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s sleep time duration recommendations: methodology and results summary. <i>Sleep Health</i> 1(1):40–43.',
+     'Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s updated sleep duration recommendations: final report. <i>Sleep Health</i> 1(4):233–243.',
      'Watson NF, Badr MS, Belenky G, et al. (2015). Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. <i>Sleep</i> 38(6):843–844.',
      'Van Dongen HPA, Maislin G, Mullington JM, Dinges DF (2003). The cumulative cost of additional wakefulness: dose-response effects on neurobehavioral functions and sleep physiology from chronic sleep restriction and total sleep deprivation. <i>Sleep</i> 26(2):117–126.',
      'Chinoy ED, Cuellar JA, Huwa KE, et al. (2021). Performance of seven consumer sleep-tracking devices compared with polysomnography. <i>Sleep</i> 44(5):zsaa291.']},
@@ -169,6 +170,27 @@ const SPIEG_BR_EN={
   b:['Walker J (1991). <i>The Hacker’s Diet: how to lose weight and hair through stress and poor nutrition</i>. Fourmilab (online edition: fourmilab.ch/hackdiet).',
      'Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.',
      'Helms ER, Aragon AA, Fitschen PJ (2014). Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i> 11:20.']},
+
+'cardio-forma':{t:'VO2max, VDOT, training paces and race predictions',
+  dove:'Cardio › Fitness and paces (PC) · Cardio, running › Your running paces (phone)',
+  a:`From a race or an all-out test the app estimates how much oxygen the body can use at most (VO2max) and, with Jack Daniels’ method, the pace for easy runs, marathon pace, threshold, intervals and repetitions, and how long 5 km, 10 km, the half and the full marathon would take today.`,
+  s:[['Which test',`The <b>most recent</b> test written by the coach in Cardio › Fitness and paces › Tests and races counts: a <b>race</b> or an all-out time trial, from 1.5 km to the marathon, or the <b>Cooper test</b> (metres run in 12 minutes). Only date, distance and time are saved: everything else is recomputed every time. A test more than 4 months old gives less accurate paces, and the box says so. The phone shows the paces only if the coach turns them on in Profile › Edit parameters.`],
+   ['VDOT (Daniels and Gilbert)',`With the race speed v (metres per minute) and its duration t (minutes):
+     <div class="spf">VO2(v) = −4.60 + 0.182258·v + 0.000104·v²<span class="spn">(1)</span></div>
+     <div class="spf">%max(t) = 0.8 + 0.1894393·e<sup>−0.012778·t</sup> + 0.2989558·e<sup>−0.1932605·t</sup><span class="spn">(2)</span></div>
+     <div class="spf">VDOT = VO2(v) ÷ %max(t) &nbsp;[ml/kg/min]<span class="spn">(3)</span></div>
+     (1) is the oxygen cost of running at that speed, (2) the share of the maximum that can be held for that time. VDOT is the VO2max “seen in races”: it is used as the estimated VO2max. Valid between 3.5 and 300 minutes.`],
+   ['Cooper test',`<div class="spf">VO2max = (metres in 12 minutes − 504.9) ÷ 44.73<span class="spn">(4)</span></div>
+     The paces instead come from the VDOT of the same 12 minutes, as if it were a race: the two numbers are usually different ((4) comes from a comparison with laboratory measurements, VDOT from races), and the box shows both. Example: 2800 m → VO2max 51.3 (Cooper), VDOT 43.9.`],
+   ['The paces',`The app looks for the speed at which (1) gives a given share of VDOT, and from it the pace per kilometre:
+     <b>E easy</b> 59–74 % (warm-up, long runs, recovery: most of the kilometres); <b>M marathon</b> the pace of the predicted marathon; <b>T threshold</b> 88 % (about the pace held for an hour: 20-minute tempo runs or 5–10 minute cruise intervals); <b>I intervals</b> 97.5 % (3–5 minute reps); <b>R repetitions</b> 105 % (short fast reps, about mile pace).`],
+   ['Race predictions',`For each distance the app looks for the time t at which (3) gives the same VDOT as the test (bisection). Next to each time is the average pace per kilometre.`],
+   ['Worked example',`10 km in 41:20 → v = 241.9 m/min, t = 41.3 min: VO2 = 44.3, %max = 0.887, <b>VDOT 50.0</b>. Paces: easy 4:54–5:52, marathon 4:31, threshold 4:15, intervals 3:55, repetitions 3:41 per km. Predictions: 5 km 19:56, half 1:31:32, marathon 3:10:42.`],
+   ['How to read it',`The paces tell how fast each kind of session should be run to have the intended effect: faster is not better. The predictions hold if the runner has trained for that distance: the half and the marathon need the kilometres. After a few weeks of training a new test updates everything.`],
+   ['Limits',`The formulas come from trained runners: for beginners the predictions for long distances are optimistic. Heat, hills, wind and surface change the times; a test not run all-out gives a VDOT lower than the real one. The Cooper test comes from 115 US Air Force men: for other groups the error can be larger. Running only. None of this is saved: it is recomputed at every view.`]],
+  b:['Daniels J, Gilbert J (1979). <i>Oxygen Power: Performance Tables for Distance Runners</i>. Tempe (AZ): published by the authors.',
+     'Daniels J (2013). <i>Daniels’ Running Formula</i>, 3rd ed. Champaign: Human Kinetics.',
+     'Cooper KH (1968). A means of assessing maximal oxygen intake: correlation between field and treadmill testing. <i>JAMA</i> 203(3):201–204.']},
 };
 Object.assign(SPIEG, SPIEG_BR);
 Object.assign(SPIEG_EN, SPIEG_BR_EN);

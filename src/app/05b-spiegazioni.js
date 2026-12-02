@@ -302,6 +302,20 @@ const SPIEG={
    ['Limiti',`L'RPE è soggettivo; le AU del cardio non entrano nel TL né nell'ACWR dei pesi.`]],
   b:['Foster C et al. (2001). A new approach to monitoring exercise training. <i>J Strength Cond Res</i> 15(1):109–115.']},
 
+'cardio-zone':{t:'Tempo nelle zone del battito e TRIMP di Edwards',
+  dove:'Cardio (pannello laterale)',
+  a:`Per le attività col battito registrato (fascia cardio collegata al telefono, o file dell’orologio) conta i minuti passati in ciascuna delle 5 zone del battito e ne fa un carico: ogni minuto vale quanto il numero della sua zona.`,
+  s:[['Cosa mostra',`Le ultime 8 settimane con almeno un’attività col battito: una barra divisa nelle 5 zone (lunga quanto i minuti della settimana rispetto alla settimana più lunga), il TRIMP di Edwards e i minuti. Sotto, quante attività hanno il battito.`],
+   ['Le zone',`In percentuale della FC max: <b>Z1</b> 50–60 %, <b>Z2</b> 60–70 %, <b>Z3</b> 70–80 %, <b>Z4</b> 80–90 %, <b>Z5</b> 90–100 % (sotto il 50 % non conta). Sono le stesse zone del telefono. La FC max è quella del Profilo o, se manca, la stima dall’età (208 − 0,7 × età, Tanaka); se nell’attività il battito l’ha superata, conta il picco dell’attività.`],
+   ['Metodo e formule',`<div class="spf">TRIMP<sub>Edwards</sub> = Σ minuti in zona<sub>i</sub> × i &nbsp;(i = 1…5)<span class="spn">(1)</span></div>
+     I minuti vengono dai campioni del battito (uno ogni 5 secondi): ogni campione aggiunge 5 secondi alla sua zona.`],
+   ['Esempio svolto',`Una corsa di 40 minuti: 10 in Z2, 25 in Z3 e 5 in Z4 → 10 × 2 + 25 × 3 + 5 × 4 = <b>115</b>.`],
+   ['Come leggerlo',`La parte in Z4–Z5 dice quanto lavoro duro c’è stato; nelle discipline di resistenza di solito la maggior parte del tempo sta nelle zone basse (Seiler, 2010). Accanto all’sRPE (fatica dichiarata) dà una misura del carico che non dipende da come ci si sente.`],
+   ['Limiti',`Conta solo le attività col battito. È diverso dal TRIMP della tabella (Banister), che usa la FC media della seduta. Con la FC max stimata le zone possono essere spostate di una decina di battiti; il battito al polso è meno preciso della fascia al petto. Niente si salva: si ricalcola a ogni vista.`]],
+  b:['Edwards S (1993). <i>The Heart Rate Monitor Book</i>. Sacramento: Fleet Feet Press.',
+     'Seiler S (2010). What is best practice for training intensity and duration distribution in endurance athletes? <i>Int J Sports Physiol Perform</i> 5(3):276–291.',
+     'Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. <i>J Am Coll Cardiol</i> 37(1):153–156.']},
+
 'cardio-sport':{t:'Ripartizione dei minuti fra gli sport',
   dove:'Cardio (pannello laterale)',
   a:`Mostra come si dividono i minuti di tutte le attività cardio registrate fra i diversi sport.`,

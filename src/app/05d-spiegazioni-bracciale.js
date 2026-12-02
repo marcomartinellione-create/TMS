@@ -122,7 +122,7 @@ const SPIEG_BR={
      'Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.']},
 
 /* C17 (02/12/2026, valori da confermare con Marco): bisogno e debito di sonno (09i-sonno-bisogno.js; telefono sonBisogno/
-   sonDebito). Fonti controllate in rete il 02/12/2026 (abstract); le fasce NSF per 6–13 e 14–17 anni da ricontrollare. */
+   sonDebito). Fonti controllate in rete il 02/12/2026 (abstract); le fasce NSF per età controllate lo stesso giorno sul rapporto finale. */
 'br-sonno-bisogno':{t:'Bisogno e debito di sonno',
   dove:'Corpo › Recupero, riquadro «Ultima notte» e grafico «Sonno per fase» (PC) · Salute › Ultimo riposo (telefono)',
   a:`Quante ore di sonno servono a notte (il bisogno) e quante ne sono mancate negli ultimi 7 giorni rispetto a quel bisogno (il debito). Il debito si accumula notte dopo notte; una notte più lunga lo ripaga in parte.`,
@@ -132,6 +132,7 @@ const SPIEG_BR={
    ['Come leggerlo',`Restare per due settimane a 6 ore a notte ha peggiorato l’attenzione quanto una o due notti in bianco, e chi lo faceva non se ne accorgeva (Van Dongen e coll., 2003). Un debito che resta alto settimana dopo settimana conta più di una notte corta. Per gli adulti il consenso degli esperti è di almeno 7 ore a notte con regolarità (Watson e coll., 2015). La linea verde fitta nel grafico «Sonno per fase» è il bisogno.`],
    ['Limiti',`Il bisogno vero cambia da persona a persona (genetica, allenamento, malattia): quello per età è una media, per questo il coach può scriverne uno personale. Il sonno dormito è quello del bracciale, che riconosce bene quando dormi e meno bene quando sei sveglio a letto (Chinoy e coll., 2021). Bisogno di serie, dormito e debito si ricalcolano ogni volta.`]],
   b:['Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s sleep time duration recommendations: methodology and results summary. <i>Sleep Health</i> 1(1):40–43.',
+     'Hirshkowitz M, Whiton K, Albert SM, et al. (2015). National Sleep Foundation’s updated sleep duration recommendations: final report. <i>Sleep Health</i> 1(4):233–243.',
      'Watson NF, Badr MS, Belenky G, et al. (2015). Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. <i>Sleep</i> 38(6):843–844.',
      'Van Dongen HPA, Maislin G, Mullington JM, Dinges DF (2003). The cumulative cost of additional wakefulness: dose-response effects on neurobehavioral functions and sleep physiology from chronic sleep restriction and total sleep deprivation. <i>Sleep</i> 26(2):117–126.',
      'Chinoy ED, Cuellar JA, Huwa KE, et al. (2021). Performance of seven consumer sleep-tracking devices compared with polysomnography. <i>Sleep</i> 44(5):zsaa291.']},
@@ -182,4 +183,28 @@ const SPIEG_BR={
   b:['Walker J (1991). <i>The Hacker’s Diet: how to lose weight and hair through stress and poor nutrition</i>. Fourmilab (edizione in rete: fourmilab.ch/hackdiet).',
      'Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.',
      'Helms ER, Aragon AA, Fitschen PJ (2014). Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i> 11:20.']},
+
+/* C20 (02/12/2026, valori da confermare con Marco): VO2max, VDOT, andature e previsioni di gara (06i-forma-cardio.js; telefono
+   andProva/andAndature). Le percentuali delle andature riproducono le tabelle del libro di Daniels (VDOT 50: soglia 4:15 e
+   intervalli 3:55 al km; 5 km 19:57, 10 km 41:21, maratona 3:10:49). */
+'cardio-forma':{t:'VO2max, VDOT, andature e previsioni di gara',
+  dove:'Cardio › Forma e andature (PC) · Cardio, corsa › Le tue andature (telefono)',
+  a:`Da una gara o da un test corso a tutta si stima quanto ossigeno il corpo riesce a usare al massimo (VO2max) e, col metodo di Jack Daniels, a che passo fare le corse facili, il ritmo maratona, la soglia, gli intervalli e le ripetute, e in quanto tempo si correrebbero oggi 5 km, 10 km, la mezza e la maratona.`,
+  s:[['Da quale prova',`Conta la prova <b>più recente</b> scritta dal coach in Cardio › Forma e andature › Test e gare: una <b>gara</b> o una prova a tempo corsa a tutta, da 1,5 km alla maratona, oppure il <b>test di Cooper</b> (quanti metri si corrono in 12 minuti). Si salvano solo data, distanza e tempo: tutto il resto si ricalcola ogni volta. Una prova di più di 4 mesi fa dà andature meno giuste, e il riquadro lo dice. Il telefono vede le andature solo se il coach le accende in Profilo › Modifica parametri.`],
+   ['VDOT (Daniels e Gilbert)',`Con la velocità della gara v (metri al minuto) e la sua durata t (minuti):
+     <div class="spf">VO2(v) = −4,60 + 0,182258·v + 0,000104·v²<span class="spn">(1)</span></div>
+     <div class="spf">%max(t) = 0,8 + 0,1894393·e<sup>−0,012778·t</sup> + 0,2989558·e<sup>−0,1932605·t</sup><span class="spn">(2)</span></div>
+     <div class="spf">VDOT = VO2(v) ÷ %max(t) &nbsp;[ml/kg/min]<span class="spn">(3)</span></div>
+     La (1) è quanto ossigeno costa correre a quella velocità, la (2) quale parte del massimo si regge per quel tempo. Il VDOT è il VO2max «che si vede nelle gare»: si usa come VO2max stimato. Vale fra 3,5 e 300 minuti.`],
+   ['Test di Cooper',`<div class="spf">VO2max = (metri in 12 minuti − 504,9) ÷ 44,73<span class="spn">(4)</span></div>
+     Le andature invece vengono dal VDOT degli stessi 12 minuti, come se fossero una gara: i due numeri di solito sono diversi (la (4) viene da un confronto con le misure in laboratorio, il VDOT dalle gare), e il riquadro li mostra tutti e due. Esempio: 2800 m → VO2max 51,3 (Cooper), VDOT 43,9.`],
+   ['Le andature',`Si cerca la velocità a cui la (1) dà una certa parte del VDOT, e da lì il passo al chilometro:
+     <b>E facile</b> 59–74 % (riscaldamento, corse lunghe, recupero: la maggior parte dei chilometri); <b>M maratona</b> il passo della maratona prevista; <b>T soglia</b> 88 % (circa il passo che si regge un’ora: prove da 20 minuti o frazioni da 5–10 minuti); <b>I intervalli</b> 97,5 % (frazioni da 3–5 minuti); <b>R ripetute</b> 105 % (tratti brevi e veloci, circa il passo del miglio).`],
+   ['Previsioni di gara',`Per ogni distanza si cerca il tempo t per cui la (3) dà lo stesso VDOT della prova (bisezione). Accanto a ogni tempo c’è il passo medio al chilometro.`],
+   ['Esempio svolto',`10 km in 41:20 → v = 241,9 m/min, t = 41,3 min: VO2 = 44,3, %max = 0,887, <b>VDOT 50,0</b>. Andature: facile 4:54–5:52, maratona 4:31, soglia 4:15, intervalli 3:55, ripetute 3:41 al km. Previsioni: 5 km 19:56, mezza 1:31:32, maratona 3:10:42.`],
+   ['Come leggerlo',`Le andature dicono a che passo fare ogni tipo di seduta perché faccia l’effetto voluto: più veloce non è meglio. Le previsioni valgono se ci si è allenati per quella distanza: per mezza e maratona servono i chilometri. Dopo qualche settimana di allenamento una prova nuova aggiorna tutto.`],
+   ['Limiti',`Le formule vengono da corridori allenati: per chi corre da poco le previsioni sulle distanze lunghe sono ottimiste. Caldo, salite, vento e fondo cambiano i tempi; una prova non corsa a tutta dà un VDOT più basso del vero. Il test di Cooper viene da 115 militari dell’aviazione americana: per altri gruppi l’errore può essere più grande. Vale solo per la corsa. Niente di questo si salva: si ricalcola a ogni vista.`]],
+  b:['Daniels J, Gilbert J (1979). <i>Oxygen Power: Performance Tables for Distance Runners</i>. Tempe (AZ): edizione degli autori.',
+     'Daniels J (2013). <i>Daniels’ Running Formula</i>, 3ª ed. Champaign: Human Kinetics.',
+     'Cooper KH (1968). A means of assessing maximal oxygen intake: correlation between field and treadmill testing. <i>JAMA</i> 203(3):201–204.']},
 };

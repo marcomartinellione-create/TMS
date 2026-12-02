@@ -101,7 +101,10 @@ function costruisciSchedaJSON(videoMap, modificabile){
          misure scritte a mano degli ultimi 120 giorni, [data, kg]): il telefono fa gli stessi calcoli sugli stessi punti */
       peso_obiettivo:(+u.peso_obiettivo>0)? +u.peso_obiettivo : 0, pesi:pesoPuntiTelefono(DOC),
       /* C17: il bisogno di sonno scritto dal coach (0 = quello per l'età, che il telefono calcola dall'età qui sopra) */
-      sonno_bisogno:(+u.sonno_bisogno>=SONNO_MIN && +u.sonno_bisogno<=SONNO_MAX)? +u.sonno_bisogno : 0},
+      sonno_bisogno:(+u.sonno_bisogno>=SONNO_MIN && +u.sonno_bisogno<=SONNO_MAX)? +u.sonno_bisogno : 0,
+      /* C20: la prova più recente di Forma e andature (gara o Cooper: data, tipo, metri, secondi), solo se il coach ha acceso le
+         andature nel Profilo; il telefono calcola VDOT e andature con le stesse formule. null = niente andature */
+      andature:cfPerTelefono()},
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(conAlt),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */
