@@ -844,6 +844,28 @@ Due modi per registrare una seduta:
   alimenti piu' ricchi per 100 g o per 100 kcal (con almeno 20 kcal); esclusi spezie, erbe e
   alghe secche, condimenti, lievito, te' in foglie, gomme, alimenti per l'infanzia; piatti e
   integratori su richiesta. «＋» aggiunge 100 g al pasto scelto della fase attiva.
+- **Qualità** (11e-qualita.js, nota «?» 'qualita'): nulla si salva, tutto si ricalcola dalla banca
+  dati. (1) Punteggio nutrizionale A-E = algoritmo pubblico del Nutri-Score, aggiornamento 2022
+  (alimenti; grassi, oli, frutta a guscio e semi) e 2023 (bevande, per 100 mL con la densita'):
+  punti sfavorevoli A (energia kJ, zuccheri, saturi, sale = sodio x 2,5) e favorevoli C (proteine,
+  fibre, % frutta-verdura-legumi); alimenti: A >= 11 e non formaggio -> A - (fibre + FVL), se no
+  A - C; lettere <=0 A, 1-2 B, 3-10 C, 11-18 D, >=19 E; carne rossa: proteine al massimo 2;
+  grassi: energia dai saturi (saturi x 37) e saturi/grassi, A >= 7 senza proteine, lettere
+  <=-6 A, -5..2 B; bevande: scale strette, +4 con edulcoranti, solo l'acqua e' A, poi <=2 B,
+  3-6 C, 7-9 D, >=10 E. Esclusi: alcolici, infanzia, integratori, sostituti del pasto,
+  dolcificanti, erbe/spezie/sale/aceto/lievito. FVL: 100 % per frutta, verdura, legumi, funghi
+  e alghe semplici, 60 % se sciroppati o zuccherati, 0 nei piatti composti, succhi dal nome, oli
+  d'oliva e avocado 100; nelle ricette personali la media pesata sui grammi. Zuccheri o saturi
+  mancanti contano 0 se carboidrati o grassi danno gia' 0 punti; sale mancante 0 per frutta,
+  verdura e frutta a guscio semplici non salate; altrimenti niente lettera (circa 1 su 10).
+  (2) NOVA 1-4 stimato da categoria e nome (qnNovaBase); ricetta personale = il gruppo piu'
+  alto fra gli ingredienti, ma nel piano la sua energia si divide fra gli ingredienti.
+  (3) Allergeni: i 14 del Reg. UE 1169/2011 riconosciuti da nome e categoria; «incerto» (?) per
+  i piatti composti della banca dati. Dove: pill nel selettore (lettera, «NOVA 4», allergeni fino
+  a 3 + «+N»), dettaglio della riga (.qn-det: punti voce per voce), pannello laterale «Qualita'
+  del piano» (#alim-qualita: barre dell'energia per lettera e per NOVA, ultra-processati in
+  rosso dal 20 %, allergeni con gli alimenti, «da controllare» per i composti). Limiti: valori
+  medi della banca dati, non l'etichetta del prodotto; per un allergico vale l'etichetta.
 - Nel selettore alimenti: la **ricerca è «a parole»** (digitando più parole le trova
   anche non contigue, in qualsiasi ordine). A ricerca vuota, in cima ci sono i
   **Preferiti** e i **Recenti** (alimenti già usati nel piano); la stellina

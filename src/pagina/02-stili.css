@@ -537,6 +537,20 @@ html::-webkit-scrollbar, body::-webkit-scrollbar{display:none}
 .recu-cards .card__v{font-size:21px}
 .recu-cards .card__sub{font-size:11px; line-height:1.35; color:var(--ink-3)}
 .recu-hrv7{margin-top:3px}
+/* E26: qualità degli alimenti e del piano (11e-qualita.js) — solo colori dell'app, niente colori del Nutri-Score */
+.pill.qn-l{padding:0 6px; font-size:10.5px; font-weight:700; letter-spacing:0; text-transform:none}
+.pill.qn-A{background:var(--ok-t); color:var(--ok); border-color:var(--ok)}
+.pill.qn-B{background:transparent; color:var(--ok); border-color:var(--ok-b)}
+.pill.qn-C{background:var(--gold-t); color:var(--gold-2); border-color:var(--gold-2)}
+.pill.qn-D{background:var(--orange-t); color:var(--orange); border-color:var(--orange-b)}
+.pill.qn-E{background:var(--danger-t); color:var(--danger); border-color:var(--danger)}
+.pill.qn-n4{padding:0 6px; font-size:10px; letter-spacing:0; text-transform:none; background:var(--danger-t); color:var(--danger); border-color:var(--danger-bd)}
+.pill.qn-al{padding:0 6px; font-size:10px; letter-spacing:0; text-transform:none; font-weight:400; color:var(--ink-3)}
+.qn-leg{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; color:var(--ink-3); margin-top:3px}
+.qn-leg span{display:inline-flex; align-items:center; gap:4px}
+.qn-leg i{display:inline-block; width:9px; height:9px; border-radius:2px}
+.qn-det{display:grid; gap:3px; font-size:12px; margin-bottom:9px; padding-bottom:8px; border-bottom:1px solid var(--border)}
+.qn-det > div > .muted:first-child{display:inline-block; min-width:150px}
 .recu-griglia{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:12px; margin-bottom:12px}
 .recu-griglia > .chart-box, .recu-griglia > .lat{margin:0; min-width:0}
 .recu-notte__num{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 8px}

@@ -11,7 +11,7 @@ function foodDetail(nome,grammi){
   const fo=foodLookup(nome);
   if(!fo) return `<span class="muted">«${esc(nome)}» ${t('non è nella banca dati: nessun dettaglio nutrienti.')}</span>`;
   const g=+grammi||0;
-  let html=(fo.ricetta? ricettaScheda(fo.ricetta) : '')+`<div style="font-size:12px;color:var(--ink-3);margin-bottom:7px">${t('Valori per')} <b>${nf(g,0)} g</b> ${t('di')} <b>${esc(fo.nome)}</b>${fo.categoria?` · <span class="muted">${esc(fo.categoria)}</span>`:''} <span class="muted">${t('(tra parentesi: per 100 g)')}</span></div>`;
+  let html=(fo.ricetta? ricettaScheda(fo.ricetta) : '')+qnDettaglioHtml(fo)+`<div style="font-size:12px;color:var(--ink-3);margin-bottom:7px">${t('Valori per')} <b>${nf(g,0)} g</b> ${t('di')} <b>${esc(fo.nome)}</b>${fo.categoria?` · <span class="muted">${esc(fo.categoria)}</span>`:''} <span class="muted">${t('(tra parentesi: per 100 g)')}</span></div>`;
   html+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">`;
   NUTR_FULL.forEach(([grp,items])=>{
     html+=`<div><div class="mono" style="font-size:11px;color:var(--orange);border-bottom:1px solid var(--border);margin-bottom:4px;padding-bottom:2px">${t(grp)}</div>`;
@@ -48,7 +48,7 @@ function renderFoodPicker(){
   const rowHtml=fo=>{ const fav=foodIsFav(fo.nome), tp=foodTipo(fo);
     return `<tr class="fp-row" data-nome="${esc(fo.nome)}" style="cursor:pointer">
       <td class="no-print" style="text-align:center;padding:2px;width:24px"><button class="exp-star${fav?' on':''}" data-fav="${esc(fo.nome)}" title="${fav?t('togli dai preferiti'):t('aggiungi ai preferiti')}">${ico('stella',fav?'p pieno':'p')}</button></td>
-      <td class="l">${esc(fo.nome)}${tp==='R'?` <span class="pill fp-ric" title="${t('Ricetta: cucinato, condito o composto')}">${t('ricetta')}</span>`:tp==='I'?` <span class="pill fp-ric" title="${t('Integratore: valori dall’etichetta')}">${t('integratore')}</span>`:tp==='M'?` <button class="btn btn--sm" data-fpedit="${esc(fo.nome)}" title="${t('modifica la ricetta')}">${ico('matita','p')}</button>`:''}</td>
+      <td class="l">${esc(fo.nome)}${tp==='R'?` <span class="pill fp-ric" title="${t('Ricetta: cucinato, condito o composto')}">${t('ricetta')}</span>`:tp==='I'?` <span class="pill fp-ric" title="${t('Integratore: valori dall’etichetta')}">${t('integratore')}</span>`:tp==='M'?` <button class="btn btn--sm" data-fpedit="${esc(fo.nome)}" title="${t('modifica la ricetta')}">${ico('matita','p')}</button>`:''}${qnPillsHtml(fo)}</td>
       <td class="l muted" style="font-size:11.5px">${esc(tp==='M'?t(RIC_CATEGORIA):(fo.categoria||''))}</td>
       <td class="num">${fo.per100.kcal==null?'—':nf(fo.per100.kcal,0)}</td><td class="num">${fo.per100.proteine==null?'—':nf(fo.per100.proteine,1)}</td>
       <td class="num">${fo.per100.grassi==null?'—':nf(fo.per100.grassi,1)}</td><td class="num">${fo.per100.zuccheri==null?'—':nf(fo.per100.zuccheri,1)}</td><td class="num">${fo.per100.fibre==null?'—':nf(fo.per100.fibre,1)}</td></tr>`; };
@@ -209,7 +209,8 @@ function pannelloPiano(fase){
       <div class="lat-nota">${rows.length} ${t('alimenti')}${nRic?` · ${nRic} ${t('ricette')}`:''}</div></div>
     <div class="lat"><h4>${t('Fuori dai riferimenti')} <span class="muted">OMS/FAO</span>${spiegaBtn('nutrienti')}</h4>
       ${fuori.length? fuori.slice(0,8).map(x=>`<div class="lat-num"><span>${esc(t(x.lab))}${x.type==='limit'?` <span class="muted">${t('(max)')}</span>`:''}${suggBtn(x)}</span><b style="color:${x.type==='limit'||x.q<60?'var(--danger)':'var(--gold-2)'}">${nf(x.q,0)}%</b></div>`).join('')+(fuori.length>8?`<div class="lat-nota">+ ${fuori.length-8} ${t('altri nella tabella qui sotto')}</div>`:'')
-        : `<div class="lat-num"><span style="color:var(--ok);display:inline-flex;align-items:center;gap:6px">${ico('check','p')}${t('Tutti i nutrienti nei riferimenti')}</span></div>`}</div>`;
+        : `<div class="lat-num"><span style="color:var(--ok);display:inline-flex;align-items:center;gap:6px">${ico('check','p')}${t('Tutti i nutrienti nei riferimenti')}</span></div>`}</div>
+    ${pannelloQualita(rows)}`;
 }
 function renderAlimentazione(){
   const A=DOC.alimentazione; A.bulk=A.bulk||[]; A.mant=A.mant||[]; A.cut=A.cut||[];

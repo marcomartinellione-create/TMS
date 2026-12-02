@@ -2805,7 +2805,7 @@ console.log('--- T10: avvisi e conferme in stile app, pannelli laterali ---');
     ok(d.activeElement === inp || d.contains(inp), 'Pesi: aggiornando il pannello la casella in cui si scrive non viene ricreata'); }
   w.eval('showTab("alimentazione")');
   { const side = d.getElementById('alim-side');
-    ok(side !== null && /kcal/.test(side.textContent) && side.querySelectorAll('.lat').length === 5 && side.querySelector('.lat.ds-box'), 'Alimentazione: pannello laterale con energia, suggerimento per la fase, macronutrienti, pasti e riferimenti'); }
+    ok(side !== null && /kcal/.test(side.textContent) && side.querySelectorAll('.lat').length === 6 && side.querySelector('.lat.ds-box') && side.querySelector('.lat#alim-qualita'), 'Alimentazione: pannello laterale con energia, suggerimento per la fase, macronutrienti, pasti, riferimenti e qualità del piano'); }
   /* ── VISTA COMPATTA dei grafici (Marco, 16/11/2026): sezioni per argomento, griglia fitta ── */
   w.eval('showTab("progressi")');
   { const pp = d.getElementById('panel-progressi');
@@ -6507,6 +6507,89 @@ console.log('--- T17g: C20 · forma e andature, tempo nelle zone (PC e telefono,
   ok(sd.getElementById('fc-and').textContent === '', 'telefono: senza la prova (interruttore spento sul PC) niente riquadro');
   ok(['Le tue andature', 'Facile', 'Soglia', 'Intervalli', 'Ripetute', 'Dalla prova del', 'VO2max stimato'].every(k => typeof sw.eval('TT.en[' + J(k) + ']') === 'string'), 'telefono EN: le scritte delle andature hanno la traduzione');
   sub.window.close();
+}
+
+console.log('--- T17h: E26 · qualità degli alimenti e del piano (punteggio nutrizionale, NOVA, allergeni) ---');
+{
+  /* 02/12/2026, E26 dell'elenco di Marco. Scenario autosufficiente (gira anche in CI): si usa solo la banca dati incorporata.
+     Niente si salva: lettere, gruppi NOVA e allergeni si ricalcolano dalla banca dati a ogni vista. */
+  const J = o => JSON.stringify(o);
+  const MELA = 'Mela, cruda', PANE = 'Pane bianco (ad es. baguette, pagnotta…)', OLIO = 'Olio d\'oliva', COLA = 'Bevanda gassata a base di cola zuccherata',
+    SALM = 'Salmone selvatico, crudo', COMP = 'Salmone in salsa all\'acetosa, confezionato', RIC = 'Macedonia col pane di prova';
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'qn', nome: 'Qn', creato: '2026-01-01' }], active: 'qn' }));
+  await fsmem.writeFile('TMS_Dati/qn/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/qn/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/qn/corpo.json', J({ dati_utente: { nome: 'Qn', sesso: 'F', altezza: 165, nascita: '1992-03-01', faseAlim: 'mant' }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/qn/alimentazione.json', J({ bulk: [], cut: [], mant: [
+    { pasto: 'Colazione', alimento: PANE, grammi: 60 }, { pasto: 'Colazione', alimento: RIC, grammi: 200 }, { pasto: 'Pranzo', alimento: SALM, grammi: 150 },
+    { pasto: 'Pranzo', alimento: OLIO, grammi: 10 }, { pasto: 'Pranzo', alimento: COMP, grammi: 100 }, { pasto: 'Spuntino', alimento: COLA, grammi: 330 }] }));
+  await fsmem.writeFile('TMS_Dati/ricette.json', J([{ nome: RIC, porzioni: 1, ingredienti: [{ alimento: MELA, grammi: 150 }, { alimento: PANE, grammi: 50 }] }]));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true, dialoghiVeri: true });
+  await settleConnect(dom, fsmem); await settle(300);
+  const w = dom.window, d = w.document, E = s => w.eval(s);
+  const P = n => JSON.parse(E('JSON.stringify(qnPunteggio(foodLookup(' + J(n) + ')))'));
+  /* lettere note, calcolate a mano sulle tabelle del 2022–2023 */
+  { const pane = P(PANE), olio = P(OLIO), acqua = P('Acqua minerale (alimento medio)'), mela = P(MELA), cola = P(COLA), burro = P('Burro da cucina');
+    ok(pane.lettera === 'C' && pane.punteggio === 6 && pane.A === 9 && pane.C === 3 && pane.k === 'generale',
+       'pane bianco: energia 3 + sale 6 = 9 sfavorevoli, sotto 11 le proteine contano (3) → 6 punti, C');
+    ok(olio.lettera === 'B' && olio.punteggio === -1 && olio.k === 'grassi' && olio.A === 4 && olio.C === 5,
+       'olio d\'oliva: algoritmo dei grassi (energia dai saturi 3 + saturi sui grassi 1), oliva come frutta 5 → −1, B');
+    ok(acqua.lettera === 'A' && acqua.k === 'acqua' && mela.lettera === 'A' && cola.lettera === 'E' && cola.k === 'bevande' && burro.lettera === 'E' && burro.k === 'grassi',
+       'acqua A (l\'unica bevanda in A), mela A, cola zuccherata E (algoritmo delle bevande), burro E (algoritmo dei grassi)'); }
+  ok(E('qnPunteggio(FOODBYNAME["Birra, lager"]).esc') === 'alcol' && E('qnPunteggio(FOODBYNAME["Birra, analcolica"]).lettera') === 'C' && E('qnLettera(FOODBYNAME["Birra, lager"])') === null,
+     'alcolici esclusi (niente lettera); la birra analcolica si calcola come bevanda');
+  ok(E('qnPunteggio(FOODBYNAME["Bevanda gassata a base di cola edulcorata"]).lettera') === 'C' && E('qnPunteggio(FOODBYNAME["Bevanda gassata a base di cola edulcorata"]).manca.indexOf("saturi")') >= 0,
+     'cola edulcorata: 4 punti per l\'edulcorante; i saturi non riportati contano 0 perché con 0 kcal non ci possono essere grassi');
+  /* NOVA */
+  ok(E('qnNova(FOODBYNAME[' + J(MELA) + ']).g') === 1 && E('qnNova(FOODBYNAME[' + J(OLIO) + ']).g') === 2 && E('qnNova(FOODBYNAME[' + J(PANE) + ']).g') === 3 && E('qnNova(FOODBYNAME[' + J(COLA) + ']).g') === 4,
+     'NOVA: mela 1, olio 2, pane 3, cola 4');
+  /* allergeni dal nome, senza i falsi del passato */
+  const AL = n => JSON.parse(E('JSON.stringify(qnAllergeni(FOODBYNAME[' + J(n) + ']))'));
+  ok(J(AL(PANE).k) === J(['glutine']) && J(AL(SALM).k) === J(['pesce']) && J(AL('Burro da cucina').k) === J(['latte']) && AL('Mandorle').k.indexOf('frutta a guscio') >= 0,
+     'allergeni: pane → glutine, salmone → pesce, burro → latte, mandorle → frutta a guscio');
+  ok(AL('Bevanda gassata a base di cola edulcorata').k.length === 0 && AL('Albicocca, snocciolata, cruda').k.length === 0 && AL(COMP).incerto === true && AL(SALM).incerto === false,
+     'allergeni: «edulcorata» non è un\'orata, «snocciolata» non è frutta a guscio; il piatto composto è «da controllare»');
+  /* ricetta personale: frutta, verdura e legumi = media pesata degli ingredienti; NOVA = il gruppo più alto; allergeni = unione */
+  { const r = P(RIC), fvl = (r.voci || []).find(x => x[0] === 'frutta, verdura e legumi') || [];
+    ok(!!r.lettera && fvl[1] === 75 && fvl[3] === -2 && J(E('JSON.stringify(qnNova(foodLookup(' + J(RIC) + ')))')) === J(J({ g: 3, ricetta: true })) && J(AL_R()) === J(['glutine']),
+       'ricetta personale (mela 150 g + pane 50 g): frutta 75 % → 2 punti favorevoli; NOVA 3 dal pane; glutine → ' + J(r)); }
+  function AL_R(){ return JSON.parse(E('JSON.stringify(qnAllergeni(foodLookup(' + J(RIC) + ')).k)')); }
+  ok(E('qnPunteggio(ricettaAlimento({nome:"x", ingredienti:[{alimento:' + J(MELA) + ', grammi:100},{alimento:' + J(OLIO) + ', grammi:100}]})).voci.filter(function(v){ return v[0]==="frutta, verdura e legumi"; })[0][1]') === 50,
+     'nelle ricette l\'olio non conta come frutta (aggiornamento 2022): mela 100 g + olio 100 g → 50 %');
+  /* il pannello laterale */
+  E('showTab("alimentazione")'); await settle(30);
+  { const q = d.querySelector('#alim-side #alim-qualita'), tx = q ? q.textContent.replace(/\s+/g, ' ') : '';
+    const Q = JSON.parse(E('JSON.stringify(qnPiano(DOC.alimentazione.mant))')), up = Math.round(Q.nova[4] / Q.kcal * 100);
+    const kc = E('DOC.alimentazione.mant.reduce(function(s,r){ return s+foodVal(r.alimento, r.grammi, "kcal"); }, 0)');
+    ok(q && /Qualità del piano/.test(tx) && q.querySelectorAll('.lat-barra').length === 2 && new RegExp('ultra-processati ' + up + ' %').test(tx) && Math.abs(Q.kcal - kc) < 1e-6,
+       'pannello «Qualità del piano»: due barre dell\'energia (lettere e NOVA), ultra-processati ' + up + ' % delle kcal del piano → ' + tx.slice(0, 160));
+    ok(/glutine/.test(tx) && /pesce/.test(tx) && /da controllare: 1 alimento composto/.test(tx) && Math.abs(Object.values(Q.lett).reduce((s, x) => s + x, 0) - Q.kcal) < 1e-6,
+       'pannello: allergeni del piano (glutine, pesce) e il piatto composto da controllare; le lettere coprono tutta l\'energia');
+    ok(Math.abs(Q.nova[1] + Q.nova[2] + Q.nova[3] + Q.nova[4] + Q.nova[0] - Q.kcal) < 1e-6 && Q.nova[1] > 0, 'NOVA nel piano: la ricetta divide la sua energia fra gli ingredienti (la mela in NOVA 1)');
+    q.querySelector('[data-spieg="qualita"]').click(); await settle(30);
+    ok(/Qualità: punteggio nutrizionale, NOVA e allergeni/.test(d.getElementById('modal').textContent) && /Regolamento \(UE\) n\. 1169\/2011/.test(d.getElementById('modal').textContent),
+       'il «?» apre la nota con metodo e fonti'); E('closeModal()'); }
+  /* dettaglio della riga e selettore */
+  { const h = E('foodDetail(' + J(OLIO) + ', 10)');
+    ok(/class="qn-det"/.test(h) && /qn-B/.test(h) && /favorevoli 5/.test(h) && /NOVA 2/.test(h) && /algoritmo di grassi/.test(h), 'dettaglio della riga: lettera, punti voce per voce, algoritmo, NOVA'); }
+  E('openFoodPicker("mant", 0); fpFilter="olio d\'oliva"; renderFoodPicker()'); await settle(20);
+  { const r = [...d.querySelectorAll('#modal tr.fp-row')].find(x => x.dataset.nome === OLIO);
+    ok(r && r.querySelector('.pill.qn-l.qn-B') && /punteggio nutrizionale B/.test(r.querySelector('.pill.qn-l').getAttribute('title')), 'selettore: la lettera accanto al nome, col punteggio nel suggerimento'); }
+  E('fpFilter="cola zuccherata"; renderFoodPicker()'); await settle(20);
+  ok(!!d.querySelector('#modal tr.fp-row .pill.qn-n4'), 'selettore: «NOVA 4» sugli ultra-processati'); E('closeModal()');
+  /* niente si salva */
+  ok(!/qn|NOVA|lettera/.test(fsmem._files.get('TMS_Dati/qn/alimentazione.json') || ''), 'regola dei dati grezzi: nel file del piano nessun punteggio');
+  /* inglese: le scritte nuove hanno la traduzione */
+  { const K = ['Punteggio nutrizionale', 'punteggio nutrizionale', 'Allergeni possibili', 'Qualità del piano', 'ultra-processati', 'da controllare', 'sfavorevoli', 'favorevoli',
+      'nessuno riconosciuto dal nome', 'alimento composto: controlla la ricetta o l’etichetta', 'non noti, contati 0'];
+    const man = E('[].concat(QN_ALLERGENI, [1,2,3,4].map(function(k){ return QN_NOVA_NOMI[k]; }), Object.keys(QN_ESCLUSI).map(function(k){ return QN_ESCLUSI[k]; }),'
+      + '["energia","energia dai saturi","zuccheri","saturi","saturi sui grassi","sale","edulcoranti","proteine","fibre","frutta, verdura e legumi"]).concat(' + J(K) + ').filter(function(k){ return typeof EN[k]!=="string"; }).join(" | ")');
+    ok(man === '' && E('!!(SPIEG.qualita && SPIEG_EN.qualita && SPIEG.qualita.b.length===5)'), 'EN: allergeni, gruppi NOVA, voci, esclusioni e scritte del pannello tradotti; nota in IT ed EN' + (man ? ' → mancano: ' + man : '')); }
+  { const it = E('guidaCompleta()'), en = E('guidaCompletaEN()'), ai = E('guidaAITesto()');
+    ok(/<b>Qualità\.<\/b>/.test(it) && /<b>Quality\.<\/b>/.test(en) && /11e-qualita\.js/.test(ai) && /NOVA 1-4/.test(ai), 'guide IT/EN e guida per AI descrivono la qualità (E26)'); }
+  ok(errors.length === 0, 'E26: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
 }
 
 console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');
