@@ -1408,6 +1408,13 @@ const EN={
   'Nessuna notte in questo periodo.':'No nights in this period.', 'Servono almeno 2 giorni con questo dato.':'At least 2 days with this value are needed.',
   'Media della settimana':'Weekly average', 'Recupero · media dei giorni':'Recovery · average of the days', 'Misure del Corpo':'Body measurements',
   'Notti':'Nights', 'Sonno':'Sleep', 'HRV ms':'HRV ms',
+  /* ── E23: tendenza del peso, ritmo e data prevista (09h-peso-tendenza.js) e peso obiettivo nei parametri ── */
+  'Tendenza':'Trend', 'tendenza':'trend', 'tendenza stabile':'stable trend', 'kg a settimana':'kg a week',
+  'tendenza: nessuna pesata nelle ultime 4 settimane':'trend: no weigh-in in the last 4 weeks',
+  'tendenza: servono pesate in almeno 2 settimane':'trend: weigh-ins over at least 2 weeks are needed',
+  'raggiunto':'reached', 'verso il':'around', 'col peso stabile nessuna data':'with a stable weight there is no date',
+  'la tendenza va dall’altra parte':'the trend is going the other way', 'più di un anno a questo ritmo':'more than a year at this pace',
+  'Peso obiettivo (kg)':'Target weight (kg)', '— vuoto = nessuno; nel grafico del peso il Corpo dice quando ci si arriva':'— empty = none; the Body weight chart says when it would be reached',
   /* ── pesate della bilancia (dal telefono, col rientro) ── */
    'Pesate della bilancia':'Scale weigh-ins', 'Acqua':'Water', 'Acqua %':'Water %', 'N. pesate':'Weigh-ins',
   'Media delle pesate della bilancia: quante ne sono entrate (una al giorno). Vuoto = misura scritta a mano.':'Average of the scale weigh-ins: how many went in (one per day). Empty = measurement typed by hand.',

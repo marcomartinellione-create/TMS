@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.1.49 (2026-12-01). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.1.50 (2026-12-01). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -591,6 +591,20 @@ Due modi per registrare una seduta:
 - **Corpo**: peso e misure corporee con BMI e stime masse (anche Acqua %); lo storico misure
   è in un archivio dedicato (pulsante «Misure» in cima al tab Profilo), con le colonne
   «Acqua %» e «N. pesate».
+- **Tendenza del peso, ritmo e data prevista** (grafico Peso del tab Corpo, vista Misure; file
+  09h-peso-tendenza.js): la linea tratteggiata «Tendenza» è una media mobile esponenziale col tempo vero
+  fra le pesate (ogni giorno il 10 % della strada verso il peso, Walker «The Hacker's Diet»; fra due
+  pesate distanti g giorni la quota è 1 − 0,9^g), disegnata al valore di fine settimana. I punti: una
+  pesata al giorno (quella che conta nella media) e, nelle settimane senza pesate, la misura scritta a mano
+  dello Storico misure al giovedì. Sotto il grafico la riga «tendenza −0,4 kg a settimana · obiettivo
+  78 kg verso il 15/03»: il RITMO è la pendenza (minimi quadrati) della tendenza negli ultimi 28 giorni
+  (servono 3 pesate distese su 14 giorni e l'ultima non più vecchia di 28; sotto 0,05 kg a settimana
+  «stabile»); la DATA va dall'ultimo valore della tendenza al PESO OBIETTIVO al ritmo di adesso, solo se
+  il ritmo va verso l'obiettivo ed entro un anno («raggiunto» entro 0,3 kg). Il peso obiettivo lo scrive il
+  coach in Profilo › Modifica parametri (dati_utente.peso_obiettivo): è l'UNICO dato salvato; va al
+  telefono con la scheda (corpo.peso_obiettivo) insieme ai punti degli ultimi 120 giorni (corpo.pesi),
+  e il telefono fa gli stessi calcoli nella Bilancia (Andamento del peso). Valori scelti il 02/12/2026 in
+  autonomia, da confermare con Marco. Nota «?» peso-tendenza.
 - **Pesate della bilancia** (riquadro «Pesate della bilancia» nel tab Corpo, visibile solo
   se ce ne sono): pesate di una bilancia Bluetooth arrivate da sole dall'app del telefono
   collegata, salvate in corpo.json (DOC.pesate; gli id tolti a mano in DOC.pesate_scartate,
@@ -920,7 +934,10 @@ borsa: una pesata al giorno (la prima, come nella media), variazione dal giorno 
 grafico ad area per 7 giorni, 1 mese, 3 mesi o tutto, una striscia di sfumature (una per variazione,
 più carica se più grande) e la variazione del periodo; verde quando il peso va nella direzione della
 fase del piano (cut: giù; bulk: su; mant o nessuna fase: su, come in borsa), rosso quando va contro;
-nella lista ogni pesata che conta ha la sua variazione. La pesata si salva sul telefono (una lista per
+nella lista ogni pesata che conta ha la sua variazione. Nel grafico la linea tratteggiata della TENDENZA
+e sotto la riga col ritmo e, col peso obiettivo del coach, la data prevista: stessi calcoli e stessi
+punti del PC (quelli che il PC manda con la scheda, più le pesate del telefono dopo l'ultimo giorno che
+il PC conosce), con la «i» della nota peso-tendenza. La pesata si salva sul telefono (una lista per
 profilo), si toglie col con conferma sulla riga, e va da sola al PC. L'app accetta solo un
 risultato arrivato dopo il peso in diretta (non quello ripetuto al collegamento), conferma i
 messaggi alla bilancia e si ricorda la bilancia trovata; fuori dalla pagina il Bluetooth si ferma.

@@ -114,6 +114,20 @@ const SPIEG_BR_EN={
      'Iraki J, Fitschen P, Espinar S, Helms E (2019). Nutrition recommendations for bodybuilders in the off-season: a narrative review. <i>Sports</i> 7(7):154.',
      'Morton RW, Murphy KT, McKellar SR, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. <i>Br J Sports Med</i> 52(6):376–384.',
      'Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.']},
+
+'peso-tendenza':{t:'Weight trend, pace and expected date',
+  dove:'Body › Measurements, Weight chart (PC) · Scale › Weight trend (phone)',
+  a:`Daily weight swings by one or two kilos with water, salt, food not yet digested and glycogen. The trend is a smoothed line that follows the true weight beneath these swings; from it come the pace (how many kg a week) and, if the coach has written a target weight, the date it would be reached at this pace.`,
+  s:[['Which weigh-ins',`One weigh-in a day: the one that counts in the weekly average (the first, or the first with body composition). In weeks without scale weigh-ins the measurement written by hand in the Measurements history counts, placed mid-week (Thursday), because the real day is not recorded. The phone uses the same weigh-ins as the PC (they arrive with the program) plus the ones just taken that have not reached the PC yet: so both show the same numbers.`],
+   ['The trend',`Every day the trend covers <b>10 %</b> of the way towards that day’s weight (exponential moving average, as in Walker’s method): <div class="spf">T = T<sub>before</sub> + (1 − 0.9<sup>g</sup>) × (weight − T<sub>before</sub>)</div> where g is the number of days since the previous weigh-in: with one weigh-in a day 10 %, with one a week 52 %. A single odd weigh-in barely moves the line, a real change moves it day after day. It starts from the first weigh-in.`],
+   ['The pace',`The slope of the closest straight line (least squares) to the trend values of the last <b>28 days</b>, in kg a week. It needs at least <b>3 weigh-ins spread over at least 14 days</b>, and the last weigh-in no older than 28 days. Below 0.05 kg a week the weight is “stable”.`],
+   ['The expected date',`From the last trend value to the <b>target weight</b>, at the current pace: <div class="spf">days = (target − trend) ÷ (pace ÷ 7)</div> It is written only if the pace goes towards the target and gets there within a year; within 0.3 kg the target is “reached”. The coach writes the target weight in Profile › Edit parameters and it goes to the phone with the program.`],
+   ['Worked example',`Trend 80.0 kg, down 1.6 kg over the last four weeks: pace −0.4 kg a week (−0.057 kg a day). Target 78 kg: (78 − 80) ÷ (−0.057) = 35 days, that is <b>five weeks</b> after the last weigh-in.`],
+   ['How to read it',`Look at the dashed line more than at single points. In a cut a pace between 0.5 and 1 % of body weight a week helps keep lean mass (Helms et al., 2014); in a bulk it usually stays below 0.5 %.`],
+   ['Limits',`The date is a projection at a constant pace: as weight drops the body uses less and the pace slows down (Hall et al., 2011), so it is usually reached a little later. The trend follows weight a few days late, especially in the first weeks. With few weigh-ins (for example one a week) the pace is less precise. None of this is saved: it is recalculated every time.`]],
+  b:['Walker J (1991). <i>The Hacker’s Diet: how to lose weight and hair through stress and poor nutrition</i>. Fourmilab (online edition: fourmilab.ch/hackdiet).',
+     'Hall KD, Sacks G, Chandramohan D, et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.',
+     'Helms ER, Aragon AA, Fitschen PJ (2014). Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i> 11:20.']},
 };
 Object.assign(SPIEG, SPIEG_BR);
 Object.assign(SPIEG_EN, SPIEG_BR_EN);

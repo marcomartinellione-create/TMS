@@ -134,6 +134,8 @@ function anagraficaModal(){
     <div class="field"><label>${t('Palestra')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— decide i kg che si caricano e gli esercizi che si vedono')}</span></label>
       <select id="m-palestra-id">${palestraOpzioni(palestraCliente(u)? u.palestraId : '', (u.palestra && Array.isArray(u.palestra.dischi) && u.palestra.dischi.length)? t('Nessuna: quella scritta dal cliente sul telefono') : t('Nessuna: valori di serie'))}</select>
       <div class="lat-nota" id="m-palestra" style="margin-top:4px">${palestraTesto(u)}</div></div>
+    <div class="field"><label>${t('Peso obiettivo (kg)')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— vuoto = nessuno; nel grafico del peso il Corpo dice quando ci si arriva')}</span></label>
+      <input id="m-pesobj" type="number" step="0.1" min="30" max="300" value="${(+u.peso_obiettivo>0)? u.peso_obiettivo : ''}"></div>
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
   { const ps=document.getElementById('m-palestra-id'), pn=document.getElementById('m-palestra'); if(ps && pn) ps.onchange=()=>{ pn.innerHTML=palestraTesto(u, ps.value); }; }
   document.getElementById('m-ok').onclick=()=>{ const nome=document.getElementById('m-nome').value.trim();
@@ -147,11 +149,15 @@ function anagraficaModal(){
     u.fcRiposo=document.getElementById('m-fcrip').value===''?'':+document.getElementById('m-fcrip').value;
     u.fcMax=document.getElementById('m-fcmax').value===''?'':+document.getElementById('m-fcmax').value;
     /* la palestra scelta dal coach (P1): va anche al telefono, con la scheda */
-    let palCambiata=false;
+    let perTelefono=false;
     { const ps=document.getElementById('m-palestra-id'), v=ps? ps.value : '', prima=u.palestraId||'';
-      if(v && palestraConId(v)) u.palestraId=v; else delete u.palestraId; palCambiata=(u.palestraId||'')!==prima; }
+      if(v && palestraConId(v)) u.palestraId=v; else delete u.palestraId; perTelefono=(u.palestraId||'')!==prima; }
+    /* E23: il peso obiettivo (scritto dal coach, l'unico dato che la tendenza del peso salva); va al telefono con la scheda */
+    { const el=document.getElementById('m-pesobj'), v=el? el.value : '', n=+v, prima=+u.peso_obiettivo||0;
+      if(v!=='' && n>=30 && n<=300) u.peso_obiettivo=Math.round(n*10)/10; else delete u.peso_obiettivo;
+      if((+u.peso_obiettivo||0)!==prima) perTelefono=true; }
     const p=profili.find(x=>x.slug===activeProfile); if(p&&nome)p.nome=nome;
     persist('corpo'); persist('profili'); closeModal(); renderProfilo();
-    if(palCambiata && typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } };
+    if(perTelefono && typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } };
 }
 

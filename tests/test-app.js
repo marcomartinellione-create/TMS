@@ -3220,10 +3220,11 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita' &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi' &&
+       Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta (e nient\'altro del corpo)'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -5858,6 +5859,97 @@ console.log('--- T17: Corpo › Recupero (sonno e dati del giorno dal bracciale)
     ok(di.dom.window.eval('DOC.recupero.notti.length') === 42 && di.dom.window.eval('DOC.recupero.giorni[41].data') === '2026-11-25' && di.errors.length === 0,
        'riaprendo l\'app il recupero si rilegge da corpo.json');
     di.dom.window.close(); }
+}
+
+console.log('--- T17b: E23 · tendenza del peso, ritmo e data prevista (PC e telefono, stessi calcoli) ---');
+{
+  /* 02/12/2026, E23 dell'elenco di Marco (fatta in autonomia, valori da confermare). Scenario autosufficiente (gira anche in CI):
+     le date sono relative a oggi. Si salva solo il peso obiettivo; tendenza, ritmo e data si ricalcolano. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  /* 90 giorni di pesate (una al giorno, fino a ieri) che scendono di 0,4 kg a settimana: la tendenza ha lo stesso ritmo */
+  const PES = []; for (let i = 90; i >= 1; i--) PES.push({ id: fa(i) + 'T07:00:00|x', data: fa(i), ora: '07:00:00', peso: +(82 - (90 - i) * 0.4 / 7).toFixed(2) });
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'pino', nome: 'Pino', creato: '2026-01-01' }], active: 'pino' }));
+  await fsmem.writeFile('TMS_Dati/pino/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/pino/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/pino/corpo.json', J({ dati_utente: { nome: 'Pino', sesso: 'M', altezza: 180, nascita: '1990-05-01', peso: 78, livello_attivita: 1.5, peso_obiettivo: 75 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/pino/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* la tendenza: 10 % al giorno, 1 − 0,9^g fra pesate distanti g giorni; lo stesso giorno conta il primo */
+  { const a = JSON.parse(E('JSON.stringify(pesoTendenza([{data:"2026-01-01",peso:80},{data:"2026-01-02",peso:81},{data:"2026-01-02",peso:90},{data:"2026-01-09",peso:81}]))'));
+    ok(a.length === 3 && Math.abs(a[1].t - 80.1) < 1e-9 && Math.abs(a[2].t - (80.1 + (1 - Math.pow(0.9, 7)) * 0.9)) < 1e-9,
+       'tendenza: 80 → 81 il giorno dopo = 80,1 (10 %); una settimana dopo il 52 % della strada; il secondo peso dello stesso giorno non conta'); }
+  /* gli stati del ritmo e della data */
+  { const R = (punti, ob, oggi) => JSON.parse(E('JSON.stringify(pesoRitmo(pesoTendenza(' + J(punti) + '),' + J(ob) + ',' + J(oggi) + '))'));
+    const P = (n, f) => Array.from({ length: n }, (_, i) => ({ data: '2026-03-' + String(i + 1).padStart(2, '0'), peso: f(i) }));
+    ok(R(P(3, () => 80), 0, '2026-03-05').manca === 'punti' && R(P(20, () => 80), 0, '2026-05-30').manca === 'vecchia',
+       'ritmo: con meno di 14 giorni di pesate «servono pesate in almeno 2 settimane»; ultima pesata di più di 28 giorni fa: niente ritmo');
+    const fermo = R(P(20, () => 80), 70, '2026-03-20');
+    ok(Math.abs(fermo.settimana) < 1e-9 && fermo.stato === 'fermo' && R(P(20, () => 80), 80.2, '2026-03-20').stato === 'raggiunto',
+       'peso fermo: ritmo 0, «col peso stabile nessuna data»; a 0,2 kg dall\'obiettivo: «raggiunto»');
+    ok(R(P(28, i => 80 + i * 0.05), 75, '2026-03-28').stato === 'lontano' && R(P(28, i => 80 - i * 0.02), 60, '2026-03-28').stato === 'oltre',
+       'tendenza che sale con l\'obiettivo sotto: «va dall\'altra parte»; 20 kg a meno di 0,1 kg a settimana: «più di un anno»'); }
+  /* i punti del PC: pesate (una al giorno) + misure a mano nelle settimane senza pesate, il giovedì */
+  { const r = JSON.parse(E('(function(){ var T={pesate:[{id:"a",data:"2026-11-24",ora:"08:00",peso:80},{id:"b",data:"2026-11-24",ora:"07:00",peso:81}], storico_io:[{scheda:202648,peso:79},{scheda:202647,peso:82},{scheda:202646,pesate:1}]}; return JSON.stringify(pesoPunti(T)); })()'));
+    ok(r.length === 2 && r[0].data === '2026-11-19' && r[0].peso === 82 && r[0].mano === true && r[1].data === '2026-11-24' && r[1].peso === 81,
+       'punti: la prima pesata del giorno; la misura a mano conta solo nelle settimane senza pesate, al giovedì (19/11 per la settimana del 16/11)'); }
+  /* le pesate arrivano come dal telefono: Corpo › Misure, grafico Peso con la tendenza e la riga */
+  await E('pesateUnisci(DOC,' + J(PES) + ',function(){ return Promise.resolve(true); })'); E('persist("corpo"); showTab("corpo")'); await settle(200);
+  const ritmo = JSON.parse(E('JSON.stringify(pesoTendenzaCorpo().ritmo)'));
+  ok(Math.abs(ritmo.settimana + 0.4) < 0.01 && ritmo.stato === 'data' && ritmo.ultima === fa(1), 'ritmo dalle pesate: −0,40 kg a settimana; obiettivo 75 kg in direzione giusta → una data');
+  const riga = d.querySelector('#panel-corpo .peso-tend'), testoRiga = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
+  ok(/^tendenza −0,4 kg a settimana · obiettivo 75 kg verso il \d\d\/\d\d(\/\d\d)?$/.test(testoRiga) && E('pesoRigaTendenza(pesoTendenzaCorpo().ritmo)') === testoRiga,
+     'Corpo › Misure: sotto il grafico Peso «tendenza −0,4 kg a settimana · obiettivo 75 kg verso il …» → ' + testoRiga);
+  { const g = [...d.querySelectorAll('#panel-corpo .chart-box svg.graf-lin')].map(s => s.getAttribute('data-g')).find(x => /Tendenza/.test(x || ''));
+    ok(!!g && JSON.parse(g).s.length === 2, 'grafico Peso: la linea della tendenza accanto a quella del peso');
+    const b = riga && riga.querySelector('[data-spieg="peso-tendenza"]'); if (b) b.click(); await settle(30);
+    ok(!!b && /Tendenza del peso, ritmo e data prevista/.test(d.getElementById('modal').textContent) && /Walker/.test(d.getElementById('modal').textContent), 'la riga ha il suo «?» con la nota (metodo, esempio, fonti)');
+    E('closeModal()'); }
+  /* il peso obiettivo: Profilo › Modifica parametri; è il solo dato che si salva */
+  E('anagraficaModal()'); await settle(30);
+  ok(d.getElementById('m-pesobj').value === '75', 'Modifica parametri: il campo «Peso obiettivo (kg)» col valore del profilo');
+  d.getElementById('m-pesobj').value = '74.5'; d.getElementById('m-ok').click(); await settle(500);
+  { const co = JSON.parse(await fsmem.readFile('TMS_Dati/pino/corpo.json'));
+    ok(co.dati_utente.peso_obiettivo === 74.5 && !/"t":|tendenza|settimana"/.test(J(co)), 'salvato il peso obiettivo (74,5) e nient\'altro: tendenza e ritmo non finiscono in corpo.json'); }
+  E('anagraficaModal()'); await settle(30); d.getElementById('m-pesobj').value = ''; d.getElementById('m-ok').click(); await settle(500);
+  ok(E('DOC.dati_utente.peso_obiettivo') === undefined && E('pesoRigaTendenza(pesoTendenzaCorpo().ritmo)') === 'tendenza −0,4 kg a settimana', 'obiettivo vuoto: tolto, la riga dice solo la tendenza');
+  E('DOC.dati_utente.peso_obiettivo=75');
+  /* al telefono: obiettivo e gli stessi punti degli ultimi 120 giorni */
+  const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)'));
+  ok(corpoTel.peso_obiettivo === 75 && corpoTel.pesi.length === 90 && corpoTel.pesi[89][0] === fa(1) && corpoTel.pesi[0][1] === 82, 'scheda per il telefono: peso obiettivo e i punti [data, kg] che usa il PC');
+  const rigaPC = E('pesoRigaTendenza(pesoTendenzaCorpo().ritmo)');
+  /* EN */
+  ok(E('LANG="en"; var x=pesoRigaTendenza(pesoTendenzaCorpo().ritmo); LANG="it"; x').startsWith('trend −0,4 kg a week · target 75 kg around '), 'EN: «trend −0,4 kg a week · target 75 kg around …»');
+  ok(errors.length === 0, 'E23 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+
+  /* il telefono: stessi calcoli sugli stessi punti (gli ultimi 10 giorni anche fra le sue pesate, una tolta sul PC e una nuova) */
+  const mie = PES.slice(-10).map(p => Object.assign({}, p)); mie.push({ id: 'tolta', data: fa(5), ora: '06:00:00', peso: 70 });
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'pino', nome: 'Pino' }, esportata: fa(0),
+    corpo: Object.assign({ altezza: 180, sesso: 'M', eta: 36 }, corpoTel), riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.localStorage.setItem('tms-pesate-pino', J(mie)); win.scrollTo = () => {};
+      win.tmsBLE = { prepara: async () => ({ ok: true }), cerca: async () => {}, fermaRicerca: async () => {}, collega: async () => {}, scrivi: async () => {}, stacca: async () => {} }; } });
+  await settle(300);
+  const sw = sub.window, sd = sw.document;
+  ok(Math.abs(JSON.parse(sw.eval('JSON.stringify(pesTendenza([{data:"2026-01-01",peso:80},{data:"2026-01-02",peso:81},{data:"2026-01-02",peso:90},{data:"2026-01-09",peso:81}]))'))[2].t - (80.1 + (1 - Math.pow(0.9, 7)) * 0.9)) < 1e-9,
+     'telefono: la tendenza con la stessa formula del PC');
+  ok(sw.eval('pesPuntiTendenza().length') === 90 && sw.eval('pesPuntiTendenza().some(function(p){ return p.peso===70; })') === false,
+     'telefono: usa i punti del PC; una sua pesata più vecchia dell\'ultimo giorno del PC e che il PC non ha (tolta lì) non conta');
+  ok(sw.eval('pesRigaTendenza(pesRitmo(pesTendenza(pesPuntiTendenza()), SCHEDA.corpo.peso_obiettivo, dataLoc(new Date())))') === rigaPC, 'telefono: la stessa riga del PC → ' + rigaPC);
+  sd.getElementById('vai-bil').click(); await settle(80);
+  const and = sd.getElementById('bil-and'), rt = and && and.querySelector('.bil-tend-riga');
+  ok(!!and.querySelector('svg .bil-tend') && !!rt && rt.textContent.trim().startsWith(rigaPC), 'Bilancia › Andamento del peso: la linea tratteggiata della tendenza e sotto la stessa riga del PC');
+  rt.querySelector('[data-info="peso-tendenza"]').click(); await settle(20);
+  ok(sd.getElementById('infov').style.display === 'flex' && /Tendenza del peso, ritmo e data prevista/.test(sd.getElementById('info-corpo').textContent), 'telefono: la «i» apre la stessa nota del PC');
+  sw.eval('PESATE.push({id:"oggi", data:dataLoc(new Date()), ora:"07:00:00", peso:76}); renderAndamento()');
+  ok(sw.eval('pesPuntiTendenza().length') === 91, 'telefono: una pesata nuova, dopo l\'ultimo giorno del PC, entra subito nella tendenza');
+  sub.window.close();
 }
 
 console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');
