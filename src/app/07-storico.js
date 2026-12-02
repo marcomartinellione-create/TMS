@@ -22,8 +22,9 @@ function pannelloStorico(rows){
 }
 function renderStorico(){
   const schede=[...new Set(DOC.storico.map(r=>+r.scheda))].sort((a,b)=>b-a);
+  /* cercando un esercizio si trovano anche le righe fatte al suo posto (B8, alPosto) */
   let rows=DOC.storico.filter(r=>
-    (!stFilt.esercizio||String(r.esercizio||'').toLowerCase().includes(stFilt.esercizio.toLowerCase()))&&
+    (!stFilt.esercizio||(String(r.esercizio||'')+' '+String(r.alPosto||'')).toLowerCase().includes(stFilt.esercizio.toLowerCase()))&&
     (!stFilt.macro||macroDi(r)===stFilt.macro)&&
     (!stFilt.scheda||(+r.scheda)===(+stFilt.scheda)));
   const totTL=rows.reduce((a,r)=>a+sTL(r),0);
@@ -37,7 +38,7 @@ function renderStorico(){
       ${(DOC.storico_fc||[]).map((f,k)=>(+f.scheda)===(+r.scheda)? `<span class="fc-sed" style="display:inline-flex;gap:5px;align-items:center;font-weight:400">${esc(giornoNome(f.giorno))} ${sedutaFcPill(f, `data-fcst="${k}"`)}</span>` : '').join('')}
       <button class="btn btn--sm btn--del no-print" data-delsched="${r.scheda}" title="${esc(t('Elimina tutte le righe di questa settimana'))}" aria-label="${esc(t('Elimina tutte le righe di questa settimana'))}">${ico('cestino','p')}</button></div></td></tr>`;}
     const [fl,fc]=fascia(sPct(r));
-    body+=`<tr${r.test?' style="background:rgba(122,62,168,.06)"':''}><td class="l">${esc(exName(r.esercizio))}</td><td>${esc(t(macroDi(r))||'')}</td><td class="num">${(+r.seduta||1)}${r.test?' '+ico('stella','p pieno'):''}</td>
+    body+=`<tr${r.test?' style="background:rgba(122,62,168,.06)"':''}><td class="l">${esc(exName(r.esercizio))}${alPostoPill(r)}</td><td>${esc(t(macroDi(r))||'')}</td><td class="num">${(+r.seduta||1)}${r.test?' '+ico('stella','p pieno'):''}</td>
       <td class="num">${nf(r.serie,0)}</td><td class="num">${nf(r.rip,0)}</td><td class="num">${nf(r.peso,1)}</td>
       <td class="num">${(r.rir==null||r.rir==='')?'–':r.rir}</td><td class="num cell-calc">${nf(rmMostrato(r),1)}</td><td class="num cell-calc">${nf(sPct(r),1)}</td>
       <td class="num cell-out">${nfk(sTL(r))}</td><td><span class="fascia ${fc}">${t(fl)}</span></td>
@@ -72,7 +73,7 @@ function modificaRigaStorico(i){
   const r=DOC.storico[i]; if(!r) return;
   const clib=isCorpoLibero(r.esercizio);
   modal(`<h3>${t('Correggi una riga dello Storico')}</h3>
-    <div class="muted" style="font-size:12.5px;margin-bottom:8px"><b>${esc(exName(r.esercizio))}</b> · ${t('Scheda')} ${esc(r.scheda)} · ${esc(schedaLabel(r.scheda))}</div>
+    <div class="muted" style="font-size:12.5px;margin-bottom:8px"><b>${esc(exName(r.esercizio))}</b>${alPostoPill(r)} · ${t('Scheda')} ${esc(r.scheda)} · ${esc(schedaLabel(r.scheda))}</div>
     <div class="row">
       <div class="field"><label>${t('Serie')}</label><input id="rs-serie" type="number" min="0" step="1" value="${r.serie??''}"></div>
       <div class="field"><label>${t('Rip.')}</label><input id="rs-rip" type="number" min="0" step="1" value="${r.rip??''}"></div>

@@ -599,21 +599,26 @@ function renderAllenamento(){
   const S=ensureSets();
   if(pesiView==='riscaldamento'){ renderRiscaldamento(S); return; }
   const rows=schedaRows();
-  const smap=sedutaMap(rows);
+  /* B8: con la sostituzione i valori della riga sono quelli dell'esercizio fatto, e i calcoli seguono lui (06h) */
+  const fatte=rows.map(rigaFatta);
+  const smap=sedutaMapFatta(rows);
   /* il TL totale conta tutto; il Δ confronta lo STESSO perimetro sui due lati: i test ★
      sono esclusi dalla settimana salvata, quindi anche da quella in scrittura */
-  let totTL=0, totTLnoTest=0; rows.forEach(r=>{ const x=sTL(r); totTL+=x; if(!r.test) totTLnoTest+=x; });
+  let totTL=0, totTLnoTest=0; fatte.forEach(r=>{ const x=sTL(r); totTL+=x; if(!r.test) totTLnoTest+=x; });
   const prevTotal=tlUltimaScheda();
   const deltaW=prevTotal>0? (totTLnoTest/prevTotal-1):null;
-  let body='', lastDay=null; const blockSeen={}, setIdx={}, lastSetsCache={}, lastPesiCache={}, lpCache={};
+  let body='', lastDay=null; const blockSeen={}, altSeen={}, setIdx={}, lastSetsCache={}, lastPesiCache={}, lpCache={};
   const sigCarico=caricoSignals();
   const statoC=statoCarico();   /* A3: riquadro «Stato del carico» e avviso, dallo Storico (non cambia mentre si digita) */
-  rows.forEach((r,i)=>{
+  rows.forEach((r0,i)=>{
+    const r=fatte[i];
     if(r.giorno && r.giorno!==lastDay){ lastDay=r.giorno;
       const fcS=(DOC.scheda.fcSedute||{})[r.giorno];
       body+=`<tr class="day-sep"><td colspan="12">▌ ${esc(giornoNome(r.giorno))}${useRpeActive()?rpeDayControls(r.giorno):''}${fcS?`<span class="fc-sed" style="float:right;display:inline-flex;gap:6px;align-items:center;font-weight:400;margin-right:10px">${sedutaFcPill(fcS, `data-fcsp="${esc(r.giorno)}"`)}</span>`:''}</td></tr>`; }
     const sd=rowSeduta(smap,r), bk=r.esercizio+'|'+sd;
     const firstOfBlock=r.esercizio && !blockSeen[bk]; if(r.esercizio) blockSeen[bk]=true;
+    /* «⇄» delle alternative (B8): sulla prima riga dell'esercizio nel giorno, vale per tutto il blocco */
+    const ak=r0.giorno+'|'+r0.esercizio, primoAlt=!!r0.esercizio && !altSeen[ak]; if(r0.esercizio) altSeen[ak]=true;
     const m=rmMostrato(r), p=sPct(r), tl=sTL(r);
     /* Δ TL per SET: questo set vs il set di pari posizione (stessa seduta) della scorsa scheda */
     let dperc=null, ledCarico=null;
@@ -636,8 +641,8 @@ function renderAllenamento(){
     const clibTip= clibQ>=1? t('A corpo libero: al peso scritto (la zavorra) si somma il tuo peso corporeo per 1RM, TL e record. Lo aggiorni dal tab Corpo.')
       : t('Solleva solo una parte del corpo: al peso scritto si somma il')+' '+Math.round(clibQ*100)+'% '+t('del tuo peso corporeo (massa delle gambe, tabelle di de Leva; a ginocchia piegate la leva conta meno). Lo aggiorni dal tab Corpo.');
     body+=`<tr data-i="${i}"${r.test?' style="background:rgba(122,62,168,.07)"':''}>
-      <td class="l"><div class="ex-cell"><span class="drag-h no-print" title="${t('trascina per spostare')}">⠿</span><button type="button" class="cell-in txt ex-pick" style="min-width:150px;flex:1;text-align:left;cursor:pointer">${r.esercizio?esc(exName(r.esercizio)):`<span class="muted">${t('＋ scegli esercizio')}</span>`} <span style="opacity:.55;display:inline-flex">${ico('giu','p')}</span></button>${sdBadge}</div>
-        <div class="ex-sub-row">${videoOf(r.esercizio)?`<button class="vidbtn no-print" data-vid="${esc(r.esercizio)}" title="${t('Guarda il video')}">${ico('play','p')}</button>`:''}${(()=>{const lp=lastPerf(r.esercizio);return lp?`<span class="muted" style="font-size:10px;line-height:1.2" title="${t('ultima registrazione (scheda')} ${lp.scheda})">${t('ult:')} ${nf(lp.peso,1)}×${nf(lp.rip,0)}${(lp.rir!==''&&lp.rir!=null)?(' · RIR '+lp.rir):''}</span>`:'';})()}${clib?`<span class="pill" style="font-size:9.5px;padding:1px 7px;white-space:nowrap" title="${esc(clibTip)}">${ico('corpo','p')} +${nf(clibKg,0)} kg${clibQ<1?` <span style="opacity:.7">(${Math.round(clibQ*100)}%)</span>`:''}</span>`:''}<span style="flex:1"></span>${caricoLedHTML(ledCarico)}</div></td>
+      <td class="l"><div class="ex-cell"><span class="drag-h no-print" title="${t('trascina per spostare')}">⠿</span><button type="button" class="cell-in txt ex-pick" style="min-width:150px;flex:1;text-align:left;cursor:pointer">${r0.esercizio?esc(exName(r0.esercizio)):`<span class="muted">${t('＋ scegli esercizio')}</span>`} <span style="opacity:.55;display:inline-flex">${ico('giu','p')}</span></button>${sdBadge}</div>
+        <div class="ex-sub-row">${videoOf(r.esercizio)?`<button class="vidbtn no-print" data-vid="${esc(r.esercizio)}" title="${t('Guarda il video')}">${ico('play','p')}</button>`:''}${r0.esercizio? altCellaHTML(r0, i, primoAlt) : ''}${(()=>{const lp=lastPerf(r.esercizio);return lp?`<span class="muted" style="font-size:10px;line-height:1.2" title="${t('ultima registrazione (scheda')} ${lp.scheda})">${t('ult:')} ${nf(lp.peso,1)}×${nf(lp.rip,0)}${(lp.rir!==''&&lp.rir!=null)?(' · RIR '+lp.rir):''}</span>`:'';})()}${clib?`<span class="pill" style="font-size:9.5px;padding:1px 7px;white-space:nowrap" title="${esc(clibTip)}">${ico('corpo','p')} +${nf(clibKg,0)} kg${clibQ<1?` <span style="opacity:.7">(${Math.round(clibQ*100)}%)</span>`:''}</span>`:''}<span style="flex:1"></span>${caricoLedHTML(ledCarico)}</div></td>
       <td class="l col-note"><textarea class="cell-in txt note-area" data-f="note" placeholder="${t('note')}" style="min-width:90px">${esc(r.note||'')}</textarea></td>
       <td><input class="cell-in" type="number" min="0" value="${r.serie??''}" data-f="serie" style="width:48px"></td>
       <td><input class="cell-in" type="number" min="0" value="${r.rip??''}" data-f="rip" style="width:52px"></td>
@@ -710,7 +715,7 @@ function renderAllenamento(){
   /* B6: uscendo dal campo Peso, i kg vanno al caricabile più vicino coi dischi del cliente */
   document.querySelectorAll('#panel-allenamento input[data-f="peso"]').forEach(inp=>inp.addEventListener('change',e=>{
     const tr=e.target.closest('tr'); if(!tr||tr.dataset.i==null) return; const r=schedaRows()[+tr.dataset.i]; if(!r) return;
-    const c=kgCaricabile(r.esercizio, e.target.value);
+    const c=kgCaricabile(rigaFatta(r).esercizio, e.target.value);   /* con la sostituzione (B8) i kg sono dell'esercizio fatto */
     if(c!=null && Math.abs(c-(+e.target.value))>0.001){ r.peso=c; e.target.value=c; persist('scheda'); refreshSchedaCalc(); }
     if(e.target.hasAttribute('data-kg-fuori')){ e.target.removeAttribute('data-kg-fuori'); e.target.removeAttribute('title'); } }));
   document.querySelectorAll('#panel-allenamento [data-rpe-day]').forEach(inp=>inp.addEventListener('input',e=>{
@@ -722,9 +727,13 @@ function renderAllenamento(){
   document.querySelectorAll('#panel-allenamento [data-vid]').forEach(b=>b.onclick=()=>playVideo(b.dataset.vid));
   document.querySelectorAll('#panel-allenamento .ex-pick').forEach(b=>b.onclick=()=>{
     const tr=b.closest('tr'); const i=+tr.dataset.i;
-    pickExercise(schedaRows()[i].esercizio, nome=>{ schedaRows()[i].esercizio=nome; persist('scheda'); renderAllenamento(); }, e=>!isCardio(e)&&!isStretching(e), {palestra:palestraDi()}); });
+    /* cambiando l'esercizio, le alternative e la sostituzione di quello di prima non valgono più (B8) */
+    pickExercise(schedaRows()[i].esercizio, nome=>{ const r=schedaRows()[i]; if(r.esercizio!==nome){ delete r.alt; delete r.sost; delete r.piano; } r.esercizio=nome; persist('scheda'); renderAllenamento(); }, e=>!isCardio(e)&&!isStretching(e), {palestra:palestraDi()}); });
+  document.querySelectorAll('#panel-allenamento [data-alt]').forEach(b=>b.onclick=()=>altModal(+b.dataset.alt));
   document.querySelectorAll('#panel-allenamento [data-set]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.set, r=schedaRows()[i];
-    schedaRows().splice(i+1,0,{giorno:r.giorno,esercizio:r.esercizio,note:'',serie:r.serie,rip:r.rip,peso:r.peso,rest:r.rest}); persist('scheda'); renderAllenamento(); });
+    const nuova={giorno:r.giorno,esercizio:r.esercizio,note:'',serie:r.serie,rip:r.rip,peso:r.peso,rest:r.rest};
+    if(altDi(r).length) nuova.alt=altDi(r);   /* il set nuovo è dello stesso blocco: stesse alternative (B8) */
+    schedaRows().splice(i+1,0,nuova); persist('scheda'); renderAllenamento(); });
   document.querySelectorAll('#panel-allenamento [data-test]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.test; schedaRows()[i].test=!schedaRows()[i].test; persist('scheda'); renderAllenamento(); });
   document.querySelectorAll('#panel-allenamento [data-del]').forEach(b=>b.onclick=()=>{ schedaRows().splice(+b.dataset.del,1); persist('scheda'); renderAllenamento(); });
   abilitaRiordino('i', schedaRows, renderAllenamento);
@@ -761,7 +770,7 @@ function updateStatusDots(){ const so=aggStatus(DOC.storico), bo=aggStatus(DOC.s
   if(dm){ dm.style.color=bo.ok?'var(--ok-b)':'var(--danger-b)'; dm.title=bo.ok?(t('Misure aggiornate (ultima')+' '+bo.last+')'):(t('Misure da aggiornare — manca la settimana')+' '+bo.prev); }
 }
 function refreshSchedaCalc(){
-  const rows=schedaRows(), smap=sedutaMap(rows);
+  const rows=schedaRows().map(rigaFatta), smap=sedutaMapFatta(schedaRows());   /* B8: i calcoli seguono l'esercizio fatto */
   let totTL=0, totTLnoTest=0; const setIdx={}, lastSetsCache={}, lastPesiCache={}, lpCache={};
   const sigCarico=caricoSignals();
   document.querySelectorAll('#panel-allenamento tbody tr[data-i]').forEach(tr=>{
@@ -927,8 +936,10 @@ function saveSchedaModal(){
     /* record: si confronta il peso SCRITTO — per trazioni, dip e leg raise la zavorra.
        Sul totale, prendere peso corporeo produceva «record» senza aver sollevato di più. */
     const preMax={}; DOC.storico.forEach(r=>{ if(r.esercizio)preMax[r.esercizio]=Math.max(preMax[r.esercizio]||0,pesoMostrato(r)); });
-    let added=0; const smap=sedutaMap(schedaRows()); const prs={};
-    schedaRows().forEach(r=>{ if(!r.esercizio||!String(r.esercizio).trim())return;
+    /* B8: una riga sostituita dal cliente si salva come l'esercizio FATTO, con alPosto = quello della scheda */
+    let added=0; const smap=sedutaMapFatta(schedaRows()); const prs={};
+    schedaRows().forEach(r0=>{ if(!r0.esercizio||!String(r0.esercizio).trim())return;
+      const r=rigaFatta(r0);
       const pe=pesoMostrato(r); if(pe>0 && pe>(preMax[r.esercizio]||0)) prs[r.esercizio]=Math.max(prs[r.esercizio]||0,pe);
       /* `set`: Training Set con cui è stata svolta la settimana — serve al selettore dei
          Progressi per analizzare un percorso alla volta (righe più vecchie: campo assente). */
@@ -936,7 +947,10 @@ function saveSchedaModal(){
         serie:+r.serie||0,rip:+r.rip||0,peso:+r.peso||0,rest:r.rest||'',
         rir:(r.rir===''||r.rir==null)?null:+r.rir,set:(ensureSets()||{}).setAttivo||''});
       if(scar) DOC.storico[DOC.storico.length-1].scarico=true;
+      if(r!==r0) DOC.storico[DOC.storico.length-1].alPosto=r0.esercizio;
       added++; });
+    /* poi la scheda torna com'era prima della sostituzione, anche sul telefono */
+    const sostituite=sostChiudi(schedaRows());
     /* Foster: committa il carico interno dei giorni allenati in storico_rpe e azzera la bozza RPE della modalità salvata */
     if(useRpeActive()){ const days=schedaDays(schedaRows()), draft=schedaRpe();
       if(!Array.isArray(DOC.storico_rpe)) DOC.storico_rpe=[];
@@ -958,6 +972,7 @@ function saveSchedaModal(){
       persist('corpo'); }
     /* finita la settimana di scarico, torna la scheda di prima (la copia messa da parte da Progressioni) */
     const tornata=scar && scaricoRipristina();
+    if(tornata) sostChiudi(schedaRows());   /* la scheda di prima dello scarico: niente sostituzioni rimaste */
     const ricalcolate=pctRicalcola();   /* righe in % del massimale (A4): la settimana dopo parte dal massimale aggiornato */
     persist('scheda'); persist('storico'); closeModal();
     telSettimanaSalvata(code);   /* telefono collegato: la settimana si chiude anche lì */
@@ -965,6 +980,7 @@ function saveSchedaModal(){
     let _msg=t('Scheda')+' '+code+' '+t('salvata —')+' '+added+' '+t('esercizi aggiunti allo Storico.');
     if(prk.length) _msg+='\n\n'+t('Nuovo record:')+' '+prk.map(k=>exName(k)+' '+nf(prs[k],1)+' kg').join(', ');
     if(tornata) _msg+='\n\n'+t('Settimana di scarico finita: la scheda torna com’era prima.');
+    if(sostituite) _msg+='\n\n'+t('Esercizi cambiati dal cliente:')+' '+sostituite+' '+(sostituite===1? t('riga salvata con l’esercizio fatto; nella scheda torna quello di prima.') : t('righe salvate con l’esercizio fatto; nella scheda torna quello di prima.'));
     if(ricalcolate) _msg+='\n\n'+t('Righe in % del massimale:')+' '+ricalcolate+' '+t('con i kg ricalcolati dal massimale aggiornato.');
     avviso(_msg);
     if(curTab==='storico')renderStorico(); else renderAllenamento(); updateStatusDots();

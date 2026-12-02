@@ -232,7 +232,9 @@ function radarChart(items,opts){
 }
 /* f (facoltativo) = filtro di periodo/alimentazione dei Progressi: solo le settimane che lo passano */
 function exerciseList(sf,f){ const s=new Set(); storicoSet(sf).forEach(r=>{ if(r.esercizio && (!f || f.passa(r.scheda))) s.add(r.esercizio); }); return [...s].sort((a,b)=>String(a).localeCompare(String(b))); }
-function exProgression(nome,sf,f){ const mm={}; storicoSet(sf).forEach(r=>{ if(r.esercizio!==nome || (f && !f.passa(r.scheda)))return; const s=+r.scheda; if(!mm[s])mm[s]={rm:0,peso:0,scheda:s}; mm[s].rm=Math.max(mm[s].rm,rmMostrato(r)); mm[s].peso=Math.max(mm[s].peso,pesoMostrato(r)); }); return Object.values(mm).sort((a,b)=>a.scheda-b.scheda); }
+/* alPosto (B8): le settimane in cui l'esercizio è stato fatto al posto di un altro, coi nomi di quelli della scheda */
+function exProgression(nome,sf,f){ const mm={}; storicoSet(sf).forEach(r=>{ if(r.esercizio!==nome || (f && !f.passa(r.scheda)))return; const s=+r.scheda; if(!mm[s])mm[s]={rm:0,peso:0,scheda:s,alPosto:[]}; mm[s].rm=Math.max(mm[s].rm,rmMostrato(r)); mm[s].peso=Math.max(mm[s].peso,pesoMostrato(r));
+  const a=String(r.alPosto||'').trim(); if(a && mm[s].alPosto.indexOf(a)<0) mm[s].alPosto.push(a); }); return Object.values(mm).sort((a,b)=>a.scheda-b.scheda); }
 /* RECORD: per trazioni, dip e leg raise il kg è la ZAVORRA, mai il totale (regola di Marco,
    2026-09-29) — come già la colonna 1RM. Classificare sul totale dava due storture: il
    record cambiava col peso del corpo (prendere 2 kg valeva un «primato» senza sollevare di
@@ -399,7 +401,11 @@ function renderProgressi(){
   const bcol={'Forza':'var(--c-rosso)','Forza+Iper':'var(--c-arancio)','Ipertrofia':'var(--c-oro)','Resistenza':'var(--c-verde)','Metabolico':'var(--c-viola)'};
   const intData=BANDS.map(b=>({x:t(b),y:last.band[b]||0,color:bcol[b]}));
   const prog=exProgression(progEx,sf,f); const plab=prog.map(p=>schedaLabel(p.scheda)), stProg=progStacchi(f, prog.map(p=>p.scheda));
-  const exSeries=[{name:t('1RM stimato'),color:'var(--orange-b)',data:prog.map((p,i)=>({x:plab[i],y:p.rm||null}))},{name:t('Peso max'),color:'var(--violet)',data:prog.map((p,i)=>({x:plab[i],y:p.peso||null}))}];
+  /* B8: le settimane in cui l'esercizio è stato fatto al posto di un altro lo dicono al passaggio del mouse, con una riga sotto */
+  const altNota=p=>(p.alPosto&&p.alPosto.length)? '⇄ '+t('al posto di')+' '+p.alPosto.map(exName).join(', ') : undefined;
+  const exSeries=[{name:t('1RM stimato'),color:'var(--orange-b)',data:prog.map((p,i)=>({x:plab[i],y:p.rm||null,nota:altNota(p)}))},{name:t('Peso max'),color:'var(--violet)',data:prog.map((p,i)=>({x:plab[i],y:p.peso||null}))}];
+  const altSett=prog.filter(p=>p.alPosto&&p.alPosto.length);
+  const altRiga=altSett.length? `<div class="graf-nota"><span class="pill" style="padding:0 6px;font-size:10px">⇄ ${t('al posto di')} ${esc([...new Set([].concat(...altSett.map(p=>p.alPosto)))].map(exName).join(', '))}</span> ${altSett.length} ${altSett.length===1? t('settimana in cui il cliente l’ha fatto al posto dell’esercizio della scheda.') : t('settimane in cui il cliente l’ha fatto al posto dell’esercizio della scheda.')}</div>` : '';
   const plats=plateauList(sf);
   /* Foster — carico interno settimanale, allineato ai codici-settimana dello storico esterno */
   const rpw=rpeByWeek(sf);
@@ -443,7 +449,7 @@ function renderProgressi(){
      ${cards}
      <div class="chart-box graf-cont graf-prog-ex"><h4>${t('Progressione per esercizio')}${spiegaBtn('progressione')}</h4>
        <div class="graf-scelta"><label for="prog-ex">${t('Esercizio')}</label><select id="prog-ex">${exs.map(e=>`<option value="${esc(e)}"${e===progEx?' selected':''}>${esc(exName(e))}</option>`).join('')}</select></div>
-       ${prog.length?grafVarianti(lineChart(exSeries,grafC({labels:plab,w:780,h:175,stacchi:stProg})),lineChart(exSeries,grafC({labels:plab,w:440,h:190,stacchi:stProg}))):`<div class="empty">${t('Nessun dato per questo esercizio.')}</div>`}
+       ${prog.length?grafVarianti(lineChart(exSeries,grafC({labels:plab,w:780,h:175,stacchi:stProg})),lineChart(exSeries,grafC({labels:plab,w:440,h:190,stacchi:stProg})))+altRiga:`<div class="empty">${t('Nessun dato per questo esercizio.')}</div>`}
      </div>
    </div>
    <div class="sec">${t('Equilibrio e distribuzione')}${f?` <span class="sec-nota">· ${t('ultima settimana scelta:')} ${schedaLabel(last.scheda)}</span>`:''}</div>

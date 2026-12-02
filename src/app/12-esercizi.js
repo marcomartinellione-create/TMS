@@ -344,6 +344,18 @@ function exRecentiNomi(){
   (DOC.storico||[]).slice().sort((a,b)=>(+b.scheda||0)-(+a.scheda||0)).forEach(r=>{ const n=String((r&&r.esercizio)||'').trim(); if(n&&!seen.has(n)){ seen.add(n); out.push(n); } });
   return out;
 }
+/* il catalogo diviso per gruppo e sottocategoria, nell'ordine del tab Esercizi; itemHtml disegna la voce
+   (lo usano la scelta dell'esercizio e quella delle alternative, 06h-sostituzione.js) */
+function expCatalogo(list, itemHtml){
+  const gi=g=>{const i=GRUPPI.indexOf(g);return i<0?99:i;};
+  const so=s=>s==='Varie'?'zzz':s.toLowerCase();
+  const arr=list.slice().sort((a,b)=>{const ga=a.macro||a.gruppo||'',gb=b.macro||b.gruppo||'';return gi(ga)-gi(gb)||ga.localeCompare(gb)||so(sottoOf(a)).localeCompare(so(sottoOf(b)))||String(a.nome).localeCompare(String(b.nome));});
+  let html='',lastG=null,lastS=null;
+  arr.forEach(e=>{ const g=e.macro||e.gruppo||'Altro';
+    if(g!==lastG){lastG=g;lastS=null; html+='<div class="exp-grp">▌ '+esc(t(g))+'</div>';}
+    const s=sottoOf(e); if(s!==lastS){lastS=s; html+='<div class="exp-sub">'+esc(t(s))+'</div>';}
+    html+=itemHtml(e); });
+  return html; }
 /* opt.palestra (P1, 01/12/2026): la palestra del set aperto. Se è una palestra del coach (con l'elenco degli attrezzi)
    si vedono solo gli esercizi che ci si fanno; la spunta in cima, tolta, li mostra tutti */
 function pickExercise(current, onPick, filtro, opt){
@@ -351,19 +363,11 @@ function pickExercise(current, onPick, filtro, opt){
   /* una palestra con tutti gli attrezzi («Tutto incluso») non filtra niente: niente spunta */
   const pal=(opt.palestra && Array.isArray(opt.palestra.attrezzi) && !palestraCompleta(opt.palestra))? opt.palestra : null; let soloPal=!!pal;
   const ok=e=>(!filtro || filtro(e)) && (!soloPal || palestraHa(pal, e));
-  const gi=g=>{const i=GRUPPI.indexOf(g);return i<0?99:i;};
-  const so=s=>s==='Varie'?'zzz':s.toLowerCase();
   const itemHtml=e=>{ const sel=String(e.nome).trim()===current, fav=!!e.fav;
     return '<div class="exp-it'+(sel?' sel':'')+'" data-nome="'+esc(e.nome)+'">'+
       '<button type="button" class="exp-star'+(fav?' on':'')+'" data-fav="'+esc(e.nome)+'" title="'+(fav?t('togli dai preferiti'):t('aggiungi ai preferiti'))+'">'+ico('stella',fav?'p pieno':'p')+'</button>'+
       '<span style="flex:1">'+(sel?ico('check','p ok')+' ':'')+esc(exName(e.nome))+(e.target?' <span class="muted">· '+esc(e.target)+'</span>':'')+'</span></div>'; };
-  const catalogo=list=>{ const arr=list.slice().sort((a,b)=>{const ga=a.macro||a.gruppo||'',gb=b.macro||b.gruppo||'';return gi(ga)-gi(gb)||ga.localeCompare(gb)||so(sottoOf(a)).localeCompare(so(sottoOf(b)))||String(a.nome).localeCompare(String(b.nome));});
-    let html='',lastG=null,lastS=null;
-    arr.forEach(e=>{ const g=e.macro||e.gruppo||'Altro';
-      if(g!==lastG){lastG=g;lastS=null; html+='<div class="exp-grp">▌ '+esc(t(g))+'</div>';}
-      const s=sottoOf(e); if(s!==lastS){lastS=s; html+='<div class="exp-sub">'+esc(t(s))+'</div>';}
-      html+=itemHtml(e); });
-    return html; };
+  const catalogo=list=>expCatalogo(list, itemHtml);
   function righe(q){
     q=(q||'').trim().toLowerCase();
     const all=(DOC.esercizi||[]).filter(ok);

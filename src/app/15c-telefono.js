@@ -41,7 +41,9 @@ const TEL_LUNGO_PERSONAL=24, TEL_LUNGO_CLIENTE=20;  /* 120 e 100 bit */
 /* l'hub di Marco su Cloudflare (hub/pubblica-hub.cjs stampa l'indirizzo); window.TMS_HUB lo sostituisce nelle prove */
 const TEL_HUB='https://tms-hub.marco-martinellione.workers.dev';
 const TEL_OGNI=20000;                                /* un giro ogni 20 s a TMS aperto (e al ritorno sulla finestra) */
-const TEL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del'];
+/* `sost` (B8, 02/12/2026): l'esercizio che il cliente fa al posto di quello della scheda, scelto fra le alternative del
+   coach (06h-sostituzione.js). Un telefono più vecchio non lo conosce: per lui il campo non c'è e vince quello del PC */
+const TEL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost'];
 const TEL_CAMPI_S=['rpe','min','fatto'];
 const TEL_TOLTE_GIORNI=30;                           /* i segni delle righe tolte si tengono un mese */
 let TEL=null, _telId={}, _telGiroIn=false, _telTimer=null, _telModT=null, _telUltimoGiro=null, _telErr='', _telInterno=false, _telMostraRec=false;
@@ -255,8 +257,9 @@ function telUnisci(a, b){
 }
 function telOrdine(a,b){ return ((+a.pos||0)-(+b.pos||0)) || String(a.uid).localeCompare(String(b.uid)); }
 /* i soli valori (senza ore): serve a capire se c'è qualcosa da cambiare qui */
+const TEL_CAMPI_V=TEL_CAMPI.filter(c=>c!=='pos' && c!=='del');   /* i campi coi valori (l'ordine e le righe tolte si guardano a parte) */
 function telValori(d){
-  return JSON.stringify([(d.righe||[]).filter(r=>!r.del).slice().sort(telOrdine).map(r=>[r.uid].concat(TEL_CAMPI.slice(0,9).map(c=>r[c]))),
+  return JSON.stringify([(d.righe||[]).filter(r=>!r.del).slice().sort(telOrdine).map(r=>[r.uid].concat(TEL_CAMPI_V.map(c=>r[c]))),
     Object.keys(d.sedute||{}).sort().map(g=>[g].concat(TEL_CAMPI_S.map(c=>d.sedute[g][c])))]);
 }
 function telPota(d, adesso){ const lim=adesso-TEL_TOLTE_GIORNI*86400000; d.righe=d.righe.filter(r=>!(r.del && ((r.t&&r.t.del)||0)<lim)); return d; }
@@ -291,8 +294,11 @@ function telApplica(d){
   if(!DOC.scheda || typeof DOC.scheda!=='object') DOC.scheda={settimanale:[],mensile:[]};
   const prima=Array.isArray(DOC.scheda.settimanale)? DOC.scheda.settimanale : [];
   const perUid=new Map(prima.filter(r=>r && r.uid).map(r=>[r.uid,r]));
-  const nuove=(d.righe||[]).filter(r=>!r.del).slice().sort(telOrdine).map(r=>Object.assign({}, perUid.get(r.uid)||{}, {uid:r.uid,
-    giorno:r.giorno, esercizio:r.esercizio, serie:r.serie, rip:r.rip, peso:r.peso, rir:(r.rir==null? '' : r.rir), note:r.note, rest:r.rest, test:!!r.test}));
+  const nuove=(d.righe||[]).filter(r=>!r.del).slice().sort(telOrdine).map(r=>{ const prev=perUid.get(r.uid);
+    const n=Object.assign({}, prev||{}, {uid:r.uid,
+      giorno:r.giorno, esercizio:r.esercizio, serie:r.serie, rip:r.rip, peso:r.peso, rir:(r.rir==null? '' : r.rir), note:r.note, rest:r.rest, test:!!r.test});
+    sostApplica(n, prev, r.sost);   /* B8: l'esercizio cambiato dal cliente, col piano della riga di prima (06h) */
+    return n; });
   prima.forEach(r=>{ if(r && !String(r.esercizio||'').trim()) nuove.push(r); });
   DOC.scheda.settimanale=telRaggruppa(nuove);
   if(!DOC.scheda.rpe || typeof DOC.scheda.rpe!=='object') DOC.scheda.rpe={};
@@ -304,6 +310,7 @@ function telExtra(p){
   const d=costruisciSchedaJSON({}, true), videoDi={};
   (d.righe||[]).forEach(r=>{ if(r.video) videoDi[r.esercizio]=r.video; });
   (d.riscaldamento||[]).forEach(r=>{ if(r.video) videoDi[r.esercizio]=r.video; });
+  collectAltVideos().forEach(v=>{ if(!videoDi[v.nome]) videoDi[v.nome]=v.file; });   /* B8: i video delle alternative */
   const dati={app:d.app, rpe:d.rpe, corpo:d.corpo, riscaldamento:d.riscaldamento, ultima:d.ultima, dieta:d.dieta, diete:d.diete, catalogo:d.catalogo,
     videoDi:videoDi, videoFirma:p.videoFirma||''};
   /* settimana di scarico (A3) e % del massimale per riga (A4, per uid): solo da leggere sul telefono, quindi fra gli extra */
@@ -313,11 +320,14 @@ function telExtra(p){
   if(d.palestra) dati.palestra=d.palestra;   /* la palestra del coach per il set aperto (P1): sul telefono in sola lettura */
   const pct={}; ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ const v=pctDi(r); if(r && r.uid && v!=null) pct[r.uid]=v; });
   if(Object.keys(pct).length) dati.pct=pct;
+  /* B8: le alternative del coach per riga (per uid), solo da leggere sul telefono: con queste la riga ha «⇄ Cambia» */
+  const alt={}; ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ const a=altDi(r); if(r && r.uid && a.length) alt[r.uid]=a; });
+  if(Object.keys(alt).length) dati.alt=alt;
   return {dati:dati, firma:telHash(JSON.stringify(dati))};
 }
 async function telVideo(slug, p){
   if(!dirHandle) return;
-  const files=[...new Set(collectSchedaVideos().concat(collectRiscaldamentoVideos()).map(v=>v.file))].sort();
+  const files=[...new Set(collectSchedaVideos().concat(collectRiscaldamentoVideos(), collectAltVideos()).map(v=>v.file))].sort();   /* con le alternative (B8) */
   const firma=telHash(files.join('|'));
   if(firma===p.videoFirma) return;
   const map=files.length? await embedVideoFiles(files) : {};

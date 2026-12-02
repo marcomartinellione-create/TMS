@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.1.49 (2026-12-01). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.1.50 (2026-12-01). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -520,6 +520,31 @@ Due modi per registrare una seduta:
   progPassoDi e l'aumento minimo = saltoMinimo (2 × il disco piu' piccolo; per un set il salto piu' piccolo). I kg
   registrati dal cliente sul telefono restano come li ha scritti; nei Pesi un peso non caricabile ha il bordo
   tratteggiato.
+- **Sostituzione dell'esercizio (06h-sostituzione.js, B8)**: Marco: «lo decide il coach se dare un esercizio
+  sostitutivo o meno». Nei Pesi, sotto il nome dell'esercizio, il pulsantino «⇄» (sulla prima riga dell'esercizio nel
+  giorno) apre una finestra con le ALTERNATIVE: in cima le suggerite (altSuggerite: stesso muscolo principale, niente
+  cardio ne' stretching; prima lo stesso tipo multiarticolare/isolamento, poi lo stesso attrezzo o della stessa famiglia
+  pesi liberi / macchine e cavi / corpo libero, poi i secondari in comune e i preferiti; ognuna dice muscolo e attrezzo),
+  sotto tutto il catalogo con la ricerca, filtrati dalla palestra del set come la scelta dell'esercizio (spunta per
+  vederli tutti). Il coach ne spunta fino a 12; si salvano in ogni riga dello stesso esercizio nello stesso giorno
+  (campo alt, nomi del catalogo, scheda.json) e la cella mostra «⇄ 2». ＋set copia le alternative; cambiando
+  l'esercizio di una riga si tolgono. Senza alternative il cliente non puo' cambiare esercizio. Al telefono vanno per
+  riga (extra.alt per uid; scheda da file: alt nella riga), coi loro video, «l'ultima volta» e l'attrezzo. Sul telefono
+  la riga ha la pill «⇄ Cambia» nel sommario, accanto al nome (decisione di Marco del 02/12/2026: la fila dei
+  pulsanti piccoli resta di cinque); un tocco apre il pannello generico #fogliov con l'esercizio della scheda e le
+  alternative (ultima volta, video dentro il pannello). La scelta vale per tutte le righe di quell'esercizio nel giorno:
+  la riga mostra l'esercizio fatto «al posto di» quello della scheda, il peso riparte dall'ultima volta di quello scelto
+  e il RIR si svuota; tornando all'originale i campi tornano com'erano. Al PC arriva nel campo sost della riga della
+  scheda collegata (TEL_CAMPI); il PC tiene in piano i valori della riga di prima. Nei Pesi la riga resta l'esercizio
+  della scheda con la pill «⇄ sostituito con …», ma 1RM, %1RM, TL, Δ TL set e pallino del carico seguono l'esercizio
+  fatto (rigaFatta). «Salva nello Storico» salva la riga come l'esercizio FATTO con alPosto = quello della scheda
+  (la seduta S1/S2 dell'esercizio della scheda resta quella dei suoi giorni: sedutaMapFatta), poi rimette i valori di
+  piano e toglie sost, anche sul telefono. Storico: pill «⇄ al posto di …» (e cercando l'esercizio della scheda si
+  trovano anche le righe fatte al suo posto); Progressi: nella progressione dell'esercizio i punti delle settimane fatte
+  al posto di un altro lo dicono al passaggio del mouse, con una riga sotto il grafico. Calcoli (scelta da confermare
+  con Marco): niente di nuovo; l'esercizio fatto conta per se' (1RM, record, Progressioni, massimale della %), quello
+  della scheda riparte dall'ultima volta in cui e' stato fatto davvero. Dati grezzi: alt (coach), sost (cliente),
+  piano (valori scritti prima), alPosto nello Storico; le suggerite si calcolano ogni volta.
 - Per ogni riga l'app mostra al volo: 1RM stimato, %1RM, TL (carico della riga) e il
   «Δ TL set» (questo set vs il set di pari posizione della scorsa scheda).
 - **Co-pilota LED passivo**: un pallino verde/giallo/rosso nella riga di servizio sotto il nome

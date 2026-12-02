@@ -63,10 +63,14 @@ function attrezziScheda(rows){ const o={};
 function costruisciSchedaJSON(videoMap, modificabile){
   videoMap=videoMap||{};
   const righe=righeSchedaCliente();
-  const rows=righe.map(r=>({giorno:r.giorno, esercizio:String(r.esercizio).trim(),
+  const rows=righe.map(r=>{ const o={giorno:r.giorno, esercizio:String(r.esercizio).trim(),
     serie:+r.serie||0, rip:+r.rip||0, peso:+r.peso||0, rest:r.rest||'',
     rir:(r.rir===''||r.rir==null)?null:+r.rir, test:!!r.test, note:r.note||'', video:videoOf(r.esercizio)||'',
-    pct:pctDi(r)}));   /* A4: carico in % del massimale scritto dal personal (il telefono lo mostra accanto ai kg) */
+    pct:pctDi(r)};   /* A4: carico in % del massimale scritto dal personal (il telefono lo mostra accanto ai kg) */
+    if(altDi(r).length) o.alt=altDi(r);   /* B8: le alternative scritte dal coach (il telefono mostra «⇄ Cambia») */
+    return o; });
+  /* le alternative hanno anche loro «l'ultima volta», l'attrezzo e il video, come gli esercizi della scheda (B8) */
+  const conAlt=rows.concat(altNomiScheda(righe).map(n=>({esercizio:n})));
   const warm=righeRiscaldamentoCliente().map(r=>({giorno:String(r.giorno||''), esercizio:String(r.esercizio).trim(),
     serie:+r.serie||0, rip:+r.rip||0, min:+r.min||0, note:r.note||'', video:videoOf(r.esercizio)||''}));
   /* `rpe`: il profilo usa il Session-RPE? Se no, l'app del cliente non mostra fatica e
@@ -92,11 +96,11 @@ function costruisciSchedaJSON(videoMap, modificabile){
          attività (il fabbisogno, se mancano i giorni col bracciale). Dati scritti nel profilo, non calcoli. */
       fase:['bulk','mant','cut'].includes(u.faseAlim)? u.faseAlim : '', esperienza:ESPERIENZE.includes(u.esperienza)? u.esperienza : '',
       metab_basale:+u.metab_basale||0, livello_attivita:+u.livello_attivita||0},
-    righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(rows),
+    righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(conAlt),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */
     bilanciere:[...new Set(rows.filter(r=>String((esLookup(r.esercizio)||{}).attrezzatura||'').toLowerCase()==='bilanciere').map(r=>r.esercizio))],
-    attrezzi:attrezziScheda(rows),   /* bilanciere, EZ e manubri (01/12/2026): il telefono dice cosa caricare */
+    attrezzi:attrezziScheda(conAlt),   /* bilanciere, EZ e manubri (01/12/2026): il telefono dice cosa caricare, anche per le alternative */
     palestra:palestraPerTelefono(),   /* la palestra scelta dal coach per il set aperto (P1): null = valori di serie */
     video:videoMap, dieta:costruisciDietaJSON(), diete:dietePerTelefono(), catalogo:catalogo};   /* diete: periodi per la digestione (09g) */
 }
