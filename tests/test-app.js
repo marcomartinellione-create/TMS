@@ -4966,8 +4966,14 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     { const casi = [{ fase: 'cut', consumo: 2640, peso: 80, grasso: 15, rmr: 1800 }, { fase: 'cut', consumo: 2300, peso: 95, grasso: null }, { fase: 'bulk', consumo: 2640, peso: 80, esperienza: 'intermedio' },
         { fase: 'bulk', consumo: 3100, peso: 72, esperienza: 'avanzato' }, { fase: 'mant', consumo: 2500, peso: 64 }, { fase: 'cut', consumo: 1900, peso: 80, rmr: 1996 }, { fase: 'bulk', consumo: 400, peso: 80 }];
       const pcS = w.eval('JSON.stringify(' + J(casi) + '.map(function(o){ return dsSuggerisci(o); }))'), telS = sw.eval('JSON.stringify(' + J(casi) + '.map(function(o){ return dsSuggerisci(o); }))');
-      ok(pcS === telS && JSON.parse(pcS)[0].kcal === 2020 && JSON.parse(pcS)[6] === null,
+      ok(pcS === telS && JSON.parse(pcS)[0].kcal === 2170 && JSON.parse(pcS)[6] === null,
          'dieta: il suggerimento del PC e quello del telefono danno gli stessi numeri (cut, massa, avanzato, mantenimento, sotto il metabolismo, consumo assurdo)');
+      /* cut col modello di Hall (Marco 02/12/2026: «Sì, anche lì»): 80 kg col 15 % di grasso → circa 5.880 kcal per kg perso */
+      { const S = JSON.parse(pcS), kk = p => w.eval('consumoKcalKg(12,' + (-0.8 * p) + ')'), at = p => Math.round((2640 - 0.8 * p * kk(p) / 7) / 10) * 10;
+        ok(S[0].hall === true && Math.abs(S[0].kcalKg - 5877) < 1 && S[0].kcal === at(0.7) && S[0].min === at(1) && S[0].max === at(0.5) && S[0].min === 1970 && S[0].max === 2300,
+           'cut col modello di Hall: 80 kg col 15 % di grasso, consumo 2.640 → ' + S[0].kcal + ' kcal (' + S[0].min + '–' + S[0].max + '), ' + Math.round(S[0].kcalKg) + ' kcal per kg perso');
+        ok(S[1].hall === false && S[1].kcalKg === 7700 && S[1].kcal === Math.round((2300 - 95 * 0.007 * 7700 / 7) / 10) * 10 && !('kcalKg' in S[2]) && !('kcalKg' in S[4]),
+           'senza la massa grassa il cut usa 7.700 kcal per kg; massa e mantenimento non usano l\'energia per kg'); }
       ok(w.eval('JSON.stringify(SPIEG_BR)') === sw.eval('JSON.stringify(SAL_INFO.it)') && w.eval('JSON.stringify(SPIEG_BR_EN)') === sw.eval('JSON.stringify(SAL_INFO.en)') &&
          w.eval('Object.keys(SPIEG_BR).every(function(k){ return SPIEG[k]===SPIEG_BR[k] && SPIEG_EN[k]===SPIEG_BR_EN[k]; })'),
          'spiegazioni: i testi del telefono sono uguali a quelli del PC (italiano e inglese) e stanno fra le note dei grafici'); }
@@ -4976,7 +4982,7 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
       w.eval('DOC.dati_utente.faseAlim="cut"; DOC.dati_utente.metab_basale=1800; DOC.dati_utente.livello_attivita=1.5; showTab("alimentazione")'); await settle(150);
       let ds = d.querySelector('#alim-side .ds-box');
       ok(ds && /Suggerimento per la fase/.test(ds.textContent) && /Cut/.test(ds.textContent) && /dal fabbisogno del profilo/.test(ds.textContent) && /2\.?700 kcal/.test(ds.textContent) &&
-         /Da mangiare/.test(ds.textContent) && ds.querySelector('[data-spieg="dieta-suggerita"]'),
+         /Da mangiare/.test(ds.textContent) && ds.querySelector('[data-spieg="dieta-suggerita"]') && /kg a settimana \([\d.]+ kcal per kg(, senza la massa grassa)?\)/.test(ds.textContent),
          'PC: nell\'Alimentazione il suggerimento per la fase (cut) parte dal fabbisogno del profilo (1800 × 1,5 = 2700) finché mancano 4 giorni interi col bracciale');
       const giorni = JSON.parse(sw.eval(`(function(){ const salva=ZPD; ZPD=zpdVuoto(); ZPD.s[1]=[]; const out={}, d=new Date(); d.setHours(12,0,0,0);
         for(let i=2;i<=6;i++){ const x=new Date(d); x.setDate(d.getDate()-i); const g=dataLoc(x), d0=new Date(g+'T00:00:00').getTime();
@@ -6203,7 +6209,10 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
        /Energy per kg/.test(nEn) && /2,570 kcal/.test(nEn) && /Br J Nutr/.test(nEn),
        'guide IT/EN, guida per AI e note «?» IT/EN descrivono il modello di Hall (energia per kg, Forbes, esempio da 2.570 kcal)'); }
   const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)')), dieteTel = JSON.parse(E('JSON.stringify(dietePerTelefono())'));
-  const rigaPC = E('consumoRiga(consumoProfilo())'), kkPC = {};
+  const rigaPC = E('consumoRiga(consumoProfilo())'), kkPC = {}, sugPC = JSON.parse(E('JSON.stringify(dsPerProfilo("cut"))'));
+  ok(sugPC.hall === true && Math.abs(sugPC.kcalKg - E('consumoKcalKg(kcCorpoAl(recYmd(new Date())).peso*0.2, -kcCorpoAl(recYmd(new Date())).peso*0.007)')) < 1e-9 &&
+     /kg a settimana \([\d.]+ kcal per kg\)/.test(d.querySelector('#panel-alimentazione .ds-box').textContent),
+     'PC: il cut del suggerimento usa il modello di Hall anche col grasso scritto nel profilo (le pesate qui non hanno il grasso), e lo dice accanto al ritmo');
   [[8, -3], [16, 1.6], [20, -25], [35, 2], [60, -0.004], [120, -10]].forEach(([F, D]) => { kkPC[F + '|' + D] = E('consumoKcalKg(' + F + ',' + D + ')'); });
   ok(dieteTel.length === 1 && dieteTel[0].kcal === kPiano, 'al telefono vanno i periodi degli ultimi 60 giorni coi totali del piano (arrotondati come sul PC)');
   ok(errors.length === 0, 'E21 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
@@ -6227,6 +6236,9 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   ok(/Energia per kg/.test(JSON.stringify(sw.eval('SAL_INFO.it["consumo-dal-peso"]'))) && /Energy per kg/.test(JSON.stringify(sw.eval('SAL_INFO.en["consumo-dal-peso"]'))), 'telefono: la «i» ha la nota nuova (IT e EN)');
   ok(/consumo dal peso/.test(sw.eval('salHtmlDieta()')) && /data-info="consumo-dal-peso"/.test(sw.eval('salHtmlDieta()')) && sw.eval('"consumo-dal-peso" in SAL_INFO.it'),
      'telefono, Salute: la riga nel suggerimento della dieta, con la «i» della stessa nota');
+  ok(/kg a settimana \([\d.]+ kcal per kg\)/.test(sw.eval('salHtmlDieta()')) && sw.eval('dsPerTel().hall') === true && sugPC.hall === true &&
+     Math.abs(sw.eval('dsPerTel().kcalKg') - sw.eval('cpKcalKg(kcProfilo().peso*0.2, -kcProfilo().peso*0.007)')) < 1e-9,
+     'telefono, Salute: nel cut accanto al ritmo le kcal per kg perso (Hall, col grasso del profilo), come il PC');
   sub.window.close();
 }
 

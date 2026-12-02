@@ -560,8 +560,11 @@ async function apri(opz = {}) {
     const a = await apri({ seduta: true, ble: true, scheda: sc }), { w, d } = a, E = s => w.eval(s);
     await attendi(150);
     const c = E('dsSuggerisci({fase:"cut", consumo:2640, peso:80, grasso:15, esperienza:"", rmr:1800})');
-    ok(c && c.kcal === 2020 && c.min === 1760 && c.max === 2200 && c.prot[0] === 156 && c.prot[1] === 211 && c.protMagra && c.grassi[0] === 34 && c.grassi[1] === 67 && Math.abs(c.kgSett[1] + 0.56) < 0.001,
-       'dieta: cut a 80 kg con consumo 2640 → 2020 kcal (1760–2200: −1/−0,5 % del peso a settimana), proteine 2,3–3,1 g/kg di massa magra (156–211 g), grassi 15–30 %');
+    ok(c && c.kcal === 2170 && c.min === 1970 && c.max === 2300 && c.hall && Math.abs(c.kcalKg - 5877) < 1 && c.prot[0] === 156 && c.prot[1] === 211 && c.protMagra && c.grassi[0] === 36 && c.grassi[1] === 72 && Math.abs(c.kgSett[1] + 0.56) < 0.001,
+       'dieta: cut a 80 kg col 15 % di grasso, consumo 2640 → 2170 kcal (1970–2300: −1/−0,5 % del peso a settimana, ~5880 kcal per kg perso col modello di Hall), proteine 2,3–3,1 g/kg di massa magra (156–211 g), grassi 15–30 %');
+    const c0 = E('dsSuggerisci({fase:"cut", consumo:2640, peso:80, grasso:null, esperienza:"", rmr:1800})');
+    ok(c0 && c0.kcal === 2020 && c0.min === 1760 && c0.max === 2200 && !c0.hall && c0.kcalKg === 7700,
+       'dieta: senza la massa grassa il cut usa 7700 kcal per kg → 2020 kcal (1760–2200)');
     const b = E('dsSuggerisci({fase:"bulk", consumo:2640, peso:80, esperienza:"intermedio"})'), b2 = E('dsSuggerisci({fase:"bulk", consumo:2640, peso:80, esperienza:"avanzato"})');
     const m = E('dsSuggerisci({fase:"mant", consumo:2640, peso:80})');
     ok(b.kcal === 3040 && b.min === 2900 && b.max === 3170 && b2.kcal === 2840 && b2.min === 2770 && b2.max === 2900 && m.kcal === 2640 && m.min === 2640 &&

@@ -232,6 +232,10 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   2008) con la massa grassa dell’ultima pesata del telefono che l’ha (se no quella del profilo, `corpo.massa_grassa`) e il
   peso dell’ultimo punto della tendenza; la riga dice quante kcal per kg ha usato («…; 6.490 kcal per kg)») o «senza la
   massa grassa». Stesse funzioni del PC (`cpKcalKg`, `cpLambertW`, `cpCorpo`); nota `consumo-dal-peso` ricopiata.
+- **Pagina 5.13 (cache v51), 02/12/2026 — deficit del cut col modello di Hall**: nel suggerimento della dieta il deficit del
+  cut usa l’energia di un kg perso dal modello di Hall (`cpKcalKg`, dalla massa grassa di `kcProfilo`; senza, 7.700) e accanto
+  al ritmo c’è «(5.880 kcal per kg)» o «(7.700 kcal per kg, senza la massa grassa)». Stessa formula del PC (`dsSuggerisci`);
+  nota `dieta-suggerita` ricopiata.
 - **Pagina 5.9 (cache v47, APK 1.15.0), 02/12/2026 — B8, sostituzione dell'esercizio** (elenco di Marco: «lo decide il coach
   se dare un esercizio sostitutivo o meno»; posto deciso da Marco: una pill nel sommario, la fila dei pulsanti resta di cinque):
   · le **alternative** le sceglie il coach sul PC (pulsantino «⇄» nei Pesi) e arrivano per uid fra gli extra (`extra.alt`;

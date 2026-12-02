@@ -782,7 +782,10 @@ Due modi per registrare una seduta:
   l'80 % del tempo fra gli ultimi 14 (almeno 4), se no il fabbisogno del profilo (metabolismo
   basale × livello di attività). CUT: −0,7 % del peso a settimana (intervallo 0,5-1 %, Helms
   2014; 0,7 % conserva la massa magra meglio dell'1,4 %, Garthe 2011), deficit = peso × ritmo ×
-  7700 / 7; proteine 2,3-3,1 g/kg di massa magra (senza la massa grassa 1,6-2,2 g/kg di peso),
+  energia per kg / 7, con l'energia di un kg perso dal modello di Hall (la stessa del consumo dal
+  peso, qui sotto: massa grassa di adesso, calo di una settimana; Marco 02/12: «Sì, anche lì»),
+  senza massa grassa 7700; accanto al ritmo «(5.880 kcal per kg)» o «(7.700 kcal per kg, senza la
+  massa grassa)»; proteine 2,3-3,1 g/kg di massa magra (senza la massa grassa 1,6-2,2 g/kg di peso),
   grassi 15-30 % delle calorie. MASSA: +15 % (10-20 %) per principiante e intermedio, +7,5 %
   (5-10 %) per l'avanzato (esperienza del profilo), cioè +0,25-0,5 % e ~+0,25 % del peso a
   settimana (Iraki 2019); proteine 1,6-2,2 g/kg, grassi 0,5-1,5 g/kg. MANTENIMENTO: il consumo;
