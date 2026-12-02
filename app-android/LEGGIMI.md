@@ -233,6 +233,11 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   · al PC va nella scheda collegata, campo **`sost`** della riga (`COL_CAMPI`; un TMS più vecchio lo ignora). Il PC salva
     la settimana con l'esercizio fatto e `alPosto`, poi toglie `sost`: anche qui la riga torna com'era;
   · la bozza ora tiene anche `pct` (prima si perdeva al primo ridisegno), `alt`, `sost` e `piano`.
+  · **kg e ripetizioni del coach per le alternative** (Marco, 02/12, dopo la prova della 1.15.0: «esercizi diversi hanno
+    carichi diversi»): i nomi restano stringhe in `extra.alt` (la 1.15.0 li legge come prima), i valori arrivano a parte,
+    per riga e per nome, in `extra.altv[uid] = {nome: {kg, rip}}` (scheda da file: `altv` nella riga; `altValDi`). Scelta
+    l'alternativa, il peso parte dai kg del coach (senza, dall'ultima volta), le ripetizioni da quelle del coach (senza,
+    quelle della riga della scheda, anche passando da un'altra alternativa); nel pannello «22,5 kg × 12» accanto al nome.
 - **❤ Salute** (dalla 1.8.1; voce `#vai-sal` del menu, pagina `#sal`, funzioni `sal*`): battito adesso (`FC.bpm` della
   fascia collegata nella pagina, o `bpm` dello stato del servizio, aggiornato ogni 5 s), zona (`fcZona`), passi di oggi
   (`ZPD.passi`, ora dal cursore del tipo 1), batteria, ultimo campione di stress (19/18), SpO2 (37), pelle (46),

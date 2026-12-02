@@ -1905,7 +1905,8 @@ function normRow(r,rid){ return {rid:+rid, uid:String(r.uid||''), giorno:String(
   pct:(r.pct===''||r.pct==null||!(+r.pct>0))?null:+r.pct,   /* % del massimale scritta dal coach (A4): solo da leggere */
   /* B8: alternative del coach (scheda da file; con la scheda collegata arrivano negli extra), esercizio scelto dal cliente
      al posto di quello della scheda e, finché è cambiato, i campi di prima (per tornare all'originale) */
-  alt:Array.isArray(r.alt)? r.alt.map(x=>String(x||'').trim()).filter(Boolean) : null, sost:String(r.sost||'').trim(),
+  alt:Array.isArray(r.alt)? r.alt.map(x=>String((x && typeof x==='object')? (x.n||'') : (x||'')).trim()).filter(Boolean) : null, sost:String(r.sost||'').trim(),
+  altv:(r.altv && typeof r.altv==='object')? r.altv : null,   /* kg e ripetizioni del coach per le alternative (scheda da file) */
   piano:(r.piano && typeof r.piano==='object')? r.piano : null}; }
 function buildWrows(){
   WROWS=[]; ridSeq=0; let saved=null;
@@ -2456,7 +2457,7 @@ function idsCampi(){ const ids=[]; WROWS.forEach(r=>{ ['s-','r-','p-','rir-','n-
 function salvaBozza(){ if(!stOk||!SCHEDA) return;
   const o={_t:[...TOCCATI], _wrows:WROWS.map(r=>({rid:r.rid, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note,
     video:r.video, serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:r.custom, test:r.test,
-    pct:r.pct, alt:r.alt, sost:r.sost||'', piano:r.piano||null}))};   /* % del massimale (A4) e sostituzione (B8) restano anche dopo un ridisegno */
+    pct:r.pct, alt:r.alt, altv:r.altv||null, sost:r.sost||'', piano:r.piano||null}))};   /* % del massimale (A4) e sostituzione (B8) restano anche dopo un ridisegno */
   idsCampi().forEach(id=>{ const el=$(id); if(el&&el.value!=='') o[id]=el.value; });
   GIORNI.forEach((g,gi)=>{ const c=$('fatto-'+gi); if(c&&c.checked) o['fatto-'+gi]='1'; });
   try{ localStorage.setItem(BK,JSON.stringify(o));
@@ -6011,13 +6012,24 @@ function foglioChiudi(){ const ov=$('fogliov'); if(!ov) return;
       il coach ha dato delle alternative (scheda collegata: extra.alt per riga; scheda da file: alt nella riga). Il pannello
       le elenca col video; scelta una, la riga mostra quella «al posto di» quello della scheda e si registra come
       l'esercizio fatto: il PC la riceve nel campo `sost` e la salva così nello Storico. La scelta vale per tutte le righe
-      dello stesso esercizio nello stesso giorno. Il peso riparte dall'ultima volta di quello scelto (se c'è) e il RIR si
-      svuota; tornando all'originale i campi tornano com'erano (`piano`). ── */
+      dello stesso esercizio nello stesso giorno. Il peso riparte dai kg scritti dal coach per quell'alternativa (Marco,
+      02/12: «esercizi diversi hanno carichi diversi»), altrimenti dall'ultima volta di quello scelto; le ripetizioni da
+      quelle del coach, altrimenti restano quelle della riga; le serie restano; il RIR si svuota. Tornando all'originale i
+      campi tornano com'erano (`piano`). I valori del coach arrivano per riga e per nome: extra.altv[uid] (scheda
+      collegata) o altv nella riga (scheda da file), mentre i nomi restano stringhe in alt. ── */
 function altDiRiga(w){ if(!w || w.custom) return [];
   const ex=SCHEDA && SCHEDA.extra && SCHEDA.extra.alt, l=(ex && w.uid && Array.isArray(ex[w.uid]))? ex[w.uid] : (Array.isArray(w.alt)? w.alt : []);
   const io=String(w.esercizio||'').trim(), o=[];
-  l.forEach(x=>{ const n=String(x==null?'':x).trim(); if(n && n!==io && o.indexOf(n)<0) o.push(n); });
+  l.forEach(x=>{ const n=String((x && typeof x==='object')? (x.n==null? '' : x.n) : (x==null? '' : x)).trim(); if(n && n!==io && o.indexOf(n)<0) o.push(n); });
   return o; }
+/* kg e ripetizioni scritti dal coach per l'alternativa `nome` di questa riga: {kg, rip} (null quello non scritto) o null */
+function altValDi(w, nome){ if(!w) return null;
+  const ex=SCHEDA && SCHEDA.extra && SCHEDA.extra.altv, m=(ex && w.uid && ex[w.uid] && typeof ex[w.uid]==='object')? ex[w.uid] : ((w.altv && typeof w.altv==='object')? w.altv : null);
+  const v=m && m[nome]; if(!v || typeof v!=='object') return null;
+  const kg=(v.kg==null || v.kg==='' || !isFinite(+v.kg) || +v.kg<0)? null : +v.kg, rip=(isFinite(+v.rip) && Math.round(+v.rip)>=1)? Math.round(+v.rip) : null;
+  return (kg==null && rip==null)? null : {kg, rip}; }
+/* «24 kg × 10», «24 kg», «× 10» */
+function altValTesto(v){ if(!v) return ''; return (v.kg!=null? palN(v.kg)+' kg' : '')+(v.rip!=null? (v.kg!=null? ' × ' : '× ')+v.rip : ''); }
 /* l'esercizio che si fa davvero: quello scelto al posto di quello della scheda, o quello della scheda */
 function nomeFatto(w){ const s=String((w && w.sost)||'').trim(), e=String((w && w.esercizio)||''); return (s && s!==e)? s : e; }
 /* il file del video di un esercizio (scheda collegata: la mappa degli extra) */
@@ -6027,10 +6039,11 @@ function sostScelte(w){ const l=altDiRiga(w), f=nomeFatto(w); if(w && f!==w.eser
 function sostApri(rid){
   const r=rowById(rid); if(!r) return false; const alt=sostScelte(r); if(!alt.length) return false;
   const att=nomeFatto(r);
-  const voce=(nome, orig)=>{ const u=ultimaDi(nome), v=videoDiNome(nome), ha=!!(v && SCHEDA.video && SCHEDA.video[v]);
-    const meta=[orig? tt('l’esercizio della scheda') : '', u? tt('ultima volta:')+' '+(+u.peso||0)+' kg × '+(+u.rip||0) : ''].filter(Boolean).join(' · ');
+  const voce=(nome, orig)=>{ const u=ultimaDi(nome), v=videoDiNome(nome), ha=!!(v && SCHEDA.video && SCHEDA.video[v]), cv=orig? null : altValDi(r, nome);
+    /* quello che il coach ha scritto per l'alternativa («24 kg × 10»), poi l'ultima volta */
+    const meta=[orig? esc(tt('l’esercizio della scheda')) : '', cv? '<b data-sost-val>'+esc(altValTesto(cv))+'</b>' : '', u? esc(tt('ultima volta:')+' '+(+u.peso||0)+' kg × '+(+u.rip||0)) : ''].filter(Boolean).join(' · ');
     return '<div class="day-card"><button type="button" class="day-l" data-sost="'+esc(orig? '' : nome)+'"'+(nome===att?' aria-current="true"':'')+'><span class="day-name">'+esc(nome)+'</span>'+
-      (meta?'<span class="day-meta">'+esc(meta)+'</span>':'')+'</button>'+
+      (meta?'<span class="day-meta">'+meta+'</span>':'')+'</button>'+
       (ha? '<button type="button" class="mini solo" data-sost-v="'+esc(v)+'" aria-label="'+esc(tt('Guarda il video'))+'">'+ico('play','p')+'</button>' : '')+
       '<span class="day-done">'+(nome===att? SPUNTA : '')+'</span></div>'; };
   return foglioApri('<h3>'+esc(tt('Cambia esercizio'))+'</h3><p class="info-abs">'+esc(tt('Il coach ti ha lasciato queste alternative: se oggi non puoi fare l’esercizio della scheda, tocca quello che fai al suo posto e scrivi serie, ripetizioni e kg di quello. Puoi tornare all’esercizio della scheda da qui.'))+'</p>'+
@@ -6058,9 +6071,14 @@ function sostScegli(rid, nome){
     if(!w.sost) w.piano={v:{'s-':el('s-')? el('s-').value : '', 'r-':el('r-')? el('r-').value : '', 'p-':el('p-')? el('p-').value : '', 'rir-':el('rir-')? el('rir-').value : ''},
       t:campi.filter(px=>TOCCATI.has(px+id))};
     w.sost=nome;
-    const kg=(u && +u.peso>0)? String(+u.peso) : '';
-    if(el('p-')) el('p-').value=kg; if(el('rir-')) el('rir-').value='';
-    w.peso=+kg||0; w.rir=null;
+    /* i kg e le ripetizioni del coach per questa alternativa (in questo set), se li ha scritti; altrimenti il peso
+       dell'ultima volta e le ripetizioni della riga (quelle dell'esercizio della scheda, anche passando da un'altra
+       alternativa) */
+    const cv=altValDi(w, nome);
+    const kg=(cv && cv.kg!=null)? (cv.kg>0? String(cv.kg) : '') : ((u && +u.peso>0)? String(+u.peso) : '');
+    const rip=(cv && cv.rip!=null)? String(cv.rip) : ((w.piano && w.piano.v && w.piano.v['r-']!=null)? String(w.piano.v['r-']) : (el('r-')? el('r-').value : ''));
+    if(el('p-')) el('p-').value=kg; if(el('r-')) el('r-').value=rip; if(el('rir-')) el('rir-').value='';
+    w.peso=+kg||0; w.rip=+rip||0; w.rir=null;
     campi.forEach(px=>TOCCATI.delete(px+id)); });
   foglioChiudi();
   const y=(typeof window.scrollY==='number')? window.scrollY : 0;

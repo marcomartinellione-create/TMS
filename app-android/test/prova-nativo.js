@@ -832,6 +832,8 @@ async function apri(opz = {}) {
     ok(ov.style.display !== 'flex' && d.querySelector('#ex-0 .ex-nm').textContent === 'Panca con manubri' && /instead of Panca piana con bilanciere/.test(d.querySelector('#ex-0 .ex-sum').textContent) &&
        d.getElementById('p-0').value === '24' && d.querySelector('#ex-0 .vbtn[data-v="v/pm.mp4"]'),
        'B8: scelta l\'alternativa la riga mostra quella «instead of …», il peso dell\'ultima volta e il suo video');
+    ok(d.getElementById('r-0').value === '8' && d.getElementById('s-0').value === '4' && !d.querySelector('#foglio-alt [data-sost-val]'),
+       'B8, formato di prima (solo i nomi): senza valori del coach le ripetizioni e le serie restano quelle della riga');
     const bozza = w.localStorage.getItem('tms-bozza-prova-2026-11-14');
     ok(JSON.parse(bozza)._wrows[0].sost === 'Panca con manubri' && JSON.parse(bozza)._wrows[0].piano, 'B8: la scelta sta nella bozza, coi campi di prima per tornare indietro');
     a.dom.window.close();
@@ -847,6 +849,33 @@ async function apri(opz = {}) {
     ok(b.d.querySelector('#ex-0 .ex-nm').textContent === 'Panca piana con bilanciere' && b.d.getElementById('p-0').value === '60' && b.d.getElementById('rir-0').value === '',
        'B8: tornando all\'esercizio della scheda i campi tornano com\'erano');
     b.dom.window.close(); }
+
+  /* ── B8, kg e ripetizioni del coach per le alternative (02/12/2026): nomi in alt, valori in altv; vuoti = come prima ── */
+  { const sch = JSON.parse(JSON.stringify(SCHEDA));
+    sch.righe[0].alt = ['Panca con manubri', 'Chest press', 'Croci ai cavi'];
+    sch.righe[0].altv = { 'Panca con manubri': { kg: 22.5, rip: 12 }, 'Chest press': { rip: 15 }, 'Croci ai cavi': { kg: '', rip: 0 } };
+    sch.righe[1].alt = [{ n: 'Rematore con manubrio', kg: 20 }];   /* una voce a oggetto (un TMS futuro): si legge il nome */
+    sch.ultima = { 'Panca con manubri': { peso: 24, rip: 10, rir: null } };
+    const a = await apri({ scheda: sch }), { w, d } = a;
+    w.eval('mostra("day-0"); mostraFase(0,"e")');
+    d.querySelector('#ex-0 [data-cambia]').click(); await attendi(30);
+    const val = n => { const b = d.querySelector('#foglio-alt [data-sost="' + n + '"]'); const x = b && b.querySelector('[data-sost-val]'); return x ? x.textContent : null; };
+    ok(val('Panca con manubri') === '22,5 kg × 12' && val('Chest press') === '× 15' && val('Croci ai cavi') === null && /ultima volta: 24 kg × 10/.test(d.querySelector('#foglio-alt [data-sost="Panca con manubri"]').textContent),
+       'B8: nel pannello, accanto all\'alternativa, i kg e le ripetizioni del coach («22,5 kg × 12», solo «× 15»); valori vuoti = niente');
+    d.querySelector('#foglio-alt [data-sost="Panca con manubri"]').click(); await attendi(60);
+    ok(d.getElementById('p-0').value === '22.5' && d.getElementById('r-0').value === '12' && d.getElementById('s-0').value === '4' && d.getElementById('rir-0').value === '',
+       'B8: scelta un\'alternativa coi valori del coach: peso e ripetizioni partono da quelli, le serie restano, il RIR si svuota');
+    w.eval('sostScegli(0, "Chest press")'); await attendi(40);
+    ok(d.querySelector('#ex-0 .ex-nm').textContent === 'Chest press' && d.getElementById('p-0').value === '' && d.getElementById('r-0').value === '15',
+       'B8: passando a un\'altra alternativa con le sole ripetizioni: peso vuoto (nessuna ultima volta), ripetizioni del coach');
+    w.eval('sostScegli(0, "Croci ai cavi")'); await attendi(40);
+    ok(d.getElementById('p-0').value === '' && d.getElementById('r-0').value === '8', 'B8: alternativa senza valori: le ripetizioni tornano quelle della riga della scheda');
+    w.eval('sostScegli(0, "")'); await attendi(40);
+    ok(d.querySelector('#ex-0 .ex-nm').textContent === 'Panca piana con bilanciere' && d.getElementById('p-0').value === '60' && d.getElementById('r-0').value === '8',
+       'B8: tornando all\'esercizio della scheda, peso e ripetizioni tornano com\'erano');
+    ok(d.querySelector('#ex-1 [data-cambia]') && JSON.stringify(w.eval('altDiRiga(WROWS[1])')) === JSON.stringify(['Rematore con manubrio']), 'B8: una voce a oggetto ({n, kg}) nelle alternative si legge col suo nome');
+    ok(JSON.parse(w.localStorage.getItem('tms-bozza-prova-2026-11-14'))._wrows[0].altv['Panca con manubri'].kg === 22.5, 'B8: i valori del coach restano nella bozza (riaprendo l\'app ci sono ancora)');
+    a.dom.window.close(); }
 
   /* ── scripts/patch-android.js su un progetto Android finto (1.8.1): manifest del sempre collegato, idempotente ── */
   { const os = require('os'), { execFileSync } = require('child_process');
