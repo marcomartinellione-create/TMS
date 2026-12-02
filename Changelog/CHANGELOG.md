@@ -4,6 +4,26 @@
 
 ---
 
+### 2026-12-02 — TMS v1.1.51: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.50
+**Descrizione**:
+- Esercizi sostitutivi decisi dal coach: nei Pesi il pulsante ⇄ sceglie le alternative e sul telefono (TMS Scheda 1.15.0) la pill «⇄ Cambia» fa l’esercizio alternativo, che va nello Storico «al posto di» quello della scheda. Tendenza del peso con ritmo e data prevista per il peso obiettivo (Corpo e Bilancia). Bisogno e debito di sonno e avviso di possibile malattia nel Recupero e nella Salute. Consumo calcolato dal peso e dalla dieta nel suggerimento per la fase. Nel Profilo ogni cliente mostra sedute, ultima pesata, dieta e telefono, con l’ordine per nome o per chi seguire prima.
+- Unione delle migliorie E23, C17, C14, E21 e F27 (membro corpo) con la B8 (membro allenamento)
+- C14 e C17 · Ritocchi dopo la prova a video
+- F27 · Tutti i clienti in una vista nel Profilo (valori da confermare)
+- E21 · Consumo reale dal peso e dalla dieta (PC e telefono, valori da confermare)
+- C14 · Avviso di possibile malattia (Recupero, semaforo, telefono; valori da confermare)
+- PC: alternative dell'esercizio decise dal coach (⇄ nei Pesi); l'esercizio fatto dal cliente va nello Storico «al posto di» quello della scheda
+- Telefono 1.15.0: «⇄ Cambia» nel sommario della riga per fare un'alternativa del coach al posto dell'esercizio della scheda
+- C17 · Bisogno e debito di sonno (PC e telefono, valori da confermare)
+- E23 · Tendenza del peso, ritmo e data prevista (PC e telefono, valori da confermare)
+
+**Test**: suite completa passata dentro `npm run release`.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-02)
+
+---
+
 ### 2026-12-01 — TMS v1.1.50: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.49
