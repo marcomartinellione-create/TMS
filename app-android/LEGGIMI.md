@@ -245,6 +245,16 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   con la linea del riposo) e quello dei 14 giorni con la fascia del solito. `salZoomVivo` (da `salVivo`, ogni secondo) aggiorna
   il battito e rifà il pannello quando cambiano i dati o il minuto. HRV, SpO2, pelle, respirazione e stress non arrivano in
   diretta: il bracciale li misura a intervalli e arrivano quando scarica. La «i» del riquadro apre ancora la nota. Niente si salva.
+- **Pagina 5.15 (cache v53), 02/12/2026 sera — foto della settimana, alternativa completa, HRV della settimana (C13)**.
+  (1) Pallino blu delle foto (Marco: «il pallino blu deve essere anche per la foto progressi quando per quella settimana
+  mancano»): `fotoMancantiSettimana` dà le viste senza una foto da lunedì; il pallino è su «Foto progressi» e sulle viste che
+  mancano, da lunedì a domenica, coi promemoria accesi o spenti (la pesata resta legata ai promemoria). (2) B8, alternativa
+  completa (Marco: «completamente customizzabile come il principale»): `altValDi` legge da `extra.altv` serie, ripetizioni, kg,
+  RIR, recupero e note; `sostScegli` li mette nei campi (il recupero anche nel timer, le note nel campo Note della scheda
+  collegata), dove mancano tiene serie, ripetizioni, recupero e note della riga, kg dall'ultima volta e RIR vuoto; il `piano`
+  tiene anche recupero e note per tornare all'originale. (3) C13: nel pannello grande dell'HRV la linea viola della media di 7
+  giorni nel grafico dei 14 giorni e la riga «media 7 giorni … · variabilità …» (`hrvSettimana`, `hrv7Val`, `hrv7Riga`: lo stesso
+  calcolo del PC, `09l-hrv-settimana.js`); nota `br-hrv` ricopiata. Niente si salva.
 - **Pagina 5.9 (cache v47, APK 1.15.0), 02/12/2026 — B8, sostituzione dell'esercizio** (elenco di Marco: «lo decide il coach
   se dare un esercizio sostitutivo o meno»; posto deciso da Marco: una pill nel sommario, la fila dei pulsanti resta di cinque):
   · le **alternative** le sceglie il coach sul PC (pulsantino «⇄» nei Pesi) e arrivano per uid fra gli extra (`extra.alt`;

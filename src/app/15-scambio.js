@@ -68,7 +68,7 @@ function costruisciSchedaJSON(videoMap, modificabile){
     rir:(r.rir===''||r.rir==null)?null:+r.rir, test:!!r.test, note:r.note||'', video:videoOf(r.esercizio)||'',
     pct:pctDi(r)};   /* A4: carico in % del massimale scritto dal personal (il telefono lo mostra accanto ai kg) */
     if(altDi(r).length){ o.alt=altDi(r);   /* B8: le alternative scritte dal coach (il telefono mostra «⇄ Cambia»); i nomi, come sempre */
-      const v=altValori(r); if(v) o.altv=v; }   /* e a parte kg e ripetizioni scritti dal coach per ognuna, se ci sono */
+      const v=altValori(r); if(v) o.altv=v; }   /* e a parte i campi scritti dal coach per ognuna (serie, rip, kg, rir, rest, note), se ci sono */
     return o; });
   /* le alternative hanno anche loro «l'ultima volta», l'attrezzo e il video, come gli esercizi della scheda (B8) */
   const conAlt=rows.concat(altNomiScheda(righe).map(n=>({esercizio:n})));

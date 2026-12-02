@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.1.51 (2026-12-02). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.16.0 (2026-12-02). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -545,21 +545,27 @@ Due modi per registrare una seduta:
   pesi liberi / macchine e cavi / corpo libero, poi i secondari in comune e i preferiti; ognuna dice muscolo e attrezzo),
   sotto tutto il catalogo con la ricerca, filtrati dalla palestra del set come la scelta dell'esercizio (spunta per
   vederli tutti). Il coach ne spunta fino a 12; si salvano in ogni riga dello stesso esercizio nello stesso giorno
-  (campo alt, scheda.json) e la cella mostra «⇄ 2». Per ogni alternativa scelta il coach puo' scrivere kg e
-  ripetizioni (facoltativi; Marco, 02/12/2026: «esercizi diversi hanno carichi diversi»): la voce di alt e' il nome
-  (stringa, come le schede di prima) oppure {n, kg, rip} coi soli valori scritti; i valori stanno nella riga, quindi uno
-  per set (con ＋set ogni set ha i suoi); i kg vanno al caricabile piu' vicino come nei Pesi. ＋set copia le
+  (campo alt, scheda.json) e la cella mostra «⇄ 2». Ogni alternativa scelta si scrive come una riga dei Pesi (Marco,
+  02/12/2026: «esercizi diversi hanno carichi diversi», poi «proprio un esercizio alternativo … completamente
+  customizzabile come il principale»): serie (1-50), ripetizioni (1-200), kg (0-1000), RIR (0-10, a mezzi), recupero
+  (rest, come la colonna: «1:30», «90», «1m30s») e note (fino a 200 caratteri), tutti facoltativi; nei campi vuoti il
+  segnaposto e' il valore della riga. La voce di alt e' il nome (stringa, come le schede di prima) oppure
+  {n, serie, rip, kg, rir, rest, note} coi soli campi scritti (altVoce, altPulisci); i valori stanno nella riga, quindi
+  uno per set (con ＋set ogni set ha i suoi); i kg vanno al caricabile piu' vicino come nei Pesi. ＋set copia le
   alternative coi valori; cambiando l'esercizio di una riga si tolgono. Senza alternative il cliente non puo' cambiare
   esercizio. Al telefono vanno per riga i nomi (extra.alt per uid, sempre stringhe, che il telefono 1.15.0 legge) e a
-  parte i valori (extra.altv = {uid: {nome: {kg, rip}}}; scheda da file: alt e altv nella riga), coi loro video,
+  parte i valori (extra.altv = {uid: {nome: {serie, rip, kg, rir, rest, note}}} coi soli campi scritti; scheda da
+  file: alt e altv nella riga), coi loro video,
   «l'ultima volta» e l'attrezzo. Sul telefono
   la riga ha la pill «⇄ Cambia» nel sommario, accanto al nome (decisione di Marco del 02/12/2026: la fila dei
   pulsanti piccoli resta di cinque); un tocco apre il pannello generico #fogliov con l'esercizio della scheda e le
-  alternative (i kg e le ripetizioni del coach, l'ultima volta, video dentro il pannello). La scelta vale per tutte le
-  righe di quell'esercizio nel giorno: la riga mostra l'esercizio fatto «al posto di» quello della scheda; il peso parte
-  dai kg del coach (senza, dall'ultima volta di quello scelto), le ripetizioni da quelle del coach (senza, restano quelle
-  della riga), le serie restano e il RIR si svuota; tornando all'originale i campi tornano com'erano. Al PC arriva nel campo sost della riga della
-  scheda collegata (TEL_CAMPI); il PC tiene in piano i valori della riga di prima. Nei Pesi la riga resta l'esercizio
+  alternative (i valori del coach in una riga, «3 × 10 × 24 kg · RIR 2 · rest 1:30 · note», l'ultima volta, video dentro
+  il pannello). La scelta vale per tutte le righe di quell'esercizio nel giorno: la riga mostra l'esercizio fatto «al
+  posto di» quello della scheda, coi valori del coach per quel set (serie, ripetizioni, kg, RIR, recupero, che regola
+  anche il timer, e note: nella scheda collegata nel campo Note, nella scheda da file come nota del coach); dove il coach
+  non ha scritto niente il peso parte dall'ultima volta di quello scelto, serie, ripetizioni, recupero e note restano
+  quelli della riga e il RIR si svuota; tornando all'originale i campi, il recupero e le note tornano com'erano. Al PC arriva nel campo sost della riga della
+  scheda collegata (TEL_CAMPI); il PC tiene in piano i valori della riga di prima (serie, rip, peso, rir, rest, note). Nei Pesi la riga resta l'esercizio
   della scheda con la pill «⇄ sostituito con …», ma 1RM, %1RM, TL, Δ TL set e pallino del carico seguono l'esercizio
   fatto (rigaFatta). «Salva nello Storico» salva la riga come l'esercizio FATTO con alPosto = quello della scheda
   (la seduta S1/S2 dell'esercizio della scheda resta quella dei suoi giorni: sedutaMapFatta), poi rimette i valori di
@@ -710,7 +716,7 @@ Due modi per registrare una seduta:
   campioni del bracciale dell'ultimo mese) senza cambiarne il colore; sul telefono stesso avviso in cima
   a Salute, una riga nel menu e il pallino rosso accanto a «Salute». PALLINI DELLE NOTIFICHE del telefono (N1): accanto
   alle voci del menu e dentro le pagine sul punto che li causa; rosso importante (possibile malattia), blu da fare
-  (seduta o giorno da chiudere, cardio da salvare, dieta da segnare, pesata e foto solo coi promemoria accesi, collegamenti
+  (seduta o giorno da chiudere, cardio da salvare, dieta da segnare, pesata solo coi promemoria accesi, foto dei progressi che mancano nella settimana da lunedì a domenica anche coi promemoria spenti, collegamenti
   da sistemare nelle Impostazioni), giallo da sapere (ultima notte più corta del bisogno di sonno); su una voce solo il più
   importante; si spengono quando la cosa è fatta, il giallo anche dopo aver visto la Salute (stato «visto» solo sul
   telefono); niente notifiche di Android. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
@@ -724,7 +730,12 @@ Due modi per registrare una seduta:
   dormito) delle notti dei 7 giorni fino all'ultima, mai sotto zero, notti senza dati e sonnellini
   esclusi (09i-sonno-bisogno.js; nota br-sonno-bisogno; valori del 02/12/2026 da confermare con
   Marco)), il sonno per fase a barre (con la linea verde fitta del bisogno),
-  l'andamento di HRV e battito a riposo con la fascia «il suo solito» e la media della settimana
+  l'andamento di HRV e battito a riposo con la fascia «il suo solito» (nell'HRV anche la linea scura della MEDIA DI 7 GIORNI,
+  C13, 09l-hrv-settimana.js: media dei logaritmi dell'RMSSD dei 7 giorni fino a quel giorno, riportata in ms = media
+  geometrica, almeno 3 notti; nella tessera HRV la riga «media 7 giorni 52 ms, nel suo solito (48-56) · variabilità 6,1 %»:
+  solito = media ± 0,5 DS dei logaritmi dei 30 giorni PRIMA della settimana, almeno 14, fuori fascia in arancio; variabilità =
+  CV dei logaritmi dei 7 giorni, senza colore; Plews 2013, Buchheit 2014: SWC 0,5 o 1 volta la variabilità individuale,
+  scelto 0,5, da confermare con Marco; niente si salva) e la media della settimana
   (ISO) accanto a peso e massa grassa dello Storico misure. Periodo dei grafici: ultimi 30 giorni
   (predefinito) o 7. «Il suo solito» = media ± 1,5 deviazioni standard dei valori dei 30 giorni
   PRIMA dell'ultimo dato (quel giorno escluso; almeno 7 valori, altrimenti non si dice); un valore
@@ -1135,7 +1146,8 @@ d'occhio, rosso lontano dal solito, grigio senza abbastanza storia, ognuno con l
 apre il pannello col grafico grande (salHtmlZoom, pagina 5.14): valore e stato del riquadro, l'ultima misura del bracciale con
 l'ora (nel battito a riposo anche il battito adesso, in diretta ogni secondo), il grafico delle ultime 24 ore coi campioni del
 bracciale (nel battito a riposo il battito del giorno con la linea del riposo) e quello dei 14 giorni con la fascia del tuo
-solito (media ± deviazione standard dei 14 giorni prima); si rifà da solo quando arrivano dati nuovi e ogni minuto; HRV, SpO2,
+solito (media ± deviazione standard dei 14 giorni prima; nell'HRV anche la linea viola della media di 7 giorni e sotto la riga
+«media 7 giorni … · variabilità …», C13, stesso calcolo del PC: hrvSettimana, hrv7Val); si rifà da solo quando arrivano dati nuovi e ogni minuto; HRV, SpO2,
 pelle, respirazione e stress il bracciale li misura a intervalli e arrivano quando scarica; la «i» del riquadro apre la nota; l'ULTIMO RIPOSO (la
 notte appena passata, o il sonnellino più recente se è più nuovo) col punteggio nell'anello, l'ipnogramma a livelli
 (sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo, e sotto la

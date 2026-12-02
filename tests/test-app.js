@@ -6099,6 +6099,33 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
     av.querySelector('[data-spieg="br-malattia"]').click(); await settle(30);
     ok(/Avviso di possibile malattia/.test(d.getElementById('modal').textContent) && /Mishra/.test(d.getElementById('modal').textContent), 'l\'avviso ha il suo «?» con la nota e le fonti');
     E('closeModal()'); }
+  /* C13 (02/12/2026, Marco: «c13 va bene»): l'HRV della settimana. Atteso calcolato qui, a parte, dagli stessi giorni */
+  const hv = giorni(true).map(g => g.rmssd), lnS = hv.slice(-7).map(Math.log), lnB = hv.slice(-37, -7).map(Math.log);
+  const mm = a => a.reduce((x, y) => x + y, 0) / a.length, dsc = a => { const m = mm(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / (a.length - 1)); };
+  const H7 = { ms: Math.exp(mm(lnS)), cv: 100 * dsc(lnS) / mm(lnS), lo: Math.exp(mm(lnB) - 0.5 * dsc(lnB)), hi: Math.exp(mm(lnB) + 0.5 * dsc(lnB)) };
+  H7.stato = mm(lnS) < mm(lnB) - 0.5 * dsc(lnB) ? 'sotto' : mm(lnS) > mm(lnB) + 0.5 * dsc(lnB) ? 'sopra' : 'nel';
+  const H7pc = JSON.parse(E('(function(){ var R0=recuperoNorm(DOC.recupero), M=recMappa({notti:R0.notti.map(pulisciNotte).filter(Boolean), giorni:R0.giorni.map(pulisciGiorno).filter(Boolean)}), u=Object.keys(M).sort().pop();' +
+    ' return JSON.stringify(hrvSettimana(function(d){ return recValore(M[d],"rmssd"); }, recPiuGiorni, u)); })()'));
+  ok(H7pc && H7pc.n === 7 && Math.abs(H7pc.ms - H7.ms) < 1e-9 && Math.abs(H7pc.cv - H7.cv) < 1e-9 && Math.abs(H7pc.sol.lo - H7.lo) < 1e-9 && Math.abs(H7pc.sol.hi - H7.hi) < 1e-9 && H7pc.sol.n === 30 && H7pc.stato === H7.stato && H7.stato === 'sotto',
+     'C13: media di 7 giorni = media dei logaritmi riportata in ms, variabilità = CV dei logaritmi, solito = media ± 0,5 DS dei 30 giorni prima della settimana (HRV 38 di oggi → sotto) → ' + JSON.stringify(H7pc));
+  ok(E('hrvSettimana(function(d){ return (d==="2026-01-10"||d==="2026-01-08")? 50 : null; }, recPiuGiorni, "2026-01-10")') === null &&
+     (h => h && h.n === 7 && Math.abs(h.ms - 50) < 1e-9 && Math.abs(h.cv) < 1e-9 && h.sol === null && h.stato === null)(JSON.parse(E('JSON.stringify(hrvSettimana(function(d){ return d>="2026-01-04" && d<="2026-01-10"? 50 : null; }, recPiuGiorni, "2026-01-10"))'))) &&
+     /almeno 3 notti/.test(E('hrv7Riga(null)')),
+     'C13: con meno di 3 notti nei 7 giorni non si dice; senza 14 giorni prima niente solito (né stato)');
+  { const t7 = (d.querySelector('#recupero-box .recu-hrv7') || {}).textContent || '', nf1 = x => x.toFixed(1).replace('.', ',');
+    const at = 'media 7 giorni ' + Math.round(H7.ms) + ' ms, sotto il suo solito (' + Math.round(H7.lo) + '–' + Math.round(H7.hi) + ') · variabilità ' + nf1(H7.cv) + ' %';
+    ok(t7 === at && d.querySelector('#recupero-box .recu-hrv7 .recu-fuori'), 'Recupero, tessera HRV: la riga «' + at + '» (fuori dal solito in arancio) → ' + t7);
+    const box = [...d.querySelectorAll('#recupero-box .chart-box')].find(b => /HRV \(RMSSD\)/.test(b.querySelector('h4').textContent));
+    ok(box && /━ media 7 giorni/.test(box.textContent) && box.querySelectorAll('path.ln').length === 3,
+       'Recupero, grafico dell\'HRV: la linea della media di 7 giorni insieme a RMSSD e al suo solito');
+    ok(/L’HRV si legge anche come media di 7 giorni/.test((d.querySelector('#recupero-box > .lat-nota:last-child') || {}).textContent || ''), 'Recupero: la nota in fondo spiega la media di 7 giorni');
+    d.querySelector('#recupero-box .recu-cards [data-spieg="br-hrv"]').click(); }
+  { await settle(20);
+    const m = d.getElementById('modal').textContent;
+    ok(/Media di 7 giorni/.test(m) && /Variabilità/.test(m) && /mezza deviazione standard/.test(m) && /ancora un’ipotesi/.test(m), 'la nota dell\'HRV spiega media di 7 giorni e variabilità, con le fonti'); E('closeModal()'); }
+  ok(/<b>media di 7 giorni<\/b>/.test(E('guidaCompleta()')) && /<b>7-day average<\/b>/.test(E('guidaCompletaEN()')) && /MEDIA DI 7 GIORNI/.test(E('guidaAITesto()')) &&
+     /foto dei progressi che mancano nella settimana/.test(E('guidaCompleta()')) && /progress photos missing for the week/.test(E('guidaCompletaEN()')),
+     'guide IT/EN e guida per AI: la media di 7 giorni dell\'HRV (C13) e il pallino blu delle foto della settimana');
   /* tre su quattro non bastano; senza la pelle si usano gli altri tre e lo dice; dati vecchi: niente avviso */
   { const prova = gg => JSON.parse(E('(function(){ var M=recMappa({notti:' + J(NOTTI.filter(n => gg.some(g => g.data === n.id))) + '.map(pulisciNotte),giorni:' + J(gg) + '.map(pulisciGiorno).filter(Boolean)}), dd=Object.keys(M).sort(); return JSON.stringify(malattiaSegnale(M, dd[dd.length-1], recYmd(new Date()))); })()'));
     const tre = giorni(true); tre[tre.length - 1].rmssd = 55;
@@ -6146,6 +6173,16 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
   const RT = JSON.parse(sw.eval('JSON.stringify(malTel())'));
   ok(RT && RT.acceso && RT.recente && J(RT.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) === J(R.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) && sw.eval('malRagioni(malTel())') === ragioniPC,
      'telefono: dai campioni del bracciale lo stesso segnale del PC, con le stesse ragioni → ' + sw.eval('malRagioni(malTel())') + (RT ? ' | ' + J(RT.segnali.map(x => [x.k, x.scarto])) + ' vs ' + J(R.segnali.map(x => [x.k, x.scarto])) + ' | PC: ' + ragioniPC : ''));
+  /* C13 sul telefono: lo stesso calcolo dai campioni, nel pannello grande dell'HRV */
+  { const H7t = JSON.parse(sw.eval('JSON.stringify(hrvSettimana(hrv7Val(), hrv7Piu, dataLoc(new Date())))')), z = sw.eval('salHtmlZoom("rmssd")');
+    ok(H7t && H7t.n === 7 && Math.abs(H7t.ms - H7.ms) < 1e-9 && Math.abs(H7t.cv - H7.cv) < 1e-9 && Math.abs(H7t.sol.lo - H7.lo) < 1e-9 && H7t.stato === 'sotto',
+       'telefono, C13: dai campioni del bracciale la stessa media di 7 giorni, variabilità e solito del PC');
+    const at = 'media 7 giorni <b>' + Math.round(H7.ms) + ' ms</b>, sotto il tuo solito (' + Math.round(H7.lo) + '–' + Math.round(H7.hi) + ') · variabilità <b>' + (Math.round(H7.cv * 10) / 10).toString().replace('.', ',') + ' %</b>';
+    ok(z.indexOf('id="sal-zoom-h7"') > 0 && z.indexOf(at) > 0 && /class="sal-zoom-m"/.test(z),
+       'telefono, Stato › HRV: nel pannello grande la linea viola della media di 7 giorni e la riga «media 7 giorni … · variabilità …»');
+    ok(!/sal-zoom-h7|sal-zoom-m"/.test(sw.eval('salHtmlZoom("fcRiposo")')), 'telefono: la media di 7 giorni c\'è solo nell\'HRV');
+    ok(['media 7 giorni', 'variabilità', 'sotto il tuo solito', 'la media di 7 giorni con almeno 3 notti', 'il tuo solito dopo 14 giorni'].every(k => typeof sw.eval('TT.en[' + JSON.stringify(k) + ']') === 'string'),
+       'telefono EN: le scritte della media di 7 giorni hanno la traduzione'); }
   sw.eval('salAggiornaMenu()'); await settle(5);
   ok(/Possibile inizio di malattia/.test(sd.getElementById('sal-avviso-menu').textContent) && !!sd.querySelector('#sal-avviso-menu [data-salmal]'), 'telefono, menu: una riga nello spazio avvisi che porta a Salute');
   { const pt = sd.querySelector('#vai-sal .macro-name [data-notif]');
@@ -7193,13 +7230,21 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   /* kg e ripetizioni del coach per l'alternativa (02/12/2026): la voce è il nome o {n, kg, rip}; le schede di prima (stringhe) si leggono uguali */
   { const R = 'var R={esercizio:"A", alt:["B", {n:"C", kg:"24", rip:10}, {n:"D", kg:"", rip:0}, {n:" E ", kg:0}, {kg:3}, {n:"C", kg:99}]}; ';
     ok(E(R + 'JSON.stringify(altDi(R))') === J(['B', 'C', 'D', 'E']), 'formato nuovo e vecchio insieme: i nomi delle alternative sono gli stessi (stringhe o {n, kg, rip}; senza nome si salta, doppioni no)');
-    ok(E(R + 'JSON.stringify([altVal(R,"B"), altVal(R,"C"), altVal(R,"D"), altVal(R,"E")])') === J([null, { kg: 24, rip: 10 }, null, { kg: 0, rip: null }]),
-       'valori del coach: puliti (kg da 0 in su, ripetizioni da 1 in su); vuoti = nessun valore, come prima');
-    ok(E(R + 'JSON.stringify(altValori(R))') === J({ C: { kg: 24, rip: 10 }, E: { kg: 0 } }) && E(R + 'JSON.stringify(altCopia(R))') === J(['B', { n: 'C', kg: 24, rip: 10 }, 'D', { n: 'E', kg: 0 }]),
+    ok(E(R + 'JSON.stringify([altVal(R,"B"), altVal(R,"C"), altVal(R,"D"), altVal(R,"E")])') === J([null, { rip: 10, kg: 24 }, null, { kg: 0 }]),
+       'valori del coach: puliti (kg da 0 in su, ripetizioni da 1 in su), coi soli campi scritti; vuoti = nessun valore, come prima');
+    ok(E(R + 'JSON.stringify(altValori(R))') === J({ C: { rip: 10, kg: 24 }, E: { kg: 0 } }) && E(R + 'JSON.stringify(altCopia(R))') === J(['B', { n: 'C', rip: 10, kg: 24 }, 'D', { n: 'E', kg: 0 }]),
        'valori per il telefono solo dove ci sono; la copia del ＋set tiene nomi e valori');
     ok(E('JSON.stringify([altVoce("X","",""), altVoce("X","22.5",""), altVoce("X",null,"8"), altVoce("X","-3","0")])') === J(['X', { n: 'X', kg: 22.5 }, { n: 'X', rip: 8 }, 'X']) &&
        E('altValTesto({kg:22.5,rip:8})') === '22,5 kg × 8' && E('altValTesto({kg:null,rip:8})') === '× 8',
-       'si salva il nome da solo se non ci sono valori (come prima), altrimenti {n, kg, rip} coi soli valori scritti'); }
+       'si salva il nome da solo se non ci sono valori (come prima), altrimenti {n, kg, rip} coi soli valori scritti');
+    /* l'alternativa completa (Marco, 02/12 sera: «completamente customizzabile come il principale») */
+    ok(E('JSON.stringify(altVoce("X", {serie:"3", rip:"10", kg:"24", rir:"1.5", rest:" 1:30 ", note:"  presa   stretta "}))') === J({ n: 'X', serie: 3, rip: 10, kg: 24, rir: 1.5, rest: '1:30', note: 'presa stretta' }) &&
+       E('JSON.stringify(altVoce("X", {serie:"0", rip:"", kg:"-1", rir:"11", rest:"abc", note:"  "}))') === J('X') &&
+       E('JSON.stringify([altRest("90"), altRest("1m30s"), altRest("2:75"), altRest(""), altRir("2.3"), altSerie("51")])') === J(['90', '1m30s', null, null, 2.5, null]),
+       'alternativa completa: serie, ripetizioni, kg, RIR (a mezzi), recupero (come la colonna Rest) e note, puliti; quelli non validi non si salvano');
+    ok(E('altValTesto({serie:3, rip:10, kg:24, rir:1.5, rest:"1:30", note:"presa stretta"})') === '3 × 10 × 24 kg · RIR 1,5 · rest 1:30 · presa stretta' &&
+       E('altValTesto({serie:3, kg:24})') === '3 serie · 24 kg' && E('altValTesto({rest:"2:00"})') === 'rest 2:00',
+       'alternativa completa in una riga: «3 × 10 × 24 kg · RIR 1,5 · rest 1:30 · presa stretta»'); }
   /* Pesi: «⇄» sotto il nome, una volta per esercizio e giorno */
   E('showTab("allenamento")'); await settle(150);
   { const b = [...d.querySelectorAll('#panel-allenamento [data-alt]')].map(x => +x.dataset.alt);
@@ -7214,7 +7259,8 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   voce('Panca con manubri').click(); await settle(10); voce('Chest press').click(); await settle(10);
   ok(voce('Panca con manubri').classList.contains('sel') && /2 scelte/.test(d.getElementById('alt-n').textContent), 'spuntate due alternative: «2 scelte»');
   /* kg e ripetizioni per ogni alternativa scelta: le scelte stanno in cima, coi campi; la panca del Giorno 1 ha due set, quindi un valore per set */
-  const campo = (n, cosa, k) => M().querySelector('#alt-list [data-alt-scelta][data-alt-nome="' + n + '"] [data-alt-' + cosa + '="' + k + '"]');
+  const campo = (n, cosa, k) => M().querySelector('#alt-list [data-alt-scelta][data-alt-nome="' + n + '"] [data-alt-set="' + k + '"] [data-alt-c="' + cosa + '"]');
+  const PMV = { serie: 2, rip: 10, kg: 24, rir: 1, rest: '1:30', note: 'presa neutra' }, PM = Object.assign({ n: 'Panca con manubri' }, PMV);
   ok(M().querySelector('#alt-list [data-alt-nome]').dataset.altScelta === '1' && campo('Panca con manubri', 'kg', 0) && campo('Panca con manubri', 'rip', 1) && !campo('Panca con manubri', 'kg', 2) &&
      /set 2/.test(M().querySelector('#alt-list [data-alt-scelta][data-alt-nome="Panca con manubri"]').textContent) && /un valore per set/.test(M().textContent) && campo('Panca con manubri', 'kg', 0).value === '',
      'finestra «⇄»: le scelte salgono in cima, ognuna coi campi kg e ripetizioni (vuoti), uno per set del blocco');
@@ -7222,18 +7268,23 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
     ok(voce('Panca con manubri').classList.contains('sel'), 'un clic nel campo dei kg non toglie la scelta');
     kg.value = '23.3'; kg.dispatchEvent(new w.Event('input')); kg.dispatchEvent(new w.Event('change'));
     const rp = campo('Panca con manubri', 'rip', 0); rp.value = '10'; rp.dispatchEvent(new w.Event('input'));
-    ok(kg.value === '24', 'i kg dell\'alternativa vanno al caricabile più vicino (manubri di serie: 23,3 → 24), come nei Pesi'); }
+    ok(kg.value === '24', 'i kg dell\'alternativa vanno al caricabile più vicino (manubri di serie: 23,3 → 24), come nei Pesi');
+    /* gli altri campi della riga dei Pesi: serie, RIR, recupero e note; i segnaposto sono i valori della riga */
+    ok(['serie', 'rip', 'kg', 'rir', 'rest', 'note'].every(c => campo('Panca con manubri', c, 0) && campo('Panca con manubri', c, 1)) &&
+       campo('Panca con manubri', 'serie', 0).placeholder === '1' && campo('Panca con manubri', 'rip', 1).placeholder === '6' && campo('Panca con manubri', 'rest', 0).placeholder === '2:00',
+       'finestra «⇄»: ogni set dell\'alternativa ha tutti i campi della riga (serie, ripetizioni, kg, RIR, recupero, note), coi valori della riga in grigio');
+    [['serie', '2'], ['rir', '1'], ['rest', '1:30'], ['note', 'presa neutra']].forEach(([c, v]) => { const x = campo('Panca con manubri', c, 0); x.value = v; x.dispatchEvent(new w.Event('input')); }); }
   { const q = d.getElementById('alt-q'); q.value = 'croci'; q.dispatchEvent(new w.Event('input')); await settle(10);
     ok([...M().querySelectorAll('#alt-list [data-alt-nome]:not([data-alt-scelta])')].map(x => x.dataset.altNome).join('|') === 'Croci ai cavi', 'la ricerca mostra solo quello che corrisponde (le scelte restano in cima)');
     voce('Croci ai cavi').click(); await settle(10); voce('Croci ai cavi').click(); await settle(10);
     q.value = ''; q.dispatchEvent(new w.Event('input')); await settle(10); }
-  ok(campo('Panca con manubri', 'kg', 0).value === '24' && campo('Panca con manubri', 'rip', 0).value === '10' && campo('Chest press', 'kg', 0).value === '', 'cercando e ridisegnando, i valori scritti restano');
+  ok(campo('Panca con manubri', 'kg', 0).value === '24' && campo('Panca con manubri', 'rip', 0).value === '10' && campo('Panca con manubri', 'note', 0).value === 'presa neutra' && campo('Chest press', 'kg', 0).value === '', 'cercando e ridisegnando, i valori scritti restano');
   d.getElementById('alt-ok').click(); await settle(400);
   { const r = righePC();
-    ok(J(r[0].alt) === J([{ n: 'Panca con manubri', kg: 24, rip: 10 }, 'Chest press']) && J(r[1].alt) === J(['Panca con manubri', 'Chest press']) && !r[2].alt && !r[3].alt,
-       'Salva: le alternative vanno su tutte le righe della panca del Giorno 1, ognuna coi valori del suo set (senza valori, il nome da solo come prima); non sulla panca del Giorno 2');
+    ok(J(r[0].alt) === J([PM, 'Chest press']) && J(r[1].alt) === J(['Panca con manubri', 'Chest press']) && !r[2].alt && !r[3].alt,
+       'Salva: le alternative vanno su tutte le righe della panca del Giorno 1, ognuna coi valori del suo set (serie, ripetizioni, kg, RIR, recupero, note; senza valori, il nome da solo come prima); non sulla panca del Giorno 2');
     ok(J(JSON.parse(await fsmem.readFile('TMS_Dati/ugo/scheda.json')).settimanale[0].alt) === J(r[0].alt), 'le alternative coi valori si salvano in scheda.json (dati scritti dal coach)'); }
-  ok(d.querySelector('#panel-allenamento [data-alt="0"]').textContent.trim() === '⇄ 2' && /Panca con manubri \(24 kg × 10\), Chest press/.test(d.querySelector('#panel-allenamento [data-alt="0"]').title),
+  ok(d.querySelector('#panel-allenamento [data-alt="0"]').textContent.trim() === '⇄ 2' && /Panca con manubri \(2 × 10 × 24 kg · RIR 1 · rest 1:30 · presa neutra\), Chest press/.test(d.querySelector('#panel-allenamento [data-alt="0"]').title),
      'la cella mostra «⇄ 2» e, al passaggio del mouse, le alternative coi valori');
   /* la palestra del set filtra anche le alternative, con la spunta per vederle tutte */
   E('DOC.palestre=[pulisciPalestraCoach({id:"pal-ugo", nome:"Garage di Ugo", attrezzi:["bilanciere","manubri"]})]; DOC.dati_utente.palestraId="pal-ugo"; renderAllenamento()'); await settle(50);
@@ -7255,7 +7306,7 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   { const sj = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({},true))'));
     ok(J(sj.righe[0].alt) === J(['Panca con manubri', 'Chest press']) && !('alt' in sj.righe[2]) && sj.ultima['Panca con manubri'].peso === 30 && sj.attrezzi['Panca con manubri'] === 'manubri',
        'scheda per il telefono: le alternative nella riga, e anche loro hanno «l\'ultima volta» e l\'attrezzo');
-    ok(J(sj.righe[0].altv) === J({ 'Panca con manubri': { kg: 24, rip: 10 } }) && !('altv' in sj.righe[1]), 'scheda per il telefono: i nomi restano stringhe, kg e ripetizioni del coach a parte (altv), solo dove ci sono'); }
+    ok(J(sj.righe[0].altv) === J({ 'Panca con manubri': PMV }) && !('altv' in sj.righe[1]), 'scheda per il telefono: i nomi restano stringhe, i valori del coach a parte (altv), solo dove ci sono'); }
   /* collegamento attraverso l'hub */
   await E('telAttiva("INVITOPROVA1")'); await E('telCollega("ugo").then(function(){ return telGiro(); })');
   const P = JSON.parse(E('JSON.stringify(telProf("ugo"))')), LID = P.lid, CODICE = P.codice;
@@ -7263,8 +7314,8 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   { const ex = JSON.parse(E('JSON.stringify(telExtra(telProf("ugo")).dati)')), u0 = righePC()[0].uid;
     ok(u0 && J(ex.alt[u0]) === J(['Panca con manubri', 'Chest press']) && Object.keys(ex.alt).length === 2 && ex.videoDi['Panca con manubri'] === 'video/panca-man.mp4' && ex.videoDi['Chest press'] === undefined,
        'scheda collegata: le alternative per uid fra gli extra (solo da leggere) e i loro video');
-    ok(Object.values(ex.alt).every(l => l.every(x => typeof x === 'string')) && J(ex.altv) === J({ [u0]: { 'Panca con manubri': { kg: 24, rip: 10 } } }),
-       'scheda collegata: i nomi sempre stringhe (il telefono 1.15.0 li legge come prima), kg e ripetizioni in extra.altv per uid'); }
+    ok(Object.values(ex.alt).every(l => l.every(x => typeof x === 'string')) && J(ex.altv) === J({ [u0]: { 'Panca con manubri': PMV } }),
+       'scheda collegata: i nomi sempre stringhe (il telefono 1.15.0 li legge come prima), i valori del coach (serie, ripetizioni, kg, RIR, recupero, note) in extra.altv per uid'); }
   const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
     beforeParse(win){ conCrypto(win); win.localStorage.setItem('tms-scheda-lang', 'it'); win.scrollTo = () => {}; win.confirm = () => true; win.alert = () => {};
       win.localStorage.setItem('tms-col', J({ codice: CODICE, lid: LID, slug: 'ugo', nome: 'Ugo' }));
@@ -7285,8 +7336,8 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
     ok(fogliov().style.display === 'flex' && card.length === 3 && /Panca piana/.test(card[0].textContent) && /l’esercizio della scheda/.test(card[0].textContent) && card[0].querySelector('.day-done svg') &&
        /Panca con manubri/.test(card[1].textContent) && /ultima volta: 30 kg × 10/.test(card[1].textContent) && /Chest press/.test(card[2].textContent),
        'pannello generico #fogliov: l\'esercizio della scheda (scelto) e le alternative, con «ultima volta»');
-    ok(card[1].querySelector('[data-sost-val]') && card[1].querySelector('[data-sost-val]').textContent === '24 kg × 10' && !card[2].querySelector('[data-sost-val]') && !card[0].querySelector('[data-sost-val]'),
-       'pannello: accanto all\'alternativa i kg e le ripetizioni scritti dal coach («24 kg × 10»); senza, niente'); }
+    ok(card[1].querySelector('[data-sost-val]') && card[1].querySelector('[data-sost-val]').textContent === '2 × 10 × 24 kg · RIR 1 · rest 1:30 · presa neutra' && !card[2].querySelector('[data-sost-val]') && !card[0].querySelector('[data-sost-val]'),
+       'pannello: accanto all\'alternativa i valori scritti dal coach («2 × 10 × 24 kg · RIR 1 · rest 1:30 · presa neutra»); senza, niente'); }
   sw.eval('risali()');
   ok(fogliov().style.display === 'none' && !sd.getElementById('day-0').hidden, 'tasto Indietro: chiude il pannello e si resta nel giorno');
   pill(0).click(); await settle(20);
@@ -7294,25 +7345,28 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   ok(fogliov().style.display === 'none' && sd.querySelector('#ex-0 .ex-nm').textContent === 'Panca con manubri' && /al posto di Panca piana/.test(sd.querySelector('#ex-0 .ex-sum').textContent) &&
      sd.querySelector('#ex-1 .ex-nm').textContent === 'Panca con manubri' && sd.querySelector('#ex-3 .ex-nm').textContent === 'Panca piana',
      'scelta: la riga (e l\'altro set della panca del giorno) mostra l\'esercizio fatto «al posto di Panca piana»; la panca del Giorno 2 no');
-  ok(sd.getElementById('p-0').value === '24' && sd.getElementById('r-0').value === '10' && sd.getElementById('rir-0').value === '' && sd.getElementById('s-0').value === '1' && /ultima volta: 30 kg × 10/.test(sd.querySelector('#ex-0').textContent),
-     'scelta: peso e ripetizioni partono da quelli del coach per quel set (24 kg × 10), il RIR si svuota, le serie restano');
-  ok(sd.getElementById('p-1').value === '30' && sd.getElementById('r-1').value === '6' && sd.getElementById('s-1').value === '1',
-     'scelta, set senza valori del coach: il peso riparte dall\'ultima volta dell\'alternativa e le ripetizioni restano quelle della riga');
+  ok(sd.getElementById('p-0').value === '24' && sd.getElementById('r-0').value === '10' && sd.getElementById('rir-0').value === '1' && sd.getElementById('s-0').value === '2' && sd.getElementById('n-0').value === 'presa neutra' &&
+     /rest 1:30/.test(sd.querySelector('#ex-0 .ex-sum').textContent) && /1:30/.test(sd.querySelector('#ex-0 [data-rec]').textContent) && /ultima volta: 30 kg × 10/.test(sd.querySelector('#ex-0').textContent),
+     'scelta: serie, ripetizioni, kg, RIR, recupero (anche il timer) e note partono da quelli del coach per quel set');
+  ok(sd.getElementById('p-1').value === '30' && sd.getElementById('r-1').value === '6' && sd.getElementById('s-1').value === '1' && sd.getElementById('rir-1').value === '' && /rest 2:00/.test(sd.querySelector('#ex-1 .ex-sum').textContent),
+     'scelta, set senza valori del coach: il peso riparte dall\'ultima volta dell\'alternativa, serie, ripetizioni e recupero restano quelli della riga, il RIR si svuota');
   /* si torna all'originale: i campi tornano com'erano */
   pill(0).click(); await settle(20);
   ok(sd.querySelector('#foglio-alt [data-sost="Panca con manubri"]').closest('.day-card').querySelector('.day-done svg'), 'nel pannello l\'alternativa scelta ha la spunta');
   sd.querySelector('#foglio-alt [data-sost=""]').click(); await settle(50);
-  ok(sd.querySelector('#ex-0 .ex-nm').textContent === 'Panca piana' && sd.getElementById('p-0').value === '80' && sd.getElementById('r-0').value === '8' && sd.getElementById('rir-0').value === '2' && sd.getElementById('p-1').value === '85',
-     'tornando all\'esercizio della scheda i campi tornano com\'erano (anche le ripetizioni)');
+  ok(sd.querySelector('#ex-0 .ex-nm').textContent === 'Panca piana' && sd.getElementById('p-0').value === '80' && sd.getElementById('r-0').value === '8' && sd.getElementById('rir-0').value === '2' && sd.getElementById('p-1').value === '85' &&
+     sd.getElementById('s-0').value === '1' && sd.getElementById('n-0').value === '' && /rest 2:00/.test(sd.querySelector('#ex-0 .ex-sum').textContent),
+     'tornando all\'esercizio della scheda i campi tornano com\'erano (serie, ripetizioni, RIR, recupero e note)');
   pill(0).click(); await settle(20); sd.querySelector('#foglio-alt [data-sost="Panca con manubri"]').click(); await settle(50);
   scrivi('p-0', '32'); await giroTel(); await giroPC();
   { const r = righePC();
-    ok(r[0].sost === 'Panca con manubri' && r[0].peso === 32 && r[0].rip === 10 && r[0].esercizio === 'Panca piana' && J(r[0].piano) === J({ serie: 1, rip: 8, peso: 80, rir: 2 }) && r[1].sost === 'Panca con manubri' && r[1].peso === 30 && r[1].rip === 6 && !r[3].sost,
-       'telefono → PC: la sostituzione arriva nella riga (sost) e il PC tiene il piano di prima'); }
+    ok(r[0].sost === 'Panca con manubri' && r[0].peso === 32 && r[0].rip === 10 && r[0].esercizio === 'Panca piana' && J(r[0].piano) === J({ serie: 1, rip: 8, peso: 80, rir: 2, rest: '2:00', note: '' }) && r[1].sost === 'Panca con manubri' && r[1].peso === 30 && r[1].rip === 6 && !r[3].sost,
+       'telefono → PC: la sostituzione arriva nella riga (sost) e il PC tiene il piano di prima (anche recupero e note)');
+    ok(r[0].serie === 2 && +r[0].rir === 1 && r[0].rest === '1:30' && r[0].note === 'presa neutra' && r[1].rest === '2:00', 'telefono → PC: arrivano anche serie, RIR, recupero e note dell\'alternativa'); }
   E('showTab("allenamento")'); await settle(100);
   ok(/sostituito con Panca con manubri/.test(d.querySelector('#panel-allenamento tr[data-i="0"] .ex-sub-row').textContent) && d.querySelector('#panel-allenamento tr[data-i="0"] .ex-pick').textContent.trim().startsWith('Panca piana'),
      'Pesi: la riga resta la panca della scheda, con la pill «⇄ sostituito con Panca con manubri»');
-  ok(Math.abs(E('sTL(rigaFatta(schedaRows()[0]))') - E('sTL({esercizio:"Panca con manubri",serie:1,rip:10,peso:32})')) < 1e-9,'Pesi: i calcoli della riga cambiata sono quelli dell\'esercizio fatto');
+  ok(Math.abs(E('sTL(rigaFatta(schedaRows()[0]))') - E('sTL({esercizio:"Panca con manubri",serie:2,rip:10,peso:32})')) < 1e-9,'Pesi: i calcoli della riga cambiata sono quelli dell\'esercizio fatto');
   /* compatibilità: un telefono che non conosce `sost` non toglie la sostituzione */
   ok(E('telUnisci(telTimbra([{uid:"a",giorno:"G",esercizio:"X",serie:1,rip:1,peso:1,sost:"Y"}], {}, null, 100), {righe:[{uid:"a",giorno:"G",esercizio:"X",serie:1,rip:1,peso:1,rir:null,note:"",rest:"",test:false,pos:0,del:0,t:{giorno:5,esercizio:5,serie:5,rip:5,peso:5,rir:5,note:5,rest:5,test:5,pos:5,del:5}}],sedute:{}}).righe[0].sost') === 'Y',
      'un telefono più vecchio (senza il campo sost) non toglie la sostituzione dal PC');
@@ -7321,14 +7375,14 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   d.getElementById('m-ok').click(); await settle(400);
   { const st = JSON.parse(E('JSON.stringify(DOC.storico.filter(function(r){ return +r.scheda===' + cur + '; }))'));
     const pm = st.filter(r => r.esercizio === 'Panca con manubri');
-    ok(st.length === 4 && pm.length === 2 && pm.every(r => r.alPosto === 'Panca piana' && r.seduta === 1) && pm[0].peso === 32 && pm[1].peso === 30 &&
+    ok(st.length === 4 && pm.length === 2 && pm.every(r => r.alPosto === 'Panca piana' && r.seduta === 1) && pm[0].peso === 32 && pm[1].peso === 30 && pm[0].serie === 2 && pm[0].rest === '1:30' &&
        st.filter(r => r.esercizio === 'Panca piana').length === 1 && !st.find(r => r.esercizio === 'Panca piana').alPosto && !st.find(r => r.esercizio === 'Squat con bilanciere').alPosto,
        'Storico: le righe cambiate sono l\'esercizio fatto, con «al posto di» quello della scheda; le altre come sempre');
     ok(st.find(r => r.esercizio === 'Panca piana').seduta === 2, 'Storico: la panca del Giorno 2 resta la seconda seduta della settimana, anche se quella del Giorno 1 è stata cambiata'); }
   { const r = righePC();
     ok(r[0].esercizio === 'Panca piana' && !('sost' in r[0]) && !('piano' in r[0]) && r[0].peso === 80 && r[0].rip === 8 && r[0].rir === 2 && r[1].peso === 85 && r[1].rip === 6 &&
-       J(r[0].alt) === J([{ n: 'Panca con manubri', kg: 24, rip: 10 }, 'Chest press']),
-       'dopo il salvataggio la scheda torna com\'era (esercizio, kg, ripetizioni e RIR del coach); le alternative restano, coi loro valori'); }
+       r[0].serie === 1 && r[0].rest === '2:00' && r[0].note === '' && J(r[0].alt) === J([PM, 'Chest press']),
+       'dopo il salvataggio la scheda torna com\'era (esercizio, serie, kg, ripetizioni, RIR, recupero e note del coach); le alternative restano, coi loro valori'); }
   ok(avvisiPC.some(x => /Esercizi cambiati dal cliente: 2 righe salvate con l’esercizio fatto/.test(x)), 'il messaggio del salvataggio dice delle righe cambiate dal cliente');
   ok(E('JSON.stringify(lastBlockPesi("Panca piana",1))') === J([77.5, 82.5]) && E('JSON.stringify(lastBlockPesi("Panca piana",2))') === J([75]) && E('lastPerf("Panca con manubri").peso') === 32,
      'calcoli: l\'esercizio fatto conta per sé; la panca del Giorno 1 riparte dall\'ultima volta in cui è stata fatta davvero, quella del Giorno 2 da questa settimana');
@@ -7359,9 +7413,9 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
     ok(/Alternative per il cliente/.test(it) && /⇄ Cambia l'esercizio/.test(it) && /⇄ al posto di/.test(it) && /Alternatives for the client/.test(en) && /⇄ Swap the exercise/.test(en) && /⇄ instead of/.test(en) &&
        /Sostituzione dell'esercizio \(06h-sostituzione\.js, B8\)/.test(ai) && /alPosto/.test(ai) && /#fogliov/.test(ai),
        'guide IT/EN e guida per AI descrivono la sostituzione (PC, telefono, Storico)');
-    ok(/<b>kg e ripetizioni<\/b>/.test(it) && /un valore per set/.test(it) && /il peso parte dai kg del personal/.test(it) && /<b>kg and reps<\/b>/.test(en) && /one value per set/.test(en) &&
-       /the weight starts from the coach's kg/.test(en) && /extra\.altv/.test(ai) && /\{n, kg, rip\}/.test(ai),
-       'guide IT/EN e guida per AI descrivono kg e ripetizioni delle alternative (un valore per set, da dove parte il telefono)');
+    ok(/<b>serie, ripetizioni, kg, RIR, recupero e note<\/b>/.test(it) && /un valore per set/.test(it) && /coi valori del personal/.test(it) && /<b>sets, reps, kg, RIR, rest and notes<\/b>/.test(en) && /one value per set/.test(en) &&
+       /with the coach's values/.test(en) && /extra\.altv/.test(ai) && /\{n, serie, rip, kg, rir, rest, note\}/.test(ai),
+       'guide IT/EN e guida per AI descrivono l\'alternativa completa (tutti i campi della riga, un valore per set, da dove parte il telefono)');
     ok(/<b>pallini colorati<\/b>/.test(it) && /<b>rosso<\/b> importante/.test(it) && /<b>giallo<\/b> da sapere/.test(it) && /<b>coloured dots<\/b>/.test(en) && /<b>blue<\/b> to do/.test(en) &&
        /PALLINI DELLE NOTIFICHE del telefono \(N1\)/.test(ai) && /niente notifiche di Android/.test(ai),
        'guide IT/EN e guida per AI descrivono i pallini delle notifiche del telefono (rosso, blu, giallo; N1, 02/12/2026)'); }

@@ -321,8 +321,8 @@ function telExtra(p){
   const pct={}; ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ const v=pctDi(r); if(r && r.uid && v!=null) pct[r.uid]=v; });
   if(Object.keys(pct).length) dati.pct=pct;
   /* B8: le alternative del coach per riga (per uid), solo da leggere sul telefono: con queste la riga ha «⇄ Cambia» */
-  /* i nomi restano stringhe (il telefono 1.15.0 legge solo quelle); kg e ripetizioni scritti dal coach per ogni alternativa
-     vanno a parte, in altv = {uid: {nome: {kg, rip}}}, che un telefono più vecchio ignora */
+  /* i nomi restano stringhe (il telefono 1.15.0 legge solo quelle); i campi scritti dal coach per ogni alternativa
+     vanno a parte, in altv = {uid: {nome: {serie, rip, kg, rir, rest, note}}}, che un telefono più vecchio ignora */
   const alt={}, altv={}; ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ const a=altDi(r); if(r && r.uid && a.length){ alt[r.uid]=a; const v=altValori(r); if(v) altv[r.uid]=v; } });
   if(Object.keys(alt).length) dati.alt=alt;
   if(Object.keys(altv).length) dati.altv=altv;

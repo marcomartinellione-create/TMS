@@ -23,37 +23,58 @@
    leggono così come sono) oppure {n, kg, rip} quando il coach ha scritto dei valori. I valori stanno nella RIGA, quindi
    sono uno per set: con il «＋set» (set diversi fra loro, per esempio una piramide) ogni set ha i suoi, e l'alternativa
    tiene la stessa forma della scheda. Al telefono i nomi viaggiano come prima (extra.alt: stringhe, che il telefono
-   1.15.0 sa leggere) e i valori a parte (extra.altv = {uid: {nome: {kg, rip}}}), che un telefono più vecchio ignora. ── */
+   1.15.0 sa leggere) e i valori a parte (extra.altv = {uid: {nome: {kg, rip}}}), che un telefono più vecchio ignora.
+   L'ALTERNATIVA COMPLETA (Marco, 02/12/2026 sera: «io intendevo proprio un esercizio alternativo, quindi il suo tempo, serie,
+   recupero, RIR … deve essere completamente customizzabile come il principale»): per ogni alternativa e per ogni set il coach
+   scrive gli stessi campi della riga dei Pesi, tutti facoltativi: serie, ripetizioni, kg, RIR, recupero (rest, «m:ss») e
+   note. La voce di `alt` diventa {n, serie, rip, kg, rir, rest, note} coi soli campi scritti (il nome da solo se non ce n'è
+   nessuno); al telefono vanno in extra.altv[uid][nome] (scheda da file: altv nella riga). Sul telefono, scelta
+   l'alternativa: serie, ripetizioni e recupero vuoti restano quelli della riga, kg vuoti partono dall'ultima volta che l'ha
+   fatta, RIR vuoto si svuota, note vuote lasciano quelle che ci sono. ── */
 const SOST_MAX=12, SOST_SUGG=8;
 /* famiglie di attrezzi «simili» (attrezzatura del catalogo): un'alternativa con l'attrezzo della stessa famiglia viene prima */
 const SOST_FAMIGLIA={'bilanciere':'liberi', 'bilanciere ez':'liberi', 'manubri':'liberi', 'kettlebell':'liberi', 'macchina':'macchine', 'cavi':'macchine',
   'peso corporeo':'corpo', 'bande elastiche':'corpo', 'fitball':'corpo', 'palla medica':'corpo'};
 /* il nome di una voce di `alt` (stringa o {n, kg, rip}) */
 function altNome(x){ return String((x && typeof x==='object')? (x.n==null? '' : x.n) : (x==null? '' : x)).trim(); }
-/* kg e ripetizioni scritti dal coach, puliti: kg da 0 a 1000 (0 = senza zavorra, per il corpo libero), ripetizioni da 1 a
-   200; vuoto o non valido = null */
+/* i campi dell'alternativa scritti dal coach, puliti: serie da 1 a 50, ripetizioni da 1 a 200, kg da 0 a 1000 (0 = senza
+   zavorra, per il corpo libero), RIR da 0 a 10 (a mezzi), recupero come nella colonna Rest («1:30», «90», «1m30s»), note
+   fino a 200 caratteri; vuoto o non valido = null */
+function altNum(v, lo, hi, passo){ if(v==null || v==='' || typeof v==='boolean') return null; const x=Math.round(+v/passo)*passo; return (isFinite(x) && x>=lo && x<=hi)? Math.round(x*100)/100 : null; }
+function altSerie(v){ return altNum(v, 1, 50, 1); }
 function altKg(v){ if(v==null || v==='' || typeof v==='boolean') return null; const x=+v; return (isFinite(x) && x>=0 && x<=1000)? Math.round(x*100)/100 : null; }
-function altRip(v){ if(v==null || v==='' || typeof v==='boolean') return null; const x=Math.round(+v); return (isFinite(x) && x>=1 && x<=200)? x : null; }
-/* la voce da salvare: il nome da solo se non ci sono valori (come prima), altrimenti {n, kg, rip} coi soli valori scritti */
-function altVoce(n, kg, rip){ kg=altKg(kg); rip=altRip(rip); if(kg==null && rip==null) return n;
-  const o={n:n}; if(kg!=null) o.kg=kg; if(rip!=null) o.rip=rip; return o; }
+function altRip(v){ return altNum(v, 1, 200, 1); }
+function altRir(v){ return altNum(v, 0, 10, 0.5); }
+function altRest(v){ const s=String(v==null? '' : v).trim(); return (s.length<=8 && /^(\d{1,4}|\d{1,2}:[0-5]\d|(\d{1,2}\s*m)?\s*(\d{1,2}\s*s)?)$/i.test(s) && /\d/.test(s))? s : null; }
+function altNota(v){ const s=String(v==null? '' : v).replace(/\s+/g,' ').trim().slice(0, 200); return s || null; }
+const ALT_CAMPI={serie:altSerie, rip:altRip, kg:altKg, rir:altRir, rest:altRest, note:altNota};
+/* i soli campi scritti, puliti, da un oggetto qualsiasi ({kg:'24', rip:'', …}); null se non ce n'è nessuno */
+function altPulisci(x){ if(!x || typeof x!=='object') return null; const o={};
+  Object.keys(ALT_CAMPI).forEach(k=>{ const v=ALT_CAMPI[k](x[k]); if(v!=null) o[k]=v; });
+  return Object.keys(o).length? o : null; }
+/* la voce da salvare: il nome da solo se non ci sono valori (come prima), altrimenti {n, …} coi soli campi scritti.
+   altVoce(n, {serie, rip, kg, rir, rest, note}); altVoce(n, kg, rip) resta come prima */
+function altVoce(n, v, rip){ const p=altPulisci((v && typeof v==='object')? v : {kg:v, rip:rip}); return p? Object.assign({n:n}, p) : n; }
 /* le alternative scritte dal coach per la riga, pulite: nomi unici, non vuoti, diversi dall'esercizio */
 function altDi(r){ if(!r || !Array.isArray(r.alt)) return [];
   const io=String(r.esercizio||'').trim(), o=[];
   r.alt.forEach(x=>{ const n=altNome(x); if(n && n!==io && o.indexOf(n)<0 && o.length<SOST_MAX) o.push(n); });
   return o; }
-/* kg e ripetizioni scritti dal coach per l'alternativa `nome` in questa riga: {kg, rip} (null quelli non scritti) o null */
+/* i campi scritti dal coach per l'alternativa `nome` in questa riga: {serie, rip, kg, rir, rest, note} coi soli campi
+   scritti, o null */
 function altVal(r, nome){ if(!r || !Array.isArray(r.alt)) return null;
-  const x=r.alt.find(a=>a && typeof a==='object' && altNome(a)===nome); if(!x) return null;
-  const kg=altKg(x.kg), rip=altRip(x.rip); return (kg==null && rip==null)? null : {kg, rip}; }
-/* i valori di tutte le alternative della riga, per il telefono: {nome: {kg, rip}} coi soli valori scritti, o null */
+  const x=r.alt.find(a=>a && typeof a==='object' && altNome(a)===nome); return x? altPulisci(x) : null; }
+/* i valori di tutte le alternative della riga, per il telefono: {nome: {…}} coi soli campi scritti, o null */
 function altValori(r){ const o={};
-  altDi(r).forEach(n=>{ const v=altVal(r, n); if(v){ const x={}; if(v.kg!=null) x.kg=v.kg; if(v.rip!=null) x.rip=v.rip; o[n]=x; } });
+  altDi(r).forEach(n=>{ const v=altVal(r, n); if(v) o[n]=v; });
   return Object.keys(o).length? o : null; }
 /* le voci pulite della riga (copia), per il «＋set»: stessi nomi e stessi valori */
-function altCopia(r){ return altDi(r).map(n=>{ const v=altVal(r, n); return v? altVoce(n, v.kg, v.rip) : n; }); }
-/* «24 kg × 10», «24 kg», «× 10» */
-function altValTesto(v){ if(!v) return ''; return (v.kg!=null? palKg(v.kg)+' kg' : '')+(v.rip!=null? (v.kg!=null? ' × ' : '× ')+v.rip : ''); }
+function altCopia(r){ return altDi(r).map(n=>altVoce(n, altVal(r, n)||{})); }
+/* in una riga: «3 × 10 × 24 kg · RIR 2 · rest 1:30 · presa stretta»; senza le serie come prima: «24 kg × 10», «× 10» */
+function altValTesto(v){ if(!v) return ''; const c=k=>v[k]!=null && v[k]!=='';
+  const s=c('serie') && c('rip')? v.serie+' × '+v.rip+(c('kg')? ' × '+palKg(v.kg)+' kg' : '') :
+    [c('serie')? v.serie+' '+t('serie') : '', (c('kg')? palKg(v.kg)+' kg' : '')+(c('rip')? (c('kg')? ' × ' : '× ')+v.rip : '')].filter(Boolean).join(' · ');
+  return [s, c('rir')? 'RIR '+nf(v.rir, v.rir%1? 1 : 0) : '', c('rest')? 'rest '+v.rest : '', c('note')? v.note : ''].filter(Boolean).join(' · '); }
 /* l'esercizio che il cliente fa al posto di quello della scheda ('' = nessuna sostituzione) */
 function sostDi(r){ const s=String((r && r.sost)||'').trim(); return (s && s!==String((r && r.esercizio)||'').trim())? s : ''; }
 /* la riga come è stata fatta: con la sostituzione, l'esercizio è quello scelto dal cliente (calcoli e Storico) */
@@ -81,12 +102,12 @@ function sostApplica(n, prev, sost){
   /* esercizio cambiato dal telefono (matita): le alternative erano di quello di prima */
   if(prev && prev.esercizio && prev.esercizio!==n.esercizio){ delete n.alt; delete n.piano; }
   if(!sost || sost===String(n.esercizio||'').trim()){ delete n.sost; delete n.piano; return; }
-  if(!n.piano && prev && prev.uid && !sostDi(prev)) n.piano={serie:prev.serie, rip:prev.rip, peso:prev.peso, rir:prev.rir};
+  if(!n.piano && prev && prev.uid && !sostDi(prev)) n.piano={serie:prev.serie, rip:prev.rip, peso:prev.peso, rir:prev.rir, rest:prev.rest, note:prev.note};
   n.sost=sost; }
 /* dopo «Salva nello Storico»: le righe sostituite tornano com'erano (il piano) e la sostituzione si toglie. Quante erano. */
 function sostChiudi(rows){ let k=0;
   (rows||[]).forEach(r=>{ if(!r || typeof r!=='object') return;
-    if(sostDi(r)){ k++; const p=r.piano; if(p && typeof p==='object') ['serie','rip','peso','rir'].forEach(c=>{ if(c in p) r[c]=p[c]; }); }
+    if(sostDi(r)){ k++; const p=r.piano; if(p && typeof p==='object') ['serie','rip','peso','rir','rest','note'].forEach(c=>{ if(c in p) r[c]=p[c]; }); }
     delete r.sost; delete r.piano; });
   return k; }
 
@@ -113,8 +134,8 @@ function altPerche(e){ return [(e.muscoli_primari||[]).map(m=>t(capitalizza(norm
 function altModal(i){
   const rows=schedaRows(), r=rows[i]; if(!r || !r.esercizio) return;
   const nome=r.esercizio, blocco=altBlocco(rows, i), scelte=altDi(r), multi=blocco.length>1;
-  /* kg e ripetizioni per alternativa, uno per set del blocco (come scritti nei campi: testo) */
-  const val={}, valDi=n=>val[n]||(val[n]=blocco.map(j=>{ const v=altVal(rows[j], n); return {kg:(v && v.kg!=null)? String(v.kg) : '', rip:(v && v.rip!=null)? String(v.rip) : ''}; }));
+  /* i campi per alternativa, uno per set del blocco (come scritti: testo) */
+  const val={}, valDi=n=>val[n]||(val[n]=blocco.map(j=>{ const v=altVal(rows[j], n)||{}, o={}; Object.keys(ALT_CAMPI).forEach(k=>{ o[k]=v[k]!=null? String(v[k]) : ''; }); return o; }));
   scelte.forEach(valDi);
   /* la palestra del set aperto, come in pickExercise: una palestra con tutti gli attrezzi non filtra niente */
   const p0=palestraDi(), pal=(p0 && Array.isArray(p0.attrezzi) && !palestraCompleta(p0))? p0 : null; let soloPal=!!pal;
@@ -122,15 +143,22 @@ function altModal(i){
   const itemHtml=(e, perche)=>{ const sel=scelte.indexOf(e.nome)>=0;
     return '<div class="exp-it'+(sel?' sel':'')+'" data-alt-nome="'+esc(e.nome)+'" role="checkbox" aria-checked="'+(sel?'true':'false')+'">'+
       '<span style="flex:1">'+(sel?ico('check','p ok')+' ':'')+esc(exName(e.nome))+(perche?' <span class="muted">· '+esc(perche)+'</span>' : (e.target?' <span class="muted">· '+esc(e.target)+'</span>':''))+'</span></div>'; };
-  /* le scelte, in cima e sempre in vista: ognuna coi suoi kg e ripetizioni (facoltativi), uno per set del blocco */
+  /* le scelte, in cima e sempre in vista: ognuna coi campi della riga dei Pesi (tutti facoltativi), una fila per set del
+     blocco; il segnaposto dei campi che restano come la riga è il valore della riga */
   const sceltaHtml=n=>{ const e=esLookup(n)||{nome:n}, passo=saltoMinimo(n)||0.5;
+    const campo=(k, v, tipo, attr, ph, tit, lar)=>'<input class="cell-in" type="'+tipo+'" '+attr+' data-alt-c="'+k+'" value="'+esc(v[k])+'" placeholder="'+esc(ph)+'" title="'+esc(tit)+'" style="width:'+lar+'px;min-width:0">';
     return '<div class="exp-it sel" data-alt-nome="'+esc(n)+'" data-alt-scelta="1" role="checkbox" aria-checked="true" style="flex-wrap:wrap;row-gap:4px">'+
       '<span style="flex:1;min-width:170px">'+ico('check','p ok')+' '+esc(exName(n))+(e.target?' <span class="muted">· '+esc(e.target)+'</span>':'')+'</span>'+
-      '<span class="alt-val" style="display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;cursor:default">'+valDi(n).map((v,k)=>
-        '<span style="display:inline-flex;gap:4px;align-items:center">'+(multi? '<span class="muted">'+t('set')+' '+(k+1)+'</span>' : '')+
-        '<input class="cell-in" type="number" min="0" step="'+passo+'" data-alt-kg="'+k+'" value="'+esc(v.kg)+'" placeholder="kg" title="'+esc(t('kg per il cliente con questa alternativa: vuoto = parte dall’ultima volta che l’ha fatta'))+'" style="width:64px;min-width:0">'+
-        '<span class="muted">×</span>'+
-        '<input class="cell-in" type="number" min="1" step="1" data-alt-rip="'+k+'" value="'+esc(v.rip)+'" placeholder="'+esc(t('rip.'))+'" title="'+esc(t('ripetizioni con questa alternativa: vuoto = quelle della riga'))+'" style="width:52px;min-width:0"></span>').join('')+
+      '<span class="alt-val" style="display:flex;flex-direction:column;gap:4px;width:100%;cursor:default">'+valDi(n).map((v,k)=>{ const rg=rows[blocco[k]]||{};
+        return '<span data-alt-set="'+k+'" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">'+(multi? '<span class="muted" style="min-width:40px">'+t('set')+' '+(k+1)+'</span>' : '')+
+          campo('serie', v, 'number', 'min="1" step="1"', rg.serie? String(rg.serie) : t('Serie'), t('serie con questa alternativa: vuoto = quelle della riga'), 46)+
+          '<span class="muted">×</span>'+
+          campo('rip', v, 'number', 'min="1" step="1"', rg.rip? String(rg.rip) : t('rip.'), t('ripetizioni con questa alternativa: vuoto = quelle della riga'), 50)+
+          '<span class="muted">×</span>'+
+          campo('kg', v, 'number', 'min="0" step="'+passo+'"', 'kg', t('kg per il cliente con questa alternativa: vuoto = parte dall’ultima volta che l’ha fatta'), 62)+
+          campo('rir', v, 'number', 'min="0" max="10" step="0.5"', 'RIR', t('RIR con questa alternativa: vuoto = lo scrive il cliente'), 58)+
+          campo('rest', v, 'text', 'maxlength="8"', rg.rest? String(rg.rest) : 'm:ss', t('recupero con questa alternativa (m:ss): vuoto = quello della riga'), 56)+
+          campo('note', v, 'text', 'maxlength="200"', t('Note'), t('note per il cliente con questa alternativa: vuote = quelle della riga'), 150)+'</span>'; }).join('')+
       '</span></div>'; };
   const righe=q=>{ q=String(q||'').trim();
     const tutti=(DOC.esercizi||[]).filter(ok);
@@ -146,14 +174,14 @@ function altModal(i){
   modal('<h3>'+t('Alternative a')+' «'+esc(exName(nome))+'»</h3>'+
     '<div class="muted" style="font-size:12.5px;margin-bottom:8px">'+t('Gli esercizi che il cliente può fare <b>al posto di questo</b>, per esempio se l’attrezzo è occupato: sul telefono la riga ha «⇄ Cambia» solo se ce ne sono, e quello che sceglie va nello Storico come esercizio fatto. Valgono per tutte le righe di questo esercizio nel giorno.')+' '+
       t('In cima le <b>suggerite</b>: stesso muscolo principale, prima quelle dello stesso tipo e con l’attrezzo più simile.')+' '+
-      t('Per ogni alternativa scelta puoi scrivere <b>kg e ripetizioni</b> (facoltativi): il cliente parte da quelli; vuoti, il peso parte dall’ultima volta che l’ha fatta e le ripetizioni restano quelle della riga.')+
+      t('Ogni alternativa scelta si scrive <b>come una riga dei Pesi</b>: serie, ripetizioni, kg, RIR, recupero e note, tutti facoltativi. Il cliente parte da quelli; vuoti, serie, ripetizioni, recupero e note restano quelli della riga, il peso parte dall’ultima volta che l’ha fatta e il RIR lo scrive lui.')+
       (multi? ' '+t('Questo esercizio ha più set nel giorno: un valore per set.') : '')+'</div>'+
     '<div class="field" style="margin:6px 0"><input id="alt-q" placeholder="'+t('cerca per nome, muscolo, gruppo…')+'" autocomplete="off" style="width:100%"></div>'+
     (pal? '<label class="optchk exp-pal"><input type="checkbox" id="alt-pal" checked> <span>'+t('Solo gli esercizi che si fanno con gli attrezzi di')+' <b>'+esc(pal.nome||t('questa palestra'))+'</b></span></label>' : '')+
     '<div id="alt-list" style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--paper-2)">'+righe('')+'</div>'+
     '<div class="modal__actions"><span class="muted" id="alt-n" style="margin-right:auto;align-self:center">'+conta()+'</span>'+
       '<button class="btn" onclick="closeModal()">'+t('Annulla')+'</button><button class="btn btn--ember" id="alt-ok">'+t('Salva')+'</button></div>');
-  const m=document.getElementById('modal'); if(m) m.style.maxWidth='640px';
+  const m=document.getElementById('modal'); if(m) m.style.maxWidth='760px';
   const q=document.getElementById('alt-q'), listEl=document.getElementById('alt-list');
   const ridisegna=()=>{ const y=listEl.scrollTop; listEl.innerHTML=righe(q.value); listEl.scrollTop=y; bind(); const n=document.getElementById('alt-n'); if(n) n.textContent=conta(); };
   function bind(){
@@ -164,16 +192,16 @@ function altModal(i){
       ridisegna(); });
     /* i valori si tengono mentre si scrive (senza ridisegnare: il campo non perde il punto di scrittura); i kg, uscendo
        dal campo, vanno al caricabile più vicino con l'attrezzatura della palestra, come nei Pesi (B6) */
-    listEl.querySelectorAll('[data-alt-kg],[data-alt-rip]').forEach(inp=>{ const n=inp.closest('[data-alt-nome]').dataset.altNome, kg=inp.hasAttribute('data-alt-kg'), k=+(kg? inp.dataset.altKg : inp.dataset.altRip);
-      inp.oninput=()=>{ valDi(n)[k][kg? 'kg' : 'rip']=inp.value; };
-      if(kg) inp.onchange=()=>{ const c=kgCaricabile(n, inp.value); if(c!=null && Math.abs(c-(+inp.value))>0.001){ inp.value=String(c); valDi(n)[k].kg=inp.value; } }; }); }
+    listEl.querySelectorAll('[data-alt-c]').forEach(inp=>{ const n=inp.closest('[data-alt-nome]').dataset.altNome, c=inp.dataset.altC, k=+inp.closest('[data-alt-set]').dataset.altSet;
+      inp.oninput=()=>{ valDi(n)[k][c]=inp.value; };
+      if(c==='kg') inp.onchange=()=>{ const x=kgCaricabile(n, inp.value); if(x!=null && Math.abs(x-(+inp.value))>0.001){ inp.value=String(x); valDi(n)[k].kg=inp.value; } }; }); }
   bind();
   q.oninput=ridisegna;   /* solo la lista: la casella non si ricrea */
   { const pc=document.getElementById('alt-pal'); if(pc) pc.onchange=()=>{ soloPal=pc.checked; ridisegna(); }; }
   /* ogni set del blocco ha le sue voci: stessi nomi, i suoi kg e ripetizioni (il nome da solo se non ne ha) */
   document.getElementById('alt-ok').onclick=()=>{ const rr=schedaRows();
     blocco.forEach((j,k)=>{ const x=rr[j]; if(!x || x.esercizio!==nome) return;
-      if(scelte.length) x.alt=scelte.map(n=>{ const v=valDi(n)[k]||{}; return altVoce(n, v.kg, v.rip); }); else delete x.alt; });
+      if(scelte.length) x.alt=scelte.map(n=>altVoce(n, valDi(n)[k]||{})); else delete x.alt; });
     persist('scheda'); closeModal(); renderAllenamento(); };
   setTimeout(()=>{ try{ q.focus(); }catch(e){} },0);
 }

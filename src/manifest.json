@@ -50,6 +50,7 @@
     "app/09i-sonno-bisogno.js",
     "app/09j-malattia.js",
     "app/09k-consumo-peso.js",
+    "app/09l-hrv-settimana.js",
     "app/10-storico-corpo.js",
     "app/11-alimentazione.js",
     "app/11c-ricette.js",

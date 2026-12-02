@@ -226,12 +226,13 @@ function recBarreSonno(date,M,bisogno){
   return `<svg class="recu-barre" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet"><line class="axis" x1="${P.l}" y1="${Y(0).toFixed(1)}" x2="${W-P.r}" y2="${Y(0).toFixed(1)}"/>${g}</svg>${leg}`;
 }
 /* un valore del giorno nel tempo, con la fascia del suo solito (lineChart dei grafici dell'app) */
-function recAndamento(date,M,k,nome,col,unita,dec,sol){
+/* extra = altre linee da disegnare sopra (C13: la media di 7 giorni dell'HRV) */
+function recAndamento(date,M,k,nome,col,unita,dec,sol,extra){
   const lab=date.map(recEtich), dati=date.map(d=>({x:recEtich(d), y:recValore(M[d],k)}));
   const vals=dati.map(p=>p.y).filter(v=>v!=null);
   if(vals.length<2) return `<div class="empty">${t('Servono almeno 2 giorni con questo dato.')}</div>`;
   const fmt=v=>nf(v,dec)+(unita?' '+unita:'');
-  const serie=[{name:nome, color:col, data:dati}];
+  const serie=[{name:nome, color:col, data:dati}].concat((extra||[]).filter(s=>s.data.some(p=>p.y!=null)));
   const o={labels:lab, h:150, fmtTip:fmt};
   if(sol){
     /* la media del suo solito è una linea tratteggiata (si legge anche passandoci col mouse); la fascia
@@ -256,6 +257,8 @@ function htmlRecupero(){
   const oggi=recYmd(new Date()), fa=Math.round((new Date(oggi+'T12:00:00')-new Date(ultimo+'T12:00:00'))/86400000);
   const quando= fa<=0? t('oggi') : fa===1? t('ieri') : fa+' '+t('giorni fa');
   const X=M[ultimo], V=k=>recValore(X,k), S=k=>recSolito(M,k,ultimo);
+  /* C13: l'HRV della settimana (09l-hrv-settimana.js) */
+  const hrvDi=d=>recValore(M[d],'rmssd'), H7=hrvSettimana(hrvDi, recPiuGiorni, ultimo);
 
   /* riquadri dell'ultimo giorno */
   const hrv=V('rmssd'), fc=V('fcRiposo'), spo=V('spo2Med'), spoMin=V('spo2Min'), tp=V('tempPelle'), rsp=V('resp'), stM=V('stressMed'), stX=V('stressMax'), pas=V('passi');
@@ -264,7 +267,7 @@ function htmlRecupero(){
   const tess=(cls,nome,val,unita,sub)=>`<div class="card ${cls}"><div class="card__k">${nome}</div><div class="card__v">${val}${unita&&val!=='—'?`<small> ${unita}</small>`:''}</div><div class="card__sub">${sub||''}</div></div>`;
   const tpScarto=(tp!=null&&solTp)? tp-solTp.media : null;
   const tessere=[
-    tess('k--violet', t('HRV (RMSSD)')+spiegaBtn('br-hrv','',true), nf(hrv,0), 'ms', recScarto(hrv,S('rmssd'),0,'ms')),
+    tess('k--violet', t('HRV (RMSSD)')+spiegaBtn('br-hrv','',true), nf(hrv,0), 'ms', recScarto(hrv,S('rmssd'),0,'ms')+`<div class="recu-hrv7">${hrv7Riga(H7)}</div>`),
     tess('k--danger', t('FC a riposo')+spiegaBtn('br-fc-riposo','',true), nf(fc,0), 'bpm', recScarto(fc,S('fcRiposo'),0,'bpm')),
     tess('', t('SpO2 notturna')+spiegaBtn('br-spo2','',true), nf(spo,0), '%', spoMin!=null? `${t('minima')} ${nf(spoMin,0)} %` : ''),
     tess('k--ember', t('Temperatura pelle')+spiegaBtn('br-pelle','',true), tpScarto!=null? (tpScarto>=0.05?'+':tpScarto<=-0.05?'−':'')+nf(Math.abs(tpScarto),1) : nf(tp,1), '°C',
@@ -299,7 +302,7 @@ function htmlRecupero(){
   const dormPer=recMedia(date.map(d=>recValore(M[d],'dormito')));
   const sonno=`<div class="chart-box"><h4>${t('Sonno per fase')} <span class="muted">${t('ore per notte')}${dormPer!=null? ' · '+t('media')+' '+esc(recDurata(dormPer*60))+' <span class="recu-tratto"></span>' : ''}`+
     ` · ${t('bisogno')} ${esc(recDurata(sp.bisogno.ore*60))} <span class="recu-tratto" style="border-top:2px dotted var(--ok)"></span></span>${spiegaBtn('br-sonno')}</h4>${recBarreSonno(date,M,sp.bisogno.ore)}</div>`;
-  const grHrv=`<div class="chart-box"><h4>${t('HRV (RMSSD)')} <span class="muted">ms</span>${spiegaBtn('br-hrv')}</h4>${recAndamento(date,M,'rmssd','RMSSD','var(--violet)','ms',0,solH)}</div>`;
+  const grHrv=`<div class="chart-box"><h4>${t('HRV (RMSSD)')} <span class="muted">ms</span>${spiegaBtn('br-hrv')}</h4>${recAndamento(date,M,'rmssd','RMSSD','var(--violet)','ms',0,solH,[{name:t('media 7 giorni'), color:'var(--ink-2)', spess:2, punti:false, data:hrv7Serie(date, hrvDi, recPiuGiorni)}])}</div>`;
   const grFc=`<div class="chart-box"><h4>${t('FC a riposo')} <span class="muted">bpm</span>${spiegaBtn('br-fc-riposo')}</h4>${recAndamento(date,M,'fcRiposo',t('FC a riposo'),'var(--danger-b)','bpm',0,solF)}</div>`;
 
   /* media della settimana, accanto alle misure del Corpo (che ragionano a settimane) */
@@ -326,7 +329,7 @@ function htmlRecupero(){
     ${htmlCalorie(date)}
     <h4 class="recu-tit">${t('Media della settimana')}</h4>
     ${tabella}
-    <div class="lat-nota">${t('Sonno, fasi, punteggio e battito a riposo sono quelli del bracciale; le medie del giorno (HRV, SpO2, stress, pelle, respirazione) il TMS le calcola dai campioni del bracciale ogni volta che le mostra. Il TMS non dà un voto al recupero. «Il suo solito» è la media ± 1,5 deviazioni standard dei 30 giorni prima dell’ultimo dato (la fascia verde nei grafici); servono almeno 7 giorni. La temperatura della pelle si legge come scarto dal suo solito.')}</div>`;
+    <div class="lat-nota">${t('Sonno, fasi, punteggio e battito a riposo sono quelli del bracciale; le medie del giorno (HRV, SpO2, stress, pelle, respirazione) il TMS le calcola dai campioni del bracciale ogni volta che le mostra. Il TMS non dà un voto al recupero. «Il suo solito» è la media ± 1,5 deviazioni standard dei 30 giorni prima dell’ultimo dato (la fascia verde nei grafici); servono almeno 7 giorni. La temperatura della pelle si legge come scarto dal suo solito.')} ${t('L’HRV si legge anche come media di 7 giorni (media dei logaritmi, riportata in ms; almeno 3 notti), col suo solito: la media ± 0,5 deviazioni standard dei 30 giorni prima della settimana; la variabilità è quanto salta nei 7 giorni.')}</div>`;
 }
 function legaRecupero(){
   const s=document.getElementById('recu-per');

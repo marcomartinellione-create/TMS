@@ -803,6 +803,8 @@ async function apri(opz = {}) {
     await attendi(150);
     const pt = q => d.querySelector(q + ' [data-notif]'), col = q => { const p = pt(q); return p ? p.className.replace('notif-pt ', '') : ''; };
     const lab = q => { const p = pt(q); return p ? p.getAttribute('aria-label') : ''; };
+    /* le foto della settimana fatte oggi (senza, il blu delle foto c'è sempre: si prova più sotto) */
+    E(`FOTO={}; FOTO_VISTE.forEach(v=>{ FOTO[v]={id:'f-'+v, img:'data:image/jpeg;base64,AA', data:dataLoc(new Date())}; }); renderFoto()`); await attendi(20);
     ok(d.querySelectorAll('[data-notif]').length === 0, 'pallini: senza niente da segnalare nessun pallino');
     /* GIALLO: l'ultima notte (ieri) 400 minuti dormiti, bisogno 8 h per i 40 anni */
     const oggi = E('dataLoc(new Date())'), ieri = E('dataLoc(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()-1))');
@@ -847,13 +849,28 @@ async function apri(opz = {}) {
        'pallini, blu: giorno iniziato e non chiuso → pallino sul giorno e sulla linguetta «Fine»');
     E('document.getElementById("rpe-1").value="7"; document.getElementById("min-1").value="50"; aggiornaStato()'); await attendi(20);
     ok(!pt('#days [data-go="1"] .day-name') && !pt('#day-1 .fasi [data-f="f"]') && !pt('#vai-scheda .macro-name'), 'pallini: giorno chiuso con fatica e durata → il blu si spegne');
-    /* BLU: pesata (e il lunedì le foto) coi promemoria accesi, dall'ora scelta; si spegne a pesata fatta */
+    /* BLU: pesata coi promemoria accesi, dall'ora scelta; si spegne a pesata fatta */
     E('localStorage.setItem("tms-avvisi", JSON.stringify({on:true, dieta:false, ora:"00:00"})); avvRender()'); await attendi(20);
-    const lunedi = new Date().getDay() === 1;
-    ok(col('#vai-bil .macro-name') === 'blu' && col('#bil-tit') === 'blu' && (lunedi ? col('#vai-foto .macro-name') === 'blu' : !pt('#vai-foto .macro-name')),
-       'pallini, blu: promemoria accesi e ora passata, niente pesata oggi → pallino su «Bilancia» e su «Le tue pesate»' + (lunedi ? ' (e sulle foto del lunedì)' : ''));
+    ok(col('#vai-bil .macro-name') === 'blu' && col('#bil-tit') === 'blu' && !pt('#vai-foto .macro-name'),
+       'pallini, blu: promemoria accesi e ora passata, niente pesata oggi → pallino su «Bilancia» e su «Le tue pesate» (le foto della settimana ci sono: niente pallino sulle foto)');
     E(`PESATE.push({data:'${oggi}', ora:'08:00', peso:80}); bilAggiornaMenu()`); await attendi(20);
     ok(!pt('#vai-bil .macro-name') && !pt('#bil-tit'), 'pallini: pesata fatta → il blu della Bilancia si spegne');
+    /* BLU: le foto che mancano in questa settimana (da lunedì), anche coi promemoria spenti (Marco, 02/12) */
+    E('localStorage.setItem("tms-avvisi", JSON.stringify({on:false, dieta:false, ora:"00:00"}))');
+    E(`(()=>{ const x=new Date(), dom=new Date(x.getFullYear(), x.getMonth(), x.getDate()-((x.getDay()+6)%7)-1); FOTO_VISTE.forEach(v=>{ FOTO[v].data=dataLoc(dom); }); renderFoto(); })()`); await attendi(20);
+    ok(col('#vai-foto .macro-name') === 'blu' && lab('#vai-foto .macro-name') === 'Da fare: le foto di questa settimana' &&
+       ['fronte', 'lato', 'retro'].every(v => col('#foto-grid [data-foto="' + v + '"]') === 'blu'),
+       'pallini, blu: foto della domenica scorsa, promemoria spenti → pallino su «Foto progressi» e su ognuna delle tre viste');
+    E(`FOTO.fronte.data=dataLoc(new Date()); renderFoto()`); await attendi(20);
+    ok(col('#vai-foto .macro-name') === 'blu' && !pt('#foto-grid [data-foto="fronte"]') && col('#foto-grid [data-foto="lato"]') === 'blu',
+       'pallini: fatta la foto di fronte → il pallino resta sulle viste che mancano');
+    E(`delete FOTO.lato; FOTO.retro.data=dataLoc(new Date()); renderFoto()`); await attendi(20);
+    ok(col('#foto-grid [data-foto="lato"]') === 'blu' && !pt('#foto-grid [data-foto="retro"]'), 'pallini: una vista senza nessuna foto conta come mancante');
+    ok(E(`(()=>{ const prima=FOTO, im='data:image/jpeg;base64,AA'; FOTO={fronte:{img:im, data:'2026-11-30'}, lato:{img:im, data:'2026-11-29'}, retro:{img:im, data:'2026-12-06'}};
+         const r=JSON.stringify([fotoMancantiSettimana(new Date(2026,11,6,23,0)), fotoMancantiSettimana(new Date(2026,11,7,0,5))]); FOTO=prima; return r; })()`) === '[["lato"],["fronte","lato","retro"]]',
+       'foto della settimana: la settimana va da lunedì a domenica (domenica 6/12 contano le foto di questa settimana, lunedì 7/12 si ricomincia)');
+    E(`FOTO.lato={id:'f-lato', img:'data:image/jpeg;base64,AA', data:dataLoc(new Date())}; renderFoto()`); await attendi(20);
+    ok(!pt('#vai-foto .macro-name') && !d.querySelector('#foto-grid [data-notif]'), 'pallini: fatte tutte e tre → il blu delle foto si spegne');
     /* BLU: la domanda della dieta */
     E('localStorage.setItem("tms-avvisi", JSON.stringify({on:false, dieta:true, ora:"00:00"})); renderAlim(); alimMeta()'); await attendi(20);
     ok(col('#vai-alim .macro-name') === 'blu' && col('#alim-body .dieta-q .pick-title > span') === 'blu', 'pallini, blu: dieta di oggi da segnare → pallino su «Alimentazione» e sulla domanda');
