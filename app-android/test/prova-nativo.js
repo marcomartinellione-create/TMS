@@ -778,6 +778,48 @@ async function apri(opz = {}) {
     ok(w.tmsIndietro() === true && d.getElementById('qrscan').hidden === true, 'QR: il tasto indietro chiude il lettore del QR');
     a.dom.window.close(); }
 
+  /* ── B8 (1.15.0): «⇄ Cambia» nel sommario, pannello generico #fogliov col video dentro, tasto indietro, bozza ── */
+  { const sch = JSON.parse(JSON.stringify(SCHEDA));
+    sch.righe[0].alt = ['Panca con manubri', 'Chest press', 'Panca con manubri', 'Panca piana con bilanciere'];
+    sch.ultima = { 'Panca con manubri': { peso: 24, rip: 10, rir: null } };
+    sch.video = { 'v/pm.mp4': 'data:video/mp4;base64,AAAA' }; sch.videoDi = { 'Panca con manubri': 'v/pm.mp4' };
+    const a = await apri({ scheda: sch, lingua: 'en' }), { w, d } = a;
+    w.HTMLMediaElement.prototype.play = () => Promise.resolve(); w.HTMLMediaElement.prototype.pause = () => {};
+    w.eval('mostra("day-0"); mostraFase(0,"e")');
+    const pill = () => d.querySelector('#ex-0 .ex-hd [data-cambia]');
+    ok(pill() && /⇄ Swap/.test(pill().textContent) && !d.querySelector('#ex-1 [data-cambia]') && !d.querySelector('#ex-0 .ex-actions [data-cambia]') && d.querySelectorAll('#ex-0 .ex-actions button').length <= 5,
+       'B8: la pill «⇄ Swap» sta nel sommario della riga con le alternative (non nella fila dei pulsanti, che resta di cinque al massimo)');
+    pill().click(); await attendi(30);
+    const ov = d.getElementById('fogliov'), card = () => [...d.querySelectorAll('#foglio-alt .day-card')];
+    ok(ov.style.display === 'flex' && /Swap exercise/.test(ov.textContent) && card().length === 3 && /the exercise in the program/.test(card()[0].textContent) && /last time: 24 kg × 10/.test(card()[1].textContent),
+       'B8: il pannello #fogliov elenca l\'esercizio della scheda e le alternative (senza doppioni né l\'esercizio stesso), in inglese');
+    d.querySelector('#foglio-alt [data-sost-v="v/pm.mp4"]').click(); await attendi(20);
+    ok(d.querySelector('#foglio-video video') && d.querySelector('#foglio-video video').src.startsWith('data:video/mp4') && d.getElementById('vov').style.display !== 'flex',
+       'B8: il video dell\'alternativa si guarda dentro il pannello, non in un pannello sopra');
+    d.querySelector('#foglio-alt [data-sost-v="v/pm.mp4"]').click(); await attendi(20);
+    ok(!d.querySelector('#foglio-video video'), 'B8: toccando di nuovo il video si chiude');
+    ok(w.tmsIndietro() === true && ov.style.display !== 'flex' && d.getElementById('day-0').hidden === false, 'B8: il tasto indietro chiude il pannello e si resta nel giorno');
+    pill().click(); await attendi(30);
+    d.querySelector('#foglio-alt [data-sost="Panca con manubri"]').click(); await attendi(60);
+    ok(ov.style.display !== 'flex' && d.querySelector('#ex-0 .ex-nm').textContent === 'Panca con manubri' && /instead of Panca piana con bilanciere/.test(d.querySelector('#ex-0 .ex-sum').textContent) &&
+       d.getElementById('p-0').value === '24' && d.querySelector('#ex-0 .vbtn[data-v="v/pm.mp4"]'),
+       'B8: scelta l\'alternativa la riga mostra quella «instead of …», il peso dell\'ultima volta e il suo video');
+    const bozza = w.localStorage.getItem('tms-bozza-prova-2026-11-14');
+    ok(JSON.parse(bozza)._wrows[0].sost === 'Panca con manubri' && JSON.parse(bozza)._wrows[0].piano, 'B8: la scelta sta nella bozza, coi campi di prima per tornare indietro');
+    a.dom.window.close();
+    /* riavvio dell'app: la scelta resta */
+    const b = await apri({ scheda: sch, lingua: 'en', ls: { 'tms-bozza-prova-2026-11-14': bozza } });
+    ok(b.d.querySelector('#ex-0 .ex-nm').textContent === 'Panca con manubri' && b.d.getElementById('p-0').value === '24', 'B8: riaprendo l\'app la riga è ancora quella scelta');
+    /* il coach ha tolto le alternative: la pill resta finché la riga è cambiata, per tornare all'esercizio della scheda */
+    b.w.eval('WROWS[0].alt=[]; salvaBozza(); renderScheda(); mostra("day-0"); mostraFase(0,"e")'); await attendi(30);
+    b.d.querySelector('#ex-0 [data-cambia]').click(); await attendi(30);
+    ok([...b.d.querySelectorAll('#foglio-alt .day-card')].length === 2, 'B8: senza più alternative la pill resta sulla riga cambiata, col pannello per tornare indietro');
+    b.d.querySelector('#foglio-alt [data-sost=""]').click(); await attendi(40);
+    ok(!b.d.querySelector('#ex-0 [data-cambia]'), 'B8: tornati all\'esercizio della scheda, senza alternative la pill sparisce');
+    ok(b.d.querySelector('#ex-0 .ex-nm').textContent === 'Panca piana con bilanciere' && b.d.getElementById('p-0').value === '60' && b.d.getElementById('rir-0').value === '',
+       'B8: tornando all\'esercizio della scheda i campi tornano com\'erano');
+    b.dom.window.close(); }
+
   /* ── scripts/patch-android.js su un progetto Android finto (1.8.1): manifest del sempre collegato, idempotente ── */
   { const os = require('os'), { execFileSync } = require('child_process');
     const T = fs.mkdtempSync(path.join(os.tmpdir(), 'tms-patch-')), QUI = path.join(__dirname, '..');

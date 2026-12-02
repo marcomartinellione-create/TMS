@@ -297,7 +297,7 @@ window.tmsIndietro=function(){
   if(typeof qrAperto==='function' && qrAperto()){ qrChiudi(); return true; }        /* lettore del QR del collegamento */
   try{ if(document.fullscreenElement){ document.exitFullscreen(); return true; } }catch(e){}
   const aperto=id=>{ const o=$(id); return !!o && o.style.display==='flex'; };
-  if(aperto('vov')||aperto('qrov')){ risali(); return true; }
+  if(aperto('vov')||aperto('qrov')||aperto('fogliov')){ risali(); return true; }   /* fogliov: il pannello generico (B8, alternative dell'esercizio) */
   if(navLivelli>0){ history.back(); return true; }
   return !!risali();
 };

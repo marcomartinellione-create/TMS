@@ -181,7 +181,7 @@
  .macro-card.eroe .chev{color:var(--oro)}
 
  /* ── elenco dei giorni ── */
- #days,#home-sport,#imp-voci{display:block;background:var(--carta);border:1px solid var(--filo);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--om-2);margin-bottom:12px}
+ #days,#home-sport,#imp-voci,#foglio-alt{display:block;background:var(--carta);border:1px solid var(--filo);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--om-2);margin-bottom:12px}
  .day-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:68px;padding:12px 14px 12px 16px;background:none;border:0;text-align:left;color:inherit;transition:background var(--svelto)}
  .day-card+.day-card{border-top:1px solid var(--filo)}
  .day-card:active{background:var(--carta-3)}
@@ -222,6 +222,8 @@
  .ex-last{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:999px;background:var(--ok-t);color:#1f5434;font-size:12.5px;font-variant-numeric:tabular-nums}
  .ex-last b{font-weight:700}
  .ex-tag{flex:none;font-size:11.5px;font-weight:600;color:var(--acc);background:var(--acc-t);border-radius:999px;padding:3px 9px;margin-top:3px}
+ /* «⇄ Cambia» (B8): la stessa pill, toccabile */
+ button.ex-tag{border:0;font-family:inherit;line-height:inherit;cursor:pointer}
  .ex-coach{color:var(--ink-2);font-size:13.5px;margin:10px 0 0;line-height:1.45;padding:9px 12px;background:var(--carta-2);border-radius:10px}
  .ex-body{display:block}
  .grid2{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,.9fr);gap:8px;margin:12px 0 0}
@@ -455,7 +457,7 @@
  .pick-title .info-b{margin-left:6px}
  .sal-mis-t .info-b{width:18px;height:18px;font-size:11px}
  .sal-ora-r .info-b{margin-left:6px}
- #infov{position:fixed;inset:0;background:rgba(20,10,2,.6);display:none;align-items:flex-end;justify-content:center;z-index:16;padding:12px}
+ #infov,#fogliov{position:fixed;inset:0;background:rgba(20,10,2,.6);display:none;align-items:flex-end;justify-content:center;z-index:16;padding:12px}
  .info-panel{text-align:left;max-height:84vh}
  .qr-panel.info-panel h3{text-align:left;padding-right:44px}
  .info-panel .info-abs{font-size:14px;color:var(--ink-2);line-height:1.5;margin:0 0 10px}
@@ -463,8 +465,12 @@
  .info-panel p{font-size:13.5px;color:var(--ink-2);line-height:1.55;margin:0}
  .info-fonti{margin-top:14px;padding-top:10px;border-top:1px solid var(--filo);font-size:11.5px;color:var(--ink-3);line-height:1.45}
  .info-fonti ol{margin:4px 0 0;padding-left:18px}
- #infoclose{position:absolute;display:grid;place-items:center;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:var(--carta-3);color:var(--ink-2);padding:0}
- #infoclose .ic{width:22px;height:22px}
+ #infoclose,#fogliochiudi{position:absolute;display:grid;place-items:center;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:var(--carta-3);color:var(--ink-2);padding:0}
+ #infoclose .ic,#fogliochiudi .ic{width:22px;height:22px}
+ /* pannello generico (#fogliov, R3 del piano): le alternative dell'esercizio (B8), come l'elenco dei giorni */
+ #foglio-alt .day-card{padding-right:10px}
+ #foglio-alt .day-l{flex:1;padding:0;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer;min-height:44px;justify-content:center}
+ #foglio-video video{display:block;width:100%;max-height:42vh;margin:0 0 12px;border-radius:var(--r-sm);background:#000}
  /* smart band e orologi (1.12.0): scheda del dispositivo, pannello di scelta e tutorial */
  .disp-lista{list-style:none;margin:2px 0 8px;padding:0;display:grid;gap:5px}
  .disp-lista li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;color:var(--ink-2);line-height:1.4}
@@ -857,7 +863,7 @@
  .bil-live,.fc-live{padding:18px 14px 14px}
  .ex-row{padding:12px 13px 10px;margin-bottom:10px}
  .days{gap:10px;margin-bottom:10px}
- #days,#home-sport,#imp-voci{margin-bottom:10px}
+ #days,#home-sport,#imp-voci,#foglio-alt{margin-bottom:10px}
  .pick-title{font-size:16px;margin:0 0 8px;gap:7px}
  .pick-title .ic{width:17px;height:17px}
  .ex-nm{font-size:17px}
@@ -966,6 +972,10 @@
 <div id="infov" role="dialog" aria-modal="true"><div class="qr-panel info-panel">
   <button type="button" id="infoclose" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
   <div id="info-corpo"></div>
+</div></div>
+<div id="fogliov" role="dialog" aria-modal="true"><div class="qr-panel info-panel">
+  <button type="button" id="fogliochiudi" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+  <div id="foglio-corpo"></div>
 </div></div>
 <div id="qrov"><div class="qr-panel">
   <button type="button" id="qrclose" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
@@ -1284,7 +1294,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.8';
+const CVER='5.9';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1355,6 +1365,9 @@ const TT={en:{
   'scrivi almeno 2 lettere':'type at least 2 letters',
   'Nuovo esercizio':'New exercise',
   'aggiunto':'added',
+  /* B8 · cambia l'esercizio con un'alternativa del coach */
+  'Cambia':'Swap', 'Cambia esercizio':'Swap exercise', 'al posto di':'instead of', 'l’esercizio della scheda':'the exercise in the program',
+  'Il coach ti ha lasciato queste alternative: se oggi non puoi fare l’esercizio della scheda, tocca quello che fai al suo posto e scrivi serie, ripetizioni e kg di quello. Puoi tornare all’esercizio della scheda da qui.':'Your coach left you these alternatives: if today you cannot do the exercise in the program, tap the one you do instead and write its sets, reps and kg. You can go back to the exercise in the program from here.',
   'Test':'Test',
   'Segna come test del massimale (1RM): il coach lo vedrà a parte, escluso dalla progressione.':'Mark as a 1RM (max) test: the coach will see it separately, excluded from progression.',
   'Modifica':'Edit',
@@ -1874,7 +1887,11 @@ function giorniDi(righe){ const seen=[]; righe.forEach(r=>{ const g=String(r.gio
 function normRow(r,rid){ return {rid:+rid, uid:String(r.uid||''), giorno:String(r.giorno||''), esercizio:String(r.esercizio||''),
   note:r.note||'', video:r.video||'', serie:+r.serie||0, rip:+r.rip||0, peso:+r.peso||0,
   rir:(r.rir===''||r.rir==null)?null:+r.rir, rest:r.rest||'', custom:!!r.custom, test:!!r.test,
-  pct:(r.pct===''||r.pct==null||!(+r.pct>0))?null:+r.pct}; }   /* % del massimale scritta dal coach (A4): solo da leggere */
+  pct:(r.pct===''||r.pct==null||!(+r.pct>0))?null:+r.pct,   /* % del massimale scritta dal coach (A4): solo da leggere */
+  /* B8: alternative del coach (scheda da file; con la scheda collegata arrivano negli extra), esercizio scelto dal cliente
+     al posto di quello della scheda e, finché è cambiato, i campi di prima (per tornare all'originale) */
+  alt:Array.isArray(r.alt)? r.alt.map(x=>String(x||'').trim()).filter(Boolean) : null, sost:String(r.sost||'').trim(),
+  piano:(r.piano && typeof r.piano==='object')? r.piano : null}; }
 function buildWrows(){
   WROWS=[]; ridSeq=0; let saved=null;
   if(stOk){ try{ const raw=localStorage.getItem(BK); if(raw){ const o=JSON.parse(raw); if(Array.isArray(o._wrows)&&o._wrows.length) saved=o._wrows; } }catch(e){} }
@@ -1983,19 +2000,26 @@ function rigaEsercizio(r){
   const i=r.rid, ed=canEdit();
   const rir=(r.rir===''||r.rir==null)?null:+r.rir;
   const coll=colCollegata();
-  const pc=(r.pct!=null&&+r.pct>0)? (+r.pct)+' %' : '';
+  /* B8: con la sostituzione la riga è dell'esercizio fatto (nome, video, ultima volta, cosa caricare); la % del
+     massimale è di quello della scheda e non si mostra */
+  const fatto=nomeFatto(r), sost=fatto!==r.esercizio, alt=altDiRiga(r);
+  const pc=(!sost && r.pct!=null&&+r.pct>0)? (+r.pct)+' %' : '';
   const prev=coll? [r.rest?('rest '+esc(r.rest)):'', pc].filter(Boolean).join(' · ') : (+r.serie||0)+' × '+(+r.rip||0)+' × '+(+r.peso||0)+' kg'+(pc?' ('+pc+')':'')+(rir!=null?(' · RIR '+rir):'')+(r.rest?(' · rest '+esc(r.rest)):'');
-  const u=ultimaDi(r.esercizio);
+  const u=ultimaDi(fatto);
   const ultima=u?('<div class="ex-last">'+tt('ultima volta:')+' <b>'+(+u.peso||0)+' kg × '+(+u.rip||0)+'</b>'+(u.rir!=null?(' · RIR '+u.rir):'')+'</div>'):'';
-  const vb=(r.video&&SCHEDA.video&&SCHEDA.video[r.video])?'<button type="button" class="vbtn" data-v="'+esc(r.video)+'" title="'+esc(tt('Guarda il video'))+'">'+ico('play','p')+tt('Video')+'</button>':'';
+  const vid=sost? videoDiNome(fatto) : r.video;
+  const vb=(vid&&SCHEDA.video&&SCHEDA.video[vid])?'<button type="button" class="vbtn" data-v="'+esc(vid)+'" title="'+esc(tt('Guarda il video'))+'">'+ico('play','p')+tt('Video')+'</button>':'';
   const sec=restSec(r.rest);
   const rec=sec>0?'<button type="button" class="mini rec" data-rec="'+i+'" title="'+esc(tt('Avvia il timer di recupero'))+'">'+ico('timer','p')+fmtSec(sec)+'</button>':'';
   const star='<button type="button" class="mini'+(r.test?' on':'')+'" data-star="'+i+'" title="'+esc(tt('Segna come test del massimale (1RM): il coach lo vedrà a parte, escluso dalla progressione.'))+'">'+ico('stella','p')+tt('Test')+'</button>';
   return '<div class="ex-row'+(r.custom?' custom':'')+'" id="ex-'+i+'">'+
     '<div class="ex-sum">'+
-      '<div class="ex-hd"><span class="ex-nm">'+esc(r.esercizio||tt('Nuovo esercizio'))+'</span>'+
+      '<div class="ex-hd"><span class="ex-nm">'+esc(fatto||tt('Nuovo esercizio'))+'</span>'+
         (r.custom?'<span class="ex-tag">'+tt('aggiunto')+'</span>':'')+
+        /* B8 (Marco, 02/12): nel sommario, non nella fila dei pulsanti; solo se il coach ha dato alternative */
+        ((alt.length||sost)?'<button type="button" class="ex-tag" data-cambia="'+i+'" aria-label="'+esc(tt('Cambia esercizio'))+'">⇄ '+tt('Cambia')+'</button>':'')+
         '<span class="ex-ck" id="ck-'+i+'"></span></div>'+
+      (sost?'<div class="ex-sub">⇄ '+tt('al posto di')+' <b>'+esc(r.esercizio)+'</b></div>':'')+
       ((r.custom||!prev)?'':'<div class="ex-sub">'+prev+'</div>')+ultima+
     '</div>'+
     '<div class="ex-body">'+
@@ -2007,7 +2031,7 @@ function rigaEsercizio(r){
         '<div class="fld"><label>RIR</label><input id="rir-'+i+'" type="number" inputmode="numeric" min="0" max="9" step="1" value="'+(coll&&rir!=null?rir:'')+'" placeholder="–" title="'+esc(tt('Quante ripetizioni avevi ancora in canna: si compila DOPO l’allenamento'))+'"></div>'+
         '<div class="fld wide"><label>'+tt('Note')+'</label><input id="n-'+i+'" type="text" value="'+(coll?esc(r.note||''):'')+'" placeholder="'+esc(tt('com’è andata?'))+'"></div>'+
       '</div>'+
-      (attrezzoDi(r.esercizio)?'<div class="ex-dischi" id="dischi-'+i+'"></div>':'')+
+      (attrezzoDi(fatto)?'<div class="ex-dischi" id="dischi-'+i+'"></div>':'')+
       '<div class="ex-actions">'+vb+rec+(ed?(star+
         '<button type="button" class="mini solo dx" data-edit="'+i+'" title="'+esc(tt('Modifica'))+'" aria-label="'+esc(tt('Modifica'))+'">'+ico('matita')+'</button>'+
         '<button type="button" class="mini del solo" data-del="'+i+'" title="'+esc(tt('Elimina'))+'" aria-label="'+esc(tt('Elimina'))+'">'+ico('cestino')+'</button>'):'')+'</div>'+
@@ -2416,7 +2440,8 @@ function idsCampi(){ const ids=[]; WROWS.forEach(r=>{ ['s-','r-','p-','rir-','n-
    sempre) sia la STRUTTURA (_wrows: aggiunte/eliminazioni/rinomine/spostamenti/★) */
 function salvaBozza(){ if(!stOk||!SCHEDA) return;
   const o={_t:[...TOCCATI], _wrows:WROWS.map(r=>({rid:r.rid, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note,
-    video:r.video, serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:r.custom, test:r.test}))};
+    video:r.video, serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:r.custom, test:r.test,
+    pct:r.pct, alt:r.alt, sost:r.sost||'', piano:r.piano||null}))};   /* % del massimale (A4) e sostituzione (B8) restano anche dopo un ridisegno */
   idsCampi().forEach(id=>{ const el=$(id); if(el&&el.value!=='') o[id]=el.value; });
   GIORNI.forEach((g,gi)=>{ const c=$('fatto-'+gi); if(c&&c.checked) o['fatto-'+gi]='1'; });
   try{ localStorage.setItem(BK,JSON.stringify(o));
@@ -2461,6 +2486,7 @@ function risali(){
   if($('rit') && !$('rit').hidden){ ritChiudi(); return true; }
   const vov=$('vov'); if(vov && vov.style.display==='flex'){ chiudiVideo(); return true; }
   const iov=$('infov'); if(iov && iov.style.display==='flex'){ infoChiudi(); return true; }
+  const fov=$('fogliov'); if(fov && fov.style.display==='flex'){ foglioChiudi(); return true; }
   const dov=$('dispov'); if(dov && dov.style.display==='flex'){ dispChiudi(); return true; }
   const qrov=$('qrov'); if(qrov && qrov.style.display==='flex'){ qrov.style.display='none'; return true; }
   const giorno=[...document.querySelectorAll('.day-page')].find(p=>!p.hidden);
@@ -5719,7 +5745,8 @@ function wire(){
   document.querySelectorAll('[data-del]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); delEsercizio(+b.getAttribute('data-del')); }; });
   document.querySelectorAll('[data-star]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleStar(+b.getAttribute('data-star')); }; });
   document.querySelectorAll('[data-edit]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); openEdit(+b.getAttribute('data-edit')); }; });
-  document.querySelectorAll('[data-rec]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); const r=rowById(+b.getAttribute('data-rec')); if(r) startTimer(r.esercizio||tt('Recupero'), restSec(r.rest)); }; });
+  document.querySelectorAll('[data-rec]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); const r=rowById(+b.getAttribute('data-rec')); if(r) startTimer(nomeFatto(r)||tt('Recupero'), restSec(r.rest)); }; });
+  document.querySelectorAll('[data-cambia]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); sostApri(+b.getAttribute('data-cambia')); }; });   /* B8 */
   const vs=$('vai-scheda'); if(vs) vs.onclick=()=>{ navEntra(); mostra('home'); };
   const va=$('vai-alim'); if(va) va.onclick=()=>{ if(!va.disabled){ navEntra(); renderAlim(); mostra('alim'); } };
   const vf=$('vai-foto'); if(vf) vf.onclick=()=>{ navEntra(); mostra('foto'); };
@@ -5753,6 +5780,75 @@ function toggleStar(rid){
   const b=document.querySelector('[data-star="'+rid+'"]'); if(b) b.classList.toggle('on', r.test);
   salvaBozza();
 }
+/* ── PANNELLO GENERICO (#fogliov, regola R3 del piano: Doc/coordinamento/PIANO_MIGLIORIE_UI.md): un pannello sopra la
+      pagina, stesso stile della nota «i»; mai aperto da un altro pannello. Si chiude con la ✕, toccando fuori o col
+      tasto Indietro (risali). ── */
+function foglioApri(html, aggancia){ const ov=$('fogliov'), c=$('foglio-corpo'); if(!ov || !c) return false;
+  c.innerHTML=html; ov.style.display='flex'; const p=ov.querySelector('.info-panel'); if(p) p.scrollTop=0;
+  if(typeof aggancia==='function') aggancia(c); return true; }
+function foglioChiudi(){ const ov=$('fogliov'); if(!ov) return;
+  ov.querySelectorAll('video').forEach(v=>{ try{ v.pause(); }catch(e){} v.removeAttribute('src'); });
+  const c=$('foglio-corpo'); if(c) c.innerHTML=''; ov.style.display='none'; }
+/* ── ⇄ CAMBIA L'ESERCIZIO (B8, 02/12/2026). Lo decide il coach (Marco): la riga ha la pill «⇄ Cambia» nel sommario solo se
+      il coach ha dato delle alternative (scheda collegata: extra.alt per riga; scheda da file: alt nella riga). Il pannello
+      le elenca col video; scelta una, la riga mostra quella «al posto di» quello della scheda e si registra come
+      l'esercizio fatto: il PC la riceve nel campo `sost` e la salva così nello Storico. La scelta vale per tutte le righe
+      dello stesso esercizio nello stesso giorno. Il peso riparte dall'ultima volta di quello scelto (se c'è) e il RIR si
+      svuota; tornando all'originale i campi tornano com'erano (`piano`). ── */
+function altDiRiga(w){ if(!w || w.custom) return [];
+  const ex=SCHEDA && SCHEDA.extra && SCHEDA.extra.alt, l=(ex && w.uid && Array.isArray(ex[w.uid]))? ex[w.uid] : (Array.isArray(w.alt)? w.alt : []);
+  const io=String(w.esercizio||'').trim(), o=[];
+  l.forEach(x=>{ const n=String(x==null?'':x).trim(); if(n && n!==io && o.indexOf(n)<0) o.push(n); });
+  return o; }
+/* l'esercizio che si fa davvero: quello scelto al posto di quello della scheda, o quello della scheda */
+function nomeFatto(w){ const s=String((w && w.sost)||'').trim(), e=String((w && w.esercizio)||''); return (s && s!==e)? s : e; }
+/* il file del video di un esercizio (scheda collegata: la mappa degli extra) */
+function videoDiNome(nome){ const m=(SCHEDA && ((SCHEDA.extra && SCHEDA.extra.videoDi) || SCHEDA.videoDi))||{}; return String(m[nome]||''); }
+/* le scelte del pannello: le alternative del coach e, se il coach nel frattempo l'ha tolta, quella già fatta (per tornare indietro) */
+function sostScelte(w){ const l=altDiRiga(w), f=nomeFatto(w); if(w && f!==w.esercizio && l.indexOf(f)<0) l.push(f); return l; }
+function sostApri(rid){
+  const r=rowById(rid); if(!r) return false; const alt=sostScelte(r); if(!alt.length) return false;
+  const att=nomeFatto(r);
+  const voce=(nome, orig)=>{ const u=ultimaDi(nome), v=videoDiNome(nome), ha=!!(v && SCHEDA.video && SCHEDA.video[v]);
+    const meta=[orig? tt('l’esercizio della scheda') : '', u? tt('ultima volta:')+' '+(+u.peso||0)+' kg × '+(+u.rip||0) : ''].filter(Boolean).join(' · ');
+    return '<div class="day-card"><button type="button" class="day-l" data-sost="'+esc(orig? '' : nome)+'"'+(nome===att?' aria-current="true"':'')+'><span class="day-name">'+esc(nome)+'</span>'+
+      (meta?'<span class="day-meta">'+esc(meta)+'</span>':'')+'</button>'+
+      (ha? '<button type="button" class="mini solo" data-sost-v="'+esc(v)+'" aria-label="'+esc(tt('Guarda il video'))+'">'+ico('play','p')+'</button>' : '')+
+      '<span class="day-done">'+(nome===att? SPUNTA : '')+'</span></div>'; };
+  return foglioApri('<h3>'+esc(tt('Cambia esercizio'))+'</h3><p class="info-abs">'+esc(tt('Il coach ti ha lasciato queste alternative: se oggi non puoi fare l’esercizio della scheda, tocca quello che fai al suo posto e scrivi serie, ripetizioni e kg di quello. Puoi tornare all’esercizio della scheda da qui.'))+'</p>'+
+    '<div id="foglio-video"></div><div id="foglio-alt">'+voce(r.esercizio, true)+alt.map(n=>voce(n, false)).join('')+'</div>', c=>{
+    c.querySelectorAll('[data-sost]').forEach(b=>{ b.onclick=()=>{ sostScegli(rid, b.getAttribute('data-sost')); }; });
+    /* il video si guarda dentro il pannello (niente pannello sopra un pannello); toccandolo di nuovo si chiude */
+    c.querySelectorAll('[data-sost-v]').forEach(b=>{ b.onclick=()=>{ const box=$('foglio-video'), f=b.getAttribute('data-sost-v'); if(!box) return;
+      const v0=box.querySelector('video'); if(v0){ try{ v0.pause(); }catch(e){} v0.removeAttribute('src'); box.innerHTML=''; if(v0.dataset.f===f) return; }
+      const v=document.createElement('video'); v.controls=true; v.setAttribute('playsinline',''); v.dataset.f=f; v.src=(SCHEDA.video||{})[f]||''; box.appendChild(v);
+      try{ const p=v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} }; }); }); }
+/* sceglie `nome` (vuoto = l'esercizio della scheda) per la riga rid e per le altre dello stesso esercizio nel giorno */
+function sostScegli(rid, nome){
+  const r=rowById(rid); if(!r) return false;
+  nome=String(nome||'').trim(); const orig=r.esercizio, torna=!nome || nome===orig;
+  if(!torna && sostScelte(r).indexOf(nome)<0) return false;
+  const u=torna? null : ultimaDi(nome), campi=['s-','r-','p-','rir-'];
+  WROWS.filter(w=>w.giorno===r.giorno && w.esercizio===orig).forEach(w=>{ const id=w.rid, el=px=>$(px+id);
+    if(torna){ if(!w.sost) return;
+      const p=w.piano;
+      if(p && p.v){ campi.forEach(px=>{ const e=el(px); if(e) e.value=(p.v[px]==null? '' : p.v[px]); if((p.t||[]).indexOf(px)>=0) TOCCATI.add(px+id); else TOCCATI.delete(px+id); });
+        w.serie=+p.v['s-']||0; w.rip=+p.v['r-']||0; w.peso=+p.v['p-']||0; w.rir=(p.v['rir-']===''||p.v['rir-']==null)? null : +p.v['rir-']; }
+      w.sost=''; w.piano=null; return; }
+    if(w.sost===nome) return;
+    /* la prima volta si tengono i campi dell'esercizio della scheda, per tornarci */
+    if(!w.sost) w.piano={v:{'s-':el('s-')? el('s-').value : '', 'r-':el('r-')? el('r-').value : '', 'p-':el('p-')? el('p-').value : '', 'rir-':el('rir-')? el('rir-').value : ''},
+      t:campi.filter(px=>TOCCATI.has(px+id))};
+    w.sost=nome;
+    const kg=(u && +u.peso>0)? String(+u.peso) : '';
+    if(el('p-')) el('p-').value=kg; if(el('rir-')) el('rir-').value='';
+    w.peso=+kg||0; w.rir=null;
+    campi.forEach(px=>TOCCATI.delete(px+id)); });
+  foglioChiudi();
+  const y=(typeof window.scrollY==='number')? window.scrollY : 0;
+  salvaBozza(); colRidisegna(); aggiornaStato();
+  try{ window.scrollTo(0, y); }catch(e){}   /* si resta dov'eri nella pagina del giorno */
+  return true; }
 /* ── catalogo del coach: arriva nel file (scheda modificabile, dal TMS v1.1.15). Se c'è, il
    nome di un esercizio aggiunto DEVE stare lì dentro: nel suo TMS il coach può importare
    solo quelli, tutto il resto arriverebbe senza muscoli né fattore. Senza elenco (file
@@ -5802,7 +5898,8 @@ function saveEdit(rid){
     const er=$('eerr-'+rid); if(er){ er.textContent=tt('Scegli un esercizio dall’elenco del coach: nel suo TMS può importare solo quelli.'); er.hidden=false; }
     suggerisci(rid); return; }
   /* si salva il nome ESATTO del catalogo (maiuscole comprese): è la chiave dei dati del coach */
-  { const c=catalogoCoach(); const hit=c&&c.find(e=>String(e.n||'').trim().toLowerCase()===nome.toLowerCase()); r.esercizio=hit?hit.n:nome; }
+  { const c=catalogoCoach(); const hit=c&&c.find(e=>String(e.n||'').trim().toLowerCase()===nome.toLowerCase()), prima=r.esercizio; r.esercizio=hit?hit.n:nome;
+    if(r.esercizio!==prima){ r.sost=''; r.piano=null; r.alt=null; } }   /* un altro esercizio: le alternative e il cambio di quello di prima non valgono più (B8) */
   const nd=String(gv('eday-'+rid)||r.giorno); if(GIORNI.indexOf(nd)>=0) r.giorno=nd;
   r.serie=+gv('eser-'+rid)||0; r.rip=+gv('erip-'+rid)||0; r.peso=+gv('epeso-'+rid)||0;
   const rr=gv('erir-'+rid); r.rir=(rr===''?null:+rr);
@@ -5884,6 +5981,8 @@ $('qr-btn').onclick=()=>{ $('qrov').style.display='flex'; };
 $('qrclose').onclick=()=>{ $('qrov').style.display='none'; };
 $('infoclose').onclick=infoChiudi;
 $('infov').onclick=e=>{ if(e.target===$('infov')) infoChiudi(); };
+$('fogliochiudi').onclick=foglioChiudi;
+$('fogliov').onclick=e=>{ if(e.target===$('fogliov')) foglioChiudi(); };
 $('qrov').onclick=e=>{ if(e.target===$('qrov')) $('qrov').style.display='none'; };
 /* bilancia: riprova, un'altra bilancia */
 $('bil-riprova').onclick=()=>{ bilEsci(); bilAvvia(); };
@@ -5900,7 +5999,7 @@ $('t-x').onclick=timerClose;
 /* autosalvataggio: solo sui campi «fatto» del cliente (non sui campi del pannello Modifica) */
 document.addEventListener('input',e=>{ const id=e.target&&e.target.id;
   if(id && /^(s|r|p|rir|n|rpe|min|fatto)-\d+$/.test(id)){ TOCCATI.add(id); salvaBozza(); aggiornaStato(); sedAttivita();
-    const m=/^(s|r|p|rir|n)-(\d+)$/.exec(id), rw=m? rowById(+m[2]) : null; if(rw && rw.esercizio) SED.es=rw.esercizio; } });
+    const m=/^(s|r|p|rir|n)-(\d+)$/.exec(id), rw=m? rowById(+m[2]) : null; if(rw && rw.esercizio) SED.es=nomeFatto(rw); } });
 
 /* ════ 🔗 SCHEDA COLLEGATA COL TMS DEL PERSONAL, 🔔 PROMEMORIA, ⬆ AGGIORNAMENTO DELL'APK (solo nell'APK) ════
    Dal 24/11/2026 telefono e PC si passano i file attraverso l'HUB DEL TMS (Cloudflare, hub/worker.js),
@@ -6029,7 +6128,10 @@ async function colRicevute(st){
 }
 
 /* ── SCHEDA COLLEGATA: funzioni pure (le stesse del TMS, col prefisso tel) ── */
-const COL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del'], COL_CAMPI_S=['rpe','min','fatto'];
+/* `sost` (B8, 1.15.0): l'esercizio fatto al posto di quello della scheda, scelto fra le alternative del coach. Un TMS più
+   vecchio non lo conosce: per lui il campo non c'è e qui resta quello del telefono */
+const COL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost'], COL_CAMPI_S=['rpe','min','fatto'];
+const COL_CAMPI_V=COL_CAMPI.filter(c=>c!=='pos' && c!=='del');   /* i campi coi valori (l'ordine e le righe tolte si guardano a parte) */
 function colCollegata(){ return !!(SCHEDA && SCHEDA.collegata); }
 function colUid(){ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function colNorm(c,v){
@@ -6064,7 +6166,7 @@ function colUnisci(a, b){
   return {righe:righe, sedute:sedute}; }
 function colOrdine(a,b){ return ((+a.pos||0)-(+b.pos||0)) || String(a.uid).localeCompare(String(b.uid)); }
 function colValori(d){
-  return JSON.stringify([(d.righe||[]).filter(r=>!r.del).slice().sort(colOrdine).map(r=>[r.uid].concat(COL_CAMPI.slice(0,9).map(c=>r[c]))),
+  return JSON.stringify([(d.righe||[]).filter(r=>!r.del).slice().sort(colOrdine).map(r=>[r.uid].concat(COL_CAMPI_V.map(c=>r[c]))),
     Object.keys(d.sedute||{}).sort().map(g=>[g].concat(COL_CAMPI_S.map(c=>d.sedute[g][c])))]); }
 function colPota(d, adesso){ const lim=adesso-30*86400000; d.righe=d.righe.filter(r=>!(r.del && ((r.t&&r.t.del)||0)<lim)); return d; }
 function colHash(x){ const s=String(x); let h=0x811c9dc5; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h.toString(16)+':'+s.length; }
@@ -6079,7 +6181,7 @@ function colLocale(){
     if(!w.uid || visti.has(w.uid)){ w.uid=colUid(); nuovi=true; } visti.add(w.uid);
     const nt=$('n-'+w.rid);
     righe.push({uid:w.uid, giorno:w.giorno, esercizio:nome, serie:num('s-'+w.rid)||0, rip:num('r-'+w.rid)||0, peso:num('p-'+w.rid)||0,
-      rir:num('rir-'+w.rid), note:nt? nt.value : (w.note||''), rest:w.rest||'', test:!!w.test}); });
+      rir:num('rir-'+w.rid), note:nt? nt.value : (w.note||''), rest:w.rest||'', test:!!w.test, sost:w.sost||''}); });
   const sedute={};
   GIORNI.forEach((g,gi)=>{ const c=$('fatto-'+gi); sedute[g]={rpe:num('rpe-'+gi), min:num('min-'+gi), fatto:!!(c&&c.checked)}; });
   if(nuovi) salvaBozza();
@@ -6092,16 +6194,19 @@ function colApplica(d, ex, prima){
   const tocc=new Set();
   if(stessa){ WROWS.forEach(w=>{ if(w.uid) ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(TOCCATI.has(px+w.rid)) tocc.add(px+w.uid); }); });
     GIORNI.forEach((g,gi)=>{ ['rpe-','min-','fatto-'].forEach(px=>{ if(TOCCATI.has(px+gi)) tocc.add(px+'|'+g); }); }); }
-  const righe=(d.righe||[]).filter(r=>!r.del).slice().sort(colOrdine).map(r=>({uid:r.uid, giorno:r.giorno, esercizio:r.esercizio,
+  /* B8: la sostituzione che resta tiene i campi di prima (per tornare all'originale); le alternative arrivano negli extra */
+  const pianoDi={}; WROWS.forEach(w=>{ if(w && w.uid && w.sost && w.piano) pianoDi[w.uid]=w.piano; });
+  const righe=(d.righe||[]).filter(r=>!r.del).slice().sort(colOrdine).map(r=>{ const s=String(r.sost||'').trim(), so=(s && s!==r.esercizio)? s : '';
+    return {uid:r.uid, giorno:r.giorno, esercizio:r.esercizio,
     serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, note:r.note, rest:r.rest, test:!!r.test, video:(ex.videoDi||{})[r.esercizio]||'',
-    pct:(ex.pct||{})[r.uid]}));
+    pct:(ex.pct||{})[r.uid], alt:(ex.alt||{})[r.uid]||null, sost:so, piano:so? (pianoDi[r.uid]||null) : null}; });
   const vecchia=colCollegata()? SCHEDA : null;
   const nuova={tipo:'tms-scheda', versione:1, collegata:true, modificabile:true, app:ex.app||'', rpe:ex.rpe!==false,
     profilo:{slug:slug, nome:colConf().nome||slug}, esportata:'collegata', corpo:ex.corpo||{}, righe:righe,
     riscaldamento:ex.riscaldamento||[], ultima:ex.ultima||{}, dieta:ex.dieta||null, diete:Array.isArray(ex.diete)? ex.diete : null, catalogo:ex.catalogo||[],
     video:(vecchia&&vecchia.video)||{}, videoFirma:(vecchia&&vecchia.videoFirma)||'', extra:ex, sync:{settimana:sett}};
   const n={_t:[], _wrows:righe.map((r,i)=>({rid:i, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note, video:r.video,
-    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:false, test:r.test, pct:r.pct}))};
+    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:false, test:r.test, pct:r.pct, alt:r.alt, sost:r.sost, piano:r.piano}))};
   righe.forEach((r,i)=>{ if(r.serie) n['s-'+i]=String(r.serie); if(r.rip) n['r-'+i]=String(r.rip); if(r.peso) n['p-'+i]=String(r.peso);
     if(r.rir!=null) n['rir-'+i]=String(r.rir); if(r.note) n['n-'+i]=r.note;
     ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(tocc.has(px+r.uid)) n._t.push(px+i); }); });
@@ -6317,7 +6422,7 @@ function palTestoBar(c, nome){
   return nome+' '+palN(c.bar)+' kg · '+tt('più vicino')+': '+palN(c.vicino)+' kg'+(lato? ' ('+tt('per lato')+' '+lato+')' : '');
 }
 function palRiga(rid){ const el=$('dischi-'+rid), inp=$('p-'+rid); if(!el || !inp) return; const r=rowById(rid);
-  el.textContent=palTesto(String(inp.value).replace(',','.'), attrezzoDi(r && r.esercizio)); }
+  el.textContent=palTesto(String(inp.value).replace(',','.'), attrezzoDi(r && nomeFatto(r))); }   /* con la sostituzione (B8), l'attrezzo di quello fatto */
 function palRigheTutte(){ document.querySelectorAll('.ex-dischi').forEach(el=>palRiga(String(el.id).replace('dischi-',''))); }
 document.addEventListener('input', e=>{ const id=(e.target && e.target.id)||''; if(/^p-\d+$/.test(id)) palRiga(id.slice(2)); });
 /* Impostazioni › La mia palestra: quella del coach, da leggere */

@@ -218,6 +218,21 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
     (evento `tms-palestra`). Manubri `{tipo:'set', p1, fino, p2, max}` (di serie 1 kg fino a 10, poi 2 fino a 50) o
     `{tipo:'mod', manico}`; `palMan` legge anche il passo della 1.13.0. La riga sotto l'esercizio (`attrezzoDi`, mappa
     `attrezzi` dal PC) vale per bilanciere, EZ e manubri (`palTesto(kg, attr)`), coi valori della palestra del coach.
+- **Pagina 5.9 (cache v47, APK 1.15.0), 02/12/2026 — B8, sostituzione dell'esercizio** (elenco di Marco: «lo decide il coach
+  se dare un esercizio sostitutivo o meno»; posto deciso da Marco: una pill nel sommario, la fila dei pulsanti resta di cinque):
+  · le **alternative** le sceglie il coach sul PC (pulsantino «⇄» nei Pesi) e arrivano per uid fra gli extra (`extra.alt`;
+    scheda da file: `alt` nella riga). Solo allora la riga ha la pill **«⇄ Cambia»** (`button.ex-tag`, `data-cambia`) accanto
+    al nome, anche a riga chiusa;
+  · la pill apre il **pannello generico `#fogliov`** (stesso stile di `#infov`; `foglioApri`/`foglioChiudi`, in `risali()`
+    e nel tasto Indietro di `nativo.js`): l'esercizio della scheda e le alternative (`#foglio-alt`, righe `.day-card`) con
+    «ultima volta» e il video, che si guarda **dentro** il pannello (`#foglio-video`), mai in un pannello sopra;
+  · la scelta (`sostScegli`) vale per tutte le righe dello stesso esercizio nel giorno: `w.sost` = l'esercizio fatto, la
+    riga mostra quello con «⇄ al posto di …», il suo video, la sua «ultima volta» e cosa caricare (`nomeFatto`); il peso
+    riparte dall'ultima volta di quello scelto e il RIR si svuota; i campi di prima restano in `w.piano` e tornano
+    scegliendo di nuovo l'esercizio della scheda. La % del massimale (A4) non si mostra su una riga cambiata;
+  · al PC va nella scheda collegata, campo **`sost`** della riga (`COL_CAMPI`; un TMS più vecchio lo ignora). Il PC salva
+    la settimana con l'esercizio fatto e `alPosto`, poi toglie `sost`: anche qui la riga torna com'era;
+  · la bozza ora tiene anche `pct` (prima si perdeva al primo ridisegno), `alt`, `sost` e `piano`.
 - **❤ Salute** (dalla 1.8.1; voce `#vai-sal` del menu, pagina `#sal`, funzioni `sal*`): battito adesso (`FC.bpm` della
   fascia collegata nella pagina, o `bpm` dello stato del servizio, aggiornato ogni 5 s), zona (`fcZona`), passi di oggi
   (`ZPD.passi`, ora dal cursore del tipo 1), batteria, ultimo campione di stress (19/18), SpO2 (37), pelle (46),
