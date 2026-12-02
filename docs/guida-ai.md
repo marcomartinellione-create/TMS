@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.1.50 (2026-12-01). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.1.51 (2026-12-02). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -685,7 +685,7 @@ Due modi per registrare una seduta:
   notifiche. La ragione entra nel semaforo del Profilo (anche per i clienti non aperti, leggendo recupero e
   campioni del bracciale dell'ultimo mese) senza cambiarne il colore; sul telefono stesso avviso in cima
   a Salute e una riga nel menu. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
-  temperatura della pelle come scarto dal solito, respirazione, stress, passi con la media di 7
+  temperatura della pelle come scarto dal solito (SOLO dalla finestra della notte che finisce quel giorno: un giorno senza notte non ha la pelle; una media vecchia di un telefono ≤ 1.9.0 conta solo se c'è quella notte e mai in un giorno coi campioni), respirazione, stress, passi con la media di 7
   giorni), l'ultima notte (orari, ore dormite = profondo + leggero + REM, punteggio, ipnogramma
   con le quattro fasi nel tempo, minuti e % per fase, sonnellini, e la riga «bisogno 8 h (per l'età) ·
   debito degli ultimi 7 giorni 3 h 20»: BISOGNO DI SONNO di serie al centro della fascia NSF per età

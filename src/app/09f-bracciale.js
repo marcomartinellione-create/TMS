@@ -143,7 +143,11 @@ function brGiornoValori(data, notti){
   const st=brCampioni('str', d0, d1).concat(brCampioni('s18', d0, d1)).map(c=>c[1]).filter(v=>v<=100);
   if(st.length){ s('stressMed', brTond(brMedia(st), 0)); s('stressMax', brMax(st)); }
   const w=brFinestraNotte(data, notti);
-  let tp=w? brCampioni('pel', w[0], w[1]) : []; if(!tp.length) tp=brCampioni('pel', d0, d1);
+  /* la temperatura della pelle conta SOLO nel sonno (02/12/2026, Marco: «sì per la correzione della T° corporea»): di giorno
+     dipende dall'ambiente e da quello che si fa (il 26/11 di Marco, bracciale messo la sera e niente notte, la media del giorno
+     dava 32,14 °C contro i 35,6–35,9 delle notti, e per 30 giorni allargava il «solito» fino a nascondere una febbre). Senza
+     la notte che finisce quel giorno il giorno non ha la pelle. */
+  const tp=w? brCampioni('pel', w[0], w[1]) : [];
   s('tempPelle', brTond(brMedia(tp.map(c=>c[1]).filter(v=>v>=25 && v<=42)), 2));
   let rs=w? brCampioni('res', w[0], w[1]) : []; if(!rs.length) rs=brCampioni('res', d0, d1);
   s('resp', brTond(brMedia(rs.map(c=>c[1]).filter(v=>v>=4 && v<=40)), 1));

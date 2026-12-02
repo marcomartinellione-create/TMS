@@ -6035,8 +6035,10 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
     if (malato && i === 0) { x.resp = 17.2; x.rmssd = 38; }
     if (senzaPelle) delete x.tempPelle;
     g.push(x); } return g; };
+  /* una notte per giorno (23:00 → 07:00): la temperatura della pelle conta solo nel sonno (02/12/2026) */
+  const NOTTI = []; for (let i = 40; i >= 0; i--) NOTTI.push({ id: fa(i), inizio: fa(i + 1) + 'T23:00', fine: fa(i) + 'T07:00', fasi: [[0, 480, 'leggero']] });
   const fsmem = makeTmsFS();
-  const corpo = (gg) => J({ dati_utente: { nome: 'x', sesso: 'M', altezza: 178, nascita: '1990-01-01' }, storico_io: [], recupero: { notti: [], giorni: gg } });
+  const corpo = (gg) => J({ dati_utente: { nome: 'x', sesso: 'M', altezza: 178, nascita: '1990-01-01' }, storico_io: [], recupero: { notti: NOTTI, giorni: gg } });
   await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'leo', nome: 'Leo', creato: '2026-01-01' }, { slug: 'ugo', nome: 'Ugo', creato: '2026-01-01' }], active: 'leo' }));
   for (const s of ['leo', 'ugo']) {
     await fsmem.writeFile('TMS_Dati/' + s + '/scheda.json', J({ settimanale: [], mensile: [] }));
@@ -6060,13 +6062,26 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
     ok(/Avviso di possibile malattia/.test(d.getElementById('modal').textContent) && /Mishra/.test(d.getElementById('modal').textContent), 'l\'avviso ha il suo «?» con la nota e le fonti');
     E('closeModal()'); }
   /* tre su quattro non bastano; senza la pelle si usano gli altri tre e lo dice; dati vecchi: niente avviso */
-  { const prova = gg => JSON.parse(E('(function(){ var M=recMappa({notti:[],giorni:' + J(gg) + '.map(pulisciGiorno).filter(Boolean)}), dd=Object.keys(M).sort(); return JSON.stringify(malattiaSegnale(M, dd[dd.length-1], recYmd(new Date()))); })()'));
+  { const prova = gg => JSON.parse(E('(function(){ var M=recMappa({notti:' + J(NOTTI.filter(n => gg.some(g => g.data === n.id))) + '.map(pulisciNotte),giorni:' + J(gg) + '.map(pulisciGiorno).filter(Boolean)}), dd=Object.keys(M).sort(); return JSON.stringify(malattiaSegnale(M, dd[dd.length-1], recYmd(new Date()))); })()'));
     const tre = giorni(true); tre[tre.length - 1].rmssd = 55;
     const r3 = prova(tre), rp = prova(giorni(true, true)), rv = prova(giorni(true).slice(0, -4)), rs = prova(giorni(false));
     ok(r3.acceso === false && rs.acceso === false, 'HRV nel solito (tre segnali su quattro) o giorni normali: nessun avviso');
     ok(rp.acceso === true && J(rp.mancano) === '["tempPelle"]' && rp.segnali.length === 3 && /Senza temperatura della pelle/.test(E('malattiaMancano(' + J(rp) + ')')),
        'senza la temperatura della pelle: il segnale usa battito, respirazione e HRV e lo dice («Senza temperatura della pelle…»)');
     ok(rv.recente === false && E('malattiaAvviso(' + J(rv) + ')') === '', 'ultimo dato di 4 giorni fa: niente avviso'); }
+  /* la pelle conta SOLO nel sonno (02/12/2026, Marco: «sì per la correzione della T° corporea»): campioni finti di ottobre */
+  { const n = 1440, pel = v => { const b = Buffer.alloc(n * 2); for (let k = 0; k < n; k++) b.writeInt16LE(0x7FFF, 2 * k); Object.keys(v).forEach(m => b.writeInt16LE(Math.round(v[m] * 100), 2 * m)); return b.toString('base64'); };
+    const A = '2026-10-10', B = '2026-10-11', C = '2026-10-12', D = '2026-10-13', F = '2026-10-14';
+    const nB = { id: B, inizio: A + 'T23:00', fine: B + 'T07:00', fasi: [[0, 480, 'leggero']] }, nF = { id: F, inizio: D + 'T23:00', fine: F + 'T07:00', fasi: [[0, 480, 'leggero']] };
+    E('brCacheMetti("2026-10",' + J({ giorni: { [A]: { data: A, n, pel: pel({ 840: 31.0 }) }, [B]: { data: B, n, pel: pel({ 120: 35.6, 240: 35.8, 840: 31.0 }) }, [C]: { data: C, n, pel: pel({ 840: 32.0 }) } } }) + ')');
+    const gA = JSON.parse(E('JSON.stringify(brGiornoValori("' + A + '",' + J([nB]) + '))')), gB = JSON.parse(E('JSON.stringify(brGiornoValori("' + B + '",' + J([nB]) + '))'));
+    ok(gA && !('tempPelle' in gA) && gB.tempPelle === 35.7,
+       'pelle solo nel sonno: un giorno senza notte non ce l\'ha (la media del giorno farebbe 31,0 °C); con la notte è la media della sua finestra (35,6 e 35,8 → 35,7, il 31,0 del pomeriggio non conta)');
+    const V = JSON.parse(E('(function(){ var M=recMappa({notti:' + J([nB, nF]) + '.map(pulisciNotte), giorni:' + J([{ data: C, tempPelle: 32.14 }, { data: D, tempPelle: 32.5 }, { data: F, tempPelle: 35.8 }]) + '.map(pulisciGiorno)}), o={};' +
+      ' ' + J([A, B, C, D, F]) + '.forEach(function(d){ o[d]=recValore(M[d],"tempPelle"); }); return JSON.stringify(o); })()'));
+    ok(V[A] === null && V[B] === 35.7 && V[C] === null && V[D] === null && V[F] === 35.8,
+       'giorni vecchi: il 32,14 salvato da un telefono di prima in un giorno coi campioni non entra (vale il ricalcolo dai campioni, e senza notte niente pelle), nemmeno una media vecchia senza la notte; con la notte resta → ' + J(V));
+    E('brCache().mesi={}'); }
   /* il semaforo del Profilo: la ragione nel testo (anche per il cliente non aperto, dai suoi file), il colore non cambia */
   E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(100);
   { const sl = d.getElementById('cr-sum-leo'), su = d.getElementById('cr-sum-ugo'), led = d.getElementById('cr-led-ugo');
@@ -6088,7 +6103,8 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
   const sw = sub.window, sd = sub.window.document;
   sw.eval('ZPD=zpdVuoto(); ZPD.ultima=Date.now(); ' + J(giorni(true)) + '.forEach(function(g){ var d0=new Date(g.data+"T00:00:00").getTime();' +
     ' ZPD.s[58]=(ZPD.s[58]||[]).concat([[d0+5*3600000, g.fcRiposo]]); ZPD.s[73]=(ZPD.s[73]||[]).concat([[d0+4*3600000, g.rmssd]]);' +
-    ' ZPD.s[46]=(ZPD.s[46]||[]).concat([[d0+3*3600000, g.tempPelle]]); ZPD.s[56]=(ZPD.s[56]||[]).concat([[d0+3*3600000, g.resp]]); })');
+    ' ZPD.s[46]=(ZPD.s[46]||[]).concat([[d0+3*3600000, g.tempPelle]]); ZPD.s[56]=(ZPD.s[56]||[]).concat([[d0+3*3600000, g.resp]]);' +
+    ' ZPD.notti[g.data]={id:g.data, inizio:g.data+"T00:00", fine:g.data+"T07:00", fasi:[[0,420,"leggero"]], _da:d0-3600000, _a:d0+7*3600000}; })');
   const RT = JSON.parse(sw.eval('JSON.stringify(malTel())'));
   ok(RT && RT.acceso && RT.recente && J(RT.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) === J(R.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) && sw.eval('malRagioni(malTel())') === ragioniPC,
      'telefono: dai campioni del bracciale lo stesso segnale del PC, con le stesse ragioni → ' + sw.eval('malRagioni(malTel())') + (RT ? ' | ' + J(RT.segnali.map(x => [x.k, x.scarto])) + ' vs ' + J(R.segnali.map(x => [x.k, x.scarto])) + ' | PC: ' + ragioniPC : ''));
@@ -6098,6 +6114,12 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
      'telefono, Salute: l\'avviso in cima con le ragioni e la «i» della stessa nota');
   sw.eval('ZPD.s[73]=ZPD.s[73].map(function(v){ return [v[0], 55]; }); ZPD.ultima=Date.now()+1; salAggiornaMenu()');
   ok(sd.getElementById('sal-avviso-menu').textContent === '' && sw.eval('salHtmlMalattia()') === '', 'telefono: con l\'HRV nel solito l\'avviso sparisce');
+  /* la pelle solo nel sonno anche sul telefono: un giorno senza notte non ce l'ha, con la notte la media della sua finestra */
+  { const A = fa(3), B = fa(2), a0 = new Date(A + 'T00:00:00').getTime(), b0 = new Date(B + 'T00:00:00').getTime();
+    sw.eval('ZPD=zpdVuoto(); ZPD.notti[' + J(B) + ']={id:' + J(B) + ', inizio:' + J(A + 'T23:00') + ', fine:' + J(B + 'T07:00') + ', fasi:[[0,480,"leggero"]], _da:' + (b0 - 3600000) + ', _a:' + (b0 + 7 * 3600000) + '};' +
+      ' ZPD.s[46]=[[' + (a0 + 14 * 3600000) + ',31],[' + (b0 + 2 * 3600000) + ',35.6],[' + (b0 + 4 * 3600000) + ',35.8],[' + (b0 + 14 * 3600000) + ',31]];');
+    ok(sw.eval('JSON.stringify(zpGiornoValori(' + J(A) + '))') === 'null' && sw.eval('zpGiornoValori(' + J(B) + ').tempPelle') === 35.7,
+       'telefono: pelle solo nel sonno (giorno senza notte: niente; con la notte la media della finestra, 35,7; il 31 del pomeriggio non conta)'); }
   sub.window.close();
 }
 
