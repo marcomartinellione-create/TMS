@@ -1769,8 +1769,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(w.eval('Object.keys(SPIEG).filter(function(k){ return !(k in SPIEG_BR); }).every(function(k){ var v=SPIEG[k]; return v.t && v.a && v.dove && v.s.length>=5 && v.b.length>=1 && v.s.some(function(x){ return /spf/.test(x[1]); }); })'),
        'Note dei grafici: ognuna ha titolo, sommario, almeno 5 sezioni, una formula e la bibliografia');
     /* spiegazioni dei valori del bracciale e del suggerimento della dieta (28/11/2026): niente formule, ma le stesse parti */
-    ok(w.eval('Object.keys(SPIEG_BR).length')===11 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
-       'Spiegazioni del bracciale: 11 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta) con almeno 4 parti, le fonti e la versione inglese'); 
+    ok(w.eval('Object.keys(SPIEG_BR).length')===15 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
+       'Spiegazioni del bracciale: 15 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso) con almeno 4 parti, le fonti e la versione inglese'); 
     const copertura = {};
     ['allenamento', 'storico', 'progressi', 'corpo', 'cardio', 'alimentazione', 'analisi'].forEach(tab => {
       w.eval('showTab("' + tab + '")');
@@ -3220,10 +3220,11 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita' &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno' &&
+       Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta (e nient\'altro del corpo)'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -5858,6 +5859,384 @@ console.log('--- T17: Corpo › Recupero (sonno e dati del giorno dal bracciale)
     ok(di.dom.window.eval('DOC.recupero.notti.length') === 42 && di.dom.window.eval('DOC.recupero.giorni[41].data') === '2026-11-25' && di.errors.length === 0,
        'riaprendo l\'app il recupero si rilegge da corpo.json');
     di.dom.window.close(); }
+}
+
+console.log('--- T17b: E23 · tendenza del peso, ritmo e data prevista (PC e telefono, stessi calcoli) ---');
+{
+  /* 02/12/2026, E23 dell'elenco di Marco (fatta in autonomia, valori da confermare). Scenario autosufficiente (gira anche in CI):
+     le date sono relative a oggi. Si salva solo il peso obiettivo; tendenza, ritmo e data si ricalcolano. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  /* 90 giorni di pesate (una al giorno, fino a ieri) che scendono di 0,4 kg a settimana: la tendenza ha lo stesso ritmo */
+  const PES = []; for (let i = 90; i >= 1; i--) PES.push({ id: fa(i) + 'T07:00:00|x', data: fa(i), ora: '07:00:00', peso: +(82 - (90 - i) * 0.4 / 7).toFixed(2) });
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'pino', nome: 'Pino', creato: '2026-01-01' }], active: 'pino' }));
+  await fsmem.writeFile('TMS_Dati/pino/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/pino/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/pino/corpo.json', J({ dati_utente: { nome: 'Pino', sesso: 'M', altezza: 180, nascita: '1990-05-01', peso: 78, livello_attivita: 1.5, peso_obiettivo: 75 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/pino/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* la tendenza: 10 % al giorno, 1 − 0,9^g fra pesate distanti g giorni; lo stesso giorno conta il primo */
+  { const a = JSON.parse(E('JSON.stringify(pesoTendenza([{data:"2026-01-01",peso:80},{data:"2026-01-02",peso:81},{data:"2026-01-02",peso:90},{data:"2026-01-09",peso:81}]))'));
+    ok(a.length === 3 && Math.abs(a[1].t - 80.1) < 1e-9 && Math.abs(a[2].t - (80.1 + (1 - Math.pow(0.9, 7)) * 0.9)) < 1e-9,
+       'tendenza: 80 → 81 il giorno dopo = 80,1 (10 %); una settimana dopo il 52 % della strada; il secondo peso dello stesso giorno non conta'); }
+  /* gli stati del ritmo e della data */
+  { const R = (punti, ob, oggi) => JSON.parse(E('JSON.stringify(pesoRitmo(pesoTendenza(' + J(punti) + '),' + J(ob) + ',' + J(oggi) + '))'));
+    const P = (n, f) => Array.from({ length: n }, (_, i) => ({ data: '2026-03-' + String(i + 1).padStart(2, '0'), peso: f(i) }));
+    ok(R(P(3, () => 80), 0, '2026-03-05').manca === 'punti' && R(P(20, () => 80), 0, '2026-05-30').manca === 'vecchia',
+       'ritmo: con meno di 14 giorni di pesate «servono pesate in almeno 2 settimane»; ultima pesata di più di 28 giorni fa: niente ritmo');
+    const fermo = R(P(20, () => 80), 70, '2026-03-20');
+    ok(Math.abs(fermo.settimana) < 1e-9 && fermo.stato === 'fermo' && R(P(20, () => 80), 80.2, '2026-03-20').stato === 'raggiunto',
+       'peso fermo: ritmo 0, «col peso stabile nessuna data»; a 0,2 kg dall\'obiettivo: «raggiunto»');
+    ok(R(P(28, i => 80 + i * 0.05), 75, '2026-03-28').stato === 'lontano' && R(P(28, i => 80 - i * 0.02), 60, '2026-03-28').stato === 'oltre',
+       'tendenza che sale con l\'obiettivo sotto: «va dall\'altra parte»; 20 kg a meno di 0,1 kg a settimana: «più di un anno»'); }
+  /* i punti del PC: pesate (una al giorno) + misure a mano nelle settimane senza pesate, il giovedì */
+  { const r = JSON.parse(E('(function(){ var T={pesate:[{id:"a",data:"2026-11-24",ora:"08:00",peso:80},{id:"b",data:"2026-11-24",ora:"07:00",peso:81}], storico_io:[{scheda:202648,peso:79},{scheda:202647,peso:82},{scheda:202646,pesate:1}]}; return JSON.stringify(pesoPunti(T)); })()'));
+    ok(r.length === 2 && r[0].data === '2026-11-19' && r[0].peso === 82 && r[0].mano === true && r[1].data === '2026-11-24' && r[1].peso === 81,
+       'punti: la prima pesata del giorno; la misura a mano conta solo nelle settimane senza pesate, al giovedì (19/11 per la settimana del 16/11)'); }
+  /* le pesate arrivano come dal telefono: Corpo › Misure, grafico Peso con la tendenza e la riga */
+  await E('pesateUnisci(DOC,' + J(PES) + ',function(){ return Promise.resolve(true); })'); E('persist("corpo"); showTab("corpo")'); await settle(200);
+  const ritmo = JSON.parse(E('JSON.stringify(pesoTendenzaCorpo().ritmo)'));
+  ok(Math.abs(ritmo.settimana + 0.4) < 0.01 && ritmo.stato === 'data' && ritmo.ultima === fa(1), 'ritmo dalle pesate: −0,40 kg a settimana; obiettivo 75 kg in direzione giusta → una data');
+  const riga = d.querySelector('#panel-corpo .peso-tend'), testoRiga = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
+  ok(/^tendenza −0,4 kg a settimana · obiettivo 75 kg verso il \d\d\/\d\d(\/\d\d)?$/.test(testoRiga) && E('pesoRigaTendenza(pesoTendenzaCorpo().ritmo)') === testoRiga,
+     'Corpo › Misure: sotto il grafico Peso «tendenza −0,4 kg a settimana · obiettivo 75 kg verso il …» → ' + testoRiga);
+  { const g = [...d.querySelectorAll('#panel-corpo .chart-box svg.graf-lin')].map(s => s.getAttribute('data-g')).find(x => /Tendenza/.test(x || ''));
+    ok(!!g && JSON.parse(g).s.length === 2, 'grafico Peso: la linea della tendenza accanto a quella del peso');
+    const b = riga && riga.querySelector('[data-spieg="peso-tendenza"]'); if (b) b.click(); await settle(30);
+    ok(!!b && /Tendenza del peso, ritmo e data prevista/.test(d.getElementById('modal').textContent) && /Walker/.test(d.getElementById('modal').textContent), 'la riga ha il suo «?» con la nota (metodo, esempio, fonti)');
+    E('closeModal()'); }
+  /* il peso obiettivo: Profilo › Modifica parametri; è il solo dato che si salva */
+  E('anagraficaModal()'); await settle(30);
+  ok(d.getElementById('m-pesobj').value === '75', 'Modifica parametri: il campo «Peso obiettivo (kg)» col valore del profilo');
+  d.getElementById('m-pesobj').value = '74.5'; d.getElementById('m-ok').click(); await settle(500);
+  { const co = JSON.parse(await fsmem.readFile('TMS_Dati/pino/corpo.json'));
+    ok(co.dati_utente.peso_obiettivo === 74.5 && !/"t":|tendenza|settimana"/.test(J(co)), 'salvato il peso obiettivo (74,5) e nient\'altro: tendenza e ritmo non finiscono in corpo.json'); }
+  E('anagraficaModal()'); await settle(30); d.getElementById('m-pesobj').value = ''; d.getElementById('m-ok').click(); await settle(500);
+  ok(E('DOC.dati_utente.peso_obiettivo') === undefined && E('pesoRigaTendenza(pesoTendenzaCorpo().ritmo)') === 'tendenza −0,4 kg a settimana', 'obiettivo vuoto: tolto, la riga dice solo la tendenza');
+  E('DOC.dati_utente.peso_obiettivo=75');
+  /* al telefono: obiettivo e gli stessi punti degli ultimi 120 giorni */
+  const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)'));
+  ok(corpoTel.peso_obiettivo === 75 && corpoTel.pesi.length === 90 && corpoTel.pesi[89][0] === fa(1) && corpoTel.pesi[0][1] === 82, 'scheda per il telefono: peso obiettivo e i punti [data, kg] che usa il PC');
+  const rigaPC = E('pesoRigaTendenza(pesoTendenzaCorpo().ritmo)');
+  /* EN */
+  ok(E('LANG="en"; var x=pesoRigaTendenza(pesoTendenzaCorpo().ritmo); LANG="it"; x').startsWith('trend −0,4 kg a week · target 75 kg around '), 'EN: «trend −0,4 kg a week · target 75 kg around …»');
+  ok(errors.length === 0, 'E23 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+
+  /* il telefono: stessi calcoli sugli stessi punti (gli ultimi 10 giorni anche fra le sue pesate, una tolta sul PC e una nuova) */
+  const mie = PES.slice(-10).map(p => Object.assign({}, p)); mie.push({ id: 'tolta', data: fa(5), ora: '06:00:00', peso: 70 });
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'pino', nome: 'Pino' }, esportata: fa(0),
+    corpo: Object.assign({ altezza: 180, sesso: 'M', eta: 36 }, corpoTel), riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.localStorage.setItem('tms-pesate-pino', J(mie)); win.scrollTo = () => {};
+      win.tmsBLE = { prepara: async () => ({ ok: true }), cerca: async () => {}, fermaRicerca: async () => {}, collega: async () => {}, scrivi: async () => {}, stacca: async () => {} }; } });
+  await settle(300);
+  const sw = sub.window, sd = sw.document;
+  ok(Math.abs(JSON.parse(sw.eval('JSON.stringify(pesTendenza([{data:"2026-01-01",peso:80},{data:"2026-01-02",peso:81},{data:"2026-01-02",peso:90},{data:"2026-01-09",peso:81}]))'))[2].t - (80.1 + (1 - Math.pow(0.9, 7)) * 0.9)) < 1e-9,
+     'telefono: la tendenza con la stessa formula del PC');
+  ok(sw.eval('pesPuntiTendenza().length') === 90 && sw.eval('pesPuntiTendenza().some(function(p){ return p.peso===70; })') === false,
+     'telefono: usa i punti del PC; una sua pesata più vecchia dell\'ultimo giorno del PC e che il PC non ha (tolta lì) non conta');
+  ok(sw.eval('pesRigaTendenza(pesRitmo(pesTendenza(pesPuntiTendenza()), SCHEDA.corpo.peso_obiettivo, dataLoc(new Date())))') === rigaPC, 'telefono: la stessa riga del PC → ' + rigaPC);
+  sd.getElementById('vai-bil').click(); await settle(80);
+  const and = sd.getElementById('bil-and'), rt = and && and.querySelector('.bil-tend-riga');
+  ok(!!and.querySelector('svg .bil-tend') && !!rt && rt.textContent.trim().startsWith(rigaPC), 'Bilancia › Andamento del peso: la linea tratteggiata della tendenza e sotto la stessa riga del PC');
+  rt.querySelector('[data-info="peso-tendenza"]').click(); await settle(20);
+  ok(sd.getElementById('infov').style.display === 'flex' && /Tendenza del peso, ritmo e data prevista/.test(sd.getElementById('info-corpo').textContent), 'telefono: la «i» apre la stessa nota del PC');
+  sw.eval('PESATE.push({id:"oggi", data:dataLoc(new Date()), ora:"07:00:00", peso:76}); renderAndamento()');
+  ok(sw.eval('pesPuntiTendenza().length') === 91, 'telefono: una pesata nuova, dopo l\'ultimo giorno del PC, entra subito nella tendenza');
+  sub.window.close();
+}
+
+console.log('--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi calcoli) ---');
+{
+  /* 02/12/2026, C17 dell'elenco di Marco (fatta in autonomia, valori da confermare): bisogno per età (centro della fascia NSF) o
+     scritto dal coach; debito = somma di (bisogno − dormito) delle notti dei 7 giorni fino all'ultima. Si salva solo il bisogno scritto. */
+  const { generaRecuperoFinto } = require(path.join(ROOT, 'tools', 'recupero-finto.js'));
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const finti = generaRecuperoFinto({ giorni: 21, seme: 11, fine: '2026-11-25' });
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'sara', nome: 'Sara', creato: '2026-01-01' }], active: 'sara' }));
+  await fsmem.writeFile('TMS_Dati/sara/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/sara/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/sara/corpo.json', J({ dati_utente: { nome: 'Sara', sesso: 'F', altezza: 165, nascita: '1955-03-01', peso: 60 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/sara/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  const B = (eta, s) => JSON.parse(E('JSON.stringify(sonnoBisogno(' + J(eta) + ',' + J(s) + '))'));
+  ok(B(30, '').ore === 8 && B(30, '').fonte === 'eta' && B(70, '').ore === 7.5 && B(16, '').ore === 9 && B(10, '').ore === 10 && B(0, '').ore === 8 && B(0, '').fonte === 'adulti' &&
+     B(30, 6.5).ore === 6.5 && B(30, 6.5).fonte === 'coach' && B(30, 20).ore === 8,
+     'bisogno: 8 h da 18 a 64 anni, 7 h 30 dai 65, 9 h da 14 a 17, 10 h sotto i 14; senza età quello degli adulti; quello scritto dal coach (4–12 h) vale sopra tutti');
+  /* l'esempio della nota: 6 h 30, 7, 7 h 15, 8 h 30, 6 h 45, 7 h 30, 7 h con bisogno 8 h → 5 h 30; una notte di 8 giorni prima non conta */
+  { const N = [[18, 600], [19, 390], [20, 420], [21, 435], [22, 510], [23, 405], [24, 450], [25, 420]].map(x => ({ id: '2026-11-' + x[0], min: x[1] }));
+    const r = JSON.parse(E('JSON.stringify(sonnoDebito(' + J(N) + ',8))'));
+    ok(r.min === 330 && r.notti === 7 && r.fine === '2026-11-25' && E('sonnoRiga(sonnoBisogno(30,""), sonnoDebito(' + J(N) + ',8))') === 'bisogno 8 h (per l’età) · debito degli ultimi 7 giorni 5 h 30',
+       'debito: l\'esempio della nota = 5 h 30 sulle 7 notti fino all\'ultima (quella di 8 giorni prima non conta)');
+    ok(E('sonnoRiga(sonnoBisogno(30,""), sonnoDebito(' + J(N.slice(-5).map(n => ({ id: n.id, min: 600 }))) + ',8))') === 'bisogno 8 h (per l’età) · nessun debito negli ultimi 7 giorni (5 notti)',
+       'debito: le notti lunghe ripagano (mai sotto zero) e la riga dice quante notti ha contato'); }
+  /* Corpo › Recupero */
+  E('recuperoUnisci(DOC,' + J(finti) + '); corpoVistaImposta("recupero"); recuperoPer=30; showTab("corpo")'); await settle(300);
+  const atteso = (() => { const nt = finti.notti.filter(n => n.id >= '2026-11-19'); let s = 0; nt.forEach(n => { s += 7.5 * 60 - n.fasi.filter(f => f[2] !== 'sveglio').reduce((a, f) => a + f[1] - f[0], 0); }); return Math.max(0, Math.round(s)); })();
+  const riga = d.querySelector('#recupero-box .recu-notte .recu-bisogno'), testo = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
+  ok(testo === E('sonnoProfilo(recuperoNorm(DOC.recupero).notti).riga') && testo.startsWith('bisogno 7 h 30 (per l’età) · ') && (atteso ? testo.includes(E('sonnoDurata(' + atteso + ')')) : /nessun debito/.test(testo)),
+     'Recupero › Ultima notte: «bisogno 7 h 30 (per l’età)» (71 anni) e il debito dei 7 giorni → ' + testo);
+  ok(!!d.querySelector('#recupero-box svg.recu-barre line.recu-bisogno-l') && /bisogno 7 h 30/.test(d.querySelector('#recupero-box svg.recu-barre').parentNode.querySelector('h4').textContent),
+     'Sonno per fase: la linea del bisogno nel grafico e nel titolo');
+  riga.querySelector('[data-spieg="br-sonno-bisogno"]').click(); await settle(30);
+  ok(/Bisogno e debito di sonno/.test(d.getElementById('modal').textContent) && /Van Dongen/.test(d.getElementById('modal').textContent), 'la riga ha il suo «?» con la nota e le fonti');
+  E('closeModal()');
+  /* il bisogno personale: Profilo › Modifica parametri, l'unico dato che si salva; va al telefono */
+  E('anagraficaModal()'); await settle(30);
+  ok(d.getElementById('m-sonno').value === '' && d.getElementById('m-sonno').getAttribute('placeholder') === '7.5', 'Modifica parametri: «Bisogno di sonno (ore)» vuoto, col valore per l\'età come suggerimento');
+  d.getElementById('m-sonno').value = '8.5'; d.getElementById('m-ok').click(); await settle(500);
+  { const co = JSON.parse(await fsmem.readFile('TMS_Dati/sara/corpo.json'));
+    ok(co.dati_utente.sonno_bisogno === 8.5 && !/debito|dormito/.test(J(co)) && E('costruisciSchedaJSON({}, false).corpo.sonno_bisogno') === 8.5,
+       'salvato solo il bisogno scritto (8,5 h), che va al telefono con la scheda; debito e dormito non si salvano'); }
+  E('showTab("corpo")'); await settle(200);
+  const rigaCoach = d.querySelector('#recupero-box .recu-bisogno').textContent.replace(/\?\s*$/, '').trim();
+  ok(rigaCoach.startsWith('bisogno 8 h 30 (scritto dal coach) · '), 'col bisogno del coach la riga lo dice → ' + rigaCoach);
+  ok(E('LANG="en"; var x=sonnoProfilo(recuperoNorm(DOC.recupero).notti).riga; LANG="it"; x').startsWith('need 8 h 30 (written by the coach) · '), 'EN: «need 8 h 30 (written by the coach) · …»');
+  ok(errors.length === 0, 'C17 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* il telefono: con le stesse notti e lo stesso bisogno, la stessa riga in Salute › Ultimo riposo */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'sara', nome: 'Sara' }, esportata: '2026-11-25',
+    corpo: { altezza: 165, sesso: 'F', eta: 71, sonno_bisogno: 8.5 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 40, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {}; } });
+  await settle(300);
+  const sw = sub.window;
+  sw.eval('ZPD=zpdVuoto(); ' + J(finti.notti) + '.forEach(function(n){ ZPD.notti[n.id]=n; })');
+  ok(sw.eval('sonRigaTel()') === rigaCoach, 'telefono: la stessa riga del PC (stessi calcoli) → ' + sw.eval('sonRigaTel()'));
+  ok(/bisogno 8 h 30/.test(sw.eval('salHtmlBisogno()')) && /data-info="br-sonno-bisogno"/.test(sw.eval('salHtmlBisogno()')) && sw.eval('"br-sonno-bisogno" in SAL_INFO.it'),
+     'telefono: la riga in Ultimo riposo con la «i» della stessa nota');
+  sw.eval('SCHEDA.corpo.sonno_bisogno=0');
+  ok(sw.eval('sonRigaTel()').startsWith('bisogno 7 h 30 (per l’età)'), 'telefono: senza bisogno del coach quello per l\'età (dall\'età della scheda)');
+  sub.window.close();
+}
+
+console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo del Profilo, telefono) ---');
+{
+  /* 02/12/2026, C14 dell'elenco di Marco (fatta in autonomia, valori da confermare): battito a riposo, pelle e respirazione sopra
+     il solito e HRV sotto, sull'ultimo giorno o su quello prima; mai una diagnosi; niente si salva. Date relative a oggi. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  /* 40 giorni normali (piccole oscillazioni fisse), poi ieri battito e pelle alti, oggi respirazione alta e HRV bassa */
+  const onda = [0, 1, -1, 0.5, -0.5, 1, 0, -1];
+  const giorni = (malato, senzaPelle) => { const g = []; for (let i = 40; i >= 0; i--) { const o = onda[i % onda.length];
+    const x = { data: fa(i), fcRiposo: 54 + o, tempPelle: +(33.6 + o * 0.1).toFixed(2), resp: +(14.5 + o * 0.3).toFixed(1), rmssd: 55 + Math.round(o * 3), passi: 8000 };   /* RMSSD intero, come lo arrotondano PC e telefono dai campioni */
+    if (malato && i === 1) { x.fcRiposo = 61; x.tempPelle = 34.4; }
+    if (malato && i === 0) { x.resp = 17.2; x.rmssd = 38; }
+    if (senzaPelle) delete x.tempPelle;
+    g.push(x); } return g; };
+  const fsmem = makeTmsFS();
+  const corpo = (gg) => J({ dati_utente: { nome: 'x', sesso: 'M', altezza: 178, nascita: '1990-01-01' }, storico_io: [], recupero: { notti: [], giorni: gg } });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'leo', nome: 'Leo', creato: '2026-01-01' }, { slug: 'ugo', nome: 'Ugo', creato: '2026-01-01' }], active: 'leo' }));
+  for (const s of ['leo', 'ugo']) {
+    await fsmem.writeFile('TMS_Dati/' + s + '/scheda.json', J({ settimanale: [], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + s + '/storico.json', '[]');
+    await fsmem.writeFile('TMS_Dati/' + s + '/alimentazione.json', J({ bulk: [], mant: [], cut: [] })); }
+  await fsmem.writeFile('TMS_Dati/leo/corpo.json', corpo(giorni(true)));
+  await fsmem.writeFile('TMS_Dati/ugo/corpo.json', corpo(giorni(true)));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  const R = JSON.parse(E('JSON.stringify(malattiaDOC())'));
+  ok(R && R.acceso && R.recente && R.segnali.length === 4 && R.segnali.every(x => !x.dentro) && R.mancano.length === 0 && R.giorni[1] === fa(0) &&
+     R.segnali.find(x => x.k === 'fcRiposo').giorno === fa(1) && R.segnali.find(x => x.k === 'rmssd').scarto < 0,
+     'segnale: battito e pelle sopra ieri, respirazione sopra e HRV sotto oggi → tutti e quattro in due giorni di fila: «possibile»');
+  E('corpoVistaImposta("recupero"); showTab("corpo")'); await settle(300);
+  { const av = d.getElementById('malattia-avviso'), box = d.getElementById('recupero-box');
+    ok(!!av && box.firstElementChild && box.querySelector('.recu-testa').nextElementSibling === av && /Possibile inizio di malattia/.test(av.textContent) &&
+       /battito a riposo \+7 bpm sul suo solito/.test(av.textContent) && /HRV −\d+ ms sul suo solito/.test(av.textContent) && /Non è una diagnosi/.test(av.textContent),
+       'Recupero: l\'avviso in cima (sopra le tessere) con le ragioni e «non è una diagnosi» → ' + (av ? av.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : '—'));
+    av.querySelector('[data-spieg="br-malattia"]').click(); await settle(30);
+    ok(/Avviso di possibile malattia/.test(d.getElementById('modal').textContent) && /Mishra/.test(d.getElementById('modal').textContent), 'l\'avviso ha il suo «?» con la nota e le fonti');
+    E('closeModal()'); }
+  /* tre su quattro non bastano; senza la pelle si usano gli altri tre e lo dice; dati vecchi: niente avviso */
+  { const prova = gg => JSON.parse(E('(function(){ var M=recMappa({notti:[],giorni:' + J(gg) + '.map(pulisciGiorno).filter(Boolean)}), dd=Object.keys(M).sort(); return JSON.stringify(malattiaSegnale(M, dd[dd.length-1], recYmd(new Date()))); })()'));
+    const tre = giorni(true); tre[tre.length - 1].rmssd = 55;
+    const r3 = prova(tre), rp = prova(giorni(true, true)), rv = prova(giorni(true).slice(0, -4)), rs = prova(giorni(false));
+    ok(r3.acceso === false && rs.acceso === false, 'HRV nel solito (tre segnali su quattro) o giorni normali: nessun avviso');
+    ok(rp.acceso === true && J(rp.mancano) === '["tempPelle"]' && rp.segnali.length === 3 && /Senza temperatura della pelle/.test(E('malattiaMancano(' + J(rp) + ')')),
+       'senza la temperatura della pelle: il segnale usa battito, respirazione e HRV e lo dice («Senza temperatura della pelle…»)');
+    ok(rv.recente === false && E('malattiaAvviso(' + J(rv) + ')') === '', 'ultimo dato di 4 giorni fa: niente avviso'); }
+  /* il semaforo del Profilo: la ragione nel testo (anche per il cliente non aperto, dai suoi file), il colore non cambia */
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(100);
+  { const sl = d.getElementById('cr-sum-leo'), su = d.getElementById('cr-sum-ugo'), led = d.getElementById('cr-led-ugo');
+    ok(sl && /possibile malattia/.test(sl.textContent) && su && /possibile malattia/.test(su.textContent) && /possibile malattia \(battito a riposo/.test(led.title) && E('cruscottoCache.find(function(x){return x.slug==="ugo";}).level') === 'none',
+       'Profilo: «possibile malattia» nel testo del semaforo del cliente aperto e di quello non aperto, le ragioni al passaggio del mouse; il colore resta quello di prima'); }
+  ok(!/acceso|malattia/.test(fsmem._files.get('TMS_Dati/leo/corpo.json')), 'niente si salva');
+  ok(E('LANG="en"; var x=malattiaRagioni(malattiaDOC()); LANG="it"; x').startsWith('resting heart rate +7 bpm from their usual'), 'EN: le ragioni in inglese');
+  const ragioniPC = E('malattiaRagioni(malattiaDOC())');
+  ok(errors.length === 0, 'C14 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* il telefono: gli stessi giorni come campioni del bracciale → lo stesso segnale, in cima a Salute e una riga nel menu */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'leo', nome: 'Leo' }, esportata: fa(0),
+    corpo: { altezza: 178, sesso: 'M', eta: 36 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {};
+      win.tmsBLE = { prepara: async () => ({ ok: true }), cerca: async () => {}, fermaRicerca: async () => {}, collega: async () => {}, scrivi: async () => {}, stacca: async () => {} }; } });
+  await settle(300);
+  const sw = sub.window, sd = sub.window.document;
+  sw.eval('ZPD=zpdVuoto(); ZPD.ultima=Date.now(); ' + J(giorni(true)) + '.forEach(function(g){ var d0=new Date(g.data+"T00:00:00").getTime();' +
+    ' ZPD.s[58]=(ZPD.s[58]||[]).concat([[d0+5*3600000, g.fcRiposo]]); ZPD.s[73]=(ZPD.s[73]||[]).concat([[d0+4*3600000, g.rmssd]]);' +
+    ' ZPD.s[46]=(ZPD.s[46]||[]).concat([[d0+3*3600000, g.tempPelle]]); ZPD.s[56]=(ZPD.s[56]||[]).concat([[d0+3*3600000, g.resp]]); })');
+  const RT = JSON.parse(sw.eval('JSON.stringify(malTel())'));
+  ok(RT && RT.acceso && RT.recente && J(RT.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) === J(R.segnali.map(x => [x.k, Math.round(x.scarto * 100)])) && sw.eval('malRagioni(malTel())') === ragioniPC,
+     'telefono: dai campioni del bracciale lo stesso segnale del PC, con le stesse ragioni → ' + sw.eval('malRagioni(malTel())') + (RT ? ' | ' + J(RT.segnali.map(x => [x.k, x.scarto])) + ' vs ' + J(R.segnali.map(x => [x.k, x.scarto])) + ' | PC: ' + ragioniPC : ''));
+  sw.eval('salAggiornaMenu()');
+  ok(/Possibile inizio di malattia/.test(sd.getElementById('sal-avviso-menu').textContent) && !!sd.querySelector('#sal-avviso-menu [data-salmal]'), 'telefono, menu: una riga nello spazio avvisi che porta a Salute');
+  ok(/Possibile inizio di malattia/.test(sw.eval('salHtmlMalattia()')) && /data-info="br-malattia"/.test(sw.eval('salHtmlMalattia()')) && sw.eval('"br-malattia" in SAL_INFO.it'),
+     'telefono, Salute: l\'avviso in cima con le ragioni e la «i» della stessa nota');
+  sw.eval('ZPD.s[73]=ZPD.s[73].map(function(v){ return [v[0], 55]; }); ZPD.ultima=Date.now()+1; salAggiornaMenu()');
+  ok(sd.getElementById('sal-avviso-menu').textContent === '' && sw.eval('salHtmlMalattia()') === '', 'telefono: con l\'HRV nel solito l\'avviso sparisce');
+  sub.window.close();
+}
+
+console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefono, stessi calcoli) ---');
+{
+  /* 02/12/2026, E21 dell'elenco di Marco (fatta in autonomia, valori da confermare): consumo = kcal del piano nei giorni
+     «seguita» − ritmo del peso (E23) ÷ 7 × 7.700, sui 28 giorni fino all'ultima pesata; serve l'80 % dei giorni segnati. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  const PES = []; for (let i = 90; i >= 1; i--) PES.push({ id: fa(i) + 'T07:00:00|x', data: fa(i), ora: '07:00:00', peso: +(82 - (90 - i) * 0.4 / 7).toFixed(2) });
+  /* segnata «seguita» 25 dei 28 giorni fino all'ultima pesata (ieri), 2 «non seguita», 1 non segnato */
+  const ader = {}; for (let i = 1; i <= 28; i++) ader[fa(i)] = { v: (i === 5 || i === 9) ? 'no' : 'si' }; delete ader[fa(12)];
+  const righe = [{ pasto: 'Pranzo', alimento: 'Fiocchi di avena', grammi: 500 }];
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'rino', nome: 'Rino', creato: '2026-01-01' }], active: 'rino' }));
+  await fsmem.writeFile('TMS_Dati/rino/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/rino/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/rino/corpo.json', J({ dati_utente: { nome: 'Rino', sesso: 'M', altezza: 180, nascita: '1990-05-01', peso: 78, metab_basale: 1750, livello_attivita: 1.5, faseAlim: 'cut' }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/rino/alimentazione.json', J({ bulk: [], mant: [], cut: righe, periodi: [{ fase: 'cut', dal: fa(70), al: '', righe: righe }], aderenza: ader }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* il calcolo puro: l'esempio della nota */
+  { const G = n => Array.from({ length: 28 }, (_, i) => ({ data: 'g' + i, kcal: 2200, v: i < n ? 'si' : '' }));
+    const r = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(25)) + '))')), r2 = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(20)) + '))'));
+    ok(r.kcal === 2640 && E('consumoRiga(' + J(r) + ')') === 'consumo dal peso: ' + E('nf(2640,0)') + ' kcal (25 giorni segnati su 28)', 'calcolo: piano da 2.200 kcal seguito 25 giorni su 28, peso −0,4 kg a settimana → 2.640 kcal');
+    ok(r2.manca === 'dieta' && E('consumoRiga(' + J(r2) + ')') === 'consumo dal peso: servono 23 giorni su 28 con la dieta segnata «seguita» (finora 20)' &&
+       E('consumoRiga(consumoDalPeso(null,[]))') === 'consumo dal peso: servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni',
+       'se i dati non bastano la riga dice cosa manca (giorni segnati sotto l\'80 %, oppure il ritmo del peso)'); }
+  await E('pesateUnisci(DOC,' + J(PES) + ',function(){ return Promise.resolve(true); })'); E('persist("corpo"); showTab("alimentazione")'); await settle(300);
+  const kPiano = E('consumoPianoDi("' + fa(3) + '")'), ritmo = E('pesoTendenzaCorpo().ritmo.settimana');
+  const atteso = Math.round((kPiano - ritmo / 7 * 7700) / 10) * 10;
+  const riga = d.querySelector('#panel-alimentazione .ds-peso'), testo = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
+  ok(kPiano > 1000 && testo === 'consumo dal peso: ' + E('nf(' + atteso + ',0)') + ' kcal (25 giorni segnati su 28)',
+     'Alimentazione › Suggerimento: «consumo dal peso: … kcal (25 giorni segnati su 28)» (piano ' + kPiano + ' kcal, ritmo ' + (ritmo && ritmo.toFixed(2)) + ') → ' + testo);
+  ok(!!riga.querySelector('[data-spieg="consumo-dal-peso"]') && d.querySelectorAll('#panel-alimentazione [data-ds-base]').length === 2 && d.querySelector('#panel-alimentazione [data-ds-base="stima"]').classList.contains('is-on'),
+     'la riga ha il suo «?» e sotto la scelta «stimato / dal peso» (di serie lo stimato)');
+  const consumoStimato = d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent;
+  d.querySelector('#panel-alimentazione [data-ds-base="peso"]').click(); await settle(100);
+  ok(d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent === E('nf(' + atteso + ',0)') + ' kcal' && /dal peso e dalla dieta segnata/.test(d.querySelector('#panel-alimentazione .ds-box').textContent) &&
+     d.querySelector('#panel-alimentazione [data-ds-base="peso"]').classList.contains('is-on'),
+     'scelto «dal peso»: il suggerimento parte da quel consumo (prima ' + consumoStimato + ')');
+  { const co = J(JSON.parse(await fsmem.readFile('TMS_Dati/rino/corpo.json'))) + (fsmem._files.get('TMS_Dati/rino/alimentazione.json') || '');
+    ok(!/consumo|dsBase|peso"\s*:\s*"peso/.test(co.replace(/"peso":\s*[\d.]+/g, '')), 'niente si salva (né il consumo né la scelta)'); }
+  d.querySelector('#panel-alimentazione [data-ds-base="stima"]').click(); await settle(100);
+  ok(d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent === consumoStimato, 'di nuovo «stimato»: torna il consumo di prima');
+  ok(E('LANG="en"; var x=consumoRiga(consumoProfilo()); LANG="it"; x').startsWith('use from weight: '), 'EN: «use from weight: …»');
+  const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)')), dieteTel = JSON.parse(E('JSON.stringify(dietePerTelefono())'));
+  const rigaPC = E('consumoRiga(consumoProfilo())');
+  ok(dieteTel.length === 1 && dieteTel[0].kcal === kPiano, 'al telefono vanno i periodi degli ultimi 60 giorni coi totali del piano (arrotondati come sul PC)');
+  ok(errors.length === 0, 'E21 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* il telefono: stessi punti del peso, stessi periodi, i giorni segnati sul telefono → la stessa riga */
+  const segni = {}; Object.keys(ader).forEach(k => { segni[k] = ader[k].v; });
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'rino', nome: 'Rino' }, esportata: fa(0),
+    corpo: Object.assign({}, corpoTel, { eta: 36 }), diete: dieteTel, riscaldamento: [], ultima: {}, video: {},
+    dieta: { fase: 'cut', label: 'Cut', tot: { kcal: kPiano, proteine: 60, carboidrati: 300, grassi: 30, fibre: 40 }, righe: [{ pasto: 'Pranzo', alimento: 'Fiocchi di avena', grammi: 500, kcal: kPiano }] },
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {};
+      win.localStorage.setItem('tms-dieta-rino', J({ dal: fa(70), giorni: segni })); } });
+  await settle(300);
+  const sw = sub.window;
+  /* stessi numeri; il telefono scrive le migliaia col punto (salNum), il PC con nf: si confrontano senza */
+  const senzaMigliaia = s => String(s).replace(/(\d)\.(\d{3})/g, '$1$2');
+  ok(senzaMigliaia(sw.eval('cpRiga(cpTel())')) === senzaMigliaia(rigaPC), 'telefono: la stessa riga del PC → ' + sw.eval('cpRiga(cpTel())') + ' | PC: ' + rigaPC);
+  ok(/consumo dal peso/.test(sw.eval('salHtmlDieta()')) && /data-info="consumo-dal-peso"/.test(sw.eval('salHtmlDieta()')) && sw.eval('"consumo-dal-peso" in SAL_INFO.it'),
+     'telefono, Salute: la riga nel suggerimento della dieta, con la «i» della stessa nota');
+  sub.window.close();
+}
+
+console.log('--- T17f: F27 · tutti i clienti in una vista (Profilo: righe allargate, voci cliccabili, ordine) ---');
+{
+  /* 02/12/2026, F27 dell'elenco di Marco (fatta in autonomia, valori da confermare). Sola lettura; date relative a oggi. */
+  const J = o => JSON.stringify(o);
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  const onda = [0, 1, -1, 0.5, -0.5, 1, 0, -1];
+  const malato = []; for (let i = 40; i >= 0; i--) { const o = onda[i % onda.length];
+    const x = { data: fa(i), fcRiposo: 54 + o, tempPelle: +(33.6 + o * 0.1).toFixed(2), resp: +(14.5 + o * 0.3).toFixed(1), rmssd: 55 + Math.round(o * 3) };
+    if (i === 1) { x.fcRiposo = 61; x.tempPelle = 34.4; } if (i === 0) { x.resp = 17.2; x.rmssd = 38; } malato.push(x); }
+  const ader = {}; [1, 2, 3, 4].forEach(i => { ader[fa(i)] = { v: 'si' }; }); ader[fa(5)] = { v: 'no' }; ader[fa(9)] = { v: 'no' };
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'cris', nome: 'Cris', creato: '2026-01-01' }, { slug: 'bea', nome: 'Bea', creato: '2026-01-01' }, { slug: 'ada', nome: 'Ada', creato: '2026-01-01' }], active: 'ada' }));
+  for (const s of ['ada', 'bea', 'cris']) { await fsmem.writeFile('TMS_Dati/' + s + '/storico.json', '[]'); await fsmem.writeFile('TMS_Dati/' + s + '/scheda.json', J({ settimanale: [], mensile: [] })); }
+  await fsmem.writeFile('TMS_Dati/ada/scheda.json', J({ settimanale: [
+    { giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00' },
+    { giorno: 'Giorno 1', esercizio: 'Panca piana con bilanciere', serie: 3, rip: 5, peso: 60, rest: '2:00' },
+    { giorno: 'Giorno 2', esercizio: 'Stacco da terra', serie: 3, rip: 5, peso: 100, rest: '3:00' }], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/ada/corpo.json', J({ dati_utente: { nome: 'Ada', sesso: 'F', altezza: 165 }, storico_io: [],
+    pesate: [{ id: 'p1', data: fa(10), ora: '07:00', peso: 60.4 }, { id: 'p2', data: fa(3), ora: '07:00', peso: 60.1 }] }));
+  await fsmem.writeFile('TMS_Dati/ada/alimentazione.json', J({ bulk: [], mant: [], cut: [], aderenza: ader }));
+  await fsmem.writeFile('TMS_Dati/bea/corpo.json', J({ dati_utente: { nome: 'Bea', sesso: 'F' }, storico_io: [], recupero: { notti: [], giorni: malato } }));
+  await fsmem.writeFile('TMS_Dati/bea/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  await fsmem.writeFile('TMS_Dati/cris/corpo.json', J({ dati_utente: { nome: 'Cris' }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/cris/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* una seduta di questa settimana salvata nello Storico (Giorno 1) */
+  E('(function(){ var x=isoWeek(new Date()); DOC.storico.push({scheda:schedaCode(x.anno,x.sett), seduta:"Giorno 1", esercizio:"Squat con bilanciere", serie:3, rip:5, peso:80}); })()');
+  E('try{ localStorage.removeItem("tms-prof-ordine"); }catch(e){} showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  const ordine = () => [...d.querySelectorAll('#prof-elenco > .prof-item')].map(x => x.dataset.slug).join(',');
+  const f = s => (d.getElementById('cr-f27-' + s) || {}).textContent || '';
+  ok(ordine() === 'ada,bea,cris' && d.querySelector('[data-prof-ordine="nome"]').classList.contains('is-on'), 'Profilo: di serie ordinati per nome (Ada, Bea, Cris), col tasto «per nome» acceso');
+  ok(/sedute 1\/2/.test(f('ada')) && /pesata 3 giorni fa/.test(f('ada')) && /dieta 4\/5/.test(f('ada')),
+     'riga di Ada allargata: sedute 1/2 (Storico di questa settimana su 2 giorni di scheda), pesata 3 giorni fa, dieta 4/5 (ultimi 7 giorni) → ' + f('ada'));
+  ok(/possibile malattia/.test(d.getElementById('cr-sum-bea').textContent) && !!d.querySelector('#cr-sum-bea .cr-voce[data-f27="recupero"]') && f('cris') === '',
+     'Bea (non aperta): «possibile malattia» nel semaforo, cliccabile; Cris senza dati: niente seconda riga');
+  /* «per chi seguire prima»: prima chi ha l'avviso di malattia */
+  d.querySelector('[data-prof-ordine="priorita"]').click(); await settle(150);
+  ok(ordine().startsWith('bea,') && d.querySelector('[data-prof-ordine="priorita"]').classList.contains('is-on') && E('localStorage.getItem("tms-prof-ordine")') === 'priorita',
+     '«per chi seguire prima»: Bea (possibile malattia) in cima → ' + ordine());
+  d.querySelector('[data-prof-ordine="nome"]').click(); await settle(150);
+  ok(ordine() === 'ada,bea,cris', 'di nuovo «per nome»');
+  /* le voci si cliccano: attivano il cliente e aprono il tab dove si agisce */
+  d.querySelector('#cr-f27-ada .cr-voce[data-f27="misure"]').click(); await settle(300);
+  ok(E('curTab') === 'corpo' && E('corpoVista()') === 'misure' && E('activeProfile') === 'ada', '«pesata» → Corpo › Misure');
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  d.querySelector('#cr-f27-ada .cr-voce[data-f27="alimentazione"]').click(); await settle(300);
+  ok(E('curTab') === 'alimentazione', '«dieta» → Alimentazione');
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  d.querySelector('#cr-sum-bea .cr-voce[data-f27="recupero"]').click(); await settle(600);
+  ok(E('activeProfile') === 'bea' && E('curTab') === 'corpo' && E('corpoVista()') === 'recupero' && !!d.getElementById('malattia-avviso'),
+     '«possibile malattia» di Bea → si attiva Bea e si apre Corpo › Recupero con l\'avviso in cima');
+  E('showTab("profilo")'); await settle(100); await E('aggiornaSemafori(true)'); await settle(150);
+  d.querySelector('#cr-f27-ada .cr-voce[data-f27="allenamento"]').click(); await settle(600);
+  ok(E('activeProfile') === 'ada' && E('curTab') === 'allenamento', '«sedute» → si torna ad Ada e si aprono i Pesi');
+  ok(E('profOpen') === null, 'cliccare una voce non apre la tendina della riga');
+  /* col telefono collegato: le sedute segnate «fatto» e l'ultimo arrivo */
+  E('telStato().profili.ada={codice:"C", lid:"L", ultimoTelefono:"2026-12-01T18:03:00.000Z", ombra:{sedute:{"Giorno 1":{fatto:true}, "Giorno 2":{fatto:true}}}}');
+  ok(JSON.parse(E('JSON.stringify(f27Dati("ada"))')).sedute.fonte === 'telefono' && /sedute <b>2\/2<\/b>/.test(E('f27Html({slug:"ada", f27:f27Dati("ada")})')) && /telefono <b>/.test(E('f27Html({slug:"ada", f27:f27Dati("ada")})')),
+     'col telefono collegato: sedute segnate «fatto» sul telefono (2/2) e «telefono» con l\'ultimo arrivo');
+  E('delete telStato().profili.ada');
+  ok(!/f27|cr-voce|prof-ordine/.test(J([...fsmem._files.keys()].filter(k => /corpo|scheda|alimentazione/.test(k)).map(k => fsmem._files.get(k)))), 'niente si salva nei file dei clienti');
+  ok(E('LANG="en"; var x=f27Html({slug:"ada", f27:f27Dati("ada")}); LANG="it"; x').includes('sessions'), 'EN: le voci in inglese');
+  ok(errors.length === 0, 'F27: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
 }
 
 console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');

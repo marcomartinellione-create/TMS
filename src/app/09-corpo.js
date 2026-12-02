@@ -25,6 +25,12 @@ function renderCorpo(){
   const io=DOC.storico_io;
   const lbl=io.map(r=>schedaLabel(r.scheda));
   const wSeries=[{name:t('Peso'),color:'var(--orange-b)',data:io.map((r,i)=>({x:lbl[i],y:+r.peso}))}];
+  /* E23: la tendenza del peso (09h-peso-tendenza.js), al valore che ha alla fine di ogni settimana del grafico, e sotto la riga
+     con ritmo e data prevista. Si calcola qui, non si salva. */
+  const pt=pesoTendenzaCorpo();
+  if(pt.tend.length>1) wSeries.push({name:t('Tendenza'), color:'var(--ink-2)', dash:'5 4', spess:1.6, punti:false,
+    data:io.map((r,i)=>{ const dom=pesoGiovedi(r.scheda), v=dom? pesoTendenzaAl(pt.tend, pesoDataPiu(dom,3)) : null; return {x:lbl[i], y:v==null? null : +v.toFixed(2)}; })});
+  const rigaTend=pesoRigaTendenza(pt.ritmo);
   const bmiSeries=[{name:'BMI',color:'var(--violet)',data:io.map((r,i)=>({x:lbl[i],y:+r.bmi}))}];
   const massSeries=[
     {name:t('Massa magra'),color:'var(--ok)',data:io.map((r,i)=>({x:lbl[i],y:+r.massa_magra}))},
@@ -70,7 +76,8 @@ function renderCorpo(){
       <div class="corpo-graf"${vista==='recupero'?' hidden':''}>
        <div class="chart-grid chart-grid--corpo">
          ${composizioneLat(u,c)}
-         <div class="chart-box"><h4>${t('Peso')}${spiegaBtn('peso')}</h4>${lineChart(wSeries,{labels:lbl,h:130})}</div>
+         <div class="chart-box"><h4>${t('Peso')}${spiegaBtn('peso')}</h4>${lineChart(wSeries,{labels:lbl,h:130})}
+           ${rigaTend?`<div class="lat-nota peso-tend">${esc(rigaTend)}${spiegaBtn('peso-tendenza','',true)}</div>`:''}</div>
          <div class="chart-box"><h4>BMI${spiegaBtn('bmi')}</h4>${lineChart(bmiSeries,{labels:lbl,h:130})}</div>
          <div class="chart-box"><h4>${t('Massa magra / muscolare')}${spiegaBtn('massa')}</h4>${lineChart(massSeries,{labels:lbl,h:130})}</div>
        </div>

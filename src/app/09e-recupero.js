@@ -188,12 +188,12 @@ function recIpnogramma(n){
   return `<svg class="recu-ipno" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
 }
 /* ore di sonno per notte, a barre divise per fase (dal basso: profondo, leggero, REM, sveglio) */
-function recBarreSonno(date,M){
+function recBarreSonno(date,M,bisogno){
   const W=560, H=214, FS=9, P={l:34,r:12,t:12,b:24}, n=date.length;
   const righe=date.map(d=>{ const nt=M[d]&&M[d].n; return {d:d, n:nt, m:nt? notteMinuti(nt) : null}; });
   const tot=righe.map(r=>r.m? REC_FASI.reduce((a,k)=>a+r.m[k],0) : 0);
   if(!tot.some(v=>v>0)) return `<div class="empty">${t('Nessuna notte in questo periodo.')}</div>`;
-  const mxH=Math.max(8, Math.ceil(Math.max(...tot)/60)), Y=h=>P.t+(H-P.t-P.b)*(1-h/mxH);
+  const mxH=Math.max(8, Math.ceil(Math.max(...tot)/60), Math.ceil(+bisogno||0)), Y=h=>P.t+(H-P.t-P.b)*(1-h/mxH);
   const gap=(W-P.l-P.r)/n, bw=Math.min(gap*0.68, 38), cx=i=>P.l+gap*i+gap/2;
   let g='';
   for(let h=0;h<=mxH;h+=2){ const y=Y(h);
@@ -203,6 +203,9 @@ function recBarreSonno(date,M){
   const med=recMedia(righe.filter(r=>r.n).map(r=>notteDormito(r.n)/60));
   if(med!=null && righe.filter(r=>r.n).length>1){ const y=Y(med).toFixed(1);
     g+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="var(--ink-2)" stroke-width="1.2" stroke-dasharray="5 4"><title>${esc(t('media dormito')+' '+recDurata(med*60))}</title></line>`; }
+  /* C17: il bisogno di sonno, tratteggiato fitto e verde, SOPRA le barre (sotto si perdeva fra le notti lunghe e si
+     confondeva con la media); si aggiunge dopo le barre, qui sotto */
+  const lineaBisogno=(+bisogno>0)? `<line class="recu-bisogno-l" x1="${P.l}" y1="${Y(+bisogno).toFixed(1)}" x2="${W-P.r}" y2="${Y(+bisogno).toFixed(1)}" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="2 3"><title>${esc(t('bisogno')+' '+recDurata(bisogno*60))}</title></line>` : '';
   righe.forEach((r,i)=>{ if(!r.m) return; let acc=0, s='';
     REC_FASI.forEach(k=>{ const v=r.m[k]/60; if(v<=0) return; const y1=Y(acc+v), y0=Y(acc);
       s+=`<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,y0-y1).toFixed(1)}" fill="${REC_FASE[k].col}"/>`; acc+=v; });
@@ -210,6 +213,7 @@ function recBarreSonno(date,M){
     g+=`<g class="recu-barra"><title>${esc(tip)}</title>${s}</g>`;
     /* le ore sopra la barra (solo con poche barre), con un alone del colore del fondo: la linea della media non le taglia */
     if(n<=10) g+=`<text class="lbl" x="${cx(i).toFixed(1)}" y="${(Y(acc)-4).toFixed(1)}" text-anchor="middle" style="paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round">${esc(recDurata(notteDormito(r.n)))}</text>`; });
+  g+=lineaBisogno;
   g+=grafEtichX(date.map(recEtich), cx, W, FS, Math.ceil(n/8), H-8);
   const leg=`<div class="lat-leg">${REC_FASI.map(k=>`<span><i style="background:${REC_FASE[k].col}"></i>${esc(t(REC_FASE[k].nome))}</span>`).join('')}</div>`;
   return `<svg class="recu-barre" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet"><line class="axis" x1="${P.l}" y1="${Y(0).toFixed(1)}" x2="${W-P.r}" y2="${Y(0).toFixed(1)}"/>${g}</svg>${leg}`;
@@ -263,8 +267,9 @@ function htmlRecupero(){
     tess('', t('Stress medio')+spiegaBtn('br-stress','',true), nf(stM,0), '', stX!=null? `${t('massimo')} ${nf(stX,0)} <span class="muted">· ${t('scala 0–100')}</span>` : ''),
     tess('k--ok', t('Passi')+spiegaBtn('br-passi','',true), nf(pas,0), '', passi7!=null? `${t('media 7 giorni')} ${nf(passi7,0)}` : '')];
 
-  /* ultima notte */
+  /* ultima notte; C17: bisogno e debito di sonno degli ultimi 7 giorni (09i-sonno-bisogno.js) */
   const notti=R.notti.filter(n=>recDataOk(n.id)).slice().sort((a,b)=>a.id.localeCompare(b.id)), nt=notti[notti.length-1];
+  const sp=sonnoProfilo(notti);
   let notteHtml='';
   if(nt){
     const m=notteMinuti(nt), dorm=notteDormito(nt), conFasi=(nt.fasi||[]).length>0;
@@ -275,6 +280,7 @@ function htmlRecupero(){
         <div><span>${t('A letto')}</span><b>${esc(nt.inizio.slice(11,16))} → ${esc(nt.fine.slice(11,16))}</b></div>
         <div><span>${t('Punteggio')}</span><b>${nt.punteggio!=null? nf(nt.punteggio,0) : '—'}</b><small>${nt.punteggio!=null? t('su 100, del bracciale') : ''}</small></div>
       </div>
+      <div class="lat-nota recu-bisogno">${esc(sp.riga)}${spiegaBtn('br-sonno-bisogno','',true)}</div>
       ${recIpnogramma(nt)}
       ${conFasi? `<div class="recu-fasi">${REC_FASI.map(k=>`<div><i style="background:${REC_FASE[k].col}"></i><span>${esc(t(REC_FASE[k].nome))}</span><b>${esc(recDurata(m[k]))}${k==='sveglio'? '' : ` <small>${nf(100*m[k]/sotto,0)} %</small>`}</b></div>`).join('')}</div>` : ''}
       ${(nt.sonnellini||[]).length? `<div class="lat-nota">${t('Sonnellino')}: ${nt.sonnellini.map(s=>esc(s.inizio.slice(11,16)+'–'+s.fine.slice(11,16))+' ('+esc(recDurata(recMinuti(s.inizio,s.fine)))+')').join(', ')}</div>` : ''}
@@ -284,7 +290,8 @@ function htmlRecupero(){
   /* andamento */
   const solH=S('rmssd'), solF=S('fcRiposo');
   const dormPer=recMedia(date.map(d=>recValore(M[d],'dormito')));
-  const sonno=`<div class="chart-box"><h4>${t('Sonno per fase')} <span class="muted">${t('ore per notte')}${dormPer!=null? ' · '+t('media')+' '+esc(recDurata(dormPer*60))+' <span class="recu-tratto"></span>' : ''}</span>${spiegaBtn('br-sonno')}</h4>${recBarreSonno(date,M)}</div>`;
+  const sonno=`<div class="chart-box"><h4>${t('Sonno per fase')} <span class="muted">${t('ore per notte')}${dormPer!=null? ' · '+t('media')+' '+esc(recDurata(dormPer*60))+' <span class="recu-tratto"></span>' : ''}`+
+    ` · ${t('bisogno')} ${esc(recDurata(sp.bisogno.ore*60))} <span class="recu-tratto" style="border-top:2px dotted var(--ok)"></span></span>${spiegaBtn('br-sonno')}</h4>${recBarreSonno(date,M,sp.bisogno.ore)}</div>`;
   const grHrv=`<div class="chart-box"><h4>${t('HRV (RMSSD)')} <span class="muted">ms</span>${spiegaBtn('br-hrv')}</h4>${recAndamento(date,M,'rmssd','RMSSD','var(--violet)','ms',0,solH)}</div>`;
   const grFc=`<div class="chart-box"><h4>${t('FC a riposo')} <span class="muted">bpm</span>${spiegaBtn('br-fc-riposo')}</h4>${recAndamento(date,M,'fcRiposo',t('FC a riposo'),'var(--danger-b)','bpm',0,solF)}</div>`;
 
@@ -305,6 +312,7 @@ function htmlRecupero(){
   return `<div class="recu-testa"><span class="pill">${t('dal bracciale')}</span>
       <span class="recu-agg${fa>2?' recu-fuori':''}">${t('ultimo dato')}: ${esc(giornoPesata(ultimo))} · ${esc(quando)}</span>
       <select id="recu-per" class="recu-per no-print" aria-label="${esc(t('Periodo dei grafici'))}"><option value="7"${recuperoPer===7?' selected':''}>${t('Ultimi 7 giorni')}</option><option value="30"${recuperoPer===30?' selected':''}>${t('Ultimi 30 giorni')}</option></select></div>
+    ${strisciaAvvisi([malattiaAvviso(malattiaSegnale(M, ultimo, oggi))])}
     <div class="cards recu-cards">${tessere.join('')}</div>
     <div class="recu-griglia">${notteHtml}${sonno}</div>
     <div class="recu-griglia">${grHrv}${grFc}</div>

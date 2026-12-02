@@ -95,7 +95,12 @@ function costruisciSchedaJSON(videoMap, modificabile){
       /* per il suggerimento della dieta del telefono (1.11.0): la fase scelta, l'esperienza, metabolismo basale e livello di
          attività (il fabbisogno, se mancano i giorni col bracciale). Dati scritti nel profilo, non calcoli. */
       fase:['bulk','mant','cut'].includes(u.faseAlim)? u.faseAlim : '', esperienza:ESPERIENZE.includes(u.esperienza)? u.esperienza : '',
-      metab_basale:+u.metab_basale||0, livello_attivita:+u.livello_attivita||0},
+      metab_basale:+u.metab_basale||0, livello_attivita:+u.livello_attivita||0,
+      /* E23 (telefono dalla 1.15): il peso obiettivo scritto dal coach e i punti della tendenza del peso che ha il PC (pesate e
+         misure scritte a mano degli ultimi 120 giorni, [data, kg]): il telefono fa gli stessi calcoli sugli stessi punti */
+      peso_obiettivo:(+u.peso_obiettivo>0)? +u.peso_obiettivo : 0, pesi:pesoPuntiTelefono(DOC),
+      /* C17: il bisogno di sonno scritto dal coach (0 = quello per l'età, che il telefono calcola dall'età qui sopra) */
+      sonno_bisogno:(+u.sonno_bisogno>=SONNO_MIN && +u.sonno_bisogno<=SONNO_MAX)? +u.sonno_bisogno : 0},
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(conAlt),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */

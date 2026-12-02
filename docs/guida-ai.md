@@ -616,6 +616,20 @@ Due modi per registrare una seduta:
 - **Corpo**: peso e misure corporee con BMI e stime masse (anche Acqua %); lo storico misure
   è in un archivio dedicato (pulsante «Misure» in cima al tab Profilo), con le colonne
   «Acqua %» e «N. pesate».
+- **Tendenza del peso, ritmo e data prevista** (grafico Peso del tab Corpo, vista Misure; file
+  09h-peso-tendenza.js): la linea tratteggiata «Tendenza» è una media mobile esponenziale col tempo vero
+  fra le pesate (ogni giorno il 10 % della strada verso il peso, Walker «The Hacker's Diet»; fra due
+  pesate distanti g giorni la quota è 1 − 0,9^g), disegnata al valore di fine settimana. I punti: una
+  pesata al giorno (quella che conta nella media) e, nelle settimane senza pesate, la misura scritta a mano
+  dello Storico misure al giovedì. Sotto il grafico la riga «tendenza −0,4 kg a settimana · obiettivo
+  78 kg verso il 15/03»: il RITMO è la pendenza (minimi quadrati) della tendenza negli ultimi 28 giorni
+  (servono 3 pesate distese su 14 giorni e l'ultima non più vecchia di 28; sotto 0,05 kg a settimana
+  «stabile»); la DATA va dall'ultimo valore della tendenza al PESO OBIETTIVO al ritmo di adesso, solo se
+  il ritmo va verso l'obiettivo ed entro un anno («raggiunto» entro 0,3 kg). Il peso obiettivo lo scrive il
+  coach in Profilo › Modifica parametri (dati_utente.peso_obiettivo): è l'UNICO dato salvato; va al
+  telefono con la scheda (corpo.peso_obiettivo) insieme ai punti degli ultimi 120 giorni (corpo.pesi),
+  e il telefono fa gli stessi calcoli nella Bilancia (Andamento del peso). Valori scelti il 02/12/2026 in
+  autonomia, da confermare con Marco. Nota «?» peso-tendenza.
 - **Pesate della bilancia** (riquadro «Pesate della bilancia» nel tab Corpo, visibile solo
   se ce ne sono): pesate di una bilancia Bluetooth arrivate da sole dall'app del telefono
   collegata, salvate in corpo.json (DOC.pesate; gli id tolti a mano in DOC.pesate_scartate,
@@ -661,10 +675,26 @@ Due modi per registrare una seduta:
   per giorno (passi, battito a riposo, HRV RMSSD e SDNN, SpO2 media e minima, stress medio e
   massimo 0-100 di Zepp, temperatura della pelle in gradi, respirazione, PAI, batteria); se arriva
   di nuovo lo stesso giorno, la voce nuova prende il posto della vecchia. Senza dati c'è una riga
-  sola. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
+  sola. AVVISO DI POSSIBILE MALATTIA (C14, 09j-malattia.js, nota br-malattia; valori del 02/12/2026 da
+  confermare con Marco): nella striscia degli avvisi in cima (sopra i riquadri, priorità 1 della regola
+  degli avvisi) quando battito a riposo, temperatura della pelle e respirazione sono SOPRA il suo solito
+  e l'HRV SOTTO (fuori dalla fascia media ± 1,5 DS dei 30 giorni prima), ognuno sull'ultimo giorno con
+  dati o su quello prima; un valore che manca (non mandato o meno di 7 giorni di storia) non conta e
+  l'avviso lo dice; con meno di due valori niente; solo se l'ultimo dato è di oggi, ieri o l'altro ieri.
+  Mai una diagnosi («possibile», con le ragioni: «battito a riposo +7 bpm sul suo solito, …»); niente
+  notifiche. La ragione entra nel semaforo del Profilo (anche per i clienti non aperti, leggendo recupero e
+  campioni del bracciale dell'ultimo mese) senza cambiarne il colore; sul telefono stesso avviso in cima
+  a Salute e una riga nel menu. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
   temperatura della pelle come scarto dal solito, respirazione, stress, passi con la media di 7
   giorni), l'ultima notte (orari, ore dormite = profondo + leggero + REM, punteggio, ipnogramma
-  con le quattro fasi nel tempo, minuti e % per fase, sonnellini), il sonno per fase a barre,
+  con le quattro fasi nel tempo, minuti e % per fase, sonnellini, e la riga «bisogno 8 h (per l'età) ·
+  debito degli ultimi 7 giorni 3 h 20»: BISOGNO DI SONNO di serie al centro della fascia NSF per età
+  (Hirshkowitz 2015: 10 h sotto i 14 anni, 9 h 14-17, 8 h 18-64, 7 h 30 dai 65; senza età 8 h) o
+  quello scritto dal coach in Profilo › Modifica parametri (dati_utente.sonno_bisogno, 4-12 ore,
+  l'unico dato salvato, va al telefono come corpo.sonno_bisogno); DEBITO = somma di (bisogno −
+  dormito) delle notti dei 7 giorni fino all'ultima, mai sotto zero, notti senza dati e sonnellini
+  esclusi (09i-sonno-bisogno.js; nota br-sonno-bisogno; valori del 02/12/2026 da confermare con
+  Marco)), il sonno per fase a barre (con la linea verde fitta del bisogno),
   l'andamento di HRV e battito a riposo con la fascia «il suo solito» e la media della settimana
   (ISO) accanto a peso e massa grassa dello Storico misure. Periodo dei grafici: ultimi 30 giorni
   (predefinito) o 7. «Il suo solito» = media ± 1,5 deviazioni standard dei valori dei 30 giorni
@@ -695,7 +725,7 @@ Due modi per registrare una seduta:
   stessi testi sono nel telefono (SAL_INFO), copiati da tools/copia-spiegazioni-telefono.js e
   controllati da npm run verifica. DIGESTIONE (Marco, 28/11/2026: «sì, dalla dieta»): nei
   giorni in cui la dieta è NOTA (un periodo alimentare copre quel giorno e il cliente non l'ha
-  segnato «dieta non seguita»; il PC manda al telefono i periodi degli ultimi 20 giorni coi
+  segnato «dieta non seguita»; il PC manda al telefono i periodi degli ultimi 60 giorni coi
   totali del piano, così il telefono usa gli stessi) si calcola dai macronutrienti del piano: proteine 25 %, carboidrati 7,5 %, grassi
   1,5 % della loro energia, i centri degli intervalli di Westerterp 2004 (20-30, 5-10, 0-3 %);
   per oggi la parte del giorno passata (kcDietaDi, KC_TEF). Negli altri giorni il 10 % del
@@ -726,6 +756,15 @@ Due modi per registrare una seduta:
   proteine 1,6-2,2 g/kg (Morton 2018). Mostra anche il ritmo previsto, quanto il piano se ne
   scosta e un avviso se si scende sotto il metabolismo a riposo. Calcolato, mai salvato; nota
   «dieta-suggerita» col «?». Lo stesso calcolo è sul telefono, nella Salute.
+  CONSUMO DAL PESO (E21, 09k-consumo-peso.js, nota consumo-dal-peso; valori del 02/12/2026 da confermare
+  con Marco): una riga sotto il consumo, «consumo dal peso: 2.640 kcal (25 giorni segnati su 28)» =
+  media delle kcal del piano del periodo nei giorni segnati «seguita» − ritmo del peso (E23, kg a
+  settimana) ÷ 7 × 7700, sui 28 giorni fino all'ultima pesata; servono i giorni «seguita» (con un
+  periodo che li copre) in almeno l'80 % della finestra e il ritmo del peso, se no la riga dice cosa
+  manca. Si presume che nei giorni «seguita» si sia mangiato il piano (E25, segnare cosa si mangia, per
+  ora no). Il coach sceglie col tasto «stimato / dal peso» da quale consumo parte il suggerimento (per
+  profilo, finché l'app è aperta, non salvato). Stessa riga, stessi calcoli nel suggerimento della dieta
+  del telefono (periodi degli ultimi 60 giorni mandati dal PC, giorni segnati del telefono).
 - Pasti personalizzabili e **riordinabili per trascinamento**: si prende il manico «⠿»
   accanto al nome del pasto e lo si rilascia su un altro pasto (si porta dietro tutti i
   suoi alimenti); allo stesso modo si trascina un singolo alimento, anche in un altro
@@ -945,7 +984,10 @@ borsa: una pesata al giorno (la prima, come nella media), variazione dal giorno 
 grafico ad area per 7 giorni, 1 mese, 3 mesi o tutto, una striscia di sfumature (una per variazione,
 più carica se più grande) e la variazione del periodo; verde quando il peso va nella direzione della
 fase del piano (cut: giù; bulk: su; mant o nessuna fase: su, come in borsa), rosso quando va contro;
-nella lista ogni pesata che conta ha la sua variazione. La pesata si salva sul telefono (una lista per
+nella lista ogni pesata che conta ha la sua variazione. Nel grafico la linea tratteggiata della TENDENZA
+e sotto la riga col ritmo e, col peso obiettivo del coach, la data prevista: stessi calcoli e stessi
+punti del PC (quelli che il PC manda con la scheda, più le pesate del telefono dopo l'ultimo giorno che
+il PC conosce), con la «i» della nota peso-tendenza. La pesata si salva sul telefono (una lista per
 profilo), si toglie col con conferma sulla riga, e va da sola al PC. L'app accetta solo un
 risultato arrivato dopo il peso in diretta (non quello ripetuto al collegamento), conferma i
 messaggi alla bilancia e si ricorda la bilancia trovata; fuori dalla pagina il Bluetooth si ferma.
@@ -1047,12 +1089,15 @@ del PC) o, senza grasso, Mifflin-St Jeor 1990; vita quotidiana coi multipli del 
 130 = 6 MET, CADENCE-Adults 2019; kcal/min = MET × 3,5 × kg / 200), dal battito oltre il 40 % della riserva cardiaca con
 l'equazione di Keytel 2005 e dalle sedute registrate col telefono (cardio col battito della fascia o coi MET del
 Compendium 2024, pesi coi MET del Compendium secondo la fatica RPE) più la digestione (10 % del totale); il PC fa lo
-stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); il RECUPERO in sei riquadri (HRV, battito a riposo, SpO2, temperatura della pelle come scarto dal solito,
+stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); in cima, se c'è, l'AVVISO DI POSSIBILE MALATTIA (stessi
+calcoli del PC, malSegnale; la temperatura della pelle si tiene 32 giorni per il solito dei 30 giorni) e una riga nello spazio
+avvisi del menu che porta a Salute; il RECUPERO in sei riquadri (HRV, battito a riposo, SpO2, temperatura della pelle come scarto dal solito,
 respirazione, stress) col colore dello stato rispetto al SOLITO della persona (media e deviazione standard dei 14 giorni
 prima, servono almeno 4 giorni; SpO2, stress e punteggio del sonno con soglie fisse): verde nella norma, ocra da tenere
 d'occhio, rosso lontano dal solito, grigio senza abbastanza storia, ognuno con la linea dei 14 giorni; l'ULTIMO RIPOSO (la
 notte appena passata, o il sonnellino più recente se è più nuovo) col punteggio nell'anello, l'ipnogramma a livelli
-(sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo; il battito di
+(sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo, e sotto la
+riga del bisogno e del debito di sonno degli ultimi 7 giorni (stessi calcoli del PC, nota br-sonno-bisogno); il battito di
 oggi minuto per minuto (dalle registrazioni del bracciale) e lo stress di oggi a mezz'ore coi colori dei livelli. «Aggiorna»
 sincronizza subito. Senza la chiave il battito c'è lo stesso e la parte del sonno porta a Impostazioni › Sensori ›
 Bracciale. Legge i dati già sul telefono; al PC vanno gli eventi tms-sonno e tms-bracciale (lo storico è in Corpo ›
@@ -1307,7 +1352,17 @@ la Bilancia, le Foto o l'Alimentazione.
 - «Vedere a colpo d'occhio quali clienti sono a rischio / non aggiornano» → Profilo: il
   semaforo accanto al nome di ogni profilo (verde/giallo/rosso) con ACWR, settimane
   dall'ultimo aggiornamento e PR recenti sotto al nome; se lo Stato del carico dice «scarico
-  consigliato» la riga lo scrive, col motivo.
+  consigliato» la riga lo scrive, col motivo; se il Recupero mostra l'avviso di possibile malattia
+  la riga scrive «possibile malattia» e il pallino ne dice le ragioni (il colore non cambia).
+  TUTTI I CLIENTI IN UNA VISTA (F27, 13d-cruscotto.js; 02/12/2026, valori da confermare): una seconda
+  riga per cliente con le sedute fatte su previste (giorni della scheda segnati «fatto» sul telefono
+  collegato, se no i giorni della settimana di calendario salvati nello Storico), l'ultima pesata (o
+  misura a mano; arancio oltre 14 giorni), la dieta seguita negli ultimi 7 giorni (sì su segnati; arancio
+  sotto l'80 %) e l'ultimo arrivo dal telefono. Ogni voce (e «possibile malattia») si clicca: attiva il
+  cliente e apre Pesi, Corpo › Misure, Alimentazione o Corpo › Recupero. Sopra l'elenco «Ordina: per nome
+  / per chi seguire prima» (possibile malattia, poi rosso, giallo, verde, senza dati; a pari merito chi
+  aggiorna da più tempo); l'ordine è una preferenza dell'app (localStorage tms-prof-ordine), nessun dato
+  dei clienti si salva.
 - «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
   di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 

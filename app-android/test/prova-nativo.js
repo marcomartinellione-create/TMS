@@ -322,6 +322,23 @@ async function apri(opz = {}) {
     a.w.tmsIndietro(); await attendi(60);
     ok(reg.ble.some(x => x[0] === 'disconnect') && d.getElementById('menu').hidden === false, 'tasto indietro: dalla Bilancia si torna al menu e il collegamento si chiude');
     a.dom.window.close(); }
+  /* ── E23 (02/12/2026): tendenza del peso nell'Andamento della Bilancia, coi punti e il peso obiettivo che manda il PC;
+        la «i» della riga si apre e il tasto indietro la chiude prima di lasciare la pagina ── */
+  { const g = n => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    const pesi = []; for (let i = 40; i >= 1; i--) pesi.push([g(i), +(80 - (40 - i) * 0.05).toFixed(2)]);
+    const mie = pesi.slice(-6).map(p => ({ id: p[0] + 'T07:00:00|' + p[1], data: p[0], ora: '07:00:00', peso: p[1] }));
+    const sc = Object.assign({}, SCHEDA, { corpo: { altezza: 175, sesso: 'M', eta: 40, peso_obiettivo: 76, pesi: pesi } });
+    const a = await apri({ ble: true, scheda: sc, ls: { 'tms-pesate-prova': JSON.stringify(mie) } }); const { d } = a;
+    d.getElementById('vai-bil').click(); await attendi(150);
+    const r = d.querySelector('#bil-and .bil-tend-riga');
+    /* 40 giorni a −0,35 kg a settimana: la tendenza, partita da 40 giorni fa, segue ancora un po' in ritardo (−0,3) */
+    ok(!!d.querySelector('#bil-and svg .bil-tend') && !!r && /^tendenza −0,3 kg a settimana · obiettivo 76 kg verso il \d\d\/\d\d/.test(r.textContent),
+       'Bilancia: la tendenza tratteggiata nel grafico e la riga «tendenza −0,3 kg a settimana · obiettivo 76 kg verso il …» (' + (r ? r.textContent.trim() : '—') + ')');
+    r.querySelector('[data-info]').click(); await attendi(30);
+    ok(d.getElementById('infov').style.display === 'flex', 'la «i» della tendenza apre la nota');
+    a.w.tmsIndietro(); await attendi(40);
+    ok(d.getElementById('infov').style.display === 'none' && d.getElementById('bil').hidden === false, 'tasto indietro: chiude prima la nota, la Bilancia resta aperta');
+    a.dom.window.close(); }
   /* ── fascia cardio: lo stesso trasporto con servizio 0x180D e misura 0x2A37; la bilancia collegata non la stacca ── */
   { const a = await apri({ ble: true }); const { d, reg } = a;
     const HR = '0000180d-0000-1000-8000-00805f9b34fb', MIS = '00002a37-0000-1000-8000-00805f9b34fb', ID = 'C8:0F:10:00:00:02';
@@ -523,6 +540,9 @@ async function apri(opz = {}) {
     ok(Array.isArray(wg[1].kp) && wg[1].kp.length === 4 && Math.abs(wg[1].kp.reduce((a, b) => a + b, 0) - wg[1].kcal) <= 2 && wg[1].fcRip === 55 && wg[1].fcMax === 180 &&
        wg[1].L.battito === 'battito' && wg[1].L.kcalL === 'calorie' && wg[1].L.oggi === 'Oggi' && 'tipica' in wg[1],
        'widget a fasce: le quattro parti delle calorie (somma = totale), battito a riposo e massimo (208 − 0,7 × 40 = 180) per la barra del battito, la giornata tipica e i nomi delle fasce');
+    /* C17: con quella notte (400 minuti dormiti, 40 anni → bisogno 8 h) il debito dei 7 giorni è 1 h 20, su una notte sola */
+    ok(E('sonRigaTel()') === 'bisogno 8 h (per l’età) · debito degli ultimi 7 giorni 1 h 20 (1 notte)' && /class="fine sal-bisogno"/.test(E('salHtmlBisogno()')),
+       'Salute › Ultimo riposo: bisogno e debito di sonno (' + E('sonRigaTel()') + ')');
     const n = reg.chiamate.filter(x => x[0] === 'widget').length;
     E('widgetAggiorna()'); await attendi(20);
     ok(reg.chiamate.filter(x => x[0] === 'widget').length === n, 'widget: senza «forza» al massimo una volta al minuto');
@@ -564,16 +584,24 @@ async function apri(opz = {}) {
     E(`(function(){ const t0=Date.now()-17*86400000, t1=Date.now()-15*86400000; ZPD.s[1].push([t0, 10, 60], [t1, 10, 60]); zpPota(); })()`);
     ok(!E('ZPD.s[1].some(v=>v[0]<Date.now()-16*86400000)') && E('ZPD.s[1].some(v=>Math.abs(v[0]-(Date.now()-15*86400000))<5000)'),
        'bracciale: i minuti di attività si tengono 16 giorni (quelli di 17 giorni fa si tolgono, quelli di 15 restano)');
+    /* C14: la pelle si tiene 32 giorni (il solito dei 30 giorni prima, come il PC) */
+    E(`(function(){ ZPD.s[46]=(ZPD.s[46]||[]).concat([[Date.now()-33*86400000, 33.5], [Date.now()-31*86400000, 33.6]]); zpPota(); })()`);
+    ok(!E('ZPD.s[46].some(v=>v[0]<Date.now()-32*86400000)') && E('ZPD.s[46].some(v=>v[1]===33.6)'),
+       'bracciale: la temperatura della pelle si tiene 32 giorni (quella di 33 giorni fa si toglie, quella di 31 resta)');
     await E('zpdSalva()');   /* la Salute rilegge i dati del bracciale dal telefono */
     await E('salApri()'); await attendi(80);
     const kc = d.getElementById('sal-kcal');
     ok(kc && /Da mangiare per la fase/.test(kc.textContent) && /Cut/.test(kc.textContent) && /consumo medio/.test(kc.textContent) && /5 giorni col bracciale/.test(kc.textContent) &&
        kc.querySelector('[data-info="dieta-suggerita"]'),
        'Salute: sotto le calorie di oggi il suggerimento della dieta per la fase (cut), da dove parte (5 giorni col bracciale) e il tasto della spiegazione');
+    /* E21: la riga del consumo dal peso; senza pesate dice cosa manca */
+    ok(kc.querySelector('.sal-ds-peso [data-info="consumo-dal-peso"]') && /consumo dal peso: servono pesate in almeno 2 settimane/.test(kc.querySelector('.sal-ds-peso').textContent),
+       'Salute: nel suggerimento la riga «consumo dal peso», che senza pesate dice cosa manca');
     /* spiegazioni: tasto «i» → finestra coi testi del PC; indietro la chiude */
     const nTasti = d.querySelectorAll('#sal [data-info]').length;
-    ok(nTasti >= 7 && E('Object.keys(SAL_INFO.it).length') === 11 && E('Object.keys(SAL_INFO.en).join()') === E('Object.keys(SAL_INFO.it).join()'),
-       'spiegazioni: ' + nTasti + ' tasti «i» nella Salute e 11 spiegazioni in italiano e in inglese');
+    const NOTE_TEL = ['br-battito', 'br-fc-riposo', 'br-hrv', 'br-pelle', 'br-resp', 'br-stress', 'br-passi', 'br-sonno', 'br-calorie', 'dieta-suggerita', 'peso-tendenza', 'br-sonno-bisogno', 'br-malattia', 'consumo-dal-peso'];
+    ok(nTasti >= 7 && NOTE_TEL.every(k => E('"' + k + '" in SAL_INFO.it')) && E('Object.keys(SAL_INFO.en).join()') === E('Object.keys(SAL_INFO.it).join()'),
+       'spiegazioni: ' + nTasti + ' tasti «i» nella Salute e ' + E('Object.keys(SAL_INFO.it).length') + ' spiegazioni in italiano e in inglese (anche la tendenza del peso)');
     d.querySelector('#sal [data-info="br-passi"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
     const iov = d.getElementById('infov');
     ok(iov.style.display === 'flex' && /Passi/.test(d.getElementById('info-corpo').textContent) && /Paluch/.test(d.getElementById('info-corpo').textContent) && d.querySelectorAll('#info-corpo h4').length === 4,

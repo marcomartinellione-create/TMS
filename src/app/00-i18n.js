@@ -1427,6 +1427,34 @@ const EN={
   'Nessuna notte in questo periodo.':'No nights in this period.', 'Servono almeno 2 giorni con questo dato.':'At least 2 days with this value are needed.',
   'Media della settimana':'Weekly average', 'Recupero · media dei giorni':'Recovery · average of the days', 'Misure del Corpo':'Body measurements',
   'Notti':'Nights', 'Sonno':'Sleep', 'HRV ms':'HRV ms',
+  /* ── F27: tutti i clienti in una vista (13d-cruscotto.js): seconda riga del cliente e ordine dell'elenco ── */
+  'sedute':'sessions', 'misura':'measurement', 'pesata':'weigh-in', 'dieta':'diet', 'telefono':'phone', 'niente ancora':'nothing yet',
+  'giorni segnati come fatti sul telefono, su quelli della scheda':'days marked as done on the phone, out of those in the program',
+  'giorni salvati nello Storico questa settimana, su quelli della scheda':'days saved to History this week, out of those in the program',
+  'ultima misura del peso (Corpo › Misure)':'latest weight measurement (Body › Measurements)',
+  'giorni segnati «seguita» negli ultimi 7, su quelli segnati':'days marked “followed” in the last 7, out of those marked',
+  'ultimo arrivo dal telefono':'latest arrival from the phone', 'Ordina':'Sort', 'Ordine dei clienti':'Order of the clients',
+  'per nome':'by name', 'per chi seguire prima':'who to follow first',
+  /* ── E21: consumo reale dal peso e dalla dieta (09k-consumo-peso.js), nel riquadro del suggerimento della dieta ── */
+  'consumo dal peso':'use from weight', 'servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni':'weigh-ins over at least 2 weeks are needed, the last within 28 days',
+  'servono':'needed:', 'giorni su':'days out of', 'con la dieta segnata «seguita»':'with the diet marked “followed”', 'finora':'so far', 'giorni segnati su':'days marked out of',
+  'Consumo da usare':'Use to apply', 'stimato':'estimated', 'dal peso':'from weight', 'dal peso e dalla dieta segnata «seguita» (scelto qui sotto)':'from weight and the diet marked “followed” (chosen below)',
+  /* ── C14: avviso di possibile malattia (09j-malattia.js), nel Recupero e nel semaforo del Profilo ── */
+  'battito a riposo':'resting heart rate', 'temperatura della pelle':'skin temperature', 'respirazione':'breathing', 'sul suo solito':'from their usual',
+  'Senza':'Without', 'il bracciale non l’ha mandato o manca la storia di 7 giorni.':'the band did not send it or the 7-day history is missing.',
+  'Possibile inizio di malattia':'Possible start of an illness', 'possibile malattia':'possible illness',
+  'Non è una diagnosi: sono segnali del bracciale fuori dal suo solito tutti insieme. Meglio sentire il cliente prima di un allenamento duro.':'It is not a diagnosis: these are band signals all outside their usual at once. Better check with the client before a hard session.',
+  /* ── C17: bisogno e debito di sonno (09i-sonno-bisogno.js) e bisogno personale nei parametri ── */
+  'bisogno':'need', 'scritto dal coach':'written by the coach', 'per l’età':'for the age', 'adulti, senza data di nascita':'adults, no date of birth',
+  'debito degli ultimi 7 giorni':'debt over the last 7 days', 'nessun debito negli ultimi 7 giorni':'no debt over the last 7 days', 'notte':'night', 'notti':'nights',
+  'Bisogno di sonno (ore)':'Sleep need (hours)', '— vuoto = quello per l’età; il Recupero dice il debito degli ultimi 7 giorni':'— empty = the one for the age; Recovery shows the debt over the last 7 days',
+  /* ── E23: tendenza del peso, ritmo e data prevista (09h-peso-tendenza.js) e peso obiettivo nei parametri ── */
+  'Tendenza':'Trend', 'tendenza':'trend', 'tendenza stabile':'stable trend', 'kg a settimana':'kg a week',
+  'tendenza: nessuna pesata nelle ultime 4 settimane':'trend: no weigh-in in the last 4 weeks',
+  'tendenza: servono pesate in almeno 2 settimane':'trend: weigh-ins over at least 2 weeks are needed',
+  'raggiunto':'reached', 'verso il':'around', 'col peso stabile nessuna data':'with a stable weight there is no date',
+  'la tendenza va dall’altra parte':'the trend is going the other way', 'più di un anno a questo ritmo':'more than a year at this pace',
+  'Peso obiettivo (kg)':'Target weight (kg)', '— vuoto = nessuno; nel grafico del peso il Corpo dice quando ci si arriva':'— empty = none; the Body weight chart says when it would be reached',
   /* ── pesate della bilancia (dal telefono, col rientro) ── */
    'Pesate della bilancia':'Scale weigh-ins', 'Acqua':'Water', 'Acqua %':'Water %', 'N. pesate':'Weigh-ins',
   'Media delle pesate della bilancia: quante ne sono entrate (una al giorno). Vuoto = misura scritta a mano.':'Average of the scale weigh-ins: how many went in (one per day). Empty = measurement typed by hand.',
