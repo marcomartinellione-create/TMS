@@ -508,7 +508,12 @@ const EN={
   'Solo gli esercizi che si fanno con gli attrezzi di':'Only exercises done with the equipment of', 'questa palestra':'this gym',
   /* B8 · sostituzione dell'esercizio (06h-sostituzione.js) */
   'Scelte':'Chosen', 'Suggerite':'Suggested', 'scelta':'chosen', 'scelte':'chosen', 'nessuna alternativa':'no alternative',
-  'Nessun esercizio del catalogo con lo stesso muscolo principale: cerca qui sopra.':'No exercise in the catalogue with the same main muscle: search above.',
+  'Nessun altro esercizio del catalogo con lo stesso muscolo principale: cerca qui sopra.':'No other exercise in the catalogue with the same main muscle: search above.',
+  'Per ogni alternativa scelta puoi scrivere <b>kg e ripetizioni</b> (facoltativi): il cliente parte da quelli; vuoti, il peso parte dall’ultima volta che l’ha fatta e le ripetizioni restano quelle della riga.':'For each chosen alternative you can write <b>kg and reps</b> (optional): the client starts from those; left empty, the weight starts from the last time they did it and the reps stay those of the row.',
+  'Questo esercizio ha più set nel giorno: un valore per set.':'This exercise has more than one set on this day: one value per set.',
+  'set':'set', 'rip.':'reps',
+  'kg per il cliente con questa alternativa: vuoto = parte dall’ultima volta che l’ha fatta':'kg for the client with this alternative: empty = starts from the last time they did it',
+  'ripetizioni con questa alternativa: vuoto = quelle della riga':'reps with this alternative: empty = those of the row',
   'Alternative a':'Alternatives to',
   'Gli esercizi che il cliente può fare <b>al posto di questo</b>, per esempio se l’attrezzo è occupato: sul telefono la riga ha «⇄ Cambia» solo se ce ne sono, e quello che sceglie va nello Storico come esercizio fatto. Valgono per tutte le righe di questo esercizio nel giorno.':'The exercises the client can do <b>instead of this one</b>, for example if the equipment is busy: on the phone the row has «⇄ Swap» only if there are some, and the one chosen goes to the History as the exercise done. They apply to all the rows of this exercise on that day.',
   'In cima le <b>suggerite</b>: stesso muscolo principale, prima quelle dello stesso tipo e con l’attrezzo più simile.':'<b>Suggested</b> ones on top: same main muscle, first those of the same type and with the most similar equipment.',

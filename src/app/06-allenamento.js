@@ -732,7 +732,7 @@ function renderAllenamento(){
   document.querySelectorAll('#panel-allenamento [data-alt]').forEach(b=>b.onclick=()=>altModal(+b.dataset.alt));
   document.querySelectorAll('#panel-allenamento [data-set]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.set, r=schedaRows()[i];
     const nuova={giorno:r.giorno,esercizio:r.esercizio,note:'',serie:r.serie,rip:r.rip,peso:r.peso,rest:r.rest};
-    if(altDi(r).length) nuova.alt=altDi(r);   /* il set nuovo è dello stesso blocco: stesse alternative (B8) */
+    if(altDi(r).length) nuova.alt=altCopia(r);   /* il set nuovo è dello stesso blocco: stesse alternative, coi kg e le ripetizioni del set che copia (B8) */
     schedaRows().splice(i+1,0,nuova); persist('scheda'); renderAllenamento(); });
   document.querySelectorAll('#panel-allenamento [data-test]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.test; schedaRows()[i].test=!schedaRows()[i].test; persist('scheda'); renderAllenamento(); });
   document.querySelectorAll('#panel-allenamento [data-del]').forEach(b=>b.onclick=()=>{ schedaRows().splice(+b.dataset.del,1); persist('scheda'); renderAllenamento(); });

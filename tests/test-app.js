@@ -6957,6 +6957,16 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
     ok(/Pettorali · Manubri/.test(E('altPerche(esLookup("Panca con manubri"))')), 'ogni suggerita dice perché: muscolo principale e attrezzo'); }
   ok(E('JSON.stringify(altDi({esercizio:"A", alt:["B"," B ","A","",null,"C"]}))') === J(['B', 'C']) && E('sostDi({esercizio:"A", sost:"A"})') === '' && E('rigaFatta({esercizio:"A", sost:"B", peso:3}).esercizio') === 'B',
      'alternative ripulite (uniche, non vuote, non l\'esercizio stesso); la riga fatta prende l\'esercizio scelto dal cliente');
+  /* kg e ripetizioni del coach per l'alternativa (02/12/2026): la voce è il nome o {n, kg, rip}; le schede di prima (stringhe) si leggono uguali */
+  { const R = 'var R={esercizio:"A", alt:["B", {n:"C", kg:"24", rip:10}, {n:"D", kg:"", rip:0}, {n:" E ", kg:0}, {kg:3}, {n:"C", kg:99}]}; ';
+    ok(E(R + 'JSON.stringify(altDi(R))') === J(['B', 'C', 'D', 'E']), 'formato nuovo e vecchio insieme: i nomi delle alternative sono gli stessi (stringhe o {n, kg, rip}; senza nome si salta, doppioni no)');
+    ok(E(R + 'JSON.stringify([altVal(R,"B"), altVal(R,"C"), altVal(R,"D"), altVal(R,"E")])') === J([null, { kg: 24, rip: 10 }, null, { kg: 0, rip: null }]),
+       'valori del coach: puliti (kg da 0 in su, ripetizioni da 1 in su); vuoti = nessun valore, come prima');
+    ok(E(R + 'JSON.stringify(altValori(R))') === J({ C: { kg: 24, rip: 10 }, E: { kg: 0 } }) && E(R + 'JSON.stringify(altCopia(R))') === J(['B', { n: 'C', kg: 24, rip: 10 }, 'D', { n: 'E', kg: 0 }]),
+       'valori per il telefono solo dove ci sono; la copia del ＋set tiene nomi e valori');
+    ok(E('JSON.stringify([altVoce("X","",""), altVoce("X","22.5",""), altVoce("X",null,"8"), altVoce("X","-3","0")])') === J(['X', { n: 'X', kg: 22.5 }, { n: 'X', rip: 8 }, 'X']) &&
+       E('altValTesto({kg:22.5,rip:8})') === '22,5 kg × 8' && E('altValTesto({kg:null,rip:8})') === '× 8',
+       'si salva il nome da solo se non ci sono valori (come prima), altrimenti {n, kg, rip} coi soli valori scritti'); }
   /* Pesi: «⇄» sotto il nome, una volta per esercizio e giorno */
   E('showTab("allenamento")'); await settle(150);
   { const b = [...d.querySelectorAll('#panel-allenamento [data-alt]')].map(x => +x.dataset.alt);
@@ -6970,22 +6980,34 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   ok(!voce('Panca piana') && !voce('Allungamento dei pettorali') && voce('Pressa'), 'finestra «⇄»: tutto il catalogo dei pesi sotto, senza l\'esercizio stesso né lo stretching');
   voce('Panca con manubri').click(); await settle(10); voce('Chest press').click(); await settle(10);
   ok(voce('Panca con manubri').classList.contains('sel') && /2 scelte/.test(d.getElementById('alt-n').textContent), 'spuntate due alternative: «2 scelte»');
+  /* kg e ripetizioni per ogni alternativa scelta: le scelte stanno in cima, coi campi; la panca del Giorno 1 ha due set, quindi un valore per set */
+  const campo = (n, cosa, k) => M().querySelector('#alt-list [data-alt-scelta][data-alt-nome="' + n + '"] [data-alt-' + cosa + '="' + k + '"]');
+  ok(M().querySelector('#alt-list [data-alt-nome]').dataset.altScelta === '1' && campo('Panca con manubri', 'kg', 0) && campo('Panca con manubri', 'rip', 1) && !campo('Panca con manubri', 'kg', 2) &&
+     /set 2/.test(M().querySelector('#alt-list [data-alt-scelta][data-alt-nome="Panca con manubri"]').textContent) && /un valore per set/.test(M().textContent) && campo('Panca con manubri', 'kg', 0).value === '',
+     'finestra «⇄»: le scelte salgono in cima, ognuna coi campi kg e ripetizioni (vuoti), uno per set del blocco');
+  { const kg = campo('Panca con manubri', 'kg', 0); kg.click(); await settle(10);
+    ok(voce('Panca con manubri').classList.contains('sel'), 'un clic nel campo dei kg non toglie la scelta');
+    kg.value = '23.3'; kg.dispatchEvent(new w.Event('input')); kg.dispatchEvent(new w.Event('change'));
+    const rp = campo('Panca con manubri', 'rip', 0); rp.value = '10'; rp.dispatchEvent(new w.Event('input'));
+    ok(kg.value === '24', 'i kg dell\'alternativa vanno al caricabile più vicino (manubri di serie: 23,3 → 24), come nei Pesi'); }
   { const q = d.getElementById('alt-q'); q.value = 'croci'; q.dispatchEvent(new w.Event('input')); await settle(10);
-    ok([...M().querySelectorAll('#alt-list [data-alt-nome]')].map(x => x.dataset.altNome).join('|') === 'Croci ai cavi', 'la ricerca mostra solo quello che corrisponde');
+    ok([...M().querySelectorAll('#alt-list [data-alt-nome]:not([data-alt-scelta])')].map(x => x.dataset.altNome).join('|') === 'Croci ai cavi', 'la ricerca mostra solo quello che corrisponde (le scelte restano in cima)');
     voce('Croci ai cavi').click(); await settle(10); voce('Croci ai cavi').click(); await settle(10);
     q.value = ''; q.dispatchEvent(new w.Event('input')); await settle(10); }
+  ok(campo('Panca con manubri', 'kg', 0).value === '24' && campo('Panca con manubri', 'rip', 0).value === '10' && campo('Chest press', 'kg', 0).value === '', 'cercando e ridisegnando, i valori scritti restano');
   d.getElementById('alt-ok').click(); await settle(400);
   { const r = righePC();
-    ok(J(r[0].alt) === J(['Panca con manubri', 'Chest press']) && J(r[1].alt) === J(r[0].alt) && !r[2].alt && !r[3].alt,
-       'Salva: le alternative vanno su tutte le righe della panca del Giorno 1 (anche il secondo set), non sulla panca del Giorno 2');
-    ok(J(JSON.parse(await fsmem.readFile('TMS_Dati/ugo/scheda.json')).settimanale[1].alt) === J(['Panca con manubri', 'Chest press']), 'le alternative si salvano in scheda.json (dati scritti dal coach)'); }
-  ok(d.querySelector('#panel-allenamento [data-alt="0"]').textContent.trim() === '⇄ 2', 'la cella mostra «⇄ 2»');
+    ok(J(r[0].alt) === J([{ n: 'Panca con manubri', kg: 24, rip: 10 }, 'Chest press']) && J(r[1].alt) === J(['Panca con manubri', 'Chest press']) && !r[2].alt && !r[3].alt,
+       'Salva: le alternative vanno su tutte le righe della panca del Giorno 1, ognuna coi valori del suo set (senza valori, il nome da solo come prima); non sulla panca del Giorno 2');
+    ok(J(JSON.parse(await fsmem.readFile('TMS_Dati/ugo/scheda.json')).settimanale[0].alt) === J(r[0].alt), 'le alternative coi valori si salvano in scheda.json (dati scritti dal coach)'); }
+  ok(d.querySelector('#panel-allenamento [data-alt="0"]').textContent.trim() === '⇄ 2' && /Panca con manubri \(24 kg × 10\), Chest press/.test(d.querySelector('#panel-allenamento [data-alt="0"]').title),
+     'la cella mostra «⇄ 2» e, al passaggio del mouse, le alternative coi valori');
   /* la palestra del set filtra anche le alternative, con la spunta per vederle tutte */
   E('DOC.palestre=[pulisciPalestraCoach({id:"pal-ugo", nome:"Garage di Ugo", attrezzi:["bilanciere","manubri"]})]; DOC.dati_utente.palestraId="pal-ugo"; renderAllenamento()'); await settle(50);
   d.querySelector('#panel-allenamento [data-alt="0"]').click(); await settle(30);
   ok(d.getElementById('alt-pal') && d.getElementById('alt-pal').checked && /Garage di Ugo/.test(M().querySelector('.exp-pal').textContent) && !voce('Pressa') &&
-     /Scelte/.test(d.getElementById('alt-list').textContent) && voce('Chest press'),
-     'con la palestra del set: spunta «solo gli esercizi che si fanno con gli attrezzi di…»; quelle già scelte restano in cima');
+     /Scelte/.test(d.getElementById('alt-list').textContent) && voce('Chest press') && campo('Panca con manubri', 'kg', 0).value === '24' && campo('Panca con manubri', 'kg', 1).value === '',
+     'con la palestra del set: spunta «solo gli esercizi che si fanno con gli attrezzi di…»; quelle già scelte restano in cima, coi valori salvati');
   d.getElementById('alt-pal').checked = false; d.getElementById('alt-pal').dispatchEvent(new w.Event('change')); await settle(10);
   ok(voce('Pressa'), 'togliendo la spunta si vedono tutti'); E('closeModal(); delete DOC.dati_utente.palestraId; DOC.palestre=[]; renderAllenamento()'); await settle(50);
   /* ＋set copia le alternative; cambiando l'esercizio si tolgono */
@@ -6999,14 +7021,17 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   /* al telefono: le alternative per riga negli extra, coi video, «l'ultima volta» e l'attrezzo */
   { const sj = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({},true))'));
     ok(J(sj.righe[0].alt) === J(['Panca con manubri', 'Chest press']) && !('alt' in sj.righe[2]) && sj.ultima['Panca con manubri'].peso === 30 && sj.attrezzi['Panca con manubri'] === 'manubri',
-       'scheda per il telefono: le alternative nella riga, e anche loro hanno «l\'ultima volta» e l\'attrezzo'); }
+       'scheda per il telefono: le alternative nella riga, e anche loro hanno «l\'ultima volta» e l\'attrezzo');
+    ok(J(sj.righe[0].altv) === J({ 'Panca con manubri': { kg: 24, rip: 10 } }) && !('altv' in sj.righe[1]), 'scheda per il telefono: i nomi restano stringhe, kg e ripetizioni del coach a parte (altv), solo dove ci sono'); }
   /* collegamento attraverso l'hub */
   await E('telAttiva("INVITOPROVA1")'); await E('telCollega("ugo").then(function(){ return telGiro(); })');
   const P = JSON.parse(E('JSON.stringify(telProf("ugo"))')), LID = P.lid, CODICE = P.codice;
   const giroPC = () => E('(async function(){ clearTimeout(_telModT); while(_telGiroIn) await new Promise(function(r){ setTimeout(r,20); }); await telGiro(); })()');
   { const ex = JSON.parse(E('JSON.stringify(telExtra(telProf("ugo")).dati)')), u0 = righePC()[0].uid;
     ok(u0 && J(ex.alt[u0]) === J(['Panca con manubri', 'Chest press']) && Object.keys(ex.alt).length === 2 && ex.videoDi['Panca con manubri'] === 'video/panca-man.mp4' && ex.videoDi['Chest press'] === undefined,
-       'scheda collegata: le alternative per uid fra gli extra (solo da leggere) e i loro video'); }
+       'scheda collegata: le alternative per uid fra gli extra (solo da leggere) e i loro video');
+    ok(Object.values(ex.alt).every(l => l.every(x => typeof x === 'string')) && J(ex.altv) === J({ [u0]: { 'Panca con manubri': { kg: 24, rip: 10 } } }),
+       'scheda collegata: i nomi sempre stringhe (il telefono 1.15.0 li legge come prima), kg e ripetizioni in extra.altv per uid'); }
   const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
     beforeParse(win){ conCrypto(win); win.localStorage.setItem('tms-scheda-lang', 'it'); win.scrollTo = () => {}; win.confirm = () => true; win.alert = () => {};
       win.localStorage.setItem('tms-col', J({ codice: CODICE, lid: LID, slug: 'ugo', nome: 'Ugo' }));
@@ -7026,7 +7051,9 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   { const card = [...sd.querySelectorAll('#foglio-alt .day-card')];
     ok(fogliov().style.display === 'flex' && card.length === 3 && /Panca piana/.test(card[0].textContent) && /l’esercizio della scheda/.test(card[0].textContent) && card[0].querySelector('.day-done svg') &&
        /Panca con manubri/.test(card[1].textContent) && /ultima volta: 30 kg × 10/.test(card[1].textContent) && /Chest press/.test(card[2].textContent),
-       'pannello generico #fogliov: l\'esercizio della scheda (scelto) e le alternative, con «ultima volta»'); }
+       'pannello generico #fogliov: l\'esercizio della scheda (scelto) e le alternative, con «ultima volta»');
+    ok(card[1].querySelector('[data-sost-val]') && card[1].querySelector('[data-sost-val]').textContent === '24 kg × 10' && !card[2].querySelector('[data-sost-val]') && !card[0].querySelector('[data-sost-val]'),
+       'pannello: accanto all\'alternativa i kg e le ripetizioni scritti dal coach («24 kg × 10»); senza, niente'); }
   sw.eval('risali()');
   ok(fogliov().style.display === 'none' && !sd.getElementById('day-0').hidden, 'tasto Indietro: chiude il pannello e si resta nel giorno');
   pill(0).click(); await settle(20);
@@ -7034,23 +7061,25 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   ok(fogliov().style.display === 'none' && sd.querySelector('#ex-0 .ex-nm').textContent === 'Panca con manubri' && /al posto di Panca piana/.test(sd.querySelector('#ex-0 .ex-sum').textContent) &&
      sd.querySelector('#ex-1 .ex-nm').textContent === 'Panca con manubri' && sd.querySelector('#ex-3 .ex-nm').textContent === 'Panca piana',
      'scelta: la riga (e l\'altro set della panca del giorno) mostra l\'esercizio fatto «al posto di Panca piana»; la panca del Giorno 2 no');
-  ok(sd.getElementById('p-0').value === '30' && sd.getElementById('rir-0').value === '' && sd.getElementById('s-0').value === '1' && /ultima volta: 30 kg × 10/.test(sd.querySelector('#ex-0').textContent),
-     'scelta: il peso riparte dall\'ultima volta dell\'alternativa, il RIR si svuota, le serie restano');
+  ok(sd.getElementById('p-0').value === '24' && sd.getElementById('r-0').value === '10' && sd.getElementById('rir-0').value === '' && sd.getElementById('s-0').value === '1' && /ultima volta: 30 kg × 10/.test(sd.querySelector('#ex-0').textContent),
+     'scelta: peso e ripetizioni partono da quelli del coach per quel set (24 kg × 10), il RIR si svuota, le serie restano');
+  ok(sd.getElementById('p-1').value === '30' && sd.getElementById('r-1').value === '6' && sd.getElementById('s-1').value === '1',
+     'scelta, set senza valori del coach: il peso riparte dall\'ultima volta dell\'alternativa e le ripetizioni restano quelle della riga');
   /* si torna all'originale: i campi tornano com'erano */
   pill(0).click(); await settle(20);
   ok(sd.querySelector('#foglio-alt [data-sost="Panca con manubri"]').closest('.day-card').querySelector('.day-done svg'), 'nel pannello l\'alternativa scelta ha la spunta');
   sd.querySelector('#foglio-alt [data-sost=""]').click(); await settle(50);
-  ok(sd.querySelector('#ex-0 .ex-nm').textContent === 'Panca piana' && sd.getElementById('p-0').value === '80' && sd.getElementById('rir-0').value === '2' && sd.getElementById('p-1').value === '85',
-     'tornando all\'esercizio della scheda i campi tornano com\'erano');
+  ok(sd.querySelector('#ex-0 .ex-nm').textContent === 'Panca piana' && sd.getElementById('p-0').value === '80' && sd.getElementById('r-0').value === '8' && sd.getElementById('rir-0').value === '2' && sd.getElementById('p-1').value === '85',
+     'tornando all\'esercizio della scheda i campi tornano com\'erano (anche le ripetizioni)');
   pill(0).click(); await settle(20); sd.querySelector('#foglio-alt [data-sost="Panca con manubri"]').click(); await settle(50);
   scrivi('p-0', '32'); await giroTel(); await giroPC();
   { const r = righePC();
-    ok(r[0].sost === 'Panca con manubri' && r[0].peso === 32 && r[0].esercizio === 'Panca piana' && J(r[0].piano) === J({ serie: 1, rip: 8, peso: 80, rir: 2 }) && r[1].sost === 'Panca con manubri' && r[1].peso === 30 && !r[3].sost,
+    ok(r[0].sost === 'Panca con manubri' && r[0].peso === 32 && r[0].rip === 10 && r[0].esercizio === 'Panca piana' && J(r[0].piano) === J({ serie: 1, rip: 8, peso: 80, rir: 2 }) && r[1].sost === 'Panca con manubri' && r[1].peso === 30 && r[1].rip === 6 && !r[3].sost,
        'telefono → PC: la sostituzione arriva nella riga (sost) e il PC tiene il piano di prima'); }
   E('showTab("allenamento")'); await settle(100);
   ok(/sostituito con Panca con manubri/.test(d.querySelector('#panel-allenamento tr[data-i="0"] .ex-sub-row').textContent) && d.querySelector('#panel-allenamento tr[data-i="0"] .ex-pick').textContent.trim().startsWith('Panca piana'),
      'Pesi: la riga resta la panca della scheda, con la pill «⇄ sostituito con Panca con manubri»');
-  ok(Math.abs(E('sTL(rigaFatta(schedaRows()[0]))') - E('sTL({esercizio:"Panca con manubri",serie:1,rip:8,peso:32})')) < 1e-9, 'Pesi: i calcoli della riga cambiata sono quelli dell\'esercizio fatto');
+  ok(Math.abs(E('sTL(rigaFatta(schedaRows()[0]))') - E('sTL({esercizio:"Panca con manubri",serie:1,rip:10,peso:32})')) < 1e-9,'Pesi: i calcoli della riga cambiata sono quelli dell\'esercizio fatto');
   /* compatibilità: un telefono che non conosce `sost` non toglie la sostituzione */
   ok(E('telUnisci(telTimbra([{uid:"a",giorno:"G",esercizio:"X",serie:1,rip:1,peso:1,sost:"Y"}], {}, null, 100), {righe:[{uid:"a",giorno:"G",esercizio:"X",serie:1,rip:1,peso:1,rir:null,note:"",rest:"",test:false,pos:0,del:0,t:{giorno:5,esercizio:5,serie:5,rip:5,peso:5,rir:5,note:5,rest:5,test:5,pos:5,del:5}}],sedute:{}}).righe[0].sost') === 'Y',
      'un telefono più vecchio (senza il campo sost) non toglie la sostituzione dal PC');
@@ -7064,8 +7093,9 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
        'Storico: le righe cambiate sono l\'esercizio fatto, con «al posto di» quello della scheda; le altre come sempre');
     ok(st.find(r => r.esercizio === 'Panca piana').seduta === 2, 'Storico: la panca del Giorno 2 resta la seconda seduta della settimana, anche se quella del Giorno 1 è stata cambiata'); }
   { const r = righePC();
-    ok(r[0].esercizio === 'Panca piana' && !('sost' in r[0]) && !('piano' in r[0]) && r[0].peso === 80 && r[0].rir === 2 && r[1].peso === 85 && J(r[0].alt) === J(['Panca con manubri', 'Chest press']),
-       'dopo il salvataggio la scheda torna com\'era (esercizio, kg e RIR del coach); le alternative restano'); }
+    ok(r[0].esercizio === 'Panca piana' && !('sost' in r[0]) && !('piano' in r[0]) && r[0].peso === 80 && r[0].rip === 8 && r[0].rir === 2 && r[1].peso === 85 && r[1].rip === 6 &&
+       J(r[0].alt) === J([{ n: 'Panca con manubri', kg: 24, rip: 10 }, 'Chest press']),
+       'dopo il salvataggio la scheda torna com\'era (esercizio, kg, ripetizioni e RIR del coach); le alternative restano, coi loro valori'); }
   ok(avvisiPC.some(x => /Esercizi cambiati dal cliente: 2 righe salvate con l’esercizio fatto/.test(x)), 'il messaggio del salvataggio dice delle righe cambiate dal cliente');
   ok(E('JSON.stringify(lastBlockPesi("Panca piana",1))') === J([77.5, 82.5]) && E('JSON.stringify(lastBlockPesi("Panca piana",2))') === J([75]) && E('lastPerf("Panca con manubri").peso') === 32,
      'calcoli: l\'esercizio fatto conta per sé; la panca del Giorno 1 riparte dall\'ultima volta in cui è stata fatta davvero, quella del Giorno 2 da questa settimana');
@@ -7095,7 +7125,10 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   { const it = E('guidaCompleta()'), en = E('guidaCompletaEN()'), ai = E('guidaAITesto()');
     ok(/Alternative per il cliente/.test(it) && /⇄ Cambia l'esercizio/.test(it) && /⇄ al posto di/.test(it) && /Alternatives for the client/.test(en) && /⇄ Swap the exercise/.test(en) && /⇄ instead of/.test(en) &&
        /Sostituzione dell'esercizio \(06h-sostituzione\.js, B8\)/.test(ai) && /alPosto/.test(ai) && /#fogliov/.test(ai),
-       'guide IT/EN e guida per AI descrivono la sostituzione (PC, telefono, Storico)'); }
+       'guide IT/EN e guida per AI descrivono la sostituzione (PC, telefono, Storico)');
+    ok(/<b>kg e ripetizioni<\/b>/.test(it) && /un valore per set/.test(it) && /il peso parte dai kg del personal/.test(it) && /<b>kg and reps<\/b>/.test(en) && /one value per set/.test(en) &&
+       /the weight starts from the coach's kg/.test(en) && /extra\.altv/.test(ai) && /\{n, kg, rip\}/.test(ai),
+       'guide IT/EN e guida per AI descrivono kg e ripetizioni delle alternative (un valore per set, da dove parte il telefono)'); }
   ok(errors.length === 0, 'sostituzione: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();
 }

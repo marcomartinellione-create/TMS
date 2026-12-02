@@ -16,16 +16,44 @@
      perché quella settimana nello Storico non ha righe sue.
    Dati grezzi: si salvano solo le alternative (scritte dal coach, `alt` nella riga della scheda), l'esercizio scelto
    dal cliente (`sost`), i valori della riga prima della sostituzione (`piano`, scritti dal coach o dal cliente) e,
-   nello Storico, `alPosto`. I suggerimenti si calcolano ogni volta e non si salvano. ── */
+   nello Storico, `alPosto`. I suggerimenti si calcolano ogni volta e non si salvano.
+   KG E RIPETIZIONI DELL'ALTERNATIVA (Marco, 02/12/2026, dopo la prova della v1.1.51: «vorrei che nel PC io possa impostare
+   pesi e rep, dato che esercizi diversi hanno carichi diversi»): nella finestra «⇄» il coach può scrivere, per ogni
+   alternativa, kg e ripetizioni (facoltativi). Ogni voce di `alt` è il nome (stringa, come prima: le schede di prima si
+   leggono così come sono) oppure {n, kg, rip} quando il coach ha scritto dei valori. I valori stanno nella RIGA, quindi
+   sono uno per set: con il «＋set» (set diversi fra loro, per esempio una piramide) ogni set ha i suoi, e l'alternativa
+   tiene la stessa forma della scheda. Al telefono i nomi viaggiano come prima (extra.alt: stringhe, che il telefono
+   1.15.0 sa leggere) e i valori a parte (extra.altv = {uid: {nome: {kg, rip}}}), che un telefono più vecchio ignora. ── */
 const SOST_MAX=12, SOST_SUGG=8;
 /* famiglie di attrezzi «simili» (attrezzatura del catalogo): un'alternativa con l'attrezzo della stessa famiglia viene prima */
 const SOST_FAMIGLIA={'bilanciere':'liberi', 'bilanciere ez':'liberi', 'manubri':'liberi', 'kettlebell':'liberi', 'macchina':'macchine', 'cavi':'macchine',
   'peso corporeo':'corpo', 'bande elastiche':'corpo', 'fitball':'corpo', 'palla medica':'corpo'};
+/* il nome di una voce di `alt` (stringa o {n, kg, rip}) */
+function altNome(x){ return String((x && typeof x==='object')? (x.n==null? '' : x.n) : (x==null? '' : x)).trim(); }
+/* kg e ripetizioni scritti dal coach, puliti: kg da 0 a 1000 (0 = senza zavorra, per il corpo libero), ripetizioni da 1 a
+   200; vuoto o non valido = null */
+function altKg(v){ if(v==null || v==='' || typeof v==='boolean') return null; const x=+v; return (isFinite(x) && x>=0 && x<=1000)? Math.round(x*100)/100 : null; }
+function altRip(v){ if(v==null || v==='' || typeof v==='boolean') return null; const x=Math.round(+v); return (isFinite(x) && x>=1 && x<=200)? x : null; }
+/* la voce da salvare: il nome da solo se non ci sono valori (come prima), altrimenti {n, kg, rip} coi soli valori scritti */
+function altVoce(n, kg, rip){ kg=altKg(kg); rip=altRip(rip); if(kg==null && rip==null) return n;
+  const o={n:n}; if(kg!=null) o.kg=kg; if(rip!=null) o.rip=rip; return o; }
 /* le alternative scritte dal coach per la riga, pulite: nomi unici, non vuoti, diversi dall'esercizio */
 function altDi(r){ if(!r || !Array.isArray(r.alt)) return [];
   const io=String(r.esercizio||'').trim(), o=[];
-  r.alt.forEach(x=>{ const n=String(x==null?'':x).trim(); if(n && n!==io && o.indexOf(n)<0 && o.length<SOST_MAX) o.push(n); });
+  r.alt.forEach(x=>{ const n=altNome(x); if(n && n!==io && o.indexOf(n)<0 && o.length<SOST_MAX) o.push(n); });
   return o; }
+/* kg e ripetizioni scritti dal coach per l'alternativa `nome` in questa riga: {kg, rip} (null quelli non scritti) o null */
+function altVal(r, nome){ if(!r || !Array.isArray(r.alt)) return null;
+  const x=r.alt.find(a=>a && typeof a==='object' && altNome(a)===nome); if(!x) return null;
+  const kg=altKg(x.kg), rip=altRip(x.rip); return (kg==null && rip==null)? null : {kg, rip}; }
+/* i valori di tutte le alternative della riga, per il telefono: {nome: {kg, rip}} coi soli valori scritti, o null */
+function altValori(r){ const o={};
+  altDi(r).forEach(n=>{ const v=altVal(r, n); if(v){ const x={}; if(v.kg!=null) x.kg=v.kg; if(v.rip!=null) x.rip=v.rip; o[n]=x; } });
+  return Object.keys(o).length? o : null; }
+/* le voci pulite della riga (copia), per il «＋set»: stessi nomi e stessi valori */
+function altCopia(r){ return altDi(r).map(n=>{ const v=altVal(r, n); return v? altVoce(n, v.kg, v.rip) : n; }); }
+/* «24 kg × 10», «24 kg», «× 10» */
+function altValTesto(v){ if(!v) return ''; return (v.kg!=null? palKg(v.kg)+' kg' : '')+(v.rip!=null? (v.kg!=null? ' × ' : '× ')+v.rip : ''); }
 /* l'esercizio che il cliente fa al posto di quello della scheda ('' = nessuna sostituzione) */
 function sostDi(r){ const s=String((r && r.sost)||'').trim(); return (s && s!==String((r && r.esercizio)||'').trim())? s : ''; }
 /* la riga come è stata fatta: con la sostituzione, l'esercizio è quello scelto dal cliente (calcoli e Storico) */
@@ -84,28 +112,42 @@ function altPerche(e){ return [(e.muscoli_primari||[]).map(m=>t(capitalizza(norm
 /* ── la finestra «⇄» dei Pesi: una sola (R3), stile della scelta dell'esercizio (12-esercizi.js) ── */
 function altModal(i){
   const rows=schedaRows(), r=rows[i]; if(!r || !r.esercizio) return;
-  const nome=r.esercizio, blocco=altBlocco(rows, i), scelte=altDi(r);
+  const nome=r.esercizio, blocco=altBlocco(rows, i), scelte=altDi(r), multi=blocco.length>1;
+  /* kg e ripetizioni per alternativa, uno per set del blocco (come scritti nei campi: testo) */
+  const val={}, valDi=n=>val[n]||(val[n]=blocco.map(j=>{ const v=altVal(rows[j], n); return {kg:(v && v.kg!=null)? String(v.kg) : '', rip:(v && v.rip!=null)? String(v.rip) : ''}; }));
+  scelte.forEach(valDi);
   /* la palestra del set aperto, come in pickExercise: una palestra con tutti gli attrezzi non filtra niente */
   const p0=palestraDi(), pal=(p0 && Array.isArray(p0.attrezzi) && !palestraCompleta(p0))? p0 : null; let soloPal=!!pal;
   const ok=e=>sostOk(e) && e.nome!==nome && (!soloPal || palestraHa(pal, e));
   const itemHtml=(e, perche)=>{ const sel=scelte.indexOf(e.nome)>=0;
     return '<div class="exp-it'+(sel?' sel':'')+'" data-alt-nome="'+esc(e.nome)+'" role="checkbox" aria-checked="'+(sel?'true':'false')+'">'+
       '<span style="flex:1">'+(sel?ico('check','p ok')+' ':'')+esc(exName(e.nome))+(perche?' <span class="muted">· '+esc(perche)+'</span>' : (e.target?' <span class="muted">· '+esc(e.target)+'</span>':''))+'</span></div>'; };
+  /* le scelte, in cima e sempre in vista: ognuna coi suoi kg e ripetizioni (facoltativi), uno per set del blocco */
+  const sceltaHtml=n=>{ const e=esLookup(n)||{nome:n}, passo=saltoMinimo(n)||0.5;
+    return '<div class="exp-it sel" data-alt-nome="'+esc(n)+'" data-alt-scelta="1" role="checkbox" aria-checked="true" style="flex-wrap:wrap;row-gap:4px">'+
+      '<span style="flex:1;min-width:170px">'+ico('check','p ok')+' '+esc(exName(n))+(e.target?' <span class="muted">· '+esc(e.target)+'</span>':'')+'</span>'+
+      '<span class="alt-val" style="display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;cursor:default">'+valDi(n).map((v,k)=>
+        '<span style="display:inline-flex;gap:4px;align-items:center">'+(multi? '<span class="muted">'+t('set')+' '+(k+1)+'</span>' : '')+
+        '<input class="cell-in" type="number" min="0" step="'+passo+'" data-alt-kg="'+k+'" value="'+esc(v.kg)+'" placeholder="kg" title="'+esc(t('kg per il cliente con questa alternativa: vuoto = parte dall’ultima volta che l’ha fatta'))+'" style="width:64px;min-width:0">'+
+        '<span class="muted">×</span>'+
+        '<input class="cell-in" type="number" min="1" step="1" data-alt-rip="'+k+'" value="'+esc(v.rip)+'" placeholder="'+esc(t('rip.'))+'" title="'+esc(t('ripetizioni con questa alternativa: vuoto = quelle della riga'))+'" style="width:52px;min-width:0"></span>').join('')+
+      '</span></div>'; };
   const righe=q=>{ q=String(q||'').trim();
     const tutti=(DOC.esercizi||[]).filter(ok);
+    const testa=scelte.length? '<div class="exp-grp">'+t('Scelte')+'</div>'+scelte.map(sceltaHtml).join('') : '';
     if(q){ const l=tutti.filter(e=>exMatch(e,q));
       if(!l.length){ const fuori=soloPal && (DOC.esercizi||[]).some(e=>sostOk(e) && e.nome!==nome && exMatch(e,q));
-        return '<div class="muted" style="padding:16px;text-align:center">'+t('Nessun esercizio per «')+esc(q)+'».'+(fuori? ' '+t('Ce ne sono con attrezzi che questa palestra non ha: togli la spunta qui sopra per vederli.') : '')+'</div>'; }
-      return expCatalogo(l, e=>itemHtml(e)); }
-    const sugg=altSuggerite(nome, soloPal? pal : null), sn=new Set(sugg.map(e=>e.nome));
-    const fuori=scelte.filter(n=>!sn.has(n)).map(n=>esLookup(n)||{nome:n});
-    return (fuori.length? '<div class="exp-grp">'+t('Scelte')+'</div>'+fuori.map(e=>itemHtml(e)).join('') : '')+
-      '<div class="exp-grp">'+t('Suggerite')+'</div>'+(sugg.length? sugg.map(e=>itemHtml(e, altPerche(e))).join('') : '<div class="muted" style="padding:8px 12px">'+t('Nessun esercizio del catalogo con lo stesso muscolo principale: cerca qui sopra.')+'</div>')+
+        return testa+'<div class="muted" style="padding:16px;text-align:center">'+t('Nessun esercizio per «')+esc(q)+'».'+(fuori? ' '+t('Ce ne sono con attrezzi che questa palestra non ha: togli la spunta qui sopra per vederli.') : '')+'</div>'; }
+      return testa+expCatalogo(l, e=>itemHtml(e)); }
+    const sugg=altSuggerite(nome, soloPal? pal : null).filter(e=>scelte.indexOf(e.nome)<0);
+    return testa+'<div class="exp-grp">'+t('Suggerite')+'</div>'+(sugg.length? sugg.map(e=>itemHtml(e, altPerche(e))).join('') : '<div class="muted" style="padding:8px 12px">'+t('Nessun altro esercizio del catalogo con lo stesso muscolo principale: cerca qui sopra.')+'</div>')+
       expCatalogo(tutti, e=>itemHtml(e)); };
   const conta=()=>scelte.length? scelte.length+' '+(scelte.length===1? t('scelta') : t('scelte')) : t('nessuna alternativa');
   modal('<h3>'+t('Alternative a')+' «'+esc(exName(nome))+'»</h3>'+
     '<div class="muted" style="font-size:12.5px;margin-bottom:8px">'+t('Gli esercizi che il cliente può fare <b>al posto di questo</b>, per esempio se l’attrezzo è occupato: sul telefono la riga ha «⇄ Cambia» solo se ce ne sono, e quello che sceglie va nello Storico come esercizio fatto. Valgono per tutte le righe di questo esercizio nel giorno.')+' '+
-      t('In cima le <b>suggerite</b>: stesso muscolo principale, prima quelle dello stesso tipo e con l’attrezzo più simile.')+'</div>'+
+      t('In cima le <b>suggerite</b>: stesso muscolo principale, prima quelle dello stesso tipo e con l’attrezzo più simile.')+' '+
+      t('Per ogni alternativa scelta puoi scrivere <b>kg e ripetizioni</b> (facoltativi): il cliente parte da quelli; vuoti, il peso parte dall’ultima volta che l’ha fatta e le ripetizioni restano quelle della riga.')+
+      (multi? ' '+t('Questo esercizio ha più set nel giorno: un valore per set.') : '')+'</div>'+
     '<div class="field" style="margin:6px 0"><input id="alt-q" placeholder="'+t('cerca per nome, muscolo, gruppo…')+'" autocomplete="off" style="width:100%"></div>'+
     (pal? '<label class="optchk exp-pal"><input type="checkbox" id="alt-pal" checked> <span>'+t('Solo gli esercizi che si fanno con gli attrezzi di')+' <b>'+esc(pal.nome||t('questa palestra'))+'</b></span></label>' : '')+
     '<div id="alt-list" style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--paper-2)">'+righe('')+'</div>'+
@@ -114,21 +156,31 @@ function altModal(i){
   const m=document.getElementById('modal'); if(m) m.style.maxWidth='640px';
   const q=document.getElementById('alt-q'), listEl=document.getElementById('alt-list');
   const ridisegna=()=>{ const y=listEl.scrollTop; listEl.innerHTML=righe(q.value); listEl.scrollTop=y; bind(); const n=document.getElementById('alt-n'); if(n) n.textContent=conta(); };
-  function bind(){ listEl.querySelectorAll('[data-alt-nome]').forEach(b=>b.onclick=()=>{ const n=b.dataset.altNome, k=scelte.indexOf(n);
-    if(k>=0) scelte.splice(k,1); else if(scelte.length<SOST_MAX) scelte.push(n); else { avviso(t('Al massimo')+' '+SOST_MAX+' '+t('alternative per esercizio.')); return; }
-    ridisegna(); }); }
+  function bind(){
+    /* un clic sul nome spunta o toglie; i campi dei valori no */
+    listEl.querySelectorAll('[data-alt-nome]').forEach(b=>b.onclick=ev=>{ if(ev && ev.target && ev.target.closest && ev.target.closest('.alt-val')) return;
+      const n=b.dataset.altNome, k=scelte.indexOf(n);
+      if(k>=0) scelte.splice(k,1); else if(scelte.length<SOST_MAX){ scelte.push(n); valDi(n); } else { avviso(t('Al massimo')+' '+SOST_MAX+' '+t('alternative per esercizio.')); return; }
+      ridisegna(); });
+    /* i valori si tengono mentre si scrive (senza ridisegnare: il campo non perde il punto di scrittura); i kg, uscendo
+       dal campo, vanno al caricabile più vicino con l'attrezzatura della palestra, come nei Pesi (B6) */
+    listEl.querySelectorAll('[data-alt-kg],[data-alt-rip]').forEach(inp=>{ const n=inp.closest('[data-alt-nome]').dataset.altNome, kg=inp.hasAttribute('data-alt-kg'), k=+(kg? inp.dataset.altKg : inp.dataset.altRip);
+      inp.oninput=()=>{ valDi(n)[k][kg? 'kg' : 'rip']=inp.value; };
+      if(kg) inp.onchange=()=>{ const c=kgCaricabile(n, inp.value); if(c!=null && Math.abs(c-(+inp.value))>0.001){ inp.value=String(c); valDi(n)[k].kg=inp.value; } }; }); }
   bind();
   q.oninput=ridisegna;   /* solo la lista: la casella non si ricrea */
   { const pc=document.getElementById('alt-pal'); if(pc) pc.onchange=()=>{ soloPal=pc.checked; ridisegna(); }; }
+  /* ogni set del blocco ha le sue voci: stessi nomi, i suoi kg e ripetizioni (il nome da solo se non ne ha) */
   document.getElementById('alt-ok').onclick=()=>{ const rr=schedaRows();
-    blocco.forEach(j=>{ const x=rr[j]; if(!x || x.esercizio!==nome) return; if(scelte.length) x.alt=scelte.slice(); else delete x.alt; });
+    blocco.forEach((j,k)=>{ const x=rr[j]; if(!x || x.esercizio!==nome) return;
+      if(scelte.length) x.alt=scelte.map(n=>{ const v=valDi(n)[k]||{}; return altVoce(n, v.kg, v.rip); }); else delete x.alt; });
     persist('scheda'); closeModal(); renderAllenamento(); };
   setTimeout(()=>{ try{ q.focus(); }catch(e){} },0);
 }
 /* nella cella dell'esercizio dei Pesi: il pulsantino «⇄» (prima riga del blocco) e, se il cliente l'ha cambiato, la pill */
 function altCellaHTML(r, i, primo){
   const n=altDi(r).length, s=sostDi(r);
-  const btn=primo? `<button class="btn btn--sm no-print" data-alt="${i}" title="${esc(n? t('Alternative per il cliente:')+' '+altDi(r).map(exName).join(', ') : t('Dai al cliente delle alternative a questo esercizio: sul telefono potrà cambiarlo solo con una di queste'))}"${n?' style="color:var(--ember-2);border-color:var(--ember-2)"':''}>⇄${n?' '+n:''}</button>` : '';
+  const btn=primo? `<button class="btn btn--sm no-print" data-alt="${i}" title="${esc(n? t('Alternative per il cliente:')+' '+altDi(r).map(a=>exName(a)+(altVal(r,a)? ' ('+altValTesto(altVal(r,a))+')' : '')).join(', ') :t('Dai al cliente delle alternative a questo esercizio: sul telefono potrà cambiarlo solo con una di queste'))}"${n?' style="color:var(--ember-2);border-color:var(--ember-2)"':''}>⇄${n?' '+n:''}</button>` : '';
   const pill=s? `<span class="pill" style="font-size:9.5px;padding:1px 7px;white-space:nowrap" title="${esc(t('Questa settimana il cliente fa')+' '+exName(s)+' '+t('al posto di')+' '+exName(r.esercizio)+'. '+t('Nello Storico si salva quello fatto; dopo il salvataggio la riga torna com’era.'))}">⇄ ${t('sostituito con')} ${esc(exName(s))}</span>` : '';
   return btn+pill; }
 /* nello Storico: la pill della riga fatta al posto di un altro esercizio */

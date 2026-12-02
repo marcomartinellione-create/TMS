@@ -531,14 +531,20 @@ Due modi per registrare una seduta:
   pesi liberi / macchine e cavi / corpo libero, poi i secondari in comune e i preferiti; ognuna dice muscolo e attrezzo),
   sotto tutto il catalogo con la ricerca, filtrati dalla palestra del set come la scelta dell'esercizio (spunta per
   vederli tutti). Il coach ne spunta fino a 12; si salvano in ogni riga dello stesso esercizio nello stesso giorno
-  (campo alt, nomi del catalogo, scheda.json) e la cella mostra «⇄ 2». ＋set copia le alternative; cambiando
-  l'esercizio di una riga si tolgono. Senza alternative il cliente non puo' cambiare esercizio. Al telefono vanno per
-  riga (extra.alt per uid; scheda da file: alt nella riga), coi loro video, «l'ultima volta» e l'attrezzo. Sul telefono
+  (campo alt, scheda.json) e la cella mostra «⇄ 2». Per ogni alternativa scelta il coach puo' scrivere kg e
+  ripetizioni (facoltativi; Marco, 02/12/2026: «esercizi diversi hanno carichi diversi»): la voce di alt e' il nome
+  (stringa, come le schede di prima) oppure {n, kg, rip} coi soli valori scritti; i valori stanno nella riga, quindi uno
+  per set (con ＋set ogni set ha i suoi); i kg vanno al caricabile piu' vicino come nei Pesi. ＋set copia le
+  alternative coi valori; cambiando l'esercizio di una riga si tolgono. Senza alternative il cliente non puo' cambiare
+  esercizio. Al telefono vanno per riga i nomi (extra.alt per uid, sempre stringhe, che il telefono 1.15.0 legge) e a
+  parte i valori (extra.altv = {uid: {nome: {kg, rip}}}; scheda da file: alt e altv nella riga), coi loro video,
+  «l'ultima volta» e l'attrezzo. Sul telefono
   la riga ha la pill «⇄ Cambia» nel sommario, accanto al nome (decisione di Marco del 02/12/2026: la fila dei
   pulsanti piccoli resta di cinque); un tocco apre il pannello generico #fogliov con l'esercizio della scheda e le
-  alternative (ultima volta, video dentro il pannello). La scelta vale per tutte le righe di quell'esercizio nel giorno:
-  la riga mostra l'esercizio fatto «al posto di» quello della scheda, il peso riparte dall'ultima volta di quello scelto
-  e il RIR si svuota; tornando all'originale i campi tornano com'erano. Al PC arriva nel campo sost della riga della
+  alternative (i kg e le ripetizioni del coach, l'ultima volta, video dentro il pannello). La scelta vale per tutte le
+  righe di quell'esercizio nel giorno: la riga mostra l'esercizio fatto «al posto di» quello della scheda; il peso parte
+  dai kg del coach (senza, dall'ultima volta di quello scelto), le ripetizioni da quelle del coach (senza, restano quelle
+  della riga), le serie restano e il RIR si svuota; tornando all'originale i campi tornano com'erano. Al PC arriva nel campo sost della riga della
   scheda collegata (TEL_CAMPI); il PC tiene in piano i valori della riga di prima. Nei Pesi la riga resta l'esercizio
   della scheda con la pill «⇄ sostituito con …», ma 1RM, %1RM, TL, Δ TL set e pallino del carico seguono l'esercizio
   fatto (rigaFatta). «Salva nello Storico» salva la riga come l'esercizio FATTO con alPosto = quello della scheda
