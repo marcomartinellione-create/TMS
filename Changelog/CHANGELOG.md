@@ -4,6 +4,29 @@
 
 ---
 
+### 2026-12-02 — TMS v1.16.0 e TMS Scheda 1.16.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.15.0 (PC e telefono)
+**Descrizione**:
+- Novità: Cardio con «Forma e andature» (VO2max stimato, andature di allenamento e previsioni di gara da una gara o dal test di Cooper) e «Tempo nelle zone» del battito; le andature anche nel telefono, se il coach le accende. Consumo dal peso e deficit del cut col modello di Hall: un kg di peso vale secondo la massa grassa del cliente. Telefono: in Salute il riquadro «Stato» (era Recupero), coi valori che si aprono in grande con l’ultima misura e i grafici delle 24 ore e dei 14 giorni; pallini colorati delle notifiche. Sostituzione dell’esercizio con kg e ripetizioni per ogni alternativa; temperatura della pelle contata solo nel sonno.
+- Telefono, Salute: «Stato» al posto di «Recupero», valori toccabili col grafico grande
+- Suggerimento della dieta: deficit del cut col modello di Hall
+- E21: consumo dal peso col modello di Hall
+- C20: Cardio, forma e andature, tempo nelle zone; fasce del sonno controllate
+- Guide IT/EN e guida per AI: i pallini colorati delle notifiche del telefono (rosso importante, blu da fare, giallo da sapere)
+- Unione: N1, pallini delle notifiche nel telefono (membro telefono-hub)
+- Unione: C14, temperatura della pelle solo nel sonno (membro corpo)
+- Unione: B8 con kg e ripetizioni delle alternative (membro allenamento)
+- N1 · Pallini delle notifiche interne nel telefono (rosso importante, blu da fare, giallo da sapere)
+- B8: il coach scrive kg e ripetizioni per ogni alternativa (⇄ nei Pesi); sul telefono il cliente parte da quelli
+- C14 · La temperatura della pelle conta solo nel sonno (PC e telefono)
+- Pubblicazione con numeri allineati fra PC e telefono: tutte e due → seconda cifra, una sola → terza cifra (condivisa)
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-02)
+
+---
+
 ### 2026-12-02 — TMS v1.1.51: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.1.50
