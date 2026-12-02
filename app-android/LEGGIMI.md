@@ -227,6 +227,11 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   vengono, la «i» della nota `cardio-forma` del PC). C’è solo se il coach accende le andature sul PC: la prova arriva con la
   scheda in `corpo.andature` = `{data, tipo, m, sec}`; VDOT, VO2max e andature si calcolano qui con le stesse formule del PC
   (`andProva`, `andAndature`). Niente si salva.
+- **Pagina 5.12 (cache v50), 02/12/2026 — consumo dal peso col modello di Hall (E21)**: nella riga «consumo dal peso» del
+  suggerimento della dieta l’energia di un kg di peso non è più fissa a 7.700 kcal: viene dal modello di Hall (Int J Obes
+  2008) con la massa grassa dell’ultima pesata del telefono che l’ha (se no quella del profilo, `corpo.massa_grassa`) e il
+  peso dell’ultimo punto della tendenza; la riga dice quante kcal per kg ha usato («…; 6.490 kcal per kg)») o «senza la
+  massa grassa». Stesse funzioni del PC (`cpKcalKg`, `cpLambertW`, `cpCorpo`); nota `consumo-dal-peso` ricopiata.
 - **Pagina 5.9 (cache v47, APK 1.15.0), 02/12/2026 — B8, sostituzione dell'esercizio** (elenco di Marco: «lo decide il coach
   se dare un esercizio sostitutivo o meno»; posto deciso da Marco: una pill nel sommario, la fila dei pulsanti resta di cinque):
   · le **alternative** le sceglie il coach sul PC (pulsantino «⇄» nei Pesi) e arrivano per uid fra gli extra (`extra.alt`;

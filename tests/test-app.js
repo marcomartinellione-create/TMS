@@ -4866,7 +4866,7 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     sw.eval('SEDUTE_PESI_FC.push(' + J({ id: 'p|2026-11-24T17:00:00.000Z', giorno: g0, settimana: sett, data: '2026-11-24', ora: '18:00:00', durataSec: 3600, fcMedia: 118, fcPicco: 151, fc: [110, 120, 130], fcPasso: 5, dispositivo: 'Polar H10' }) + ')');
     await sw.eval('colEventi()');
     const evS = H.nomi(LID, 'dal-telefono/eventi/').filter(k => /sedutafc-/.test(k));
-    ok(evS.length === 1 && !/Polar|151/.test(H.file(LID, evS[0])), 'telefono: il battito della seduta coi pesi diventa un file cifrato sull\'hub' + (evS.length === 1 ? '' : ' → ' + J(evS) + ' ' + sw.eval('JSON.stringify(SEDUTE_PESI_FC.map(function(x){ return [x.id, x.ev||null, !!x.pc]; }))')));
+    ok(evS.length === 1 && !/Polar H|"fcPicco"\s*:\s*151/.test(H.file(LID, evS[0])), 'telefono: il battito della seduta coi pesi diventa un file cifrato sull\'hub' + (evS.length === 1 ? '' : ' → ' + J(evS) + ' ' + sw.eval('JSON.stringify(SEDUTE_PESI_FC.map(function(x){ return [x.id, x.ev||null, !!x.pc]; }))')));
     const nCardio = w.eval('DOC.cardio.length');
     await giroPC(); await settle(450);
     ok(w.eval('(DOC.scheda.fcSedute||{})[' + J(g0) + '] && DOC.scheda.fcSedute[' + J(g0) + '].fcMedia') === 118 && w.eval('DOC.cardio.length') === nCardio,
@@ -6132,7 +6132,8 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
 console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefono, stessi calcoli) ---');
 {
   /* 02/12/2026, E21 dell'elenco di Marco (fatta in autonomia, valori da confermare): consumo = kcal del piano nei giorni
-     «seguita» − ritmo del peso (E23) ÷ 7 × 7.700, sui 28 giorni fino all'ultima pesata; serve l'80 % dei giorni segnati. */
+     «seguita» − ritmo del peso (E23) ÷ 7 × energia per kg, sui 28 giorni fino all'ultima pesata; serve l'80 % dei giorni segnati.
+     Energia per kg dal modello di Hall (2008) con la massa grassa (Marco 02/12: «Sì, applicalo»); senza, 7.700. */
   const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
@@ -6144,24 +6145,46 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'rino', nome: 'Rino', creato: '2026-01-01' }], active: 'rino' }));
   await fsmem.writeFile('TMS_Dati/rino/scheda.json', J({ settimanale: [], mensile: [] }));
   await fsmem.writeFile('TMS_Dati/rino/storico.json', '[]');
-  await fsmem.writeFile('TMS_Dati/rino/corpo.json', J({ dati_utente: { nome: 'Rino', sesso: 'M', altezza: 180, nascita: '1990-05-01', peso: 78, metab_basale: 1750, livello_attivita: 1.5, faseAlim: 'cut' }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/rino/corpo.json', J({ dati_utente: { nome: 'Rino', sesso: 'M', altezza: 180, nascita: '1990-05-01', peso: 78, massa_grassa: 0.2, metab_basale: 1750, livello_attivita: 1.5, faseAlim: 'cut' }, storico_io: [] }));
   await fsmem.writeFile('TMS_Dati/rino/alimentazione.json', J({ bulk: [], mant: [], cut: righe, periodi: [{ fase: 'cut', dal: fa(70), al: '', righe: righe }], aderenza: ader }));
   const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
   await settleConnect(dom, fsmem);
   const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
   /* il calcolo puro: l'esempio della nota */
   { const G = n => Array.from({ length: 28 }, (_, i) => ({ data: 'g' + i, kcal: 2200, v: i < n ? 'si' : '' }));
-    const r = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(25)) + '))')), r2 = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(20)) + '))'));
-    ok(r.kcal === 2640 && E('consumoRiga(' + J(r) + ')') === 'consumo dal peso: ' + E('nf(2640,0)') + ' kcal (25 giorni segnati su 28)', 'calcolo: piano da 2.200 kcal seguito 25 giorni su 28, peso −0,4 kg a settimana → 2.640 kcal');
+    const r = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(25)) + '))'));
+    ok(r.kcal === 2640 && r.hall === false && E('consumoRiga(' + J(r) + ')') === 'consumo dal peso: ' + E('nf(2640,0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(7700,0)') + ' kcal per kg, senza la massa grassa)',
+       'calcolo senza la massa grassa: piano da 2.200 kcal seguito 25 giorni su 28, peso −0,4 kg a settimana → 2.640 kcal (7.700 kcal per kg, e la riga lo dice)');
+    const h = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(25)) + ',{peso:80, grasso:20}))'));
+    ok(h.hall === true && Math.abs(h.kcalKg - 6491.5) < 1 && h.kcal === 2570 && E('consumoRiga(' + J(h) + ')') === 'consumo dal peso: ' + E('nf(2570,0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(6490,0)') + ' kcal per kg)',
+       'esempio della nota: 80 kg col 20 % di grasso, −0,4 kg a settimana → ' + (h.kcalKg && h.kcalKg.toFixed(0)) + ' kcal per kg (Hall 2008) e 2.570 kcal al giorno');
+    ok(E('consumoDalPeso(-0.4,' + J(G(25)) + ',{peso:80, grasso:85}).hall') === false && E('consumoDalPeso(-0.4,' + J(G(25)) + ',{peso:80, grasso:null}).kcalKg') === 7700,
+       'con un grasso fuori misura o assente niente modello di Hall: 7.700 kcal per kg'); }
+  /* il modello di Hall (Int J Obes 2008): grasso 39,5 MJ/kg, massa magra 7,6 MJ/kg, quota di magra dall'equazione di Forbes rivista */
+  { const MJ = (F, D) => E('consumoKcalKg(' + F + ',' + D + ')') * 4.184 / 1000;
+    ok(Math.abs(E('consumoLambertW(1)') - 0.5671432904) < 1e-9 && Math.abs(E('consumoLambertW(Math.E)') - 1) < 1e-12 && Math.abs(E('consumoLambertW(1e8)') - 15.668996715) < 1e-6 && Math.abs(E('consumoLambertW(1e-6)') - 9.99999e-7) < 1e-12,
+       'funzione W di Lambert: W(1) = 0,567143, W(e) = 1, W(10⁸) = 15,669, W(10⁻⁶) ≈ 10⁻⁶');
+    ok(Math.abs(MJ(20, -25) - 24.73) < 0.01 && Math.abs(MJ(20, -15) - 26.50) < 0.01,
+       'come l\'articolo: 25 kg persi da 20 kg di grasso → ' + MJ(20, -25).toFixed(2) + ' MJ per kg (24,7 nella curva −25 kg della figura 1a); 15 kg → ' + MJ(20, -15).toFixed(2));
+    ok(MJ(10, 0) < MJ(20, 0) && MJ(20, 0) < MJ(40, 0) && Math.round(E('consumoKcalKg(10,0)')) === 5554 && Math.round(E('consumoKcalKg(40,0)')) === 7867 &&
+       Math.abs(E('consumoKcalKg(20,0.005)') - E('consumoKcalKg(20,0.02)')) < 1,
+       'più grasso, più kcal per kg (10 kg → 5.554, 40 kg → 7.867); vicino a un cambio di peso nullo il valore non salta');
+    const Gf = E('10.4*consumoLambertW(16/10.4*Math.exp(17.6/10.4))');
+    ok(Math.abs(E('consumoKcalKg(16,1.6)') - E('consumoKcalKg(' + Gf + ',-1.6)')) < 1e-6,
+       'la corda della curva di Forbes è la stessa nei due versi: partire dall\'ultima pesata e andare indietro dà lo stesso valore');
+    ok(E('consumoKcalKg(0,-2)') === null && E('consumoKcalKg(null,-2)') === null && E('consumoKcalKg(20,NaN)') === null, 'senza massa grassa la funzione non dà un valore'); }
+  { const G = n => Array.from({ length: 28 }, (_, i) => ({ data: 'g' + i, kcal: 2200, v: i < n ? 'si' : '' }));
+    const r2 = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(20)) + '))'));
     ok(r2.manca === 'dieta' && E('consumoRiga(' + J(r2) + ')') === 'consumo dal peso: servono 23 giorni su 28 con la dieta segnata «seguita» (finora 20)' &&
        E('consumoRiga(consumoDalPeso(null,[]))') === 'consumo dal peso: servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni',
        'se i dati non bastano la riga dice cosa manca (giorni segnati sotto l\'80 %, oppure il ritmo del peso)'); }
   await E('pesateUnisci(DOC,' + J(PES) + ',function(){ return Promise.resolve(true); })'); E('persist("corpo"); showTab("alimentazione")'); await settle(300);
   const kPiano = E('consumoPianoDi("' + fa(3) + '")'), ritmo = E('pesoTendenzaCorpo().ritmo.settimana');
-  const atteso = Math.round((kPiano - ritmo / 7 * 7700) / 10) * 10;
+  const pesoUlt = E('kcCorpoAl(pesoTendenzaCorpo().ritmo.ultima).peso'), kk = E('consumoKcalKg(' + pesoUlt + '*0.2,' + (-ritmo * 4) + ')');
+  const atteso = Math.round((kPiano - ritmo / 7 * kk) / 10) * 10;
   const riga = d.querySelector('#panel-alimentazione .ds-peso'), testo = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
-  ok(kPiano > 1000 && testo === 'consumo dal peso: ' + E('nf(' + atteso + ',0)') + ' kcal (25 giorni segnati su 28)',
-     'Alimentazione › Suggerimento: «consumo dal peso: … kcal (25 giorni segnati su 28)» (piano ' + kPiano + ' kcal, ritmo ' + (ritmo && ritmo.toFixed(2)) + ') → ' + testo);
+  ok(kPiano > 1000 && kk > 6000 && kk < 7000 && testo === 'consumo dal peso: ' + E('nf(' + atteso + ',0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(' + Math.round(kk / 10) * 10 + ',0)') + ' kcal per kg)',
+     'Alimentazione › Suggerimento: «consumo dal peso: … kcal (25 giorni segnati su 28; … kcal per kg)», col grasso del profilo (20 % di ' + pesoUlt + ' kg; piano ' + kPiano + ' kcal, ritmo ' + (ritmo && ritmo.toFixed(2)) + ') → ' + testo);
   ok(!!riga.querySelector('[data-spieg="consumo-dal-peso"]') && d.querySelectorAll('#panel-alimentazione [data-ds-base]').length === 2 && d.querySelector('#panel-alimentazione [data-ds-base="stima"]').classList.contains('is-on'),
      'la riga ha il suo «?» e sotto la scelta «stimato / dal peso» (di serie lo stimato)');
   const consumoStimato = d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent;
@@ -6173,9 +6196,15 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
     ok(!/consumo|dsBase|peso"\s*:\s*"peso/.test(co.replace(/"peso":\s*[\d.]+/g, '')), 'niente si salva (né il consumo né la scelta)'); }
   d.querySelector('#panel-alimentazione [data-ds-base="stima"]').click(); await settle(100);
   ok(d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent === consumoStimato, 'di nuovo «stimato»: torna il consumo di prima');
-  ok(E('LANG="en"; var x=consumoRiga(consumoProfilo()); LANG="it"; x').startsWith('use from weight: '), 'EN: «use from weight: …»');
+  ok(/^use from weight: .* kcal \(25 days marked out of 28; .* kcal per kg\)$/.test(E('LANG="en"; var x=consumoRiga(consumoProfilo()); LANG="it"; x')) &&
+     /without body fat\)$/.test(E('LANG="en"; var x=consumoRiga(consumoDalPeso(-0.4,' + J(Array.from({ length: 28 }, () => ({ kcal: 2200, v: 'si' }))) + ')); LANG="it"; x')), 'EN: «use from weight: … kcal per kg» e «without body fat»');
+  { const it = E('guidaRapida()'), en = E('guidaRapidaEN()'), ai = E('guidaAITesto()'), nIt = E('JSON.stringify(SPIEG_BR["consumo-dal-peso"])'), nEn = E('JSON.stringify(SPIEG_BR_EN["consumo-dal-peso"])');
+    ok(/modello di Hall/.test(it) && /Hall's model/.test(en) && /W di Lambert/.test(ai) && /senza la massa grassa/.test(ai) && /Energia per kg/.test(nIt) && /Forbes GB \(1987\)/.test(nIt) && /2\.570 kcal/.test(nIt) &&
+       /Energy per kg/.test(nEn) && /2,570 kcal/.test(nEn) && /Br J Nutr/.test(nEn),
+       'guide IT/EN, guida per AI e note «?» IT/EN descrivono il modello di Hall (energia per kg, Forbes, esempio da 2.570 kcal)'); }
   const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)')), dieteTel = JSON.parse(E('JSON.stringify(dietePerTelefono())'));
-  const rigaPC = E('consumoRiga(consumoProfilo())');
+  const rigaPC = E('consumoRiga(consumoProfilo())'), kkPC = {};
+  [[8, -3], [16, 1.6], [20, -25], [35, 2], [60, -0.004], [120, -10]].forEach(([F, D]) => { kkPC[F + '|' + D] = E('consumoKcalKg(' + F + ',' + D + ')'); });
   ok(dieteTel.length === 1 && dieteTel[0].kcal === kPiano, 'al telefono vanno i periodi degli ultimi 60 giorni coi totali del piano (arrotondati come sul PC)');
   ok(errors.length === 0, 'E21 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
@@ -6192,7 +6221,10 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   const sw = sub.window;
   /* stessi numeri; il telefono scrive le migliaia col punto (salNum), il PC con nf: si confrontano senza */
   const senzaMigliaia = s => String(s).replace(/(\d)\.(\d{3})/g, '$1$2');
-  ok(senzaMigliaia(sw.eval('cpRiga(cpTel())')) === senzaMigliaia(rigaPC), 'telefono: la stessa riga del PC → ' + sw.eval('cpRiga(cpTel())') + ' | PC: ' + rigaPC);
+  ok(senzaMigliaia(sw.eval('cpRiga(cpTel())')) === senzaMigliaia(rigaPC) && / kcal per kg\)$/.test(rigaPC), 'telefono: la stessa riga del PC, col modello di Hall → ' + sw.eval('cpRiga(cpTel())') + ' | PC: ' + rigaPC);
+  ok([[8, -3], [16, 1.6], [20, -25], [35, 2], [60, -0.004], [120, -10]].every(([F, D]) => Math.abs(sw.eval('cpKcalKg(' + F + ',' + D + ')') - kkPC[F + '|' + D]) < 1e-9) && sw.eval('cpKcalKg(0,-1)') === null,
+     'telefono: cpKcalKg dà gli stessi numeri di consumoKcalKg del PC');
+  ok(/Energia per kg/.test(JSON.stringify(sw.eval('SAL_INFO.it["consumo-dal-peso"]'))) && /Energy per kg/.test(JSON.stringify(sw.eval('SAL_INFO.en["consumo-dal-peso"]'))), 'telefono: la «i» ha la nota nuova (IT e EN)');
   ok(/consumo dal peso/.test(sw.eval('salHtmlDieta()')) && /data-info="consumo-dal-peso"/.test(sw.eval('salHtmlDieta()')) && sw.eval('"consumo-dal-peso" in SAL_INFO.it'),
      'telefono, Salute: la riga nel suggerimento della dieta, con la «i» della stessa nota');
   sub.window.close();

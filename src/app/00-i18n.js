@@ -1442,7 +1442,7 @@ const EN={
   'per nome':'by name', 'per chi seguire prima':'who to follow first',
   /* ── E21: consumo reale dal peso e dalla dieta (09k-consumo-peso.js), nel riquadro del suggerimento della dieta ── */
   'consumo dal peso':'use from weight', 'servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni':'weigh-ins over at least 2 weeks are needed, the last within 28 days',
-  'servono':'needed:', 'giorni su':'days out of', 'con la dieta segnata «seguita»':'with the diet marked “followed”', 'finora':'so far', 'giorni segnati su':'days marked out of',
+  'servono':'needed:', 'giorni su':'days out of', 'con la dieta segnata «seguita»':'with the diet marked “followed”', 'finora':'so far', 'giorni segnati su':'days marked out of', 'kcal per kg':'kcal per kg', 'senza la massa grassa':'without body fat',
   'Consumo da usare':'Use to apply', 'stimato':'estimated', 'dal peso':'from weight', 'dal peso e dalla dieta segnata «seguita» (scelto qui sotto)':'from weight and the diet marked “followed” (chosen below)',
   /* ── C14: avviso di possibile malattia (09j-malattia.js), nel Recupero e nel semaforo del Profilo ── */
   'battito a riposo':'resting heart rate', 'temperatura della pelle':'skin temperature', 'respirazione':'breathing', 'sul suo solito':'from their usual',

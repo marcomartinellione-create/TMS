@@ -790,9 +790,14 @@ Due modi per registrare una seduta:
   scosta e un avviso se si scende sotto il metabolismo a riposo. Calcolato, mai salvato; nota
   «dieta-suggerita» col «?». Lo stesso calcolo è sul telefono, nella Salute.
   CONSUMO DAL PESO (E21, 09k-consumo-peso.js, nota consumo-dal-peso; valori del 02/12/2026 da confermare
-  con Marco): una riga sotto il consumo, «consumo dal peso: 2.640 kcal (25 giorni segnati su 28)» =
-  media delle kcal del piano del periodo nei giorni segnati «seguita» − ritmo del peso (E23, kg a
-  settimana) ÷ 7 × 7700, sui 28 giorni fino all'ultima pesata; servono i giorni «seguita» (con un
+  con Marco): una riga sotto il consumo, «consumo dal peso: 2.570 kcal (25 giorni segnati su 28;
+  6.490 kcal per kg)» = media delle kcal del piano del periodo nei giorni segnati «seguita» − ritmo
+  del peso (E23, kg a settimana) ÷ 7 × energia per kg, sui 28 giorni fino all'ultima pesata.
+  Energia per kg dal modello di Hall (Int J Obes 2008; Marco 02/12: «Sì, applicalo»): grasso
+  39,5 MJ/kg, massa magra 7,6 MJ/kg, quota di magra dall'equazione di Forbes rivista da Hall (Br J
+  Nutr 2007: Gf = 10,4 × W(Gi ÷ 10,4 × exp((Gi + Δpeso) ÷ 10,4)), W di Lambert) con la massa grassa
+  dell'ultima pesata (peso × grasso %, se no il grasso del profilo) e il cambio di peso dei 28 giorni;
+  senza massa grassa 7700 kcal/kg e la riga aggiunge «senza la massa grassa». Servono i giorni «seguita» (con un
   periodo che li copre) in almeno l'80 % della finestra e il ritmo del peso, se no la riga dice cosa
   manca. Si presume che nei giorni «seguita» si sia mangiato il piano (E25, segnare cosa si mangia, per
   ora no). Il coach sceglie col tasto «stimato / dal peso» da quale consumo parte il suggerimento (per
