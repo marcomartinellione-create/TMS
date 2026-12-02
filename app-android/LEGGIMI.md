@@ -335,8 +335,8 @@ L'APK prende la pagina **com'è in quel momento** in `web/`: se la PWA cambia, b
    **Altri dettagli → Installa comunque**. Succede perché l'app non viene dal Play Store.
 4. Si apre come qualunque app, con l'icona nera con la stella.
 
-Per gli **aggiornamenti**: si alza `version` in `app-android/package.json` (es. 1.0.0 → 1.0.1),
-si rifà l'APK e il cliente lo installa **sopra** quello vecchio: la scheda, la bozza e le foto restano.
+Per gli **aggiornamenti**: la `version` in `app-android/package.json` la sceglie `tools/pubblica.js` (dal 02/12/2026
+numeri allineati col PC: vedi `CLAUDE.md`), che rifà anche l'APK e il cliente lo installa **sopra** quello vecchio: la scheda, la bozza e le foto restano.
 Funziona solo perché ogni versione è firmata con la **stessa chiave** (vedi sotto).
 
 ## Da non fare mai (si perderebbero i dati dei clienti)

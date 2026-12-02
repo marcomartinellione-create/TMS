@@ -3,29 +3,39 @@
 /*
  * pubblica.js — la pubblicazione che Marco lancia da solo con PUBBLICA.bat (dal 2026-11-12).
  *
- * «Pubblicare» vuol dire: costruire l'installer nuovo in release/v<x.y.z>/ e, dal 18/11/2026 (Marco:
- * «rimettere online su git il tutto»), mandarlo su GitHub: push di main (sito su GitHub Pages compreso)
- * e release v<x.y.z> con installer, blockmap e latest.yml. L'app installata la trova da sola all'avvio
- * (electron-updater, electron/main.js). Se in app-android/dist c'è un APK di TMS Scheda più nuovo di
- * quello pubblicato, va nella stessa release e docs/scheda/versione.json lo annuncia ai telefoni.
- * Con --senza-github si ferma al commit locale (come dal 12 al 18/11/2026).
+ * «Pubblicare» vuol dire: preparare la versione nuova dell'app per PC (installer in release/v<x.y.z>/) e/o
+ * dell'app del telefono (APK TMS Scheda in app-android/dist/) e mandarle su GitHub: push di main (sito su
+ * GitHub Pages compreso) e release v<x.y.z>. L'app per PC la trova da sola all'avvio (electron-updater,
+ * electron/main.js); i telefoni leggono docs/scheda/versione.json. Con --senza-github si ferma al commit locale.
+ *
+ * NUMERI DI VERSIONE ALLINEATI (Marco, 02/12/2026: «fare combaciare le versioni»). Ogni pubblicazione ha UN
+ * numero, che è anche quello della release su GitHub:
+ *   - cambiano tutte e due le app      → seconda cifra (1.16.x → 1.17.0), e tutte e due prendono quel numero;
+ *   - cambia una sola delle due         → terza cifra (1.17.0 → 1.17.1), solo quella che cambia la prende;
+ *     l'altra tiene il suo numero (il PC può restare a 1.17.0 mentre il telefono è a 1.17.1).
+ * La terza cifra è condivisa: dopo un 1.17.1 del solo PC, un'uscita del solo telefono è 1.17.2. Così un numero
+ * appartiene sempre a una pubblicazione sola. L'ultima pubblicazione è il numero più alto fra la versione del PC
+ * (APP_VERSION) e quella del telefono già annunciata (docs/scheda/versione.json).
+ *
+ * Quale app è cambiata si vede dai file toccati dopo l'ultimo commit «Pubblicazione v…» (e da quelli non ancora
+ * registrati): PC = src/, electron/, seed/, database/; telefono = app-android/web, nativo, scripts. Si può forzare
+ * con --pc, --telefono, --entrambe.
  *
  * Cosa fa:
- *   1. legge APP_VERSION. Se l'installer di quella versione c'è GIÀ in release/, alza la terza
- *      cifra (1.1.18 → 1.1.19): versione, data, nota di rilascio, i due package.json e una voce
- *      in Changelog/CHANGELOG.md (se non c'è già).
- *      Se l'installer di quella versione NON c'è ancora (la versione l'ha già alzata Claude),
- *      la costruisce così com'è.
- *   2. Le novità vengono dai commit fatti dopo l'ultima pubblicazione; se esiste il file
- *      Changelog/PROSSIMA_NOTA.txt (scritto da Claude durante il lavoro) la nota di rilascio è
- *      quella, e il file viene consumato. Se non c'è nulla di nuovo si ferma senza toccare niente.
- *   3. node tools/release.js: build, test, installer. Se fallisce, rimette i file com'erano.
- *   4. APK: se app-android/dist ha un TMS-Scheda-<a.b.c>.apk più nuovo di docs/scheda/versione.json,
- *      ne calcola lo SHA-256 e riscrive versione.json (versione, file, sha256, url della release).
+ *   1. sceglie il numero nuovo; se non è cambiata nessuna delle due app si ferma senza toccare niente.
+ *   2. Nota di rilascio dai commit fatti dopo l'ultima pubblicazione, oppure da Changelog/PROSSIMA_NOTA.txt
+ *      (scritto da Claude durante il lavoro, consumato qui). Voce nuova in Changelog/CHANGELOG.md.
+ *   3. PC cambiato: APP_VERSION, data, nota e i due package.json; node tools/release.js (build, test, installer).
+ *      Solo telefono: build e test, senza installer nuovo.
+ *   4. Telefono cambiato: versione in app-android/package.json, APK con app-android/scripts/build-apk.ps1
+ *      -SoloCrea, impronta SHA-256 e docs/scheda/versione.json.
  *   5. commit locale «Pubblicazione v<x.y.z>».
- *   6. GitHub (salvo --senza-github): git push origin main, poi gh release create v<x.y.z> con
- *      installer, blockmap, latest.yml e l'APK nuovo. Se qualcosa non va, la pubblicazione locale resta
- *      valida e il messaggio dice cosa rifare.
+ *   6. GitHub (salvo --senza-github): git push origin main, poi gh release create v<x.y.z>. Allegati: installer,
+ *      blockmap e latest.yml del PC (quelli nuovi, oppure quelli della versione del PC di adesso se il PC non è
+ *      cambiato: electron-updater guarda sempre l'ultima release e deve trovarci il suo latest.yml) e l'APK se è
+ *      nuovo. Se qualcosa non va, i file tornano com'erano o il messaggio dice cosa rifare.
+ *   --prova: dice cosa farebbe e non tocca niente. --versione: stampa solo il numero che uscirebbe (serve per gli
+ *   APK di prova da dare a mano).
  */
 const fs = require('fs');
 const path = require('path');
@@ -38,119 +48,143 @@ const git = (args) => { try { return execSync('git ' + args, { cwd: ROOT, encodi
 const leggi = (rel) => fs.readFileSync(P(rel), 'utf8');
 const scrivi = (rel, s) => fs.writeFileSync(P(rel), s, 'utf8');
 function ferma(msg, codice) { console.log('\n' + msg); process.exit(codice == null ? 1 : codice); }
+const ARG = (a) => process.argv.includes(a);
 
+const REPO = 'marcomartinellione-create/TMS';
 const F_COST = 'src/app/01-costanti.js', F_CHANGE = 'Changelog/CHANGELOG.md', F_NOTA = 'Changelog/PROSSIMA_NOTA.txt';
-const FILE_TOCCATI = [F_COST, 'package.json', 'electron/package.json', F_CHANGE];
+const F_APK_PKG = 'app-android/package.json', F_APK_JSON = 'docs/scheda/versione.json';
+const FILE_TOCCATI = [F_COST, 'package.json', 'electron/package.json', F_CHANGE, F_APK_PKG];
 
-const costanti = leggi(F_COST);
-const VER = (costanti.match(/APP_VERSION='(\d+\.\d+\.\d+)'/) || [])[1];
-if (!VER) ferma('Non trovo APP_VERSION in ' + F_COST + '.');
-const exeDi = (v) => P('release', 'v' + v, 'TMS-Setup-' + v + '.exe');
+const verNum = v => String(v || '').split('.').map(n => parseInt(n, 10) || 0);
+const verMaggiore = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const oggi = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const exeDi = (v) => P('release', 'v' + v, 'TMS-Setup-' + v + '.exe');
+
+// ── le versioni di adesso ──
+const VER_PC = (leggi(F_COST).match(/APP_VERSION='(\d+\.\d+\.\d+)'/) || [])[1];
+if (!VER_PC) ferma('Non trovo APP_VERSION in ' + F_COST + '.');
+let VER_TEL = '';
+try { VER_TEL = JSON.parse(leggi(F_APK_JSON)).versione || ''; } catch (e) {}
+const ULTIMA = (VER_TEL && verMaggiore(VER_TEL, VER_PC)) ? VER_TEL : VER_PC;
+
+// ── cosa è cambiato dopo l'ultima pubblicazione ──
+const storia = git('log --format=%H%x09%s').split('\n').filter(Boolean).map(r => { const i = r.indexOf('\t'); return { h: r.slice(0, i), s: r.slice(i + 1) }; });
+const iUltima = storia.findIndex(c => /^Pubblicazione v\d/.test(c.s));
+const nuovi = (iUltima < 0 ? storia : storia.slice(0, iUltima)).map(c => c.s).filter(s => !/^Pubblicazione v/.test(s));
+const base = iUltima < 0 ? '' : storia[iUltima].h;
+const toccati = new Set((base ? git('diff --name-only ' + base + ' HEAD') : '').split('\n').filter(Boolean));
+git('status --porcelain').split('\n').filter(Boolean).forEach(r => { const f = r.slice(3).replace(/^"|"$/g, ''); toccati.add(f.includes(' -> ') ? f.split(' -> ')[1] : f); });
+const RE_PC = /^(src|electron|seed|database)\//, RE_TEL = /^app-android\/(web|nativo|scripts)\//;
+let pc = [...toccati].some(f => RE_PC.test(f)), tel = [...toccati].some(f => RE_TEL.test(f));
+if (ARG('--pc')) { pc = true; tel = false; }
+if (ARG('--telefono')) { pc = false; tel = true; }
+if (ARG('--entrambe')) { pc = true; tel = true; }
+
+const [a, b, c] = verNum(ULTIMA);
+const NUOVA = (pc && tel) ? a + '.' + (b + 1) + '.0' : a + '.' + b + '.' + (c + 1);
+const cosa = pc && tel ? 'PC e telefono' : pc ? 'solo il PC' : tel ? 'solo il telefono' : 'nessuna delle due app';
+
+if (ARG('--versione')) { console.log(pc || tel ? NUOVA : ULTIMA); process.exit(0); }
 
 console.log('═══ Pubblicazione TMS ═══');
-console.log('Versione nel sorgente: v' + VER);
+console.log('PC adesso: v' + VER_PC + ' · telefono pubblicato: ' + (VER_TEL || '—') + ' · ultima pubblicazione: v' + ULTIMA);
+if (!pc && !tel) {
+  if (nuovi.length) console.log('Dopo l\'ultima pubblicazione ci sono commit, ma non toccano né l\'app per PC né quella del telefono\n(per pubblicare lo stesso: --pc, --telefono o --entrambe).');
+  ferma('Niente di nuovo da pubblicare: non tocco nulla.', 0);
+}
+console.log('Cambia ' + cosa + ' → v' + NUOVA + (pc && tel ? ' per tutte e due' : pc ? ' per il PC (il telefono resta ' + (VER_TEL || '—') + ')' : ' per il telefono (il PC resta v' + VER_PC + ')'));
+if (!pc && !fs.existsSync(exeDi(VER_PC))) ferma('Manca l\'installer della v' + VER_PC + ' in release/: serve nella release del solo telefono (l\'app per PC deve trovarci il suo latest.yml).\nRilancia con --entrambe per rifare anche il PC.');
 
-const sporchi = git('status --porcelain').trim();
-if (sporchi) console.log('\nCi sono modifiche non ancora registrate in git: entrano in questa pubblicazione.');
-
-// commit dopo l'ultima pubblicazione (il commit che porta «v<VER>» in testa al messaggio)
-const storia = git('log --format=%H%x09%s').split('\n').filter(Boolean).map(r => { const i = r.indexOf('\t'); return { h: r.slice(0, i), s: r.slice(i + 1) }; });
-const reUltima = new RegExp('^(Pubblicazione )?v' + VER.replace(/\./g, '\\.') + '\\b');
-const iUltima = storia.findIndex(c => reUltima.test(c.s));
-const nuovi = (iUltima < 0 ? [] : storia.slice(0, iUltima)).map(c => c.s).filter(s => !/^Pubblicazione v/.test(s));
-
-let NUOVA = VER, alzata = false;
+// ── nota di rilascio e changelog ──
 const originali = {};
-if (fs.existsSync(exeDi(VER))) {
-  const nota = fs.existsSync(P(F_NOTA)) ? leggi(F_NOTA).trim() : '';
-  if (!nuovi.length && !sporchi && !nota) ferma('Niente di nuovo dopo la v' + VER + ' (già in release/): non pubblico nulla.\nL\'app installata ha già tutto quello che c\'è.', 0);
-  const [a, b, c] = VER.split('.').map(Number);
-  NUOVA = a + '.' + b + '.' + (c + 1); alzata = true;
-  console.log('La v' + VER + ' è già in release/: preparo la v' + NUOVA + '.');
-  for (const f of FILE_TOCCATI) originali[f] = leggi(f);
-
-  // nota di rilascio (dentro l'app: niente apice semplice, backtick né dollaro+graffa; la barra
-  // rovesciata si raddoppia — «My Drive\6 - TMS» in un commit diventava un carattere non valido, 17/11/2026)
-  const pulisci = s => String(s).replace(/\\/g, '\\\\').replace(/[`]/g, '').replace(/\$\{/g, '$ {').replace(/'/g, '’').replace(/\s+/g, ' ').trim();
-  const elenco = nuovi.length ? nuovi : ['modifiche varie'];
-  const testoNota = pulisci(nota || ('Novità: ' + elenco.join('; ') + '.'));
-  let cost = originali[F_COST]
+for (const f of FILE_TOCCATI) originali[f] = leggi(f);
+const rimetti = () => { for (const f of FILE_TOCCATI) scrivi(f, originali[f]); };
+const nota = fs.existsSync(P(F_NOTA)) ? leggi(F_NOTA).trim() : '';
+// dentro l'app: niente apice semplice, backtick né dollaro+graffa; la barra rovesciata si raddoppia (17/11/2026)
+const pulisci = s => String(s).replace(/\\/g, '\\\\').replace(/[`]/g, '').replace(/\$\{/g, '$ {').replace(/'/g, '’').replace(/\s+/g, ' ').trim();
+const elenco = nuovi.length ? nuovi : ['modifiche varie'];
+const testoNota = pulisci(nota || ('Novità: ' + elenco.join('; ') + '.'));
+if (pc) {
+  scrivi(F_COST, originali[F_COST]
     .replace(/APP_VERSION='[^']+'/, "APP_VERSION='" + NUOVA + "'")
     .replace(/APP_DATE='[^']+'/, "APP_DATE='" + oggi + "'")
-    .replace(/const RELEASE_NOTE='[^\n]*?';/, () => "const RELEASE_NOTE='" + testoNota + "';");
-  scrivi(F_COST, cost);
+    .replace(/const RELEASE_NOTE='[^\n]*?';/, () => "const RELEASE_NOTE='" + testoNota + "';"));
   for (const pj of ['package.json', 'electron/package.json'])
     scrivi(pj, originali[pj].replace(/"version":\s*"[^"]+"/, '"version": "' + NUOVA + '"'));
-
-  // voce di changelog, se Claude non l'ha già preparata
-  const ch = originali[F_CHANGE];
+}
+if (tel) scrivi(F_APK_PKG, originali[F_APK_PKG].replace(/"version":\s*"[^"]+"/, '"version": "' + NUOVA + '"'));
+{ const ch = originali[F_CHANGE];
   if (!new RegExp('^### .*v' + NUOVA.replace(/\./g, '\\.') + '\\b', 'm').test(ch)) {
     const nl = ch.includes('\r\n') ? '\r\n' : '\n';
-    const voce = ['### ' + oggi + ' — TMS v' + NUOVA + ': pubblicata con PUBBLICA.bat', '',
-      '**Tipo**: pubblicazione delle modifiche accumulate dopo la v' + VER,
+    const quali = pc && tel ? 'TMS v' + NUOVA + ' e TMS Scheda ' + NUOVA : pc ? 'TMS v' + NUOVA + ' (telefono invariato, ' + (VER_TEL || '—') + ')' : 'TMS Scheda ' + NUOVA + ' (PC invariato, v' + VER_PC + ')';
+    const voce = ['### ' + oggi + ' — ' + quali + ': pubblicata con PUBBLICA.bat', '',
+      '**Tipo**: pubblicazione delle modifiche accumulate dopo la v' + ULTIMA + ' (' + cosa + ')',
       '**Descrizione**:', ...(nota ? ['- ' + nota.replace(/\r?\n+/g, ' ')] : []), ...elenco.map(s => '- ' + s), '',
-      '**Test**: suite completa passata dentro `npm run release`.',
+      '**Test**: suite completa passata prima della pubblicazione.',
       '**Approvato da**: Marco (PUBBLICA.bat — ' + oggi + ')', '', '---', '', ''].join(nl);
     const i = ch.indexOf('### ');
     scrivi(F_CHANGE, i < 0 ? ch + nl + voce : ch.slice(0, i) + voce + ch.slice(i));
   }
-} else {
-  console.log('L\'installer della v' + VER + ' non c\'è ancora: lo costruisco.');
 }
 
-// --prova: mostra cosa farebbe, rimette tutto com'era e si ferma (per i collaudi)
-if (process.argv.includes('--prova')) {
-  if (alzata) {
-    console.log('\n[prova] APP_VERSION:', (leggi(F_COST).match(/APP_VERSION='([^']+)'/) || [])[1]);
-    console.log('[prova] RELEASE_NOTE:', (leggi(F_COST).match(/RELEASE_NOTE='([^\n]*?)';/) || [])[1]);
-    console.log('[prova] changelog:\n' + leggi(F_CHANGE).slice(leggi(F_CHANGE).indexOf('### ')).split('---')[0]);
-    for (const f of FILE_TOCCATI) scrivi(f, originali[f]);
-  }
+if (ARG('--prova')) {
+  console.log('\n[prova] numero nuovo: v' + NUOVA + ' (' + cosa + ')');
+  if (pc) console.log('[prova] RELEASE_NOTE:', (leggi(F_COST).match(/RELEASE_NOTE='([^\n]*?)';/) || [])[1]);
+  console.log('[prova] file cambiati da questa pubblicazione: ' + [...toccati].filter(f => RE_PC.test(f) || RE_TEL.test(f)).length);
+  console.log('[prova] changelog:\n' + leggi(F_CHANGE).slice(leggi(F_CHANGE).indexOf('### ')).split('---')[0]);
+  rimetti();
   ferma('[prova] nessun file cambiato, nessun build.', 0);
 }
 
-// build + test + installer
+// ── build, test e installer (PC) oppure build e test (solo telefono) ──
 try {
-  execSync('node tools/release.js', { cwd: ROOT, stdio: 'inherit' });
+  if (pc) execSync('node tools/release.js', { cwd: ROOT, stdio: 'inherit' });
+  else { execSync('npm run build', { cwd: ROOT, stdio: 'inherit' }); execSync('npm test', { cwd: ROOT, stdio: 'inherit' }); }
 } catch (e) {
-  if (alzata) { for (const f of FILE_TOCCATI) scrivi(f, originali[f]); console.log('\n(ho rimesso la versione a v' + VER + ')'); }
+  rimetti(); console.log('\n(ho rimesso le versioni com\'erano)');
   ferma('PUBBLICAZIONE NON RIUSCITA: guarda il messaggio qui sopra. Nella cartella release/ non è cambiato nulla di usabile.\nSe non sai cosa fare, copia questa finestra a Claude.');
 }
-for (const f of ['TMS-Setup-' + NUOVA + '.exe', 'latest.yml'])
-  if (!fs.existsSync(P('release', 'v' + NUOVA, f))) ferma('Manca release/v' + NUOVA + '/' + f + ' dopo il build.');
+const VER_PC_REL = pc ? NUOVA : VER_PC;   /* la versione del PC che va nella release (nuova o quella di adesso) */
+for (const f of ['TMS-Setup-' + VER_PC_REL + '.exe', 'latest.yml'])
+  if (!fs.existsSync(P('release', 'v' + VER_PC_REL, f))) { rimetti(); ferma('Manca release/v' + VER_PC_REL + '/' + f + '.'); }
 
-if (alzata && fs.existsSync(P(F_NOTA))) fs.rmSync(P(F_NOTA));
-
-// APK di TMS Scheda: il più nuovo in app-android/dist, se è più nuovo di quello già annunciato
-const REPO = 'marcomartinellione-create/TMS', F_APK_JSON = 'docs/scheda/versione.json';
-const verNum = v => String(v || '').split('.').map(n => parseInt(n, 10) || 0);
-const verMaggiore = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+// ── APK del telefono ──
 let apkNuovo = null;
-{ const dist = P('app-android', 'dist');
-  const apk = (fs.existsSync(dist) ? fs.readdirSync(dist) : []).map(f => /^TMS-Scheda-(\d+\.\d+\.\d+)\.apk$/.exec(f)).filter(Boolean)
-    .sort((a, b) => verMaggiore(a[1], b[1]) ? -1 : verMaggiore(b[1], a[1]) ? 1 : 0)[0];
-  let annunciata = '';
-  try { annunciata = JSON.parse(leggi(F_APK_JSON)).versione || ''; } catch (e) {}
-  if (apk && (!annunciata || verMaggiore(apk[1], annunciata))) {
-    const file = path.join(dist, apk[0]);
-    const sha256 = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-    apkNuovo = { versione: apk[1], file: apk[0], percorso: file, sha256 };
-    fs.mkdirSync(path.dirname(P(F_APK_JSON)), { recursive: true });
-    scrivi(F_APK_JSON, JSON.stringify({ versione: apk[1], file: apk[0], sha256,
-      url: 'https://github.com/' + REPO + '/releases/download/v' + NUOVA + '/' + apk[0], pubblicata: oggi }, null, 1) + '\n');
-    console.log('APK di TMS Scheda ' + apk[1] + ' (' + (fs.statSync(file).size / 1048576).toFixed(1) + ' MB): lo pubblico con questa versione.');
+if (tel) {
+  try {
+    execSync('powershell -NoProfile -ExecutionPolicy Bypass -File "' + P('app-android', 'scripts', 'build-apk.ps1') + '" -SoloCrea', { cwd: P('app-android'), stdio: 'inherit' });
+    execSync('npm run prova', { cwd: P('app-android'), stdio: 'inherit' });
+  } catch (e) {
+    rimetti(); ferma('PUBBLICAZIONE NON RIUSCITA: l\'APK del telefono non si è costruito o le sue prove non passano (messaggio qui sopra).\nLe versioni sono tornate com\'erano.');
   }
+  const nome = 'TMS-Scheda-' + NUOVA + '.apk', file = P('app-android', 'dist', nome);
+  if (!fs.existsSync(file)) { rimetti(); ferma('Manca app-android/dist/' + nome + ' dopo la build dell\'APK.'); }
+  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  apkNuovo = { versione: NUOVA, file: nome, percorso: file, sha256 };
+  fs.mkdirSync(path.dirname(P(F_APK_JSON)), { recursive: true });
+  scrivi(F_APK_JSON, JSON.stringify({ versione: NUOVA, file: nome, sha256,
+    url: 'https://github.com/' + REPO + '/releases/download/v' + NUOVA + '/' + nome, pubblicata: oggi }, null, 1) + '\n');
+  console.log('APK di TMS Scheda ' + NUOVA + ' (' + (fs.statSync(file).size / 1048576).toFixed(1) + ' MB): lo pubblico con questa versione.');
 }
 
+// note della release: quelle di release.js (PC) oppure scritte qui (solo telefono)
+const DIR_NOTE = 'release/v' + NUOVA + '/';
+if (!pc) {
+  fs.mkdirSync(P(DIR_NOTE), { recursive: true });
+  scrivi(DIR_NOTE + 'RELEASE_NOTES.md', '# TMS Scheda ' + NUOVA + ' (' + oggi + ')\n\n> ' + (nota || elenco.join('; ')) +
+    '\n\nAggiorna solo l\'app del telefono: i telefoni la trovano da soli. L\'app per PC resta alla v' + VER_PC +
+    ' (installer allegato qui perché l\'aggiornamento automatico del PC guarda l\'ultima release).\n');
+}
+if (fs.existsSync(P(F_NOTA))) fs.rmSync(P(F_NOTA));
+
 git('add -A');
-git('commit -q -m "Pubblicazione v' + NUOVA + '" -m "Installer in release/v' + NUOVA + ' (PUBBLICA.bat)."');
+git('commit -q -m "Pubblicazione v' + NUOVA + '" -m "' + (pc && tel ? 'PC e telefono' : pc ? 'Solo PC (telefono ' + (VER_TEL || '—') + ')' : 'Solo telefono (PC v' + VER_PC + ')') + ' (PUBBLICA.bat)."');
 
-const mb = (fs.statSync(exeDi(NUOVA)).size / 1048576).toFixed(1);
-console.log('\nInstaller: release\\v' + NUOVA + '\\TMS-Setup-' + NUOVA + '.exe (' + mb + ' MB)');
+const mb = (fs.statSync(exeDi(VER_PC_REL)).size / 1048576).toFixed(1);
+console.log('\nInstaller del PC nella release: release\\v' + VER_PC_REL + '\\TMS-Setup-' + VER_PC_REL + '.exe (' + mb + ' MB)' + (pc ? '' : ' — quello di adesso, il PC non cambia'));
 
-if (process.argv.includes('--senza-github')) {
-  console.log('\n═══ Fatto: TMS v' + NUOVA + ' pronta in locale (--senza-github: niente GitHub) ═══');
+if (ARG('--senza-github')) {
+  console.log('\n═══ Fatto: v' + NUOVA + ' pronta in locale (--senza-github: niente GitHub) ═══');
   process.exit(0);
 }
 // GitHub: prima il push (sito e versione.json dell'APK), poi la release con gli allegati
@@ -158,18 +192,21 @@ const esegui = (cmd) => execSync(cmd, { cwd: ROOT, stdio: 'inherit' });
 try {
   esegui('git push origin main');
 } catch (e) {
-  ferma('Pubblicata in locale, ma il push su GitHub non è riuscito (rete? accesso?).\nPer riprovare: git push origin main, poi rilancia PUBBLICA.bat (non rifà la build).');
+  ferma('Pubblicata in locale, ma il push su GitHub non è riuscito (rete? accesso?).\nPer riprovare: git push origin main, poi crea la release v' + NUOVA + ' con gh (vedi il messaggio qui sopra).');
 }
-const DIR = 'release/v' + NUOVA + '/';
-const allegati = [DIR + 'TMS-Setup-' + NUOVA + '.exe', DIR + 'TMS-Setup-' + NUOVA + '.exe.blockmap', DIR + 'latest.yml']
+const DIR_PC = 'release/v' + VER_PC_REL + '/';
+const allegati = [DIR_PC + 'TMS-Setup-' + VER_PC_REL + '.exe', DIR_PC + 'TMS-Setup-' + VER_PC_REL + '.exe.blockmap', DIR_PC + 'latest.yml']
   .concat(apkNuovo ? [path.relative(ROOT, apkNuovo.percorso).replace(/\\/g, '/')] : []);
+const titolo = pc && tel ? 'TMS v' + NUOVA + ' · TMS Scheda ' + NUOVA : pc ? 'TMS v' + NUOVA : 'TMS Scheda ' + NUOVA;
+const cmdRelease = 'gh release create v' + NUOVA + ' ' + allegati.map(x => '"' + x + '"').join(' ') +
+  ' --title "' + titolo + '" --notes-file "' + DIR_NOTE + 'RELEASE_NOTES.md" -R ' + REPO;
 try {
-  esegui('gh release create v' + NUOVA + ' ' + allegati.map(a => '"' + a + '"').join(' ') +
-    ' --title "TMS v' + NUOVA + '" --notes-file "' + DIR + 'RELEASE_NOTES.md" -R ' + REPO);
+  esegui(cmdRelease);
 } catch (e) {
-  ferma('Il push è fatto, ma la release v' + NUOVA + ' su GitHub non è riuscita.\nPer riprovare: gh release create v' + NUOVA + ' ' + allegati.map(a => '"' + a + '"').join(' ') + ' --title "TMS v' + NUOVA + '" --notes-file "' + DIR + 'RELEASE_NOTES.md" -R ' + REPO);
+  ferma('Il push è fatto, ma la release v' + NUOVA + ' su GitHub non è riuscita.\nPer riprovare: ' + cmdRelease);
 }
-console.log('\n═══ Fatto: TMS v' + NUOVA + ' pubblicata su GitHub ═══');
+console.log('\n═══ Fatto: v' + NUOVA + ' pubblicata su GitHub (' + cosa + ') ═══');
 console.log('Release: https://github.com/' + REPO + '/releases/tag/v' + NUOVA);
-if (apkNuovo) console.log('TMS Scheda ' + apkNuovo.versione + ': i telefoni la trovano da soli (docs/scheda/versione.json).');
-console.log('L\'app installata, al prossimo avvio, propone di scaricare e installare la v' + NUOVA + '.');
+if (apkNuovo) console.log('TMS Scheda ' + NUOVA + ': i telefoni la trovano da soli (docs/scheda/versione.json).');
+if (pc) console.log('L\'app per PC, al prossimo avvio, propone di scaricare e installare la v' + NUOVA + '.');
+else console.log('L\'app per PC resta alla v' + VER_PC + ' (nessun aggiornamento proposto).');
