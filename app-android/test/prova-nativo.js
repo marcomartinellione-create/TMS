@@ -784,6 +784,86 @@ async function apri(opz = {}) {
     reg.avvAscolti.localNotificationActionPerformed({ notification: { extra: { pagina: 'timer' } } }); await attendi(80);
     ok(d.getElementById('home').hidden === false, 'timer: toccando la notifica di fine recupero si resta dove si era');
     a.dom.window.close(); }
+  /* ── pallini delle notifiche interne (02/12/2026): rosso importante, blu da fare, giallo da sapere ── */
+  { const sc = JSON.parse(JSON.stringify(SCHEDA)); sc.corpo = { eta: 40 };
+    sc.dieta = { fase: 'cut', label: 'Definizione', tot: { kcal: 2100 }, righe: [{ pasto: 'Colazione', alimento: 'Avena', grammi: 80, kcal: 300 }] };
+    const a = await apri({ ble: true, seduta: true, scheda: sc, ls: { 'tms-avvisi': JSON.stringify({ on: false, dieta: false, ora: '23:59' }) } }), { w, d } = a, E = s => w.eval(s);
+    await attendi(150);
+    const pt = q => d.querySelector(q + ' [data-notif]'), col = q => { const p = pt(q); return p ? p.className.replace('notif-pt ', '') : ''; };
+    const lab = q => { const p = pt(q); return p ? p.getAttribute('aria-label') : ''; };
+    ok(d.querySelectorAll('[data-notif]').length === 0, 'pallini: senza niente da segnalare nessun pallino');
+    /* GIALLO: l'ultima notte (ieri) 400 minuti dormiti, bisogno 8 h per i 40 anni */
+    const oggi = E('dataLoc(new Date())'), ieri = E('dataLoc(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()-1))');
+    const notte = g => `{id:'${g}', inizio:'${g}T00:10', fine:'${g}T07:10', fasi:[[0,60,'profondo'],[60,90,'rem'],[90,400,'leggero'],[400,420,'sveglio']]}`;
+    E(`ZPD=zpdVuoto(); ZPD.notti['${ieri}']=${notte(ieri)}; salAggiornaMenu()`); await attendi(20);
+    ok(col('#vai-sal .macro-name') === 'giallo' && lab('#vai-sal .macro-name') === 'Da sapere: hai dormito meno del tuo bisogno' && pt('#vai-sal .macro-name').getAttribute('role') === 'img',
+       'pallini, giallo: sonno sotto il bisogno → pallino giallo accanto a «Salute», col testo nascosto per chi legge lo schermo');
+    /* ROSSO insieme al giallo nella stessa voce: un pallino solo, vince il rosso; i motivi tutti e due, il rosso prima */
+    E('window.__malTel=malTel; malTel=function(){ return {acceso:true, recente:true, giorni:[], segnali:[], mancano:[]}; }; salAggiornaMenu()'); await attendi(20);
+    ok(d.querySelectorAll('#vai-sal [data-notif]').length === 1 && col('#vai-sal .macro-name') === 'rosso' &&
+       lab('#vai-sal .macro-name') === 'Importante: possibile inizio di malattia · Da sapere: hai dormito meno del tuo bisogno' && /Possibile inizio di malattia/.test(d.getElementById('sal-avviso-menu').textContent),
+       'pallini, rosso + giallo su «Salute»: un pallino solo, rosso; la riga della malattia nello spazio avvisi resta (' + lab('#vai-sal .macro-name') + ')');
+    /* dentro la pagina: lo stesso pallino sulla riga che lo causa */
+    E('navEntra(); mostra("sal"); renderSal()'); await attendi(30);
+    ok(col('#sal-avviso .sal-malattia b') === 'rosso' && col('#sal-sonno-tit') === 'giallo',
+       'pallini, Salute: rosso sull\'avviso di malattia in cima, giallo sul titolo «Ultimo riposo»');
+    ok(JSON.parse(E('localStorage.getItem("tms-notif-visti")') || '{}')['sonno|' + ieri] === oggi, 'pallini, giallo: aperta la Salute il segnale del sonno risulta visto (stato dell\'interfaccia)');
+    /* SPEGNIMENTO: uscendo dalla pagina il giallo visto si spegne; il rosso si spegne col segnale */
+    E('mostra("menu")'); await attendi(20);
+    ok(col('#vai-sal .macro-name') === 'rosso' && lab('#vai-sal .macro-name') === 'Importante: possibile inizio di malattia', 'pallini: uscendo dalla Salute il giallo visto si spegne, il rosso resta');
+    E('malTel=window.__malTel; MAL.cache=null; salAggiornaMenu()'); await attendi(20);
+    ok(!pt('#vai-sal .macro-name') && d.querySelectorAll('[data-notif]').length === 0 && d.getElementById('sal-avviso-menu').textContent === '',
+       'pallini: il segnale di malattia si spegne → niente pallino rosso né riga nel menu');
+    E(`ZPD.notti['${oggi}']=${notte(oggi)}; salAggiornaMenu()`); await attendi(20);
+    ok(col('#vai-sal .macro-name') === 'giallo', 'pallini: una notte nuova di nuovo corta riaccende il giallo');
+    E(`ZPD.notti['${oggi}'].fasi=[[0,300,'profondo'],[300,500,'leggero']]; salAggiornaMenu()`); await attendi(20);
+    ok(!pt('#vai-sal .macro-name'), 'pallini: con la notte lunga quanto il bisogno il giallo non c\'è');
+    /* BLU: la seduta coi pesi avviata e non chiusa → «Allenamento», «Palestra» e la card del giorno */
+    E('sedInizia("Giorno 1")'); await attendi(20);
+    ok(col('#vai-scheda .macro-name') === 'blu' && lab('#vai-scheda .macro-name') === 'Da fare: chiudi la seduta in corso' &&
+       col('#home-fasi [data-hf="p"]') === 'blu' && col('#days [data-go="0"] .day-name') === 'blu' && !pt('#days [data-go="1"] .day-name') && d.getElementById('sed-avviso').textContent === '',
+       'pallini, blu: seduta aperta → pallino su «Allenamento», sulla linguetta Palestra e sul giorno (niente riga doppia nel menu)');
+    /* seduta dimenticata di un giorno che non c'è più nella scheda: la riga nel menu resta (è l'unico modo di chiuderla) */
+    E('SED.s.giorno="Giorno 9"; SED.dimenticata=true; sedAvvisoMenu()'); await attendi(20);
+    ok(/Seduta ancora aperta/.test(d.getElementById('sed-avviso').textContent) && /molte ore/.test(lab('#vai-scheda .macro-name')),
+       'pallini: seduta dimenticata di un giorno che non è più nella scheda → resta la riga «Seduta ancora aperta» col pulsante per chiuderla');
+    await E('sedAnnulla()'); await attendi(20);
+    ok(!pt('#vai-scheda .macro-name') && d.getElementById('sed-avviso').textContent === '', 'pallini: seduta annullata → il blu si spegne');
+    /* BLU: un giorno iniziato (un esercizio segnato) e non chiuso; si spegne con fatica e durata */
+    E('TOCCATI.add("s-"+wrowsDelGiorno("Giorno 2")[0].rid); aggiornaStato()'); await attendi(20);
+    ok(col('#days [data-go="1"] .day-name') === 'blu' && col('#day-1 .fasi [data-f="f"]') === 'blu' && /Fine/.test(lab('#vai-scheda .macro-name')),
+       'pallini, blu: giorno iniziato e non chiuso → pallino sul giorno e sulla linguetta «Fine»');
+    E('document.getElementById("rpe-1").value="7"; document.getElementById("min-1").value="50"; aggiornaStato()'); await attendi(20);
+    ok(!pt('#days [data-go="1"] .day-name') && !pt('#day-1 .fasi [data-f="f"]') && !pt('#vai-scheda .macro-name'), 'pallini: giorno chiuso con fatica e durata → il blu si spegne');
+    /* BLU: pesata (e il lunedì le foto) coi promemoria accesi, dall'ora scelta; si spegne a pesata fatta */
+    E('localStorage.setItem("tms-avvisi", JSON.stringify({on:true, dieta:false, ora:"00:00"})); avvRender()'); await attendi(20);
+    const lunedi = new Date().getDay() === 1;
+    ok(col('#vai-bil .macro-name') === 'blu' && col('#bil-tit') === 'blu' && (lunedi ? col('#vai-foto .macro-name') === 'blu' : !pt('#vai-foto .macro-name')),
+       'pallini, blu: promemoria accesi e ora passata, niente pesata oggi → pallino su «Bilancia» e su «Le tue pesate»' + (lunedi ? ' (e sulle foto del lunedì)' : ''));
+    E(`PESATE.push({data:'${oggi}', ora:'08:00', peso:80}); bilAggiornaMenu()`); await attendi(20);
+    ok(!pt('#vai-bil .macro-name') && !pt('#bil-tit'), 'pallini: pesata fatta → il blu della Bilancia si spegne');
+    /* BLU: la domanda della dieta */
+    E('localStorage.setItem("tms-avvisi", JSON.stringify({on:false, dieta:true, ora:"00:00"})); renderAlim(); alimMeta()'); await attendi(20);
+    ok(col('#vai-alim .macro-name') === 'blu' && col('#alim-body .dieta-q .pick-title > span') === 'blu', 'pallini, blu: dieta di oggi da segnare → pallino su «Alimentazione» e sulla domanda');
+    E(`dietaSegna('${oggi}', 'si'); renderAlim(); alimMeta()`); await attendi(20);
+    ok(!pt('#vai-alim .macro-name'), 'pallini: dieta segnata → il blu si spegne');
+    /* BLU nelle Impostazioni: il bracciale con la chiave mai collegato (chiave finta) */
+    E('ZP.chiave="00000000000000000000000000000000"; localStorage.removeItem("tms-zp-ok"); zpRender(); colApri()'); await attendi(30);
+    ok(col('#vai-col .macro-name') === 'blu' && col('#imp-voci [data-imp-vai="sens"] .day-name') === 'blu' && col('#zp-box .imp-tit > span:first-child') === 'blu',
+       'pallini, blu: bracciale da collegare → pallino su «Impostazioni», sulla voce «Smart band e orologi» e sul riquadro Bracciale');
+    E('localStorage.setItem("tms-zp-ok", "x"); zpRender()'); await attendi(20);
+    ok(d.querySelectorAll('[data-notif]').length === 0, 'pallini: bracciale collegato → nessun pallino rimasto');
+    ok(/da fare/.test(d.querySelector('.notif-leg').textContent) && d.querySelectorAll('.notif-leg .notif-pt').length === 3,
+       'pallini: in Impostazioni › Promemoria la riga coi tre colori');
+    a.dom.window.close(); }
+  { const a = await apri({ ble: true, seduta: true, lingua: 'en' }), { w, d } = a;
+    await attendi(150);
+    w.eval('sedInizia("Giorno 1")'); await attendi(20);
+    const p = d.querySelector('#vai-scheda .macro-name [data-notif]');
+    ok(p && p.getAttribute('aria-label') === 'To do: close the session in progress' && /good to know/.test(d.querySelector('.notif-leg').textContent),
+       'pallini, inglese: il testo nascosto del pallino e la riga dei colori in inglese');
+    await w.eval('sedAnnulla()');
+    a.dom.window.close(); }
   /* ── schermata d'analisi della pesata: notifica a fine misura e tasto indietro ── */
   { const a = await apri({ notifiche: true, ble: true, ls: { 'tms-timer-chiesto': '1' } }), { w, d, reg } = a;
     w.HTMLMediaElement.prototype.play = () => Promise.resolve(); w.HTMLMediaElement.prototype.pause = () => {};
