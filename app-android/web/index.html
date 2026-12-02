@@ -421,6 +421,19 @@
  .sal-spark{display:block;width:100%;height:24px;margin-top:3px}
  .sal-spark path{fill:none;stroke:var(--ink-4);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
  .sal-spark circle{fill:var(--st)}
+ /* Stato (pagina 5.14): riquadri toccabili e grafico grande nel pannello generico */
+ .sal-mis[data-salzoom]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+ .sal-mis[data-salzoom]:active{background:var(--carta-3)}
+ .sal-zoom-v{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 4px}
+ .sal-zoom-v>b{font-family:var(--serif);font-size:34px;color:var(--ink);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .sal-zoom-v>b small{font-family:var(--sans);font-size:15px;font-weight:500;color:var(--ink-3)}
+ .sal-zoom-q{font-size:13px;color:var(--ink-2);line-height:1.55;font-variant-numeric:tabular-nums}
+ .sal-zoom-q b{font-family:var(--serif);color:var(--ink)}
+ .sal-zoom-g{margin-top:2px}
+ .sal-zoom-l{fill:none;stroke:var(--ink-2);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+ .sal-zoom-p{fill:var(--ink-3)}
+ .sal-zoom-u{fill:var(--st);stroke:var(--carta);stroke-width:1.5}
+ .sal-zoom-f{fill:var(--ok-t)}
  .sal-sonno-t{display:flex;align-items:center;gap:12px;margin:0 0 8px}
  .sal-sonno-t>div:last-child{display:flex;flex-direction:column;gap:1px;min-width:0}
  .sal-sonno-t b{font-family:var(--serif);font-size:16px;color:var(--ink)}
@@ -1122,7 +1135,7 @@
   </div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-passi"/></svg><span data-i18n>Passi, ultimi 7 giorni</span><button type="button" class="info-b" data-info="br-passi" aria-label="Spiegazione">i</button></div><div id="sal-sett"></div></div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Calorie di oggi</span><small data-i18n>stima</small><button type="button" class="info-b" data-info="br-calorie" aria-label="Spiegazione">i</button></div><div id="sal-kcal"></div></div>
-  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Recupero</span><small id="sal-rec-n"></small></div><div id="sal-misure"></div></div>
+  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Stato</span><small id="sal-rec-n"></small></div><div id="sal-misure"></div></div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-calendario"/></svg><span id="sal-sonno-tit" data-i18n>Ultimo riposo</span><button type="button" class="info-b" data-info="br-sonno" aria-label="Spiegazione">i</button></div><div id="sal-sonno"></div></div>
   <div class="box" id="sal-fc-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Battito di oggi</span><small id="sal-fc-n"></small><button type="button" class="info-b" data-info="br-battito" aria-label="Spiegazione">i</button></div><div id="sal-fc"></div></div>
   <div class="box" id="sal-st-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Stress di oggi</span><small id="sal-st-n"></small><button type="button" class="info-b" data-info="br-stress" aria-label="Spiegazione">i</button></div><div id="sal-st"></div></div>
@@ -1304,7 +1317,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.13';
+const CVER='5.14';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1389,7 +1402,10 @@ const TT={en:{
   'Salva':'Save',
   'Annulla':'Cancel',
   'Avvia il timer di recupero':'Start the rest timer',
-  'Recupero':'Rest',
+  'Recupero':'Rest', 'Stato':'Status', 'tocca un valore per ingrandirlo':'tap a value to enlarge it', 'valore del giorno':'value of the day',
+  'nessun valore negli ultimi giorni':'no value in the last few days', 'ultima misura del bracciale':'latest measurement from the band',
+  'Ultime 24 ore':'Last 24 hours', 'Ultimi 14 giorni':'Last 14 days', 'nessuna misura nelle ultime 24 ore':'no measurements in the last 24 hours',
+  'il tuo solito':'your usual',
   /* v2.0 — seduta in fasi, riscaldamento, «l'ultima volta», riepilogo */
   'Riscaldamento':'Warm-up',
   'Esercizi':'Exercises',
@@ -4853,7 +4869,7 @@ async function servizioGiro(){ let e=null; try{ e=await zpSincEManda(); }catch(x
         Recupero). Senza chiave del bracciale lo dice e porta a Impostazioni › Sensori › Bracciale.
       · «Aggiorna» = una sincronizzazione subito (zpSincronizza). Tutto legge i dati già sul telefono (ZPD); al PC
         continuano ad andare solo gli eventi tms-sonno e tms-giorno. ── */
-const SAL={timer:null, giri:0, obi:false, cache:null};
+const SAL={timer:null, giri:0, obi:false, cache:null, zoom:null, zoomF:''};
 const SAL_FASI={profondo:'Profondo', leggero:'Leggero', rem:'REM', sveglio:'Sveglio'};
 /* — PASSI e OBIETTIVO (27/11/2026, Marco: «aggiungi in salute il contatore dei passi e il target giornaliero»):
      l'anello dei passi di oggi contro l'obiettivo (di serie 8.000, si cambia col tasto «Obiettivo»; resta su questo
@@ -4946,16 +4962,101 @@ function salHtmlMisure(){
   const g=salGiorni(), oggi=g.length-1;
   const riq=SAL_MIS.map(m=>{
     let i=-1; for(let j=oggi;j>=oggi-3;j--) if(g[j] && g[j].v[m.k]!=null){ i=j; break; }
-    const v=(i>=0)? g[i].v[m.k] : null, b=(i>=0)? salBase(g, i, m.k) : {n:0}, st=salStato(m.k, v, b);
-    let val='—';
-    if(v!=null){ if(m.scarto && b.n>=4){ const d=v-b.m; val=(d>=0.05? '+' : d<=-0.05? '−' : '±')+salDec(Math.abs(d), 1)+'<small> °C</small>'; }
-      else val=salDec(v, m.d)+(m.u? '<small> '+esc(tt(m.u))+'</small>' : ''); }
+    const v=(i>=0)? g[i].v[m.k] : null, b=(i>=0)? salBase(g, i, m.k) : {n:0}, st=salStato(m.k, v, b), val=salValTesto(m, v, b);
     const quando=(i>=0 && i<oggi)? (i===oggi-1? tt('ieri') : giornoBreve(g[i].data)) : '';
     const serie=g.slice(-14).map(x=>x.v[m.k]!=null? x.v[m.k] : null);
-    return '<div class="sal-mis '+st[0]+'"><div class="sal-mis-t"><span>'+esc(tt(m.n))+'</span>'+(quando? '<small>'+esc(quando)+'</small>' : '')+infoBtn(m.info)+'</div>'+
+    return '<div class="sal-mis '+st[0]+'" data-salzoom="'+m.k+'" role="button" tabindex="0"><div class="sal-mis-t"><span>'+esc(tt(m.n))+'</span>'+(quando? '<small>'+esc(quando)+'</small>' : '')+infoBtn(m.info)+'</div>'+
       '<b>'+val+'</b><div class="sal-mis-s"><i></i><span>'+esc(st[1]||'—')+'</span></div>'+salLinea(serie, st[0])+'</div>'; }).join('');
   return '<div class="sal-griglia">'+riq+'</div>'+
     (salFonte()? '' : '<div class="bil-stato">'+esc(tt('Collega il tuo dispositivo (Impostazioni › Smart band e orologi) per sonno, HRV, SpO2 e gli altri valori.'))+'</div>'); }
+/* il valore come lo mostra il riquadro: la pelle come scarto dal solito (con almeno 4 giorni di storia) */
+function salValTesto(m, v, b){
+  if(v==null) return '—';
+  if(m.scarto && b && b.n>=4){ const d=v-b.m; return (d>=0.05? '+' : d<=-0.05? '−' : '±')+salDec(Math.abs(d), 1)+'<small> °C</small>'; }
+  return salDec(v, m.d)+(m.u? '<small> '+esc(tt(m.u))+'</small>' : ''); }
+/* ── STATO: IL GRAFICO GRANDE (pagina 5.14, 02/12/2026, Marco: «la parte denominata Recupero fosse chiamata "Stato" e i
+      valori cliccabili: alla pressione l'ingrandimento dei grafici con il valore in tempo reale»). Toccando un riquadro
+      si apre il pannello generico (#fogliov): il valore del riquadro col suo stato, l'ultima misura del bracciale con
+      l'ora (nel battito a riposo anche il battito adesso, in diretta), il grafico delle ultime 24 ore coi campioni del
+      bracciale (nel battito a riposo il battito del giorno con la linea del riposo) e quello dei 14 giorni con la fascia
+      del tuo solito (media ± deviazione standard dei 14 giorni prima, come i colori). HRV, SpO2, pelle, respirazione e
+      stress il bracciale li misura a intervalli e arrivano quando scarica: il pannello si rifà da solo quando arrivano
+      dati nuovi (e ogni minuto, per far scorrere le 24 ore); il battito adesso cambia ogni secondo. Niente si salva. ── */
+const SAL_ZOOM_TIPI={rmssd:{t:[73], lo:1, hi:400}, fcRiposo:{t:[58], lo:25, hi:150}, spo2Med:{t:[37], lo:50, hi:100},
+  tempPelle:{t:[46], lo:25, hi:42}, resp:{t:[56], lo:4, hi:40}, stressMed:{t:[19, 18], lo:1, hi:100}};
+/* i campioni del bracciale di una misura fra due istanti: [[ora ms, valore]], in ordine */
+function salZoomCampioni(k, da, a){
+  const z=SAL_ZOOM_TIPI[k]; if(!z || !ZPD) return [];
+  for(const t of z.t){ const l=(ZPD.s[t]||[]).filter(v=>v[0]>=da && v[0]<=a && isFinite(v[1]) && +v[1]>=z.lo && +v[1]<=z.hi);
+    if(l.length) return l.map(v=>[v[0], +v[1]]).sort((x,y)=>x[0]-y[0]); }
+  return []; }
+/* le tacche delle ore (00, 06, 12, 18) dentro la finestra */
+function salZoomTacche24(da, a){
+  const out=[], d=new Date(da); d.setMinutes(0, 0, 0); if(d.getTime()<da) d.setHours(d.getHours()+1);
+  for(let n=0; n<30 && d.getTime()<=a; n++){ if(d.getHours()%6===0) out.push([d.getTime(), String(d.getHours()).padStart(2, '0')]); d.setHours(d.getHours()+1); }
+  return out; }
+/* il grafico grande: punti [[x, valore]] fra x0 e x1, tacche [[x, testo]]; o = {cls, fascia:[da, a], rif, dec, punti, salto} */
+function salZoomSvg(p, x0, x1, tacche, o){
+  const W=320, H=150, L=32, R=8, T=8, B=18, vs=p.map(x=>x[1]);
+  let ys=vs.slice(); if(o.fascia) ys=ys.concat(o.fascia); if(o.rif!=null) ys.push(o.rif);
+  let y0=Math.min(...ys), y1=Math.max(...ys); const pad=(y1-y0)*0.12 || Math.max(1, Math.abs(y1)*0.04); y0-=pad; y1+=pad;
+  const X=x=>L+(x-x0)/((x1-x0)||1)*(W-L-R), Y=v=>T+(y1-v)/(y1-y0)*(H-T-B), f=n=>n.toFixed(1);
+  let h='<svg class="sal-linea sal-zoom-g" viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+  if(o.fascia) h+='<rect class="sal-zoom-f" x="'+L+'" width="'+(W-L-R)+'" y="'+f(Y(o.fascia[1]))+'" height="'+f(Math.max(1, Y(o.fascia[0])-Y(o.fascia[1])))+'"/>';
+  tacche.forEach(tc=>{ const x=X(tc[0]); h+='<line class="sal-asse" x1="'+f(x)+'" x2="'+f(x)+'" y1="'+T+'" y2="'+(H-B)+'"/>'+
+    '<text class="sal-bar-g" x="'+f(Math.min(W-R-8, Math.max(L+8, x)))+'" y="'+(H-4)+'" text-anchor="middle">'+esc(tc[1])+'</text>'; });
+  const mx=Math.max(...vs), mn=Math.min(...vs);
+  h+='<text class="sal-bar-g" x="'+(L-5)+'" y="'+f(Y(mx)+3)+'" text-anchor="end">'+salDec(mx, o.dec)+'</text>';
+  if(mn!==mx) h+='<text class="sal-bar-g" x="'+(L-5)+'" y="'+f(Y(mn)+3)+'" text-anchor="end">'+salDec(mn, o.dec)+'</text>';
+  if(o.rif!=null) h+='<line class="sal-rip" x1="'+L+'" x2="'+(W-R)+'" y1="'+f(Y(o.rif))+'" y2="'+f(Y(o.rif))+'"/>';
+  let d=''; p.forEach((x,i)=>{ d+=((i && x[0]-p[i-1][0]<=o.salto)? 'L' : 'M')+f(X(x[0]))+' '+f(Y(x[1])); });
+  h+='<path class="'+(o.cls||'sal-zoom-l')+'" d="'+d+'"/>';
+  if(o.punti) p.forEach(x=>{ h+='<circle class="sal-zoom-p" cx="'+f(X(x[0]))+'" cy="'+f(Y(x[1]))+'" r="2.2"/>'; });
+  const u=p[p.length-1]; if(u) h+='<circle class="sal-zoom-u" cx="'+f(X(u[0]))+'" cy="'+f(Y(u[1]))+'" r="4"/>';
+  return h+'</svg>'; }
+function salZoomRiga(vs, dec, extra){
+  const m=vs.reduce((a,b)=>a+b, 0)/vs.length;
+  return '<div class="sal-sett-r"><span>'+esc(tt('minimo'))+' <b>'+salDec(Math.min(...vs), dec)+'</b></span><span>'+esc(tt('media'))+' <b>'+salDec(m, dec)+'</b></span>'+
+    '<span>'+esc(tt('massimo'))+' <b>'+salDec(Math.max(...vs), dec)+'</b></span>'+(extra||'')+'</div>'; }
+/* il battito adesso (dalla fascia o dal bracciale collegati), per il battito a riposo */
+function salZoomOra(){ const b=salBpm(); return esc(tt('battito adesso'))+': '+(b? '<i class="sal-live"></i><b>'+b+'</b> bpm' : '—'); }
+function salHtmlZoom(k){
+  const m=SAL_MIS.find(x=>x.k===k); if(!m || !ZPD) return '';
+  const g=salGiorni(), oggi=g.length-1, ora=Date.now(), da=ora-86400000, dec=k==='tempPelle'? 1 : m.d, un=m.u? ' '+tt(m.u) : '';
+  let i=-1; for(let j=oggi;j>=oggi-3;j--) if(g[j] && g[j].v[k]!=null){ i=j; break; }
+  const v=i>=0? g[i].v[k] : null, b=i>=0? salBase(g, i, k) : {n:0}, st=salStato(k, v, b);
+  const quando=i<0? '' : i===oggi? tt('oggi') : i===oggi-1? tt('ieri') : giornoBreve(g[i].data), u=salZoomCampioni(k, 0, ora).pop();
+  let h='<div id="sal-zoom" class="'+st[0]+'" data-k="'+esc(k)+'"><h3>'+esc(tt(m.n))+'</h3>'+
+    '<div class="sal-zoom-v"><b>'+salValTesto(m, v, b)+'</b><div class="sal-mis-s"><i></i><span>'+esc(st[1]||'—')+'</span></div></div>'+
+    '<div class="sal-zoom-q">'+(quando? esc(tt('valore del giorno'))+': '+esc(quando) : esc(tt('nessun valore negli ultimi giorni')))+'</div>';
+  if(k==='fcRiposo') h+='<div class="sal-zoom-q" id="sal-zoom-ora">'+salZoomOra()+'</div>';
+  h+='<div class="sal-zoom-q">'+esc(tt('ultima misura del bracciale'))+': '+(u? '<b>'+salDec(u[1], dec)+'</b>'+esc(un)+' · '+esc(salQuando(u[0])) : '—')+'</div>';
+  h+='<h4>'+esc(tt('Ultime 24 ore'))+'</h4>';
+  const tac=salZoomTacche24(da, ora);
+  if(k==='fcRiposo'){
+    const p=((ZPD.s[1])||[]).filter(x=>x[0]>=da && x[0]<=ora && x[2]>0).map(x=>[x[0], +x[2]]).sort((a,c)=>a[0]-c[0]);
+    h+=p.length>=2? salZoomSvg(p, da, ora, tac, {cls:'sal-fc-l', rif:v, dec:0, salto:5*60000})+
+      salZoomRiga(p.map(x=>x[1]), 0, v!=null? '<span>'+esc(tt('a riposo'))+' <b>'+v+'</b></span>' : '') : '<div class="sal-zoom-q">'+esc(tt('nessuna misura nelle ultime 24 ore'))+'</div>'; }
+  else { const p=salZoomCampioni(k, da, ora);
+    h+=p.length? salZoomSvg(p, da, ora, tac, {dec:dec, punti:p.length<=60, salto:90*60000})+salZoomRiga(p.map(x=>x[1]), dec) : '<div class="sal-zoom-q">'+esc(tt('nessuna misura nelle ultime 24 ore'))+'</div>'; }
+  const s14=g.slice(-14), p14=s14.map((x,j)=>[j, x.v[k]]).filter(x=>x[1]!=null);
+  h+='<h4>'+esc(tt('Ultimi 14 giorni'))+'</h4>';
+  if(p14.length){ const fascia=b.n>=4? [b.m-b.sd, b.m+b.sd] : null, gg=j=>s14[j].data.slice(8,10)+'/'+s14[j].data.slice(5,7);
+    h+=salZoomSvg(p14, 0, s14.length-1, [[0, gg(0)], [7, gg(7)], [s14.length-1, gg(s14.length-1)]], {fascia:fascia, dec:dec, punti:true, salto:1})+
+      salZoomRiga(p14.map(x=>x[1]), dec, fascia? '<span>'+esc(tt('il tuo solito'))+' <b>'+salDec(fascia[0], dec)+'–'+salDec(fascia[1], dec)+'</b></span>' : ''); }
+  else h+='<div class="sal-zoom-q">'+esc(tt('nessun valore negli ultimi giorni'))+'</div>';
+  return h+'</div>'; }
+/* aperto, si rifà quando cambiano i dati (o il minuto); il battito adesso ogni secondo */
+function salZoomFirma(k){ const z=SAL_ZOOM_TIPI[k]||{t:[]};
+  return [ZPD && ZPD.ultima, Math.floor(Date.now()/60000)].concat(z.t.concat(k==='fcRiposo'? [1] : []).map(t=>((ZPD && ZPD.s[t])||[]).length)).join('|'); }
+function salZoomApri(k){ if(!SAL_ZOOM_TIPI[k] || !ZPD) return; SAL.zoom=k; SAL.zoomF=salZoomFirma(k); foglioApri(salHtmlZoom(k)); }
+function salZoomVivo(forza){
+  const k=SAL.zoom; if(!k) return;
+  const ov=$('fogliov'), c=$('foglio-corpo'), z=$('sal-zoom');
+  if(!ov || !c || ov.style.display!=='flex' || !z || z.getAttribute('data-k')!==k || !ZPD){ SAL.zoom=null; return; }
+  const f=salZoomFirma(k);
+  if(forza || f!==SAL.zoomF){ SAL.zoomF=f; const p=ov.querySelector('.info-panel'), y=p? p.scrollTop : 0; c.innerHTML=salHtmlZoom(k); if(p) p.scrollTop=y; return; }
+  const o=$('sal-zoom-ora'); if(o) o.innerHTML=salZoomOra(); }
 /* da dove arrivano sonno e dati del giorno: il bracciale con la chiave (Zepp OS) o Health Connect */
 function salFonte(){ return ZP.chiave? 'zepp' : (dispHa('hc') && hcPuo())? 'hc' : ''; }
 /* il sonno, nei 4 livelli come le app professionali (ipnogramma): sveglio in alto, profondo in basso */
@@ -5217,6 +5318,7 @@ function salVivo(){
         '<div class="sal-passi-t">'+esc(tt('passi oggi'))+(p.v!=null? ' · '+Math.round(f*100)+' %' : '')+'</div>'+
         '<div class="sal-passi-q">'+(p.live? '<i class="sal-live"></i>'+esc(tt('in diretta')) : p.t? esc(tt('aggiornati alle'))+' '+esc(salQuando(p.t)) : '')+
         (p.live && p.dist? ' · '+salDec(p.dist/1000, 2)+' km' : '')+(p.live && p.kcal? ' · '+p.kcal+' kcal' : '')+'</div>'; } }
+  salZoomVivo();
   widgetAggiorna(); }
 function salRenderObi(){
   const o=$('sal-obi'); if(!o) return;
@@ -5233,7 +5335,12 @@ function renderSal(){
   const av=$('sal-avviso'); if(av) av.innerHTML=salHtmlMalattia();   /* C14: l'avviso di possibile malattia, in cima */
   const sett=$('sal-sett'); if(sett) sett.innerHTML=salHtmlSett();
   const kc=$('sal-kcal'); if(kc) kc.innerHTML=salHtmlKcal();
-  const mis=$('sal-misure'); if(mis) mis.innerHTML=salHtmlMisure();
+  const mis=$('sal-misure');
+  if(mis){ mis.innerHTML=salHtmlMisure();
+    const tocca=e=>{ const t=e.target; if(!t || !t.closest || t.closest('[data-info]')) return; const x=t.closest('[data-salzoom]'); if(x) salZoomApri(x.getAttribute('data-salzoom')); };
+    mis.onclick=tocca; mis.onkeydown=e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); tocca(e); } }; }
+  const rn=$('sal-rec-n'); if(rn) rn.textContent=(mis && mis.querySelector('[data-salzoom]'))? tt('tocca un valore per ingrandirlo') : '';
+  salZoomVivo(true);
   const so=$('sal-sonno'); if(so) so.innerHTML=salHtmlRiposo();
   const fc=salHtmlFc(), fb=$('sal-fc-box'), fe=$('sal-fc'); if(fb) fb.hidden=!fc; if(fe) fe.innerHTML=fc;
   const sh=salHtmlStress(), sb=$('sal-st-box'), se=$('sal-st'); if(sb) sb.hidden=!sh; if(se) se.innerHTML=sh;

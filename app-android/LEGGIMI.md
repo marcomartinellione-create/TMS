@@ -101,7 +101,8 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   · **Salute professionale** (`renderSal` = tutto, `salVivo` = la parte di ogni secondo): anello dei passi contro l'obiettivo
     (`tms-passi-obiettivo`, di serie 8.000), passi IN DIRETTA dal bracciale con la pagina aperta (`salLiveAvvia`: 0x0016
     `03` → `04 01`+record, `05 01` → aggiornamenti `07`; record = flags, passi, [corsa], [camminata], [metri, kcal]),
-    barre dei 7 giorni, sei riquadri del recupero colorati rispetto al solito (14 giorni prima, ≥ 4; `salStato`), ipnogramma
+    barre dei 7 giorni, sei riquadri dello «Stato» (si chiamava Recupero) colorati rispetto al solito (14 giorni prima, ≥ 4;
+    `salStato`), toccabili: aprono il grafico grande nel pannello generico (`salZoomApri`/`salHtmlZoom`/`salZoomVivo`), ipnogramma
     a livelli, battito di oggi (dal byte 3 dell'attività al minuto, ora tenuto in `ZPD.s[1]` come [ora, passi, bpm]) e stress
     di oggi a mezz'ore.
   · **Misure compatte e uguali ovunque**: blocco «STESSE MISURE OVUNQUE» in fondo al foglio di stile (solo dimensioni, ~10 %
@@ -236,6 +237,14 @@ Cosa cambia rispetto alla PWA, solo dove un'app Android lavora diversamente da u
   cut usa l’energia di un kg perso dal modello di Hall (`cpKcalKg`, dalla massa grassa di `kcProfilo`; senza, 7.700) e accanto
   al ritmo c’è «(5.880 kcal per kg)» o «(7.700 kcal per kg, senza la massa grassa)». Stessa formula del PC (`dsSuggerisci`);
   nota `dieta-suggerita` ricopiata.
+- **Pagina 5.14 (cache v52), 02/12/2026 — Salute: «Stato» al posto di «Recupero», valori toccabili** (Marco: «la parte
+  denominata Recupero fosse chiamata "Stato" e i valori cliccabili: alla pressione l’ingrandimento dei grafici con il valore
+  in tempo reale»). Toccando uno dei sei riquadri si apre il pannello generico (`#fogliov`, `salZoomApri`): valore e stato del
+  riquadro, l’ultima misura del bracciale con l’ora (nel battito a riposo anche il battito adesso, in diretta), il grafico
+  delle ultime 24 ore coi campioni del bracciale (tipi 73, 58, 37, 46, 56, 19/18; nel battito a riposo il battito del giorno
+  con la linea del riposo) e quello dei 14 giorni con la fascia del solito. `salZoomVivo` (da `salVivo`, ogni secondo) aggiorna
+  il battito e rifà il pannello quando cambiano i dati o il minuto. HRV, SpO2, pelle, respirazione e stress non arrivano in
+  diretta: il bracciale li misura a intervalli e arrivano quando scarica. La «i» del riquadro apre ancora la nota. Niente si salva.
 - **Pagina 5.9 (cache v47, APK 1.15.0), 02/12/2026 — B8, sostituzione dell'esercizio** (elenco di Marco: «lo decide il coach
   se dare un esercizio sostitutivo o meno»; posto deciso da Marco: una pill nel sommario, la fila dei pulsanti resta di cinque):
   · le **alternative** le sceglie il coach sul PC (pulsantino «⇄» nei Pesi) e arrivano per uid fra gli extra (`extra.alt`;

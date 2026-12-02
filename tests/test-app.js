@@ -4234,12 +4234,40 @@ console.log('--- T12d: bracciale Zepp OS con la chiave (canale cifrato; braccial
       ok(sd.querySelectorAll('#sal-misure .sal-mis').length === 6 && /HRV.*ieri.*48.*ms/.test(mis) && /SpO2.*96.*buona/.test(mis) && /Stress.*36.*rilassato/.test(mis) &&
          /Temperatura pelle.*33,7.*°C/.test(mis) && /Respirazione.*15/.test(mis) && /serve qualche giorno/.test(mis) &&
          [...sd.querySelectorAll('#sal-misure .sal-mis')].find(x => /SpO2/.test(x.textContent)).classList.contains('st-ok'),
-         'Recupero: sei riquadri (HRV, battito a riposo, SpO2, pelle, respirazione, stress) col colore dello stato; senza storia «serve qualche giorno»');
+         'Stato: sei riquadri (HRV, battito a riposo, SpO2, pelle, respirazione, stress) col colore dello stato; senza storia «serve qualche giorno»');
+      ok(sd.getElementById('sal-misure').parentElement.querySelector('.pick-title span').textContent === 'Stato' && /tocca un valore per ingrandirlo/.test(T('sal-rec-n')) &&
+         sd.querySelectorAll('#sal-misure .sal-mis[data-salzoom][role="button"]').length === 6,
+         'Salute: il riquadro si chiama «Stato» (non più «Recupero»), dice «tocca un valore per ingrandirlo» e i sei valori sono toccabili (Marco, 02/12/2026)');
       /* con due settimane di storia il colore confronta col solito */
       sw.eval('(function(){ var d=new Date(); d.setHours(12,0,0,0); for(var i=2;i<16;i++){ var t=d.getTime()-i*86400000; (ZPD.s[73]=ZPD.s[73]||[]).push([t, 60+(i%3)]); (ZPD.s[58]=ZPD.s[58]||[]).push([t, 50+(i%2)]); } ZPD.ultima=Date.now(); renderSal(); })()');
       { const r = [...sd.querySelectorAll('#sal-misure .sal-mis')], hrv = r.find(x => /HRV/.test(x.textContent)), rip = r.find(x => /Battito a riposo/.test(x.textContent));
         ok(hrv.classList.contains('st-ko') && /basso/.test(hrv.textContent) && rip.classList.contains('st-mez') && /un po’ alto/.test(rip.textContent) && hrv.querySelector('svg.sal-spark'),
-           'Recupero col solito: HRV 48 contro un solito di 61 → rosso «basso»; battito a riposo 54 contro 50,5 → ocra «un po’ alto»; la linea dei 14 giorni'); }
+           'Stato col solito: HRV 48 contro un solito di 61 → rosso «basso»; battito a riposo 54 contro 50,5 → ocra «un po’ alto»; la linea dei 14 giorni'); }
+      /* toccando un valore: il grafico grande nel pannello, con l'ultima misura, che si aggiorna da solo (pagina 5.14) */
+      { const fov = sd.getElementById('fogliov'), Z = () => (sd.getElementById('sal-zoom') || {}).textContent || '';
+        sd.querySelector('#sal-misure [data-salzoom="rmssd"]').click(); await settle(20);
+        ok(fov.style.display === 'flex' && /^HRV48 msbasso/.test(Z()) && /valore del giorno: ieri/.test(Z()) && /ultima misura del bracciale: \d+ ms · /.test(Z()) &&
+           /Ultime 24 ore/.test(Z()) && /Ultimi 14 giorni/.test(Z()) && sd.querySelector('#sal-zoom.st-ko') && sd.querySelector('#sal-zoom .sal-zoom-f') &&
+           /il tuo solito 6\d–6\d/.test(Z()) && sd.querySelectorAll('#sal-zoom svg.sal-zoom-g').length >= 1,
+           'Stato › HRV toccato: pannello col valore (48 ms, «basso», di ieri), l\'ultima misura del bracciale con l\'ora, i 14 giorni con la fascia del tuo solito');
+        sw.eval('ZPD.s[73].push([Date.now()-60000, 71]); ZPD.ultima=Date.now()+1'); await settle(1300);
+        ok(/ultima misura del bracciale: 71 ms · /.test(Z()) && /valore del giorno: oggi/.test(Z()) && sd.querySelectorAll('#sal-zoom svg.sal-zoom-g').length === 2,
+           'Stato › HRV: arriva una misura nuova dal bracciale e il pannello aperto si aggiorna da solo (71 ms, oggi, grafico delle ultime 24 ore)');
+        sw.eval('foglioChiudi()'); sw.eval('ZPD.s[73]=ZPD.s[73].filter(function(v){ return v[1]!==71; }); ZPD.ultima=Date.now()+2; renderSal()');
+        sd.querySelector('#sal-misure [data-salzoom="rmssd"] .info-b').click(); await settle(20);
+        ok(sd.getElementById('infov').style.display === 'flex' && fov.style.display !== 'flex', 'Stato: la «i» del riquadro apre ancora la nota, non il grafico');
+        sw.eval('infoChiudi()');
+        const fc0 = sw.eval('JSON.stringify([FC.id, FC.bpm])'); sw.eval('FC.id="prova"; FC.bpm=71');
+        sd.querySelector('#sal-misure [data-salzoom="fcRiposo"]').click(); await settle(20);
+        ok(/^Battito a riposo54 bpm/.test(Z()) && /battito adesso: 71 bpm/.test((sd.getElementById('sal-zoom-ora') || {}).textContent || '') && sd.querySelector('#sal-zoom-ora .sal-live'),
+           'Stato › Battito a riposo: nel pannello anche il battito adesso, in diretta');
+        sw.eval('FC.bpm=93'); await settle(1200);
+        ok(/battito adesso: 93 bpm/.test((sd.getElementById('sal-zoom-ora') || {}).textContent || ''), 'Stato › Battito a riposo: il battito adesso cambia da solo ogni secondo (71 → 93)');
+        sw.eval('foglioChiudi(); var f=' + fc0 + '; FC.id=f[0]; FC.bpm=f[1]'); await settle(1100);
+        ok(sw.eval('SAL.zoom') === null && fov.style.display !== 'flex', 'Stato: chiuso il pannello, non si aggiorna più');
+        ok(['Stato', 'tocca un valore per ingrandirlo', 'valore del giorno', 'nessun valore negli ultimi giorni', 'ultima misura del bracciale', 'Ultime 24 ore', 'Ultimi 14 giorni',
+            'nessuna misura nelle ultime 24 ore', 'il tuo solito', 'battito adesso', 'a riposo'].every(k => typeof sw.eval('TT.en[' + J(k) + ']') === 'string') && sw.eval('TT.en.Stato') === 'Status',
+           'Stato in inglese: «Status» e tutte le scritte del pannello hanno la traduzione'); }
       const so = T('sal-sonno');
       ok(/Notte/.test(so) && /23:18 → 06:52/.test(so) && /7 h 22 min/.test(so) && /82/.test(so) && /buono/.test(so) && /48/.test(so) && /Battito a riposo/.test(so) && /54/.test(so) &&
          sd.querySelectorAll('#sal-sonno .sal-ipno rect').length === 5 && sd.querySelector('#sal-sonno .sal-ipno rect.f-profondo') && sd.querySelectorAll('#sal-sonno .sal-fasi-tot>div').length === 4,
@@ -6207,7 +6235,11 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   { const it = E('guidaRapida()'), en = E('guidaRapidaEN()'), ai = E('guidaAITesto()'), nIt = E('JSON.stringify(SPIEG_BR["consumo-dal-peso"])'), nEn = E('JSON.stringify(SPIEG_BR_EN["consumo-dal-peso"])');
     ok(/modello di Hall/.test(it) && /Hall's model/.test(en) && /W di Lambert/.test(ai) && /senza la massa grassa/.test(ai) && /Energia per kg/.test(nIt) && /Forbes GB \(1987\)/.test(nIt) && /2\.570 kcal/.test(nIt) &&
        /Energy per kg/.test(nEn) && /2,570 kcal/.test(nEn) && /Br J Nutr/.test(nEn),
-       'guide IT/EN, guida per AI e note «?» IT/EN descrivono il modello di Hall (energia per kg, Forbes, esempio da 2.570 kcal)'); }
+       'guide IT/EN, guida per AI e note «?» IT/EN descrivono il modello di Hall (energia per kg, Forbes, esempio da 2.570 kcal)');
+    const gc = E('guidaCompleta()'), gce = E('guidaCompletaEN()');
+    ok(/lo <b>Stato<\/b> in sei riquadri/.test(gc) && /<b>toccando un valore<\/b> si apre in grande/.test(gc) && /<b>Status<\/b> in six boxes/.test(gce) && /<b>tapping a value<\/b> opens it large/.test(gce) &&
+       /TOCCANDO UN VALORE/.test(ai) && !/il <b>Recupero<\/b> in sei riquadri/.test(gc),
+       'guide IT/EN e guida per AI: nel telefono lo «Stato» in sei riquadri, toccabili col grafico grande (02/12/2026)'); }
   const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)')), dieteTel = JSON.parse(E('JSON.stringify(dietePerTelefono())'));
   const rigaPC = E('consumoRiga(consumoProfilo())'), kkPC = {}, sugPC = JSON.parse(E('JSON.stringify(dsPerProfilo("cut"))'));
   ok(sugPC.hall === true && Math.abs(sugPC.kcalKg - E('consumoKcalKg(kcCorpoAl(recYmd(new Date())).peso*0.2, -kcCorpoAl(recYmd(new Date())).peso*0.007)')) < 1e-9 &&

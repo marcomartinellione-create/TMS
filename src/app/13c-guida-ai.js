@@ -1132,10 +1132,15 @@ l'equazione di Keytel 2005 e dalle sedute registrate col telefono (cardio col ba
 Compendium 2024, pesi coi MET del Compendium secondo la fatica RPE) più la digestione (10 % del totale); il PC fa lo
 stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); in cima, se c'è, l'AVVISO DI POSSIBILE MALATTIA (stessi
 calcoli del PC, malSegnale; la temperatura della pelle si tiene 32 giorni per il solito dei 30 giorni) e una riga nello spazio
-avvisi del menu che porta a Salute; il RECUPERO in sei riquadri (HRV, battito a riposo, SpO2, temperatura della pelle come scarto dal solito,
+avvisi del menu che porta a Salute; lo STATO (si chiamava Recupero sul telefono; sul PC resta Corpo › Recupero) in sei riquadri (HRV, battito a riposo, SpO2, temperatura della pelle come scarto dal solito,
 respirazione, stress) col colore dello stato rispetto al SOLITO della persona (media e deviazione standard dei 14 giorni
 prima, servono almeno 4 giorni; SpO2, stress e punteggio del sonno con soglie fisse): verde nella norma, ocra da tenere
-d'occhio, rosso lontano dal solito, grigio senza abbastanza storia, ognuno con la linea dei 14 giorni; l'ULTIMO RIPOSO (la
+d'occhio, rosso lontano dal solito, grigio senza abbastanza storia, ognuno con la linea dei 14 giorni; TOCCANDO UN VALORE si
+apre il pannello col grafico grande (salHtmlZoom, pagina 5.14): valore e stato del riquadro, l'ultima misura del bracciale con
+l'ora (nel battito a riposo anche il battito adesso, in diretta ogni secondo), il grafico delle ultime 24 ore coi campioni del
+bracciale (nel battito a riposo il battito del giorno con la linea del riposo) e quello dei 14 giorni con la fascia del tuo
+solito (media ± deviazione standard dei 14 giorni prima); si rifà da solo quando arrivano dati nuovi e ogni minuto; HRV, SpO2,
+pelle, respirazione e stress il bracciale li misura a intervalli e arrivano quando scarica; la «i» del riquadro apre la nota; l'ULTIMO RIPOSO (la
 notte appena passata, o il sonnellino più recente se è più nuovo) col punteggio nell'anello, l'ipnogramma a livelli
 (sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo, e sotto la
 riga del bisogno e del debito di sonno degli ultimi 7 giorni (stessi calcoli del PC, nota br-sonno-bisogno); il battito di
