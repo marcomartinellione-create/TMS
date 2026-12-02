@@ -38,7 +38,7 @@ function malattiaSegnale(M, ultimo, oggi){
 /* le ragioni in breve («battito a riposo +6 bpm sul suo solito, …») e la riga di quello che manca */
 function malattiaRagioni(r){
   return r.segnali.filter(x=>!x.dentro).map(x=>{ const s=MAL_SEGNALI.find(y=>y.k===x.k);
-    return t(s.nome)+' '+(x.scarto>=0? '+' : '−')+nf(Math.abs(x.scarto), s.dec)+' '+t(s.unita)+' '+t('sul suo solito'); }).join(', '); }
+    return t(s.nome)+' '+(x.scarto>=0? '+' : '−')+nf(Math.abs(x.scarto), s.dec)+' '+t(s.unita)+' '+t('sul suo solito')+' ('+recEtich(x.giorno)+')'; }).join(', '); }
 function malattiaMancano(r){
   return r.mancano.length? t('Senza')+' '+r.mancano.map(k=>t(MAL_SEGNALI.find(y=>y.k===k).nome)).join(', ')+': '+t('il bracciale non l’ha mandato o manca la storia di 7 giorni.') : ''; }
 /* dal Recupero già pulito (coi campioni del bracciale già letti) */
@@ -53,6 +53,5 @@ function malattiaDOC(){
 /* l'avviso nella striscia in cima al Recupero (priorità 1 della regola R4) */
 function malattiaAvviso(r){
   if(!r || !r.acceso || !r.recente) return '';
-  const dd=r.giorni.map(recEtich).join(' – ');
-  return `<div class="callout callout--warn no-print" id="malattia-avviso">${ico('attenzione','avv')}<div><b>${t('Possibile inizio di malattia')}</b> · ${esc(malattiaRagioni(r))} <span class="muted">(${esc(dd)})</span>${spiegaBtn('br-malattia','',true)}
+  return `<div class="callout callout--warn no-print" id="malattia-avviso">${ico('attenzione','avv')}<div><b>${t('Possibile inizio di malattia')}</b> · ${esc(malattiaRagioni(r))}${spiegaBtn('br-malattia','',true)}
     <div class="lat-nota" style="margin-top:4px">${t('Non è una diagnosi: sono segnali del bracciale fuori dal suo solito tutti insieme. Meglio sentire il cliente prima di un allenamento duro.')}${malattiaMancano(r)? ' '+esc(malattiaMancano(r)) : ''}</div></div></div>`; }

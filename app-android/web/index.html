@@ -4909,13 +4909,13 @@ function malTel(){
 function malDataBreve(d){ return d.slice(8,10)+'/'+d.slice(5,7); }
 function malRagioni(r){
   return r.segnali.filter(x=>!x.dentro).map(x=>{ const s=MAL_SEGNALI.find(y=>y.k===x.k);
-    return tt(s.nome)+' '+(x.scarto>=0? '+' : '−')+nfP(Math.abs(x.scarto), s.dec)+' '+tt(s.unita)+' '+tt('sul suo solito'); }).join(', '); }
+    return tt(s.nome)+' '+(x.scarto>=0? '+' : '−')+nfP(Math.abs(x.scarto), s.dec)+' '+tt(s.unita)+' '+tt('sul suo solito')+' ('+malDataBreve(x.giorno)+')'; }).join(', '); }
 function malMancano(r){
   return r.mancano.length? tt('Senza')+' '+r.mancano.map(k=>tt(MAL_SEGNALI.find(y=>y.k===k).nome)).join(', ')+': '+tt('il bracciale non l’ha mandato o manca la storia di 7 giorni.') : ''; }
 /* in cima a Salute */
 function salHtmlMalattia(){
   const r=malTel(); if(!r || !r.acceso || !r.recente) return '';
-  return '<div class="avviso col-avviso sal-malattia">'+ico('attenzione')+'<span><b>'+esc(tt('Possibile inizio di malattia'))+'</b> · '+esc(malRagioni(r))+' ('+esc(r.giorni.map(malDataBreve).join(' – '))+') '+infoBtn('br-malattia')+
+  return '<div class="avviso col-avviso sal-malattia">'+ico('attenzione')+'<span><b>'+esc(tt('Possibile inizio di malattia'))+'</b> · '+esc(malRagioni(r))+' '+infoBtn('br-malattia')+
     '<br><small>'+esc(tt('Non è una diagnosi: sono segnali del bracciale fuori dal tuo solito tutti insieme. Se non ti senti bene, riposa e sentilo col tuo personal.'))+(malMancano(r)? ' '+esc(malMancano(r)) : '')+'</small></span></div>'; }
 /* una riga nello spazio avvisi del menu, che porta a Salute */
 function malMenu(){
