@@ -7597,7 +7597,7 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
        'Progressi: senza il sesso nel profilo niente lega («senza lega», col motivo nel suggerimento)'); }
   E('DOC.dati_utente.sesso="M"; renderProgressi()'); await settle(150);
   d.querySelector('#panel-progressi .rec-box [data-spieg="record-leghe"]').click(); await settle(40);
-  ok(/Leghe dei record/.test(d.getElementById('modal').textContent) && d.querySelectorAll('#modal .lega-tab .coppa').length === 9 && /99,99 %/.test(d.querySelector('#modal .lega-tab').textContent) && /FitnessVolt/.test(d.getElementById('modal').textContent),
+  ok(/Leghe dei record/.test(d.getElementById('modal').textContent) && d.querySelectorAll('#modal .lega-gal .lg-c img.coppa').length === 9 && /99,99 %/.test(d.querySelector('#modal .lega-gal').textContent) && d.querySelectorAll('#modal .lega-gal .lega-pc.l8').length === 1 && /FitnessVolt/.test(d.getElementById('modal').textContent),
      'Progressi: il «?» apre la nota delle leghe, in fondo le leghe in ordine con la coppa, la percentuale e i punti');
   E('closeModal()');
   /* al telefono: storia (una serie per settimana), peso del corpo, quote, giorni fatti; il PC unisce i gesti del telefono */
@@ -7650,7 +7650,7 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   ok(/385/.test(sd.querySelector('.rec-testa .lega.l2').textContent) && sd.querySelector('.rec-testa .lega-c.grande .coppa.l2') && sd.querySelector('svg.rec-graf') && /Oro da 143 kg/.test(sd.getElementById('rec-body').textContent),
      'telefono: il dettaglio con la coppa grande, Argento 385, l\'andamento e «Oro da 143 kg»');
   T('infoApri("record-leghe")'); await settle(20);
-  ok(sd.querySelectorAll('#info-corpo .lega-tab .coppa').length === 9, 'telefono: anche qui la nota finisce con le leghe in ordine e le coppe');
+  ok(sd.querySelectorAll('#info-corpo .lega-gal .lg-c img.coppa').length === 9 && sd.querySelectorAll('#info-corpo .lega-gal .lega.l8').length === 1, 'telefono: anche qui la nota finisce con le leghe in ordine e le coppe');
   T('infoChiudi(); REC_SEL=""; recApri(); apriGiorno(0)'); await settle(40);
   T('(function(){ var p=$("p-0"); p.value="130"; TOCCATI.add("p-0"); aggiornaStato(); })()'); await settle(30);
   ok(!sd.querySelector('.ex-rec[data-rid="0"]').hidden && /Oggi\s*1\s*record/.test(sd.getElementById('recoggi-0').textContent), 'telefono: 130 kg × 5 supera la settimana migliore → «Record» sulla riga e «Oggi 1 record» nella Fine');

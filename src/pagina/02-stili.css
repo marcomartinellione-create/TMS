@@ -995,14 +995,17 @@ tr.per-riga-live td{background:var(--ok-t)}
 .spieg-bib ol{font-size:12px; padding-left:20px; margin:4px 0 0; color:var(--ink-2)}
 .spieg-bib li{margin-bottom:3px}
 .spieg-doc section ul{margin:4px 0 6px; padding-left:20px}
-/* G34: le leghe in ordine (nota record-leghe), una griglia di span perché il testo delle note è inline */
-.lega-tab{display:grid; grid-template-columns:34px minmax(0,1fr) auto auto auto; align-items:center; column-gap:14px; row-gap:2px; margin:10px 0 2px; font-size:13px}
-.lega-tab .lt-r{display:contents}
-.lega-tab .lt-h > span{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-3); padding-bottom:3px; border-bottom:1px solid var(--border)}
-.lega-tab .lt-c{display:block; width:30px; height:30px}
-.lega-tab .lt-c .coppa{width:30px; height:30px}
-.lega-tab .lt-n{font-weight:700; color:var(--ink-2)}
-.lega-tab .lt-r:not(.lt-h) > span:nth-child(n+3){font-variant-numeric:lining-nums tabular-nums; text-align:right}
+/* G34: le leghe in ordine (nota record-leghe): una galleria di coppe grandi, tre per riga (Marco, 03/12/2026: «più attenzione
+   al trofeo mettendolo bello grande, un po' come fa clash of clans»). Il testo delle note è inline: sono tutti span. */
+.lega-gal{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin:12px 0 4px}
+.lega-gal .lg-c{display:flex; flex-direction:column; align-items:center; gap:2px; padding:12px 8px 11px; border-radius:var(--r-sm); background:var(--paper-2); border:1px solid var(--border); text-align:center; line-height:1.35}
+.lega-gal .lg-img{display:block; width:104px; height:104px; margin-bottom:2px}
+.lega-gal .lg-img .coppa{width:104px; height:104px}
+.lega-gal .lg-n{margin:2px 0 4px; min-width:96px}
+.lega-gal .lg-p{font-size:13px; color:var(--ink-2)}
+.lega-gal .lg-p b{font-family:var(--font-num); font-size:15px; font-variant-numeric:lining-nums tabular-nums; white-space:nowrap}
+.lega-gal .lg-r{font-size:12px; color:var(--ink-3)}
+.lega-gal .lg-pt{font-size:11px; color:var(--ink-4); font-variant-numeric:lining-nums tabular-nums}
 .spieg-doc section ul li{margin-bottom:3px}
 .chart-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px}
 svg .axis{stroke:var(--border); stroke-width:1}
