@@ -7551,9 +7551,9 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
     return b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP' && b.toString('ascii', 12, 16) === 'VP8X'
       ? { alfa: !!(b[20] & 0x10), w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) } : null; };
   const imgC = JSON.parse(E('JSON.stringify(LEGHE_IMG.coppe)')), imgM = JSON.parse(E('JSON.stringify(LEGHE_IMG.manubrio)'));
-  ok(imgC.length === 9 && new Set(imgC).size === 9 && imgC.every(u => { const x = webpInfo(u); return x && x.alfa && x.w === 192 && x.h === 192; }) &&
-     imgM.length === 6 && new Set(imgM).size === 6 && imgM.every(u => { const x = webpInfo(u); return x && x.alfa && x.w === 128 && x.h === 128; }),
-     'coppe e manubri: 9 coppe (192 px) e 6 manubri (128 px), tutte immagini diverse, WebP con lo sfondo trasparente');
+  ok(imgC.length === 9 && new Set(imgC).size === 9 && imgC.every(u => { const x = webpInfo(u); return x && x.alfa && x.w === 512 && x.h === 512; }) &&
+     imgM.length === 6 && new Set(imgM).size === 6 && imgM.every(u => { const x = webpInfo(u); return x && x.alfa && x.w === 384 && x.h === 384; }),
+     'coppe e manubri: 9 coppe (512 px, per la festa a tutto schermo) e 6 manubri (384 px), tutte immagini diverse, WebP con lo sfondo trasparente');
   ok([0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => C(i) === '<img class="coppa l' + i + '" src="' + imgC[i] + '" alt="" draggable="false">') &&
      /^<svg class="coppa vuota"/.test(C(-1)) && /cp-c/.test(C(-1)) && /cp-b/.test(C(-1)) && !/<img/.test(C(-1)),
      'coppe: ogni lega la sua immagine; senza lega la coppa vuota tratteggiata (disegnata, coi colori della tavolozza)');
@@ -7586,6 +7586,11 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   E('var _stS=DOC.storico; DOC.storico=[]; renderProfilo()'); await settle(60);
   ok(!d.querySelector('.serie-pc'), 'Profilo: senza giorni segnati né Storico il riquadro non c\'è');
   E('DOC.storico=_stS; DOC.scheda.fatti=' + J(FATTI));
+  E('SERIE_VISTE[activeProfile]=1; renderProfilo()'); await settle(60);
+  const spSale = d.querySelector('.serie-pc.sale');
+  E('renderProfilo()'); await settle(60);
+  ok(spSale && /2 settimane/.test(spSale.textContent) && d.querySelector('.serie-pc') && !d.querySelector('.serie-pc.sale'),
+     'Profilo: quando la serie sale mentre il profilo è aperto il manubrio fa un «curl», una volta sola');
   /* Progressi: il riquadro dei fondamentali */
   E('showTab("progressi")'); await settle(250);
   const righe = [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')], riga = re => righe.find(r => re.test(r.querySelector('.pr-ex').textContent));
@@ -7600,6 +7605,15 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
      'Progressi: Trazioni con 10 kg × 8 a 80 kg di corpo → massimale sul carico vero (114 kg) e la sua coppa');
   ok(pa && pa.querySelector('.coppa.vuota') && /nessun dato/.test(pa.textContent) && !pa.querySelector('.lega-pc'), 'Progressi: un fondamentale senza serie ha la coppa vuota e «nessun dato»');
   ok(sq.dataset.recEx === 'Squat con bilanciere' && /qui sotto/.test(sq.getAttribute('title')), 'Progressi: la riga porta l\'esercizio nel grafico della progressione (come le card di prima)');
+  E('Object.keys(LEGA_VISTE).forEach(k => delete LEGA_VISTE[k]); renderProgressi()'); await settle(150);
+  { const iSq = E('legaRecord("Squat con bilanciere").i'), riga = () => [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')].find(r => /Squat/.test(r.querySelector('.pr-ex').textContent));
+    ok(!d.querySelector('#panel-progressi .fond-riga.sale'), 'Progressi: la prima volta che il riquadro si disegna nessuna coppa gira');
+    E('LEGA_VISTE[activeProfile+"|"+nomeAttuale("Squat con bilanciere")]=' + (iSq - 1) + '; renderProgressi()'); await settle(150);
+    const s3 = riga();
+    ok(s3.classList.contains('sale') && s3.querySelector('.fond-coppa.sale .fc-v .coppa.l' + (iSq - 1)) && s3.querySelector('.fond-coppa.sale .fc-n .coppa.l' + iSq),
+       'Progressi: quando la lega sale mentre l\'app è aperta la coppa gira, da quella di prima alla nuova');
+    E('renderProgressi()'); await settle(150);
+    ok(!riga().classList.contains('sale') && !riga().querySelector('.fc-v'), 'Progressi: ridisegnando con la stessa lega la coppa non gira più'); }
   E('DOC.dati_utente.sesso=""; renderProgressi()'); await settle(150);
   { const s2 = [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')].find(r => /Squat/.test(r.querySelector('.pr-ex').textContent));
     ok(E('legaRecord("Squat con bilanciere").no') === 'sesso' && s2.querySelector('.lega-pc.nd') && /senza lega/.test(s2.textContent) && s2.querySelector('.coppa.vuota'),
@@ -7669,6 +7683,48 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   { const reg = JSON.parse(sw.localStorage.getItem('tms-allen-lea') || '{}'), voci = Object.values(reg.e || {});
     ok(voci.length === 1 && voci[0].v === 1 && voci[0].g === 'Giorno 1' && voci[0].s === 202649 && voci[0].p === 2 && voci[0].d === dl(new Date()),
        'telefono: «Giorno completato» finisce nel registro dei giorni fatti (settimana, giorno, data, giorni in programma)'); }
+  /* le feste: solo da un gesto del cliente, confrontando il prima e il dopo */
+  ok(!sd.getElementById('festa') || sd.getElementById('festa').style.display !== 'block', 'telefono: la spunta messa dal programma (non dal cliente) non fa partire nessuna festa');
+  T('$("fatto-0").checked=false; aggiornaStato()'); await settle(20);
+  T('(function(){ var c=$("fatto-0"); c.checked=true; c.dispatchEvent(new Event("input",{bubbles:true})); })()'); await settle(30);
+  { const fe = sd.getElementById('festa');
+    ok(fe && fe.style.display === 'block' && fe.querySelector('.fe-lega.l3') && /Oro/.test(fe.querySelector('.fe-lega').textContent) && /Squat con bilanciere/.test(fe.querySelector('.fe-titolo').textContent) &&
+       fe.querySelector('.fe-vecchia img.coppa.l2') && fe.querySelector('.fe-nuova img.coppa.l3') && /più forte di/.test(fe.textContent) && /Prossima lega: Platino/.test(fe.textContent) &&
+       fe.querySelector('.fe-continua') && fe.querySelectorAll('.fe-stella').length === 12 && !fe.classList.contains('fermo'),
+       'telefono: «Giorno completato» con lo squat da Argento a Oro → la festa a tutto schermo: la coppa d\'argento che lascia il posto a quella d\'oro, la lega, il record, la lega dopo');
+    fe.querySelector('.fe-continua').click(); await settle(20);
+    ok(fe.style.display === 'none' && fe.innerHTML === '', 'telefono: «Continua» chiude la festa'); }
+  T('$("fatto-0").checked=false; aggiornaStato()'); await settle(20);
+  T('(function(){ var c=$("fatto-0"); c.checked=true; c.dispatchEvent(new Event("input",{bubbles:true})); })()'); await settle(30);
+  ok(sd.getElementById('festa').style.display !== 'block', 'telefono: togliendo e rimettendo la spunta la stessa lega non si festeggia due volte');
+  T('recApri()'); await settle(40);
+  { const r1 = [...sd.querySelectorAll('#rec-lista .rec-riga')].find(r => /Squat/.test(r.textContent));
+    ok(r1.classList.contains('sale') && r1.querySelector('.lc-v .coppa.l2') && r1.querySelector('.lc-n .coppa.l3') && r1.querySelector('.lega.l3.lc-pn') && /nuova lega/.test(r1.textContent),
+       'telefono: aprendo I miei record la coppa dello squat gira da Argento a Oro, con «nuova lega»');
+    T('renderRec()'); await settle(20);
+    const r2 = [...sd.querySelectorAll('#rec-lista .rec-riga')].find(r => /Squat/.test(r.textContent));
+    ok(!r2.classList.contains('sale') && r2.querySelector('.lega-c .coppa.l3'), 'telefono: la volta dopo la riga è normale, con la coppa d\'oro'); }
+  T('mostra("home"); apriGiorno(0)'); await settle(30);
+  T('FESTA_MODO=""; $("fatto-0").checked=false; festeControlla(3); $("fatto-0").checked=true; FESTA_MODO="subito"; festeControlla(4); FESTA_MODO=""'); await settle(20);
+  { const fe = sd.getElementById('festa');
+    ok(fe.style.display === 'block' && /Un mese di fila/.test(fe.textContent) && /Nuova tappa/.test(fe.textContent) && fe.querySelectorAll('.fe-nodo-n').length === 5 &&
+       fe.querySelector('.fe-nodo-n.forte').textContent === '4' && /prossima tappa: 13 settimane/.test(fe.textContent) &&
+       fe.querySelector('.fe-vecchia img').getAttribute('src') === T('serieImg(3)') && fe.querySelector('.fe-nuova img').getAttribute('src') === T('serieImg(4)') &&
+       fe.querySelector('.fe-rullo').textContent === '34',
+       'telefono: la serie che arriva a 4 settimane → la festa del manubrio («Un mese di fila», le tappe, il numero da 3 a 4)');
+    T('risali()'); await settle(20);
+    ok(fe.style.display === 'none', 'telefono: il tasto indietro chiude la festa'); }
+  T('FESTA_MODO=""; $("fatto-0").checked=false; festeControlla(4); $("fatto-0").checked=true; FESTA_MODO="subito"; festeControlla(5); FESTA_MODO=""'); await settle(20);
+  { const av = sd.getElementById('serie-avviso');
+    ok(av && !av.hidden && /5 settimane di fila/.test(av.textContent) && /prossima tappa: 13 settimane/.test(av.textContent) && av.querySelector('img').getAttribute('src') === T('serieImg(5)') &&
+       (!sd.getElementById('festa') || sd.getElementById('festa').style.display !== 'block'),
+       'telefono: la serie che sale di una settimana (non una tappa) → l\'avviso in basso, senza festa a tutto schermo');
+    av.click(); await settle(10);
+    ok(av.hidden, 'telefono: un tocco chiude l\'avviso'); }
+  sw.matchMedia = () => ({ matches: true });
+  T('festaApri({tipo:"tappa", n:13})'); await settle(10);
+  ok(sd.getElementById('festa').classList.contains('fermo') && /Tre mesi di fila/.test(sd.getElementById('festa').textContent), 'telefono: con «riduci animazioni» la festa si apre ferma sull\'immagine finale');
+  T('festaChiudi()'); delete sw.matchMedia;
   ok(telErr.length === 0, 'telefono G34: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
   ok(errors.length === 0, 'G34 sul PC: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();

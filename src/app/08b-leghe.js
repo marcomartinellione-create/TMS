@@ -70,14 +70,19 @@ function legaChip(L){
       ristrutturiamo la sezione con i fondamentali»). Una riga per alzata: la coppa della lega, il carico più alto (in zavorra
       per le trazioni, come prima), il massimale stimato, la lega col punteggio, quanto manca alla lega dopo. I record non
       seguono il filtro (un massimale è un massimale); un clic porta l'esercizio nel grafico della progressione accanto. ── */
+/* in memoria (non si salva): la lega di ogni fondamentale l'ultima volta che il riquadro è stato disegnato. Se sale mentre
+   l'app è aperta (per esempio dopo aver salvato la settimana nello Storico) la coppa gira e diventa quella nuova
+   (Marco, 03/12/2026: le animazioni di coppe e serie, versione sobria sul PC). */
+const LEGA_VISTE={}, SERIE_VISTE={};
 function recFondamentali(exs, filtrato){
   const righe=MAINLIFTS.map(F=>{ const n=nomeAttuale(F.nome), r=realMax(n), vai=exs.includes(n), L=legaRecord(n, F.nome), conLega=!!(L && !L.no);
+    const kv=activeProfile+'|'+n, prima=LEGA_VISTE[kv], ora=conLega? L.i : -1, sale=prima!=null && ora>prima; LEGA_VISTE[kv]=ora;
     const att=vai? ` role="button" tabindex="0" data-rec-ex="${esc(n)}" title="${t('Mostra la progressione di questo esercizio nel grafico qui sotto')}"` : (r? ` title="${t('Nessuna serie di questo esercizio nei dati scelti')}"` : '');
     const sub=r? t('record')+(r.rip? ' ×'+nf(r.rip,0) : '')+(L && L.m? ' · 1RM '+nf(L.m,0)+' kg' : '') : t('nessun dato');
     const pross=!conLega? '' : L.prossima? `<div class="fond-pross" title="${esc(t(LEGHE_NOMI[L.i+1])+' '+t('da')+' '+nf(L.prossima,1)+' kg '+t('di massimale')+' · +'+nf(Math.max(0.5, L.prossima-L.m),1)+' kg')}">${esc(t(LEGHE_NOMI[L.i+1]))} <b>${nf(L.prossima,0)}</b> kg · +${nf(Math.max(0.5, L.prossima-L.m),1)}</div>`
       : `<div class="fond-pross">${esc(t('la lega più alta'))}</div>`;
-    return `<div class="card pr-card fond-riga${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}"${att}>
-      <span class="fond-coppa"${conLega? ` title="${esc(legaPopTesto(L))}"` : ''}>${coppaHtml(conLega? L.i : -1)}</span>
+    return `<div class="card pr-card fond-riga${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}${sale?' sale':''}"${att}>
+      <span class="fond-coppa${sale?' sale':''}"${conLega? ` title="${esc(legaPopTesto(L))}"` : ''}>${sale? `<span class="fc-v">${coppaHtml(prima)}</span><span class="fc-n">${coppaHtml(ora)}</span>` : coppaHtml(ora)}</span>
       <div class="fond-c"><div class="pr-ex">${esc(t(F.label))}</div>
         <div class="fond-num"><span class="pr-val">${r?nf(r.peso,0):'—'}<span>kg</span></span><span class="pr-sub">${sub}</span></div>
         ${conLega? `<div class="fond-barra l${L.i}"><span style="width:${Math.round(Math.min(1, Math.max(0.04, L.f))*100)}%"></span></div>` : ''}</div>
@@ -123,10 +128,11 @@ function serieProfiloHtml(){
   const fatti=(DOC.scheda&&DOC.scheda.fatti)||{}, storico=serieStoricoLunedi();
   if(!Object.keys(fatti).length && !storico.length) return '';
   const S=serieCostanza(fatti, null, storico), n=S.settimane, prossima=SERIE_TAPPE.find(x=>x>n);
+  const sale=SERIE_VISTE[activeProfile]!=null && n>SERIE_VISTE[activeProfile]; SERIE_VISTE[activeProfile]=n;   /* salita mentre l'app è aperta: il manubrio fa un «curl» */
   const sett=k=>k+' '+t(k===1? 'settimana' : 'settimane');
   const sotto=n? (t('dal')+' '+esc(S.dal.split('-').reverse().join('/'))+(prossima? ' · '+t('prossima tappa')+' '+sett(prossima) : ''))
     : t('completa tutti i giorni della settimana per cominciarla');
-  return `<div class="serie-pc${n>=SERIE_TAPPE[0]?' oro':''}">
+  return `<div class="serie-pc${n>=SERIE_TAPPE[0]?' oro':''}${sale?' sale':''}">
     <span class="serie-pc__ico"><img class="serie-img" src="${serieImg(n)}" alt="" draggable="false"><b>${n}</b></span>
     <span class="serie-pc__l"><span class="serie-pc__t">${t('Serie di costanza')} ${spiegaBtn('costanza', null, true)}</span>
       <span class="serie-pc__n">${sett(n)}</span><span class="serie-pc__s">${sotto}</span></span></div>`;

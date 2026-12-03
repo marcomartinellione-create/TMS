@@ -26,8 +26,8 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RADICE, 'Doc', 'grafica
 OUT = os.path.join(QUI, 'immagini')
 PROVA = os.path.join(RADICE, 'Doc', 'grafica-leghe')
 NOMI = ['legno', 'bronzo', 'argento', 'oro', 'platino', 'diamante', 'campione', 'titano', 'olimpico']
-LATO_COPPA = 192      # px: nel telefono la coppa grande è 72 px, a 2,5-3 punti per px
-LATO_MANUBRIO = 128   # px: il manubrio è al massimo 30 px
+LATO_COPPA = 512      # px: nella festa della nuova lega la coppa è 190 px, a 2,5-3 punti per px (Marco, 03/12/2026)
+LATO_MANUBRIO = 384   # px: nella festa della nuova tappa il manubrio è 180 px
 
 
 def ricostruisci(semi, maschera):

@@ -1006,7 +1006,16 @@ complete di fila; una settimana è completa se sul telefono ha tanti giorni dive
 i giorni della scheda, oppure, se il telefono quella settimana non ha segnato niente, se è nello Storico (le
 settimane della storia che va al telefono: serieStoricoLunedi, serieLunediCodice); la settimana in corso non
 la rompe finché non è finita (serieCostanza → {settimane, dal}, uguale sul telefono); il manubrio è
-un'immagine per tappa (serieImg: grigio a 0, poi sempre più dorato a 1, 4, 13 e 26 settimane, a 52 brilla). Le immagini di coppe e manubri sono disegni di Gemini (Marco, 03/12/2026):
+un'immagine per tappa (serieImg: grigio a 0, poi sempre più dorato a 1, 4, 13 e 26 settimane, a 52 brilla).
+ANIMAZIONI (Marco, 03/12/2026, dai video di prova in Doc/grafica-leghe/animazioni): sul telefono partono solo da
+un gesto del cliente (la spunta «Giorno completato», o fatica e durata quando il campo si lascia) e confrontano
+in memoria il prima e il dopo (festeControlla; niente si salva): un esercizio del giorno che sale di lega →
+festa a tutto schermo (festaApri, festaLegaHtml; le altre leghe salite elencate sotto) e la coppa che gira
+nell'elenco dei record (REC_NUOVE, legaBoxSale); la serie che arriva a una tappa → festa del manubrio
+(festaTappaHtml); la serie che sale di una settimana → avviso in basso (serieAvviso). Con «riduci animazioni»
+si vede subito l'immagine finale. Sul PC solo la versione sobria: la coppa del fondamentale gira quando la lega
+sale mentre l'app è aperta (LEGA_VISTE) e il manubrio della serie fa un «curl» (SERIE_VISTE). Coppe a 512 px e
+manubri a 384 px, per la festa a tutto schermo. Le immagini di coppe e manubri sono disegni di Gemini (Marco, 03/12/2026):
 tools/leghe/immagini.py li scontorna e li porta alla stessa misura (originali in Doc/grafica-leghe/gemini/,
 risultati in tools/leghe/immagini/*.webp) e genera.js li scrive come LEGHE_IMG accanto a LEGHE_MOD. Sul PC sta nel riquadro del profilo aperto (serieProfiloHtml, 13b-profilo.js) se il profilo
 ha giorni segnati o uno Storico; note «?» record-leghe e costanza (anche sul telefono). Dati: il telefono tiene
