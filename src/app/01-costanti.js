@@ -13,8 +13,8 @@ function giornoNumero(g){ const m=GIORNO_RE.exec(String(g==null?'':g).trim()); r
 function giornoNome(g){ const n=giornoNumero(g); return n? t('Giorno')+' '+n : t(g); }
 function giornoOrdine(g){ const n=giornoNumero(g); if(n) return n; const i=GIORNI.indexOf(g); return i>=0? 100+i : 999; }
 const GRUPPI = ['Gambe','Pettorali','Schiena','Spalle','Braccia','Core','Cardio'];
-const APP_VERSION='1.16.0', APP_DATE='2026-12-02';
-const RELEASE_NOTE='Novità: Cardio con «Forma e andature» (VO2max stimato, andature di allenamento e previsioni di gara da una gara o dal test di Cooper) e «Tempo nelle zone» del battito; le andature anche nel telefono, se il coach le accende. Consumo dal peso e deficit del cut col modello di Hall: un kg di peso vale secondo la massa grassa del cliente. Telefono: in Salute il riquadro «Stato» (era Recupero), coi valori che si aprono in grande con l’ultima misura e i grafici delle 24 ore e dei 14 giorni; pallini colorati delle notifiche. Sostituzione dell’esercizio con kg e ripetizioni per ogni alternativa; temperatura della pelle contata solo nel sonno.'; /* mini-changelog della versione; aggiornala a ogni release */
+const APP_VERSION='1.17.0', APP_DATE='2026-12-03';
+const RELEASE_NOTE='Novità: Nota delle leghe: le coppe in una galleria grande, tre per riga; Coppe delle leghe e manubri della serie coi disegni rifatti con Gemini; Leghe dei record con le coppe, I miei record sul telefono e serie di costanza (G34); Qualità degli alimenti e del piano (E26): punteggio nutrizionale, NOVA, allergeni; Alternativa completa come il principale (B8), HRV della settimana (C13), pallino blu delle foto della settimana.'; /* mini-changelog della versione; aggiornala a ogni release */
 const GH_REPO_URL='https://github.com/marcomartinellione-create/TMS';
 /* L'app del cliente «TMS Scheda» è SOLO l'APK Android (Marco, 16/11/2026): niente più link alla PWA.
    Il sorgente sta in app-android/web/ e lo impacchetta app-android (vedi app-android/LEGGIMI.md). */

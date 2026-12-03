@@ -4,6 +4,21 @@
 
 ---
 
+### 2026-12-03 — TMS v1.17.0 e TMS Scheda 1.17.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.16.0 (PC e telefono)
+**Descrizione**:
+- Nota delle leghe: le coppe in una galleria grande, tre per riga
+- Coppe delle leghe e manubri della serie coi disegni rifatti con Gemini
+- Leghe dei record con le coppe, I miei record sul telefono e serie di costanza (G34)
+- Qualità degli alimenti e del piano (E26): punteggio nutrizionale, NOVA, allergeni
+- Alternativa completa come il principale (B8), HRV della settimana (C13), pallino blu delle foto della settimana
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-03)
+
+---
+
 ### 2026-12-02 — TMS v1.16.0 e TMS Scheda 1.16.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.15.0 (PC e telefono)
