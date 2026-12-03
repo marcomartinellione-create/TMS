@@ -613,7 +613,9 @@ Due modi per registrare una seduta:
   totale grezzo coi salti, TL per serie a parità di esercizi, forza = 1RM stimato a parità di
   esercizi, la principale; la % al mese è la pendenza degli ultimi 3 mesi), a destra il riquadro
   «Fondamentali · record e lega» (recFondamentali in 08b-leghe.js: una riga per alzata di MAINLIFTS
-  con la coppa della lega, il carico massimo in zavorra, le ripetizioni, il massimale stimato più alto,
+  con la coppa della lega, il record nel modo scelto in cima al riquadro (recModo, localStorage tms-rec-modo:
+  «1RM stimato», di serie, = il massimale stimato più alto, in zavorra per trazioni e dip con rmMostrato, e la serie
+  da cui viene; «Massimale effettivo» = il carico più alto in zavorra con le ripetizioni e il massimale stimato),
   la lega col punteggio, la barra dentro la lega e i kg per la lega dopo; su tutto il percorso, non
   segue il filtro) e sotto la progressione del singolo esercizio (1RM e peso max nel tempo; cliccando
   la riga di un record il grafico passa a quell'esercizio) ·
@@ -1028,7 +1030,14 @@ settimana, la riga mostra la coppa nascosta
 serie di adesso come vista e apre la riga col passaggio di lega (FOND_ANIMA.svela: la coppa nascosta trema, lampo, la
 nuova, la lega di prima lascia il posto alla nuova, «Nuova lega ✦ prima → nuova»). Senza segno si ricorda la serie di
 adesso, senza notifiche; un fondamentale ancora senza serie parte da {} e la sua prima lega si scopre con la coppa
-nascosta. Gli effetti crescono con la lega (LEGA_FX, uguale sul telefono: stelline, strati di raggi, anelli,
+nascosta. Record e leghe dei fondamentali seguono il modo scelto (recModo: rm = la serie col massimale stimato più alto,
+sRM; max = la serie col carico vero più alto, caricoEff, con qualunque numero di ripetizioni e a pari carico quella con
+più ripetizioni; legaMassimale(nome, fino, modo) e legaRecord(nome, nomeCatalogo, fino, visto, modo), che torna anche
+modo): coppa, casella, barra, lega dopo e coppa nascosta, con un segno delle leghe viste per modo («profilo|esercizio» e
+«profilo|esercizio|max»). Nei dettagli della riga aperta il dato da cui viene la lega sta per primo. Sul telefono la stessa
+scelta in cima a I miei record (recModoTel, localStorage tms-rec-modo della pagina, non va al PC; recV, recMeglio,
+recPunti/recMigliore/recLega col modo): elenco, coppe, dettaglio col grafico, festa della lega nuova e lega migliore della
+card; i «Record» della seduta restano sul massimale stimato. Gli effetti crescono con la lega (LEGA_FX, uguale sul telefono: stelline, strati di raggi, anelli,
 scintille, passaggi del riflesso, scossa; colore della lega con le classi lv0…lv8): vetrina del PC, vetrina e festa del
 telefono (le tappe della serie con TAPPA_LIV). Il clic su una riga dei
 fondamentali (data-rec-fond) la apre o la chiude (FOND_APERTO, in memoria): la coppa grande in una vetrina coi raggi

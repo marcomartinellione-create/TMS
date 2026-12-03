@@ -29,19 +29,22 @@ function legaKgPer(alz, sesso, peso, q){ let lo=1, hi=1500; for(let k=0;k<50;k++
    stimato più alto sul carico vero (sRM: corpo dell'epoca + zavorra per trazioni e dip), confrontata con gli adulti
    del peso del corpo di quella settimana. Torna {no:'esercizio'|'dati'|'sesso'|'peso'} se la lega non si può dare.
    Con «fino» (codice di una settimana) conta solo lo Storico fino a quella settimana: la lega di allora, ricalcolata.
-   Con «visto» ({m, r} di legaVistaBest, o null) la lega di quella serie invece della migliore dello Storico. */
-function legaMassimale(nome, fino){ let best=null;
-  (DOC.storico||[]).forEach(r=>{ if(!r || r.esercizio!==nome || !candidatoRecord(r) || (fino && +r.scheda>fino)) return; const m=sRM(r); if(m>0 && (!best || m>best.m)) best={m:m, r:r}; });
+   Con «visto» ({m, r} di legaVistaBest, o null) la lega di quella serie invece della migliore dello Storico.
+   Con «modo» 'max' (recModo) conta il carico più alto davvero sollevato (carico vero, con qualunque numero di ripetizioni;
+   a parità di carico la serie con più ripetizioni) invece del massimale stimato: allora m è quel carico. */
+function legaMassimale(nome, fino, modo){ let best=null; const max=modo==='max';
+  (DOC.storico||[]).forEach(r=>{ if(!r || r.esercizio!==nome || !candidatoRecord(r) || (fino && +r.scheda>fino) || (max && !(+r.rip>0))) return;
+    const m=max? caricoEff(r) : sRM(r); if(m>0 && (!best || m>best.m || (max && m===best.m && +r.rip>+best.r.rip))) best={m:m, r:r}; });
   return best; }
-function legaRecord(nome, nomeCatalogo, fino, visto){
+function legaRecord(nome, nomeCatalogo, fino, visto, modo){
   const alz=legaAlzata(nome)||legaAlzata(nomeCatalogo); if(!alz) return {no:'esercizio'};
-  const best=visto!==undefined? visto : legaMassimale(nome, fino); if(!best) return {no:'dati'};
+  const best=visto!==undefined? visto : legaMassimale(nome, fino, modo); if(!best) return {no:'dati'};
   const sx=DOC.dati_utente&&DOC.dati_utente.sesso, sesso=(sx==='M'||sx==='F')? sx : '';
   if(!sesso) return {no:'sesso', m:best.m};
   const peso=pesoCorpoScheda(best.r.scheda); if(!(peso>0)) return {no:'peso', m:best.m};
   const q=legaQuota(alz, sesso, peso, best.m); if(q==null) return {no:'esercizio'};
   const L=legaDi(q), prossima=L.i<LEGHE_NOMI.length-1? legaKgPer(alz, sesso, peso, LEGHE_MOD.soglie[L.i+1]) : 0;
-  return {alz:alz, sesso:sesso, peso:peso, m:best.m, scheda:+best.r.scheda||0, q:q, i:L.i, f:L.f, punti:L.punti, prossima:prossima}; }
+  return {alz:alz, sesso:sesso, peso:peso, m:best.m, scheda:+best.r.scheda||0, q:q, i:L.i, f:L.f, punti:L.punti, prossima:prossima, modo:modo==='max'? 'max' : 'rm'}; }
 /* ── LA COPPA della lega (stessa funzione nella pagina del telefono). Marco, 03/12/2026: i disegni rifatti con Gemini, uno
       per lega (più la lega è alta, più la coppa è ricca: Legno senza manici, dal Bronzo i manici, dal Platino la stella, dal
       Campione l'alloro, Olimpico anche i raggi). Sono in LEGHE_IMG.coppe (src/dati/06-leghe.js): li scontorna e li porta alla
@@ -64,10 +67,20 @@ function legaChip(L){
   if(!L || L.no==='esercizio' || L.no==='dati') return '';
   if(L.no){ const perche=L.no==='sesso'? t('Per la lega serve il sesso nei parametri del profilo.') : t('Per la lega serve il peso del corpo: una misura nello Storico misure o il peso nei parametri del profilo.');
     return `<div class="lega-pc nd" title="${esc(perche)}">${t('senza lega')}</div>`; }
-  const tit=t('Massimale stimato')+' '+nf(L.m, 1)+' kg · '+legaPopTesto(L)+
+  const tit=t(L.modo==='max'? 'Carico più alto' : 'Massimale stimato')+' '+nf(L.m, 1)+' kg · '+legaPopTesto(L)+
     (L.prossima? ' · '+t(LEGHE_NOMI[L.i+1])+' '+t('da')+' '+nf(L.prossima, 0)+' kg '+t('di massimale') : '');
   return `<div class="lega-pc l${L.i}" title="${esc(tit)}">${esc(t(LEGHE_NOMI[L.i]))}<b>${L.punti}</b></div>`; }
 
+/* ── COME SI CONTA IL RECORD (Marco, 03/12/2026: «voglio che i record possano essere calcolati o con 1rm o con il massimale
+      effettivo, massimo peso sollevato. si cambia la visualizzazione con un toggle»). «1RM stimato» (rm, di serie): il numero
+      grande della riga è il massimale stimato della serie migliore e la lega viene da lì, come sempre. «Massimale effettivo»
+      (max): il numero grande è il carico più alto sollevato e la lega viene dal carico vero di quella serie (corpo + zavorra per
+      trazioni e dip), qualunque siano le ripetizioni. Seguono la scelta la coppa, la casella col punteggio, la barra, la lega
+      dopo e la coppa nascosta (un segno per modo: «profilo|esercizio» e «profilo|esercizio|max»). Solo sul PC. È una scelta
+      di visualizzazione, come il tema: localStorage tms-rec-modo, uguale per tutti i profili. ── */
+const REC_MODO_K='tms-rec-modo';
+function recModo(){ try{ return localStorage.getItem(REC_MODO_K)==='max'? 'max' : 'rm'; }catch(e){ return 'rm'; } }
+function recModoScrivi(m){ try{ localStorage.setItem(REC_MODO_K, m==='max'? 'max' : 'rm'); }catch(e){} }
 /* ── IL RIQUADRO DEI FONDAMENTALI (Progressi › Forza e record; Marco, 03/12/2026: «per le leghe creiamo delle coppe… e
       ristrutturiamo la sezione con i fondamentali»). Una riga per alzata: la coppa della lega, il carico più alto (in zavorra
       per le trazioni, come prima), il massimale stimato, la lega col punteggio, quanto manca alla lega dopo. I record non
@@ -89,11 +102,12 @@ function legheViste(){ try{ const v=JSON.parse(localStorage.getItem(LEGHE_VISTE_
 function legheVisteScrivi(V){ try{ localStorage.setItem(LEGHE_VISTE_K, JSON.stringify(V)); }catch(e){} }
 /* la copia da ricordare di una serie dello Storico, coi campi come sono scritti ({} senza serie) */
 function legaVistaCopia(r){ return r? {s:+r.scheda||0, peso:+r.peso||0, rip:+r.rip||0, rir:(r.rir==null || r.rir==='')? null : +r.rir} : {}; }
-/* la serie vista di nuovo come riga dello Storico, col massimale ricalcolato ({m, r}), o null se allora non c'era */
-function legaVistaBest(nome, v){
-  if(typeof v==='number') return v>0? legaMassimale(nome, v) : null;
+/* la serie vista di nuovo come riga dello Storico, col massimale ricalcolato ({m, r}; nel modo 'max' m è il carico vero), o
+   null se allora non c'era */
+function legaVistaBest(nome, v, modo){
+  if(typeof v==='number') return v>0? legaMassimale(nome, v, modo) : null;
   if(!v || typeof v!=='object') return null;
-  const r={esercizio:nome, scheda:+v.s||0, peso:+v.peso||0, rip:+v.rip||0, rir:v.rir}, m=candidatoRecord(r)? sRM(r) : 0;
+  const r={esercizio:nome, scheda:+v.s||0, peso:+v.peso||0, rip:+v.rip||0, rir:v.rir}, m=!candidatoRecord(r)? 0 : modo==='max'? (r.rip>0? caricoEff(r) : 0) : sRM(r);
   return m>0? {m:m, r:r} : null; }
 /* l'effetto cresce con la lega (Marco, 03/12/2026: «vorrei che ci fosse una differenziazione per le diverse coppe»; uguale
    nella pagina del telefono): s stelline, r strati di raggi, a anelli che si allargano, k scintille sulla coppa, l passaggi
@@ -134,6 +148,7 @@ function fondVetrina(n, r, L, svela){
   const fatti=[];
   if(best) fatti.push(`<div class="fv-f"><span class="fv-k">${t('Massimale stimato')}</span><span class="fv-v">${nf(best.m, 1)} <small>kg</small></span><span class="fv-s">${esc(t('da')+' '+kg(pesoMostrato(best.r))+' kg × '+(+best.r.rip||0)+(sett(best.r.scheda)? ' · '+sett(best.r.scheda) : ''))}</span></div>`);
   if(r) fatti.push(`<div class="fv-f"><span class="fv-k">${t('Carico più alto')}</span><span class="fv-v">${kg(r.peso)} <small>kg × ${nf(r.rip, 0)}</small></span><span class="fv-s">${esc(sett(r.scheda))}</span></div>`);
+  if(L && L.modo==='max') fatti.reverse();   /* prima il dato da cui viene la lega */
   let h='';
   if(con && svela!=null) h+=`<div class="fv-kicker">✦ ${esc(t('Nuova lega'))} ✦ <span>${svela>=0? esc(t(LEGHE_NOMI[svela]))+' → ' : ''}<b>${esc(t(LEGHE_NOMI[L.i]))}</b></span></div>`;
   if(con) h+=`<div class="fv-pop">${esc(legaPopTesto(L))}</div>`;
@@ -161,23 +176,29 @@ function fondVola(da){
 function fondClic(c){
   const fo=c.dataset.recFond; if(!fo) return null;
   const k=activeProfile+'|'+fo, cp=c.querySelector('.fond-coppa .coppa'), q=cp? cp.getBoundingClientRect() : null;
-  if(FOND_NASCOSTE[k]!=null){ const V=legheViste(), b=legaMassimale(fo); V[k]=legaVistaCopia(b && b.r); legheVisteScrivi(V); FOND_APERTO=k; FOND_ANIMA={k:k, svela:FOND_NASCOSTE[k]}; }
+  if(FOND_NASCOSTE[k]!=null){ const modo=recModo(), V=legheViste(), b=legaMassimale(fo, 0, modo); V[k+(modo==='max'? '|max' : '')]=legaVistaCopia(b && b.r); legheVisteScrivi(V);
+    FOND_APERTO=k; FOND_ANIMA={k:k, svela:FOND_NASCOSTE[k]}; }
   else { FOND_APERTO= FOND_APERTO===k? '' : k; FOND_ANIMA= FOND_APERTO? {k:k, svela:null} : null; }
   return (q && q.width)? {x:q.left+q.width/2, y:q.top+q.height/2, w:q.width} : null; }
 function recFondamentali(exs, filtrato){
   const A=FOND_ANIMA; FOND_ANIMA=null; FOND_NASCOSTE={};
-  const V=legheViste(); let cambia=false;
-  const righe=MAINLIFTS.map(F=>{ const n=nomeAttuale(F.nome), r=realMax(n), vai=exs.includes(n), L=legaRecord(n, F.nome), conLega=!!(L && !L.no), kv=activeProfile+'|'+n, ora=conLega? L.i : -1;
-    /* la lega nuova da scoprire: quella di adesso sopra quella della serie record vista l'ultima volta */
-    const bOra=legaMassimale(n), copia=legaVistaCopia(bOra && bOra.r);
+  const V=legheViste(), modo=recModo(); let cambia=false;
+  const righe=MAINLIFTS.map(F=>{ const n=nomeAttuale(F.nome), r=realMax(n), vai=exs.includes(n), L=legaRecord(n, F.nome, 0, undefined, modo), conLega=!!(L && !L.no), kv=activeProfile+'|'+n, ora=conLega? L.i : -1;
+    /* la lega nuova da scoprire: quella di adesso sopra quella della serie record vista l'ultima volta (un segno per modo) */
+    const mk=kv+(modo==='max'? '|max' : ''), bOra=legaMassimale(n, 0, modo), copia=legaVistaCopia(bOra && bOra.r);
     let prima=-1, nasc=false;
-    if(V[kv]!=null && conLega){ const Lp=legaRecord(n, F.nome, 0, legaVistaBest(n, V[kv])); prima=(Lp && !Lp.no)? Lp.i : -1; nasc=L.i>prima; }
-    if(!nasc && JSON.stringify(V[kv])!==JSON.stringify(copia)){ V[kv]=copia; cambia=true; }
+    if(V[mk]!=null && conLega){ const Lp=legaRecord(n, F.nome, 0, legaVistaBest(n, V[mk], modo), modo); prima=(Lp && !Lp.no)? Lp.i : -1; nasc=L.i>prima; }
+    if(!nasc && JSON.stringify(V[mk])!==JSON.stringify(copia)){ V[mk]=copia; cambia=true; }
     if(nasc) FOND_NASCOSTE[kv]=prima;
     const aperta=!!r && !nasc && FOND_APERTO===kv, mio=!!(A && A.k===kv), an=aperta && mio && !fondFermo(), svela=(aperta && mio && A.svela!=null)? A.svela : null, sv=an && svela!=null, fx=fxLega(ora);
     const tit=nasc? t('Nuova lega! Clicca per scoprirla') : !r? t('Mostra la progressione di questo esercizio nel grafico qui sotto') : vai? t('Apre i dettagli del record e mostra la progressione nel grafico qui sotto') : t('Apre i dettagli del record (nessuna serie di questo esercizio nei dati scelti)');
     const att=(vai || r)? ` role="button" tabindex="0"${r? ` aria-expanded="${aperta}" data-rec-fond="${esc(n)}"` : ''}${vai? ` data-rec-ex="${esc(n)}"` : ''} title="${esc(tit)}"` : '';
-    const sub=r? t('record')+(r.rip? ' ×'+nf(r.rip,0) : '')+(L && L.m? ' · 1RM '+nf(L.m,0)+' kg' : '') : t('nessun dato');
+    /* il numero grande: col «1RM stimato» il massimale stimato della serie migliore (per trazioni e dip quello in zavorra,
+       rmMostrato), col «Massimale effettivo» il carico più alto, come lo scrivi (in zavorra per trazioni e dip) */
+    const b1=modo==='max'? legaMassimale(n) : bOra, pe=b1? pesoMostrato(b1.r) : 0;
+    const val=(modo==='rm' && b1)? rmMostrato(b1.r) : r? r.peso : null;
+    const sub=!r? t('nessun dato') : (modo==='rm' && b1)? '1RM '+t('da')+' '+nf(pe, pe%1? 1 : 0)+' kg ×'+nf(+b1.r.rip||0, 0)
+      : t('record')+(r.rip? ' ×'+nf(r.rip,0) : '')+(b1? ' · 1RM '+nf(b1.m,0)+' kg' : '');
     const pross=(!conLega || nasc)? '' : L.prossima? `<div class="fond-pross" title="${esc(t(LEGHE_NOMI[L.i+1])+' '+t('da')+' '+nf(L.prossima,1)+' kg '+t('di massimale')+' · +'+nf(Math.max(0.5, L.prossima-L.m),1)+' kg')}">${esc(t(LEGHE_NOMI[L.i+1]))} <b>${nf(L.prossima,0)}</b> kg · +${nf(Math.max(0.5, L.prossima-L.m),1)}</div>`
       : `<div class="fond-pross">${esc(t('la lega più alta'))}</div>`;
     const chip=!r? '' : nasc? `<div class="lega-pc fond-notifica"><i></i>${esc(t('Nuova lega'))}</div>`
@@ -186,12 +207,14 @@ function recFondamentali(exs, filtrato){
     return `<div class="card pr-card fond-riga${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}${aperta?' aperta':''}${an?' anima':''}${sv?' svela':''}${nasc?' nascosta':''}"${att}>
       <span class="fond-coppa lv${Math.max(0, ora)}${an && fx.x? ' fx-scossa' : ''}"${an && fx.x? ` style="animation-delay:${sv? 1330 : 470}ms"` : ''}${conLega && !nasc? ` title="${esc(legaPopTesto(L))}"` : ''}>${coppa}</span>
       <div class="fond-c"><div class="pr-ex">${esc(t(F.label))}</div>
-        <div class="fond-num"><span class="pr-val">${r?nf(r.peso,0):'—'}<span>kg</span></span><span class="pr-sub">${sub}</span></div>
+        <div class="fond-num"><span class="pr-val">${val!=null? nf(val,0) : '—'}<span>kg</span></span><span class="pr-sub">${sub}</span></div>
         ${conLega && !nasc? `<div class="fond-barra l${L.i}"><span style="width:${Math.round(Math.min(1, Math.max(0.04, L.f))*100)}%"></span></div>` : ''}</div>
       <div class="fond-d">${chip}${pross}</div>${aperta? fondVetrina(n, r, L, svela) : ''}</div>`; });
   if(cambia) legheVisteScrivi(V);
   const k=Object.keys(FOND_NASCOSTE).length;
-  return `<div class="chart-box rec-box"><h4>${t('Fondamentali · record e lega')}${k? `<span class="fond-notif" title="${esc(t('Nuova lega! Clicca per scoprirla'))}"><i></i>${k===1? t('1 nuova lega') : k+' '+t('nuove leghe')}</span>` : ''}${filtrato?`<span class="pill muted" style="text-transform:none">${t('su tutto il percorso')}</span>`:''}${spiegaBtn('record-leghe', null, true)}</h4><div class="rec-fond">${righe.join('')}</div></div>`;
+  const mb=(m, lab, tit)=>`<button type="button" class="btn btn--sm${modo===m? ' is-on' : ''}" data-rec-modo="${m}" aria-pressed="${modo===m}" title="${esc(t(tit))}">${esc(t(lab))}</button>`;
+  const scelta=`<span class="gruppo fond-modo no-print" role="group" aria-label="${esc(t('Come si conta il record'))}">${mb('rm', '1RM stimato', 'Record e lega dal massimale stimato (1RM) della serie migliore')}${mb('max', 'Massimale effettivo', 'Record e lega dal carico più alto davvero sollevato, con qualunque numero di ripetizioni')}</span>`;
+  return `<div class="chart-box rec-box"><h4>${t('Fondamentali · record e lega')}${k? `<span class="fond-notif" title="${esc(t('Nuova lega! Clicca per scoprirla'))}"><i></i>${k===1? t('1 nuova lega') : k+' '+t('nuove leghe')}</span>` : ''}${filtrato?`<span class="pill muted" style="text-transform:none">${t('su tutto il percorso')}</span>`:''}${spiegaBtn('record-leghe', null, true)}${scelta}</h4><div class="rec-fond">${righe.join('')}</div></div>`;
 }
 
 /* ── SERIE DI COSTANZA, in settimane (Marco: «settimane complete»; 03/12/2026: «andiamo in settimane e non giorni… per il

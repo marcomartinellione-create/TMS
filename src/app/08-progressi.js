@@ -471,6 +471,9 @@ function renderProgressi(){
       if(tast){ const n=[...document.querySelectorAll('#panel-progressi [data-rec-ex], #panel-progressi [data-rec-fond]')].find(x=>(x.dataset.recEx||x.dataset.recFond)===chi); if(n) n.focus(); } };
     c.onclick=()=>vai(false);
     c.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); vai(true); } }; });
+  /* «1RM stimato | Massimale effettivo»: come si contano record e leghe dei fondamentali (recModo, 08b-leghe.js) */
+  document.querySelectorAll('#panel-progressi [data-rec-modo]').forEach(b=>{ b.onclick=()=>{ const m=b.dataset.recModo; if(m===recModo()) return;
+    recModoScrivi(m); renderProgressi(); const n=document.querySelector('#panel-progressi [data-rec-modo="'+m+'"]'); if(n) n.focus(); }; });
   bindFiltriProgressi();
   bindCardioProgress();
 }

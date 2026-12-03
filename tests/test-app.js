@@ -982,8 +982,9 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
       const conDati=valori.filter(v=>v && !v.startsWith('—')).length;
       ok(valori.length>0 && conDati===valori.length, 'Progressi/record: i massimali restano tutti valorizzati anche filtrando un Training Set ('+conDati+'/'+valori.length+')');
       ok(d.getElementById('panel-progressi').textContent.includes('su tutto il percorso'), 'Progressi/record: avvisa che i record sono su tutto il percorso');
-      /* confronto diretto: card = massimo di TUTTO lo storico, non del solo set filtrato */
-      const attesoPrimo=w.eval('(function(){var r=realMax(MAINLIFTS[0].nome);return r?nf(r.peso,0):"—";})()');
+      /* confronto diretto: card = massimo di TUTTO lo storico, non del solo set filtrato (col «1RM stimato», di serie, il
+         massimale stimato più alto: legaMassimale su tutto DOC.storico) */
+      const attesoPrimo=w.eval('(function(){var b=legaMassimale(nomeAttuale(MAINLIFTS[0].nome));return b?nf(rmMostrato(b.r),0):"—";})()');
       ok(valori[0].indexOf(attesoPrimo)===0, 'Progressi/record: il valore mostrato è il massimo di tutto lo storico ('+attesoPrimo+')'); }
     /* il filtro scelto si ricorda: vive nel profilo, non solo in memoria */
     w.eval('progSetSet("Casa");');
@@ -7599,14 +7600,44 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   const sq = riga(/Squat/), tr = riga(/Trazioni/), pa = riga(/Panca/);
   ok(righe.length === E('MAINLIFTS.length') && /Fondamentali · record e lega/.test(d.querySelector('#panel-progressi .rec-box h4').textContent), 'Progressi: «Fondamentali · record e lega», una riga per ognuna delle 5 alzate');
   ok(sq && sq.querySelector('.coppa.l2') && /Argento/.test(sq.querySelector('.lega-pc.l2').textContent) && /385/.test(sq.querySelector('.lega-pc').textContent) &&
-     /120\s*kg/.test(sq.querySelector('.pr-val').textContent) && /1RM 140 kg/.test(sq.querySelector('.pr-sub').textContent) && /Oro\s*143/.test(sq.querySelector('.fond-pross').textContent) &&
+     /140\s*kg/.test(sq.querySelector('.pr-val').textContent) && /1RM da 120 kg ×5/.test(sq.querySelector('.pr-sub').textContent) && /Oro\s*143/.test(sq.querySelector('.fond-pross').textContent) &&
      /più forte di 88 adulti su 100 \(uomini di 80 kg\)/.test(sq.querySelector('.fond-coppa').getAttribute('title')),
-     'Progressi: Squat 120 kg ×5 → 1RM 140, coppa e casella Argento 385, «Oro 143 kg», la percentuale sulla coppa');
+     'Progressi: col «1RM stimato» (di serie) Squat 120 kg ×5 → il numero grande è il 1RM 140 kg «da 120 kg ×5», coppa e casella Argento 385, «Oro 143 kg», la percentuale sulla coppa');
   const iTr = E('legaDi(legaQuota("pull-up","M",80,90*(1+8/30))).i');
-  ok(tr && /20|10/.test(tr.querySelector('.pr-val').textContent) && /1RM 114 kg/.test(tr.querySelector('.pr-sub').textContent) && tr.querySelector('.coppa.l' + iTr),
-     'Progressi: Trazioni con 10 kg × 8 a 80 kg di corpo → massimale sul carico vero (114 kg) e la sua coppa');
+  ok(tr && /^34\s*kg/.test(tr.querySelector('.pr-val').textContent) && /1RM da 10 kg ×8/.test(tr.querySelector('.pr-sub').textContent) && tr.querySelector('.coppa.l' + iTr) &&
+     /Massimale stimato 114,0 kg/.test(tr.querySelector('.lega-pc').getAttribute('title')),
+     'Progressi: Trazioni con 10 kg × 8 a 80 kg di corpo → lega dal massimale sul carico vero (114 kg), il numero grande in zavorra (34 kg)');
   ok(pa && pa.querySelector('.coppa.vuota') && /nessun dato/.test(pa.textContent) && !pa.querySelector('.lega-pc'), 'Progressi: un fondamentale senza serie ha la coppa vuota e «nessun dato»');
   ok(sq.dataset.recEx === 'Squat con bilanciere' && /qui sotto/.test(sq.getAttribute('title')), 'Progressi: la riga porta l\'esercizio nel grafico della progressione (come le card di prima)');
+  /* record e lega col 1RM stimato o col massimale effettivo (Marco, 03/12/2026: «voglio che i record possano essere calcolati o con 1rm o con il massimale effettivo, massimo peso sollevato. si cambia la visualizzazione con un toggle») */
+  { const box = () => d.querySelector('#panel-progressi .rec-box'), rg = re => [...box().querySelectorAll('.fond-riga')].find(r => re.test(r.querySelector('.pr-ex').textContent));
+    const bt = m => box().querySelector('h4 .fond-modo [data-rec-modo="' + m + '"]');
+    ok(E('recModo()') === 'rm' && bt('rm') && bt('max') && bt('rm').classList.contains('is-on') && bt('rm').getAttribute('aria-pressed') === 'true' && !bt('max').classList.contains('is-on') &&
+       /1RM stimato/.test(bt('rm').textContent) && /Massimale effettivo/.test(bt('max').textContent) && box().querySelector('h4 .gruppo.fond-modo[role="group"]'),
+       'Progressi: in cima al riquadro dei fondamentali la scelta «1RM stimato | Massimale effettivo», di serie il 1RM');
+    const kM = E('activeProfile+"|"+nomeAttuale("Squat con bilanciere")+"|max"'), iM = E('legaRecord("Squat con bilanciere", "Squat con bilanciere", 0, undefined, "max").i'), iTrM = E('legaDi(legaQuota("pull-up","M",80,90)).i');
+    bt('max').click(); await settle(150);
+    { const s2 = rg(/Squat/), t2 = rg(/Trazioni/);
+      ok(E('recModo()') === 'max' && E('localStorage.getItem("tms-rec-modo")') === 'max' && bt('max').classList.contains('is-on') && d.activeElement === bt('max') &&
+         /^120\s*kg/.test(s2.querySelector('.pr-val').textContent) && /record ×5 · 1RM 140 kg/.test(s2.querySelector('.pr-sub').textContent) &&
+         s2.querySelector('.fond-coppa .coppa.l' + iM) && s2.querySelector('.lega-pc.l' + iM) && /Carico più alto 120,0 kg/.test(s2.querySelector('.lega-pc').getAttribute('title')) &&
+         /^10\s*kg/.test(t2.querySelector('.pr-val').textContent) && t2.querySelector('.coppa.l' + iTrM) && !box().querySelector('.fond-riga.nascosta') &&
+         E('JSON.stringify(legheViste()[' + J(kM) + '])') === E('JSON.stringify(legaVistaCopia(legaMassimale(nomeAttuale("Squat con bilanciere"), 0, "max").r))'),
+         'Progressi: col «Massimale effettivo» il numero grande è il carico più alto (Squat 120 kg ×5, Trazioni 10 kg in zavorra) e la lega viene dal carico vero (Squat ' + E('t(LEGHE_NOMI[' + iM + '])') + '), senza coppa nascosta la prima volta'); }
+    ok(E('legaMassimale("Squat con bilanciere", 0, "max").m') === 120 && E('legaMassimale(nomeAttuale("Trazioni alla sbarra (pull-up)"), 0, "max").m') === 90 &&
+       E('(function(){ const s=DOC.storico; DOC.storico=[{esercizio:"Squat con bilanciere",scheda:202601,peso:150,rip:0},{esercizio:"Squat con bilanciere",scheda:202602,peso:130,rip:2},{esercizio:"Squat con bilanciere",scheda:202603,peso:130,rip:3}]; const b=legaMassimale("Squat con bilanciere", 0, "max"); DOC.storico=s; return b.r.scheda+"|"+b.m; })()') === '202603|130',
+       'Progressi: il massimale effettivo è il carico vero più alto (corpo + zavorra nelle trazioni), senza le serie a 0 ripetizioni e, a pari carico, con più ripetizioni');
+    E('(function(){ const V=legheViste(); V[' + J(kM) + ']={s:202601, peso:40, rip:5, rir:null}; legheVisteScrivi(V); renderProgressi(); })()'); await settle(100);
+    ok(rg(/Squat/).classList.contains('nascosta') && E('FOND_NASCOSTE[activeProfile+"|"+nomeAttuale("Squat con bilanciere")]') === E('legaRecord("Squat con bilanciere", "Squat con bilanciere", 0, legaVistaBest("Squat con bilanciere", {s:202601, peso:40, rip:5, rir:null}, "max"), "max").i'),
+       'Progressi: anche col massimale effettivo, sopra la lega della serie vista (40 kg) → la coppa nascosta (il segno del modo «|max»)');
+    rg(/Squat/).click(); await settle(100);
+    { const a = rg(/Squat/), ks = [...a.querySelectorAll('.fond-vetrina .fv-k')].map(x => x.textContent);
+      ok(a.classList.contains('svela') && ks[0] === 'Carico più alto' && ks[1] === 'Massimale stimato' && /Carico più alto/.test(a.querySelector('.fv-chip-n .lega-pc').getAttribute('title')) &&
+         E('JSON.stringify(legheViste()[' + J(kM) + '])') === E('JSON.stringify(legaVistaCopia(legaMassimale(nomeAttuale("Squat con bilanciere"), 0, "max").r))'),
+         'Progressi: aperta col massimale effettivo, nei dettagli prima il carico più alto (da cui viene la lega) e il segno «|max» diventa la serie di adesso'); }
+    E('FOND_APERTO=""'); bt('rm').click(); await settle(150);
+    ok(E('recModo()') === 'rm' && bt('rm').classList.contains('is-on') && /^140\s*kg/.test(rg(/Squat/).querySelector('.pr-val').textContent) && rg(/Squat/).querySelector('.coppa.l2') && !box().querySelector('.fond-riga.nascosta'),
+       'Progressi: tornando al 1RM stimato tornano il 1RM e la lega di prima, senza coppa nascosta'); }
   { const iSq = E('legaRecord("Squat con bilanciere").i'), riga = () => [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')].find(r => /Squat/.test(r.querySelector('.pr-ex').textContent));
     /* la lega nuova da scoprire (Marco, 03/12/2026: «si vede una piccola notifica con la coppa nascosta, all'apertura avvia l'animazione di passaggio di lega») */
     const kS = E('activeProfile+"|"+nomeAttuale("Squat con bilanciere")'), copiaOra = E('JSON.stringify(legaVistaCopia(legaMassimale(nomeAttuale("Squat con bilanciere")).r))'), vista = () => E('JSON.stringify(legheViste()[' + J(kS) + '])');
@@ -7757,6 +7788,27 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   [...sd.querySelectorAll('#rec-lista .rec-riga')].find(r => /Squat/.test(r.textContent)).click(); await settle(40);
   ok(T('REC_SEL') === 'Squat con bilanciere' && sd.querySelector('.rec-vetrina') && !sd.querySelector('.rec-vetrina.anima') && !sd.querySelector('.rv-stelle'), 'telefono: con «riduci animazioni» la vetrina si apre ferma');
   delete sw.matchMedia;
+  /* record col 1RM stimato o col massimale effettivo anche qui (Marco, 03/12/2026: «stessa cosa anche per telefono») */
+  T('REC_SEL=""; renderRec()'); await settle(20);
+  { const bt = m => sd.querySelector('#rec-body .rec-modo [data-rec-modo="' + m + '"]'), rq = () => [...sd.querySelectorAll('#rec-lista .rec-riga')].find(r => /Squat/.test(r.textContent));
+    ok(T('recModoTel()') === 'rm' && bt('rm') && bt('max') && bt('rm').classList.contains('on') && bt('rm').getAttribute('aria-pressed') === 'true' && !bt('max').classList.contains('on') &&
+       sd.querySelector('#rec-body .rec-modo[role="group"]') && /1RM stimato/.test(bt('rm').textContent) && /Massimale effettivo/.test(bt('max').textContent),
+       'telefono: in cima a I miei record la scelta «1RM stimato | Massimale effettivo», di serie il 1RM');
+    const iM = T('recLega("Squat con bilanciere", recMigliore(recPunti("Squat con bilanciere", null, "max"), "max"), "max").i');
+    bt('max').click(); await settle(30);
+    ok(T('recModoTel()') === 'max' && sw.localStorage.getItem('tms-rec-modo') === 'max' && bt('max').classList.contains('on') && sd.activeElement === bt('max') && rq().querySelector('.lega-c .coppa.l' + iM) &&
+       iM === E('legaRecord("Squat con bilanciere", "Squat con bilanciere", 0, undefined, "max").i') && /Il carico più alto sollevato/.test(sd.querySelector('#rec-body .sez-nota').textContent) &&
+       /120 kg × 5/.test(rq().textContent) && /lega migliore/.test(sd.getElementById('meta-rec').textContent),
+       'telefono: col «Massimale effettivo» la coppa viene dal carico più alto (Squat 120 kg × 5, la stessa lega del PC: ' + T('tt(LEGHE_NOMI[' + iM + '])') + ')');
+    ok(T('(function(){ var x=[recSerie("Squat con bilanciere", 130, 2, null, 80), recSerie("Squat con bilanciere", 130, 3, null, 80), recSerie("Squat con bilanciere", 125, 8, null, 80)]; var b=recMigliore(x, "max"), c=recMigliore(x, "rm"); return b.kg+"x"+b.rip+"|"+c.kg+"x"+c.rip; })()') === '130x3|125x8',
+       'telefono: il massimale effettivo è il carico più alto (a pari carico con più ripetizioni), il 1RM stimato la serie col massimale più alto');
+    T('REC_SEL="Squat con bilanciere"; renderRec()'); await settle(30);
+    ok(sd.querySelector('.rec-testa .rec-n').textContent === '120 kg' && /× 5 · 1RM 140 kg/.test(sd.querySelector('.rec-testa').textContent) && sd.querySelector('.rec-testa .lega.l' + iM) &&
+       /Andamento del carico più alto/.test(sd.getElementById('rec-body').textContent) && sd.querySelector('svg.rec-graf'),
+       'telefono: nel dettaglio col massimale effettivo in grande il carico (120 kg), sotto ripetizioni e 1RM, e l\'andamento del carico più alto');
+    T('REC_SEL=""; renderRec()'); await settle(20);
+    bt('rm').click(); await settle(30);
+    ok(T('recModoTel()') === 'rm' && rq().querySelector('.coppa.l2') && /Il massimale stimato più alto/.test(sd.querySelector('#rec-body .sez-nota').textContent), 'telefono: tornando al 1RM stimato torna l\'Argento'); }
   T('infoApri("record-leghe")'); await settle(20);
   ok(sd.querySelectorAll('#info-corpo .lega-gal .lg-c img.coppa').length === 9 && sd.querySelectorAll('#info-corpo .lega-gal .lega.l8').length === 1, 'telefono: anche qui la nota finisce con le leghe in ordine e le coppe');
   T('infoChiudi(); REC_SEL=""; recApri(); apriGiorno(0)'); await settle(40);

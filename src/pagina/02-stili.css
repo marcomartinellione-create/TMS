@@ -721,6 +721,10 @@ table.recu-sett td:first-child{white-space:nowrap}
    card su due file da tre riempiono l'altezza del riquadro senza diventare colonne vuote */
 .rec-box{display:flex; flex-direction:column}
 .rec-box h4 .pill{margin-left:4px}
+/* «1RM stimato | Massimale effettivo» in cima al riquadro dei fondamentali, a destra: il blocco .gruppo dell'app, piccolo */
+.rec-box h4{flex-wrap:wrap}
+.rec-box h4 .fond-modo{margin-left:auto}
+.fond-modo > .btn{min-width:0; height:24px; padding:0 10px; font-size:11.5px}
 .rec-fond{flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:5px; margin:4px 0 3px}
 .rec-fond .fond-riga{display:flex; align-items:center; gap:11px; text-align:left; padding:6px 11px 6px 6px}
 .fond-coppa{flex:none; width:46px; height:46px; display:grid; place-items:center; border-radius:var(--r-sm); background:var(--paper-2); border:1px solid var(--border)}

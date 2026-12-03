@@ -232,6 +232,9 @@
  .rec-graf text{font-family:var(--sans);font-size:10px;fill:var(--ink-3)}
  .rec-fonte{font-size:11.5px;color:var(--ink-4);line-height:1.45;margin:6px 2px 12px}
  .rec-fonte a{color:var(--ink-3)}
+ /* «1RM stimato | Massimale effettivo» in cima a I miei record: i pulsanti .mini dell'app, metà e metà */
+ .rec-modo{display:flex;gap:8px;margin:0 0 12px}
+ .rec-modo .mini{flex:1 1 0;min-width:0;padding:0 8px}
  /* la vetrina del record (recVetrina): la coppa grande coi raggi in cima al dettaglio; con .anima (dopo il tocco sulla
     riga) la coppa vola e si ingrandisce, poi raggi, riflesso, stelline, la lega che salta e le righe che salgono */
  .rec-testa.rec-vetrina{flex-direction:column;gap:8px;text-align:center;margin:2px 0 12px}
@@ -1568,7 +1571,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.22';
+const CVER='5.23';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1640,6 +1643,11 @@ const TT={en:{
   'Titano':'Titan',
   'Olimpico':'Olympian',
   'I miei record':'My records',
+  '1RM stimato':'Estimated 1RM',
+  'Massimale effettivo':'Actual max',
+  'Come si conta il record':'How the record is counted',
+  'Il carico più alto sollevato in ogni esercizio, con la lega: quanto è raro sollevarlo fra gli adulti del tuo sesso e del tuo peso.':'The heaviest load lifted in each exercise, with the league: how rare it is to lift it among adults of your sex and bodyweight.',
+  'Andamento del carico più alto':'Heaviest load over time',
   'Record':'Record',
   'Il taccuino digitale del Training Monitor System: qui annoti l\'allenamento in palestra.':'The Training Monitor System\'s digital notebook: record your gym training here.',
   'Benvenuto':'Welcome',
@@ -2968,10 +2976,10 @@ function festaLeghe(giorni){
   const sett=recSettimana(), rid=new Set(), nomi=new Set();
   giorni.forEach(gi=>wrowsDelGiorno(GIORNI[gi]).forEach(r=>{ rid.add(r.rid); if(exFatto(r.rid)) nomi.add(String(nomeFatto(r)||'').trim()); }));
   const senza={}; Object.keys(sett).forEach(n=>{ const v=sett[n].filter(x=>!rid.has(x.rid)); if(v.length) senza[n]=v; });
-  const out=[];
+  const out=[], modo=recModoTel();
   nomi.forEach(n=>{ if(!n || !legaAlzata(n)) return;
-    const d=recMigliore(recPunti(n, sett)); if(!d) return; const Ld=recLega(n, d); if(!Ld || Ld.no) return;
-    const p=recMigliore(recPunti(n, senza)), Lp=p? recLega(n, p) : null, da=(Lp && !Lp.no)? Lp.i : -1;
+    const d=recMigliore(recPunti(n, sett, modo), modo); if(!d) return; const Ld=recLega(n, d, modo); if(!Ld || Ld.no) return;
+    const p=recMigliore(recPunti(n, senza, modo), modo), Lp=p? recLega(n, p, modo) : null, da=(Lp && !Lp.no)? Lp.i : -1;
     if(Ld.i>da) out.push({n:n, da:da, a:Ld.i, L:Ld, x:d}); });
   return out.sort((a,b)=>(b.a-a.a) || (b.L.q-a.L.q)); }
 /* a ogni aggiornaStato: il prima (giorni completati, serie) resta in memoria; con un gesto si guarda cos'è cambiato */
@@ -3098,16 +3106,27 @@ function recSettimana(){ const o={};
   (typeof WROWS!=='undefined'? WROWS : []).forEach(r=>{ if(!exFatto(r.rid)) return; const n=String(nomeFatto(r)||'').trim(), kg=num('p-'+r.rid), rip=num('r-'+r.rid);
     if(!n || !(rip>0)) return; (o[n]=o[n]||[]).push({rid:r.rid, kg:kg||0, rip:rip, rir:num('rir-'+r.rid)}); });
   return o; }
-/* i punti dell'andamento: il migliore di ogni settimana (storia del PC + questa settimana) */
-function recPunti(nome, sett){
+/* i punti dell'andamento: il migliore di ogni settimana (storia del PC + questa settimana), nel modo scelto (recModoTel) */
+function recPunti(nome, sett, modo){
   nome=String(nome||'').trim(); const st=(extraDi('storia')||{})[nome]||[], cs=extraDi('corpoSett')||{}, oggiC=corpoTel(), per={};
   st.forEach(v=>{ if(!Array.isArray(v) || !(+v[0]>0)) return; const x=recSerie(nome, v[1], v[2], v[3], +cs[v[0]]||oggiC); x.c=+v[0];
-    if(x.m>0 && (!per[x.c] || x.m>per[x.c].m)) per[x.c]=x; });
+    if(recMeglio(x, per[x.c], modo)) per[x.c]=x; });
   const c0=codiceSett(dataLoc(new Date()));
   ((sett||recSettimana())[nome]||[]).forEach(v=>{ const x=recSerie(nome, v.kg, v.rip, v.rir, oggiC); x.c=c0; x.ora=true; x.rid=v.rid;
-    if(x.m>0 && (!per[c0] || x.m>per[c0].m)) per[c0]=x; });
+    if(recMeglio(x, per[c0], modo)) per[c0]=x; });
   return Object.values(per).sort((a,b)=>a.c-b.c); }
-function recMigliore(p){ return p.reduce((b,x)=>(!b || x.m>b.m)? x : b, null); }
+function recMigliore(p, modo){ return p.reduce((b,x)=>recMeglio(x, b, modo)? x : b, null); }
+/* ── COME SI CONTA IL RECORD (Marco, 03/12/2026: «voglio che i record possano essere calcolati o con 1rm o con il massimale
+      effettivo, massimo peso sollevato… con un toggle», poi «stessa cosa anche per telefono»; come nel riquadro dei fondamentali
+      del PC, recModo in 08b-leghe.js). «1RM stimato» (rm, di serie): il record è il massimale stimato (x.m) e la lega viene da
+      lì. «Massimale effettivo» (max): il record è il carico più alto davvero sollevato (x.car: carico vero, corpo + zavorra per
+      trazioni e dip), con qualunque numero di ripetizioni; a pari carico vince la serie con più ripetizioni. Seguono la scelta
+      l'elenco con le coppe, il dettaglio col grafico, la festa della lega nuova e la lega migliore della card; i «Record» della
+      seduta restano sul massimale stimato. Scelta di visualizzazione: localStorage tms-rec-modo, non va al PC. ── */
+function recModoTel(){ try{ return localStorage.getItem('tms-rec-modo')==='max'? 'max' : 'rm'; }catch(e){ return 'rm'; } }
+function recModoScriviTel(m){ try{ localStorage.setItem('tms-rec-modo', m==='max'? 'max' : 'rm'); }catch(e){} }
+function recV(x, modo){ return modo==='max'? (x.rip>0? x.car : 0) : x.m; }
+function recMeglio(x, b, modo){ const v=recV(x, modo), w=b? recV(b, modo) : 0; return v>0 && (!b || v>w || (modo==='max' && v===w && x.rip>b.rip)); }
 /* gli esercizi da scegliere: con la storia, della scheda (e alternative), del catalogo del coach */
 function recCandidati(){
   const st=Object.keys(extraDi('storia')||{}), sc=[...new Set((typeof WROWS!=='undefined'? WROWS : []).map(r=>String(nomeFatto(r)||'').trim()).filter(Boolean))],
@@ -3137,14 +3156,14 @@ function legaDi(q){ const S=LEGHE_MOD.soglie, L=v=>Math.log10(1/Math.max(1-v, 1e
   return {i:i, punti:Math.min(1000, Math.round((i? 100*(i+1) : 1)+(i? 99 : 198)*f+((i===S.length-1 && f>=1)? 1 : 0)))}; }
 function legaKgPer(alz, sesso, peso, q){ let lo=1, hi=1500; for(let k=0;k<50;k++){ const m=Math.sqrt(lo*hi); if(legaQuota(alz, sesso, peso, m)<q) lo=m; else hi=m; } return hi; }
 /* la lega di un record (massimale sul carico vero), o il motivo per cui non c'è */
-function recLega(nome, x){
+function recLega(nome, x, modo){
   const alz=legaAlzata(nome); if(!alz) return {no:'esercizio'};
   const c=(SCHEDA&&SCHEDA.corpo)||{}, sesso=(c.sesso==='M'||c.sesso==='F')? c.sesso : '';
   if(!sesso) return {no:'sesso'};
   const peso=x.corpo||corpoTel(); if(!(peso>0)) return {no:'peso'};
-  const q=legaQuota(alz, sesso, peso, x.m); if(q==null) return {no:'esercizio'};
+  const q=legaQuota(alz, sesso, peso, recV(x, modo)); if(q==null) return {no:'esercizio'};
   const L=legaDi(q), prossima=L.i<LEGHE_NOMI.length-1? legaKgPer(alz, sesso, peso, LEGHE_MOD.soglie[L.i+1]) : 0;
-  return {alz:alz, sesso:sesso, peso:peso, q:q, i:L.i, punti:L.punti, prossima:prossima}; }
+  return {alz:alz, sesso:sesso, peso:peso, q:q, i:L.i, punti:L.punti, prossima:prossima, modo:modo==='max'? 'max' : 'rm'}; }
 /* ── LA COPPA della lega (STESSA funzione di src/app/08b-leghe.js). Marco, 03/12/2026: i disegni rifatti con Gemini, uno
       per lega (più la lega è alta, più la coppa è ricca: Legno senza manici, dal Bronzo i manici, dal Platino la stella, dal
       Campione l'alloro, Olimpico anche i raggi). Sono in LEGHE_IMG.coppe (src/dati/06-leghe.js): li scontorna e li porta alla
@@ -3161,8 +3180,8 @@ function legaBox(L, grande){
   return '<span class="lega-c'+(grande? ' grande' : '')+'">'+coppaHtml(L.i)+'<span class="lega l'+L.i+'">'+esc(tt(LEGHE_NOMI[L.i]))+(grande? '<small>'+L.punti+'</small>' : '')+'</span></span>'; }
 function nfR(v, d){ return (+v).toLocaleString(LANGP==='en'? 'en-GB' : 'it-IT', {minimumFractionDigits:d||0, maximumFractionDigits:d||0}); }
 /* «100 kg × 5» (per trazioni e dip: «corpo + 10 kg × 5») */
-function recTesto(x){ const kg=x.q>0? (x.kg>0? tt('corpo')+' + '+nfR(x.kg, x.kg%1? 1 : 0)+' kg' : tt('corpo libero')) : nfR(x.kg, x.kg%1? 1 : 0)+' kg';
-  return kg+' × '+x.rip+(x.rir!=null? ' · RIR '+x.rir : ''); }
+function recKg(x){ return x.q>0? (x.kg>0? tt('corpo')+' + '+nfR(x.kg, x.kg%1? 1 : 0)+' kg' : tt('corpo libero')) : nfR(x.kg, x.kg%1? 1 : 0)+' kg'; }
+function recTesto(x){ return recKg(x)+' × '+x.rip+(x.rir!=null? ' · RIR '+x.rir : ''); }
 function recQuandoTesto(x){ return x.ora? tt('questa settimana') : tt('settimana del')+' '+lunediCodice(x.c).split('-').reverse().join('/'); }
 function recPopTesto(L){
   const chi=tt(L.sesso==='F'? 'donne' : 'uomini')+' '+tt('di')+' '+nfR(L.peso)+' kg';
@@ -3172,8 +3191,8 @@ function recPopTesto(L){
 /* card nella pagina Allenamento */
 function renderRecCard(){
   const m=$('meta-rec'); if(!m) return;
-  const sel=recScelti(), sett=recSettimana(); let top=null;
-  sel.forEach(n=>{ const b=recMigliore(recPunti(n, sett)); if(!b) return; const L=recLega(n, b); if(L && !L.no && (!top || L.i>top.i)) top=L; });
+  const sel=recScelti(), sett=recSettimana(), modo=recModoTel(); let top=null;
+  sel.forEach(n=>{ const b=recMigliore(recPunti(n, sett, modo), modo); if(!b) return; const L=recLega(n, b, modo); if(L && !L.no && (!top || L.i>top.i)) top=L; });
   m.textContent=sel.length? sel.length+' '+tt(sel.length===1? 'esercizio' : 'esercizi')+(top? ' · '+tt('lega migliore')+' '+tt(LEGHE_NOMI[top.i]) : '') : tt('scegli gli esercizi da seguire');
 }
 function recApri(){ REC_SEL=''; REC_SCEGLI=false; REC_CERCA=''; navEntra(); mostra('rec'); renderRec(); }
@@ -3182,11 +3201,12 @@ function renderRec(){
   try{ barraAggiorna(); }catch(e){}   /* titolo e «indietro» seguono elenco, dettaglio e scelta */
   if(REC_SCEGLI) return renderRecScegli(box);
   if(REC_SEL) return renderRecDettaglio(box, REC_SEL);
-  const sel=recScelti(), sett=recSettimana();
-  let h='<p class="sez-nota">'+esc(tt('Il massimale stimato più alto di ogni esercizio, con la lega: quanto è raro sollevarlo fra gli adulti del tuo sesso e del tuo peso.'))+' '+infoBtn('record-leghe')+'</p>';
+  const sel=recScelti(), sett=recSettimana(), modo=recModoTel();
+  let h='<p class="sez-nota">'+esc(tt(modo==='max'? 'Il carico più alto sollevato in ogni esercizio, con la lega: quanto è raro sollevarlo fra gli adulti del tuo sesso e del tuo peso.' : 'Il massimale stimato più alto di ogni esercizio, con la lega: quanto è raro sollevarlo fra gli adulti del tuo sesso e del tuo peso.'))+' '+infoBtn('record-leghe')+'</p>';
   if(!sel.length) h+='<div class="avviso">'+esc(tt('Scegli gli esercizi da seguire: quelli della scheda o qualsiasi altro.'))+'</div>';
-  else { h+='<div id="rec-lista">';
-    sel.forEach(n=>{ const p=recPunti(n, sett), b=recMigliore(p), L=b? recLega(n, b) : null;
+  else { const mb=(m, lab)=>'<button type="button" class="mini'+(modo===m? ' on' : '')+'" data-rec-modo="'+m+'" aria-pressed="'+(modo===m)+'">'+esc(tt(lab))+'</button>';
+    h+='<div class="rec-modo" role="group" aria-label="'+esc(tt('Come si conta il record'))+'">'+mb('rm', '1RM stimato')+mb('max', 'Massimale effettivo')+'</div><div id="rec-lista">';
+    sel.forEach(n=>{ const p=recPunti(n, sett, modo), b=recMigliore(p, modo), L=b? recLega(n, b, modo) : null;
       const nu=(REC_NUOVE[n] && L && !L.no && L.i===REC_NUOVE[n].a)? REC_NUOVE[n] : null; delete REC_NUOVE[n];   /* la lega nuova: la coppa gira una volta */
       h+='<button type="button" class="rec-riga'+(nu? ' sale' : '')+'" data-rec-apri="'+esc(n)+'">'+(nu? '<span class="rec-luce"></span>'+legaBoxSale(nu.da, L) : legaBox(b? L : null))+
         '<span class="rec-l"><span class="rec-n">'+esc(n)+'</span><span class="rec-m">'+
@@ -3200,6 +3220,8 @@ function renderRec(){
     REC_SEL=b.getAttribute('data-rec-apri'); REC_ANIMA={n:REC_SEL, r:(r && r.width)? {x:r.left+r.width/2, y:r.top+r.height/2, w:r.width} : null};   /* da dove parte la coppa */
     navEntra(); renderRec(); }; });
   $('rec-scegli').onclick=()=>{ REC_SCEGLI=true; REC_CERCA=''; navEntra(); renderRec(); };
+  box.querySelectorAll('[data-rec-modo]').forEach(b=>{ b.onclick=()=>{ const m=b.getAttribute('data-rec-modo'); if(m===recModoTel()) return;
+    recModoScriviTel(m); renderRec(); renderRecCard(); const n=box.querySelector('[data-rec-modo="'+m+'"]'); if(n) n.focus(); }; });
 }
 function recFonte(){ return '<p class="rec-fonte">'+esc(tt('Leghe e punteggi come Liftoff; percentuali dal modello della popolazione del TMS su dati'))+
   ' <a href="https://fitnessvolt.com/strength-standards/" target="_blank" rel="noopener">Powered by FitnessVolt</a> (CC BY 4.0), OpenPowerlifting, Cooper Institute.</p>'; }
@@ -3226,37 +3248,43 @@ function recVola(box, da, L){
   const passo=ora=>{ if(!pt.isConnected) return; const f=Math.min(1, Math.max(0, (ora-t0)/700)); pt.textContent=Math.round(fine*(1-Math.pow(1-f, 3))); if(f<1) requestAnimationFrame(passo); };
   pt.textContent='0'; requestAnimationFrame(passo); }
 function renderRecDettaglio(box, nome){
-  const p=recPunti(nome), b=recMigliore(p), A=REC_ANIMA; REC_ANIMA=null;
+  const modo=recModoTel(), p=recPunti(nome, null, modo), b=recMigliore(p, modo), A=REC_ANIMA; REC_ANIMA=null;
   let h='<div class="box"><div class="pick-title">'+esc(nome)+'</div>';
   if(!b){ box.innerHTML=h+'<p class="sez-nota">'+esc(tt('Nessuna serie ancora: il record compare appena lo scrivi nella scheda o il coach salva la settimana.'))+'</p></div>'+recFonte(); return; }
-  const L=recLega(nome, b), an=!!(A && A.n===nome) && !festaFermo();
-  h+='<div class="rec-testa rec-vetrina'+(an? ' anima' : '')+'">'+recVetrina(L, an)+'<div class="rec-l"><span class="rec-n">1RM '+nfR(b.m)+' kg</span><span class="rec-m">'+esc(recTesto(b))+'</span><span class="rec-m">'+esc(recQuandoTesto(b))+'</span></div></div>';
+  const L=recLega(nome, b, modo), an=!!(A && A.n===nome) && !festaFermo(), v=recV(b, modo);
+  /* col 1RM stimato in grande il massimale e sotto la serie; col massimale effettivo in grande il carico e sotto ripetizioni e 1RM */
+  const testa=modo==='max'? '<span class="rec-n">'+esc(recKg(b))+'</span><span class="rec-m">× '+b.rip+(b.rir!=null? ' · RIR '+b.rir : '')+' · 1RM '+nfR(b.m)+' kg</span>'
+    : '<span class="rec-n">1RM '+nfR(b.m)+' kg</span><span class="rec-m">'+esc(recTesto(b))+'</span>';
+  h+='<div class="rec-testa rec-vetrina'+(an? ' anima' : '')+'">'+recVetrina(L, an)+'<div class="rec-l">'+testa+'<span class="rec-m">'+esc(recQuandoTesto(b))+'</span></div></div>';
   if(L && !L.no){ h+='<p class="rec-pop">'+esc(recPopTesto(L))+'</p>';
-    if(L.prossima){ const base=L.i>0? legaKgPer(L.alz, L.sesso, L.peso, LEGHE_MOD.soglie[L.i]) : 0, quota=Math.min(1, Math.max(0.04, (b.m-base)/((L.prossima-base)||1)));
-      h+='<p class="rec-pop">'+esc(tt(LEGHE_NOMI[L.i+1]))+' '+esc(tt('da'))+' <b>'+nfR(L.prossima)+' kg</b> '+esc(tt('di massimale'))+' ('+esc(tt('mancano'))+' '+nfR(Math.max(0.5, L.prossima-b.m), 1)+' kg)</p>'+
+    if(L.prossima){ const base=L.i>0? legaKgPer(L.alz, L.sesso, L.peso, LEGHE_MOD.soglie[L.i]) : 0, quota=Math.min(1, Math.max(0.04, (v-base)/((L.prossima-base)||1)));
+      h+='<p class="rec-pop">'+esc(tt(LEGHE_NOMI[L.i+1]))+' '+esc(tt('da'))+' <b>'+nfR(L.prossima)+' kg</b> '+esc(tt('di massimale'))+' ('+esc(tt('mancano'))+' '+nfR(Math.max(0.5, L.prossima-v), 1)+' kg)</p>'+
         '<div class="rv-barra"><span class="rv-traccia l'+L.i+'"><i style="--a2:'+Math.round(quota*100)+'%"></i></span><span class="rv-barra-r"><span>'+esc(tt(LEGHE_NOMI[L.i]))+'</span><span>'+esc(tt(LEGHE_NOMI[L.i+1]))+'</span></span></div>'; } }
   else if(L && L.no==='sesso') h+='<p class="rec-pop">'+esc(tt('La lega si calcola col sesso scritto dal coach nel profilo, che qui manca.'))+'</p>';
   else if(L && L.no==='peso') h+='<p class="rec-pop">'+esc(tt('La lega si calcola col peso del corpo: pesati o chiedi al coach di scriverlo nel profilo.'))+'</p>';
   else h+='<p class="rec-pop">'+esc(tt('La lega c’è per le 14 alzate di riferimento (squat, panca, stacco, military press, trazioni, dip…).'))+'</p>';
   h+='</div>';
-  if(p.length>=2) h+='<div class="box"><div class="pick-title">'+esc(tt('Andamento del massimale'))+'</div>'+recGrafico(p, b, L)+'</div>';
+  const titG=tt(modo==='max'? 'Andamento del carico più alto' : 'Andamento del massimale');
+  if(p.length>=2) h+='<div class="box"><div class="pick-title">'+esc(titG)+'</div>'+recGrafico(p, b, L, modo, titG)+'</div>';
   box.innerHTML=h+recFonte();
   if(an) recVola(box, A.r, L);
 }
-/* massimale stimato per settimana: linea, il record in oro, la soglia della lega dopo tratteggiata */
-function recGrafico(p, b, L){
+/* il record di ogni settimana (massimale stimato o carico più alto, secondo il modo): linea, il record in oro, la soglia della
+   lega dopo tratteggiata */
+function recGrafico(p, b, L, modo, tit){
+  const V=x=>recV(x, modo);
   const W=320, H=150, t=x=>Date.parse(lunediCodice(x.c)+'T12:00:00Z'), t0=t(p[0]), t1=Math.max(t(p[p.length-1]), t0+86400000);
-  const sog=(L && !L.no && L.prossima && L.prossima<=b.m*1.25)? L.prossima : 0;
-  const ys=p.map(x=>x.m).concat(sog? [sog] : []), y0=Math.min(...ys)*0.96, y1=Math.max(...ys)*1.03;
+  const sog=(L && !L.no && L.prossima && L.prossima<=V(b)*1.25)? L.prossima : 0;
+  const ys=p.map(V).concat(sog? [sog] : []), y0=Math.min(...ys)*0.96, y1=Math.max(...ys)*1.03;
   const X=x=>(8+(t(x)-t0)/(t1-t0)*(W-16)).toFixed(1), Y=v=>(H-18-(v-y0)/(y1-y0||1)*(H-30)).toFixed(1);
-  let h='<svg class="rec-graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(tt('Andamento del massimale'))+'">';
+  let h='<svg class="rec-graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(tit||tt('Andamento del massimale'))+'">';
   [y0, (y0+y1)/2, y1].forEach(v=>{ h+='<line class="ra" x1="0" x2="'+W+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/>'; });
   if(sog) h+='<line class="rs" x1="0" x2="'+W+'" y1="'+Y(sog)+'" y2="'+Y(sog)+'"/><text x="'+(W-4)+'" y="'+(+Y(sog)-4)+'" text-anchor="end">'+esc(tt(LEGHE_NOMI[L.i+1]))+' '+nfR(sog)+'</text>';
-  h+='<path class="rl" d="'+p.map((x,i)=>(i? 'L' : 'M')+X(x)+' '+Y(x.m)).join('')+'"/>';
-  p.forEach(x=>{ h+='<circle class="rp'+(x===b? ' top' : '')+(x.ora? ' ora' : '')+'" cx="'+X(x)+'" cy="'+Y(x.m)+'" r="'+(x===b? 4.5 : 3)+'"/>'; });
+  h+='<path class="rl" d="'+p.map((x,i)=>(i? 'L' : 'M')+X(x)+' '+Y(V(x))).join('')+'"/>';
+  p.forEach(x=>{ h+='<circle class="rp'+(x===b? ' top' : '')+(x.ora? ' ora' : '')+'" cx="'+X(x)+'" cy="'+Y(V(x))+'" r="'+(x===b? 4.5 : 3)+'"/>'; });
   const d=x=>lunediCodice(x.c).slice(5).split('-').reverse().join('/');
   h+='<text x="8" y="'+(H-4)+'">'+d(p[0])+'</text><text x="'+(W-8)+'" y="'+(H-4)+'" text-anchor="end">'+d(p[p.length-1])+'</text></svg>';
-  return h+'<div class="sal-sett-r"><span>'+esc(tt('primo'))+' <b>'+nfR(p[0].m)+'</b></span><span>'+esc(tt('record'))+' <b>'+nfR(b.m)+'</b></span><span>'+esc(tt('settimane'))+' <b>'+p.length+'</b></span></div>'; }
+  return h+'<div class="sal-sett-r"><span>'+esc(tt('primo'))+' <b>'+nfR(V(p[0]))+'</b></span><span>'+esc(tt('record'))+' <b>'+nfR(V(b))+'</b></span><span>'+esc(tt('settimane'))+' <b>'+p.length+'</b></span></div>'; }
 /* scelta degli esercizi: con la storia, della scheda, poi il catalogo (cercando) */
 function renderRecScegli(box){
   const c=recCandidati(), sel=new Set(recScelti()), q=REC_CERCA.trim().toLowerCase(), ok=n=>!q || n.toLowerCase().includes(q);
