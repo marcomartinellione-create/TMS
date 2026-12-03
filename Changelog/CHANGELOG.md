@@ -4,6 +4,22 @@
 
 ---
 
+### 2026-12-03 — TMS v1.18.0 e TMS Scheda 1.18.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.17.0 (PC e telefono)
+**Descrizione**:
+- Novità: sul PC e sul telefono il record si apre in una vetrina con la coppa grande e i dettagli, con effetti che crescono con la lega (dal Legno, che salta e basta, all'Olimpico con raggi doppi, anelli e scintille); quando una lega sale, sul PC la riga del fondamentale mostra la coppa nascosta e cliccandola parte il passaggio di lega, sul telefono parte la festa a tutto schermo, anche per le tappe della serie; la serie di costanza si conta in settimane complete e, per le settimane senza segni del telefono, vale lo Storico.
+- Coppa nascosta: si ricorda la serie record vista, non la settimana
+- Leghe: effetti diversi per ogni coppa e, sul PC, la coppa nascosta da scoprire
+- Record: la coppa si apre in una vetrina coi dettagli, sul telefono e sul PC
+- Animazioni di coppe e serie: festa per la nuova lega e le tappe, coppa che gira nei record
+- Serie di costanza in settimane, con lo Storico per le settimane senza segni del telefono
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-03)
+
+---
+
 ### 2026-12-03 — TMS v1.17.0 e TMS Scheda 1.17.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.16.0 (PC e telefono)

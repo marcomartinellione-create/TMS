@@ -13,8 +13,8 @@ function giornoNumero(g){ const m=GIORNO_RE.exec(String(g==null?'':g).trim()); r
 function giornoNome(g){ const n=giornoNumero(g); return n? t('Giorno')+' '+n : t(g); }
 function giornoOrdine(g){ const n=giornoNumero(g); if(n) return n; const i=GIORNI.indexOf(g); return i>=0? 100+i : 999; }
 const GRUPPI = ['Gambe','Pettorali','Schiena','Spalle','Braccia','Core','Cardio'];
-const APP_VERSION='1.17.0', APP_DATE='2026-12-03';
-const RELEASE_NOTE='Novità: Nota delle leghe: le coppe in una galleria grande, tre per riga; Coppe delle leghe e manubri della serie coi disegni rifatti con Gemini; Leghe dei record con le coppe, I miei record sul telefono e serie di costanza (G34); Qualità degli alimenti e del piano (E26): punteggio nutrizionale, NOVA, allergeni; Alternativa completa come il principale (B8), HRV della settimana (C13), pallino blu delle foto della settimana.'; /* mini-changelog della versione; aggiornala a ogni release */
+const APP_VERSION='1.18.0', APP_DATE='2026-12-03';
+const RELEASE_NOTE='Novità: sul PC e sul telefono il record si apre in una vetrina con la coppa grande e i dettagli, con effetti che crescono con la lega (dal Legno, che salta e basta, all’Olimpico con raggi doppi, anelli e scintille); quando una lega sale, sul PC la riga del fondamentale mostra la coppa nascosta e cliccandola parte il passaggio di lega, sul telefono parte la festa a tutto schermo, anche per le tappe della serie; la serie di costanza si conta in settimane complete e, per le settimane senza segni del telefono, vale lo Storico.'; /* mini-changelog della versione; aggiornala a ogni release */
 const GH_REPO_URL='https://github.com/marcomartinellione-create/TMS';
 /* L'app del cliente «TMS Scheda» è SOLO l'APK Android (Marco, 16/11/2026): niente più link alla PWA.
    Il sorgente sta in app-android/web/ e lo impacchetta app-android (vedi app-android/LEGGIMI.md). */
