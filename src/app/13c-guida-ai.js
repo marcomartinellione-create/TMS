@@ -1017,8 +1017,16 @@ in memoria il prima e il dopo (festeControlla; niente si salva): un esercizio de
 festa a tutto schermo (festaApri, festaLegaHtml; le altre leghe salite elencate sotto) e la coppa che gira
 nell'elenco dei record (REC_NUOVE, legaBoxSale); la serie che arriva a una tappa → festa del manubrio
 (festaTappaHtml); la serie che sale di una settimana → avviso in basso (serieAvviso). Con «riduci animazioni»
-si vede subito l'immagine finale. Sul PC solo la versione sobria: la coppa del fondamentale gira quando la lega
-sale mentre l'app è aperta (LEGA_VISTE) e il manubrio della serie fa un «curl» (SERIE_VISTE). Il clic su una riga dei
+si vede subito l'immagine finale. Sul PC il manubrio della serie fa un «curl» quando la serie sale mentre l'app è aperta (SERIE_VISTE). Leghe nuove
+sul PC: per ogni fondamentale si ricorda fino a quale settimana dello Storico le leghe sono state viste (localStorage
+tms-leghe-viste, «profilo|esercizio» → codice della settimana: un segno dell'interfaccia, non un risultato; la lega di
+allora si ricalcola con legaRecord(nome, nomeCatalogo, fino)); se adesso è più alta la riga mostra la coppa nascosta
+(la sagoma col «?»), «Nuova lega» e il titolo del riquadro quante sono (FOND_NASCOSTE); il clic (fondClic) segna la
+lega vista e apre la riga col passaggio di lega (FOND_ANIMA.svela: la coppa nascosta trema, lampo, la nuova, la lega di
+prima lascia il posto alla nuova, «Nuova lega ✦ prima → nuova»). Senza segno si parte dall'ultima settimana, senza
+notifiche. Gli effetti crescono con la lega (LEGA_FX, uguale sul telefono: stelline, strati di raggi, anelli,
+scintille, passaggi del riflesso, scossa; colore della lega con le classi lv0…lv8): vetrina del PC, vetrina e festa del
+telefono (le tappe della serie con TAPPA_LIV). Il clic su una riga dei
 fondamentali (data-rec-fond) la apre o la chiude (FOND_APERTO, in memoria): la coppa grande in una vetrina coi raggi
 (fondCoppaGrande) e i dettagli del record sotto (fondVetrina: percentuale, massimale stimato con la serie da cui viene,
 carico più alto, barra verso la lega dopo); appena aperta (FOND_ANIMA, una volta sola) la coppa cresce dalla misura

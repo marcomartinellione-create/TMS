@@ -461,11 +461,10 @@ function renderProgressi(){
   </div>`;
   const sel=document.getElementById('prog-ex'); if(sel) sel.onchange=e=>{ progEx=e.target.value; renderProgressi(); };
   /* G34: il clic sulla riga di un fondamentale porta l'esercizio nel grafico e apre (o chiude) i dettagli del record con la
-     coppa grande (FOND_APERTO, 08b-leghe.js); appena aperta la coppa cresce dalla misura della riga (fondVola) */
+     coppa grande (fondClic, 08b-leghe.js; sulla riga con la lega nuova parte il passaggio di lega); appena aperta la coppa
+     cresce dalla misura della riga (fondVola) */
   document.querySelectorAll('#panel-progressi [data-rec-ex], #panel-progressi [data-rec-fond]').forEach(c=>{
-    const vai=tast=>{ const ex=c.dataset.recEx, fo=c.dataset.recFond, chi=ex||fo; let da=null;
-      if(fo){ const k=activeProfile+'|'+fo, cp=c.querySelector('.fond-coppa .coppa'), q=cp? cp.getBoundingClientRect() : null;
-        FOND_APERTO= FOND_APERTO===k? '' : k; FOND_ANIMA=FOND_APERTO; da=(q && q.width)? {x:q.left+q.width/2, y:q.top+q.height/2, w:q.width} : null; }
+    const vai=tast=>{ const ex=c.dataset.recEx, fo=c.dataset.recFond, chi=ex||fo, da=fondClic(c);
       if(ex) progEx=ex;
       renderProgressi();
       if(fo && FOND_APERTO) fondVola(da);

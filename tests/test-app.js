@@ -7605,21 +7605,42 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
      'Progressi: Trazioni con 10 kg × 8 a 80 kg di corpo → massimale sul carico vero (114 kg) e la sua coppa');
   ok(pa && pa.querySelector('.coppa.vuota') && /nessun dato/.test(pa.textContent) && !pa.querySelector('.lega-pc'), 'Progressi: un fondamentale senza serie ha la coppa vuota e «nessun dato»');
   ok(sq.dataset.recEx === 'Squat con bilanciere' && /qui sotto/.test(sq.getAttribute('title')), 'Progressi: la riga porta l\'esercizio nel grafico della progressione (come le card di prima)');
-  E('Object.keys(LEGA_VISTE).forEach(k => delete LEGA_VISTE[k]); renderProgressi()'); await settle(150);
   { const iSq = E('legaRecord("Squat con bilanciere").i'), riga = () => [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')].find(r => /Squat/.test(r.querySelector('.pr-ex').textContent));
-    ok(!d.querySelector('#panel-progressi .fond-riga.sale'), 'Progressi: la prima volta che il riquadro si disegna nessuna coppa gira');
-    E('LEGA_VISTE[activeProfile+"|"+nomeAttuale("Squat con bilanciere")]=' + (iSq - 1) + '; renderProgressi()'); await settle(150);
-    const s3 = riga();
-    ok(s3.classList.contains('sale') && s3.querySelector('.fond-coppa.sale .fc-v .coppa.l' + (iSq - 1)) && s3.querySelector('.fond-coppa.sale .fc-n .coppa.l' + iSq),
-       'Progressi: quando la lega sale mentre l\'app è aperta la coppa gira, da quella di prima alla nuova');
-    E('renderProgressi()'); await settle(150);
-    ok(!riga().classList.contains('sale') && !riga().querySelector('.fc-v'), 'Progressi: ridisegnando con la stessa lega la coppa non gira più');
+    /* la lega nuova da scoprire (Marco, 03/12/2026: «si vede una piccola notifica con la coppa nascosta, all'apertura avvia l'animazione di passaggio di lega») */
+    const kS = E('activeProfile+"|"+nomeAttuale("Squat con bilanciere")'), ult = E('storicoUltima()');
+    ok(ult > 0 && E('legheViste()[' + J(kS) + ']') === ult && !d.querySelector('#panel-progressi .fond-riga.nascosta') && !d.querySelector('#panel-progressi .fond-notif'),
+       'Progressi: la prima volta le leghe si segnano viste fino all\'ultima settimana dello Storico, senza notifiche');
+    const settS = JSON.parse(E('JSON.stringify([...new Set(DOC.storico.filter(r=>r.esercizio===nomeAttuale("Squat con bilanciere")).map(r=>+r.scheda))].sort((a,b)=>a-b))'));
+    const wP = settS.filter(c => { const L = JSON.parse(E('JSON.stringify(legaRecord(nomeAttuale("Squat con bilanciere"), "Squat con bilanciere", ' + c + '))')); return !L.no && L.i < iSq; }).pop();
+    const iP = wP ? E('legaRecord(nomeAttuale("Squat con bilanciere"), "Squat con bilanciere", ' + wP + ').i') : -9;
+    E('(function(){ const V=legheViste(); V[' + J(kS) + ']=' + (wP || 0) + '; legheVisteScrivi(V); renderProgressi(); })()'); await settle(150);
+    { const s3 = riga(), h = d.querySelector('#panel-progressi .rec-box h4');
+      ok(wP && s3.classList.contains('nascosta') && s3.querySelector('.fond-coppa .coppa.l' + iSq) && s3.querySelector('.fond-coppa .fv-q') && s3.querySelector('.fond-notifica') && /Nuova lega/.test(s3.querySelector('.fond-d').textContent) &&
+         !s3.querySelector('.fond-d .lega-pc.l' + iSq) && !s3.querySelector('.fond-pross') && !s3.querySelector('.fond-c .fond-barra') && !s3.querySelector('.fond-coppa').hasAttribute('title') && /Clicca per scoprirla/.test(s3.getAttribute('title')) &&
+         /1 nuova lega/.test(h.textContent) && E('FOND_NASCOSTE[' + J(kS) + ']') === iP,
+         'Progressi: la lega salita dopo l\'ultima settimana vista → la coppa nascosta (la sagoma col «?»), «Nuova lega» al posto della lega e «1 nuova lega» nel titolo del riquadro'); }
+    E('renderProgressi()'); await settle(100);
+    ok(riga().classList.contains('nascosta'), 'Progressi: la coppa resta nascosta finché non la si apre');
+    riga().click(); await settle(100);
+    { const a = riga(), v = a.querySelector('.fond-vetrina'), tx = v ? v.textContent.replace(/\s+/g, ' ') : '';
+      ok(a.classList.contains('aperta') && a.classList.contains('anima') && a.classList.contains('svela') && !a.classList.contains('nascosta') &&
+         a.querySelector('.fv-mistero .coppa.l' + iSq) && a.querySelector('.fv-lampo') && a.querySelector('.fv-volo.fv-rivela .coppa.l' + iSq) &&
+         a.querySelector('.fv-chip-v.l' + iP) && a.querySelector('.fv-chip-n .lega-pc.l' + iSq) && tx.indexOf('Nuova lega ✦ ' + E('t(LEGHE_NOMI[' + iP + '])') + ' → ' + E('t(LEGHE_NOMI[' + iSq + '])')) >= 0 &&
+         E('legheViste()[' + J(kS) + ']') === ult && !d.querySelector('#panel-progressi .fond-notif') && E('Object.keys(FOND_NASCOSTE).length') === 0,
+         'Progressi: aprendo la riga parte il passaggio di lega (la coppa nascosta, il lampo, quella nuova, «Nuova lega ✦ ' + E('t(LEGHE_NOMI[' + iP + '])') + ' → ' + E('t(LEGHE_NOMI[' + iSq + '])') + '») e la lega si segna vista'); }
+    E('renderProgressi()'); await settle(100);
+    ok(riga().classList.contains('aperta') && !riga().classList.contains('svela') && !riga().querySelector('.fv-kicker') && !riga().classList.contains('nascosta'), 'Progressi: ridisegnando, il passaggio di lega non riparte');
+    /* l'effetto cresce con la lega (Marco, 03/12/2026: «vorrei che ci fosse una differenziazione per le diverse coppe») */
+    { const n = (h, re) => (h.match(re) || []).length, h0 = E('fondCoppaGrande(0, true, null)'), h3 = E('fondCoppaGrande(3, true, null)'), h8 = E('fondCoppaGrande(8, true, null)');
+      ok(!/fv-raggi|fv-stella|fx-anello/.test(h0) && n(h3, /fv-stella/g) === 10 && n(h3, /class="fv-raggi/g) === 1 && n(h3, /fx-anello/g) === 1 &&
+         n(h8, /class="fv-raggi/g) === 2 && n(h8, /fx-anello/g) === 3 && n(h8, /fv-stella/g) === 20 && n(h8, /fx-scint/g) === 5 && /fv-mistero/.test(E('fondCoppaGrande(5, true, 4)')),
+         'Progressi: l\'effetto cresce con la lega (Legno senza raggi né stelline, Oro 10 stelline e un anello, Olimpico doppi raggi, 3 anelli, 20 stelline e le scintille)'); }
     /* la riga aperta (Marco, 03/12/2026: «quando si clicca su un record… espande il trofeo con i dettagli del record ed una piccola animazione») */
     E('FOND_APERTO=""; renderProgressi()'); await settle(100);
     riga().click(); await settle(100);
     { const a = riga(), v = a.querySelector('.fond-vetrina'), tx = v ? v.textContent.replace(/\s+/g, ' ') : '';
       ok(a.classList.contains('aperta') && a.classList.contains('anima') && a.getAttribute('aria-expanded') === 'true' && a.querySelector('.fond-coppa .fv-volo .coppa.l' + iSq) && a.querySelector('.fv-raggi') &&
-         a.querySelectorAll('.fv-stelle .fv-stella').length === 10 && a.querySelector('.fv-lucido') && /385/.test(a.querySelector('.fond-d .lega-pc').textContent) &&
+         a.querySelectorAll('.fv-stelle .fv-stella').length === E('fxLega(' + iSq + ').s') && a.querySelector('.fv-lucido') && a.querySelector('.fond-coppa.lv' + iSq) && /385/.test(a.querySelector('.fond-d .lega-pc').textContent) &&
          /più forte di 88 adulti su 100/.test(tx) && /Massimale stimato\s*140,0 kg\s*da 120 kg × 5 · settimana del/.test(tx) && /Carico più alto\s*120 kg × 5/.test(tx) && /mancano 3,\d kg/.test(tx) && /Oro 143 kg/.test(tx) &&
          a.querySelector('.fv-traccia.l' + iSq + ' > span') && E('progEx') === 'Squat con bilanciere' && d.querySelectorAll('#panel-progressi .fond-riga.aperta').length === 1,
          'Progressi: un clic sulla riga del record la apre: coppa grande nella vetrina coi raggi, riflesso e stelline, la percentuale, massimale e carico più alto, la barra verso l\'Oro (e l\'esercizio va nel grafico)'); }
@@ -7700,8 +7721,12 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   [...sd.querySelectorAll('#rec-lista .rec-riga')].find(r => /Squat/.test(r.textContent)).click(); await settle(40);
   { const vt = sd.querySelector('.rec-testa.rec-vetrina');
     ok(T('REC_SEL') === 'Squat con bilanciere' && vt && vt.classList.contains('anima') && vt.querySelector('.rv-volo .coppa.l2') && vt.querySelector('.rv-raggi') && vt.querySelector('.rv-lucido') &&
-       vt.querySelectorAll('.rv-stelle .fe-stella').length === 10 && /385/.test(vt.querySelector('.rv-punti').textContent) && /1RM 140 kg/.test(vt.textContent) && sd.querySelector('.rv-barra .rv-traccia i') && T('REC_ANIMA') === null,
+       vt.querySelectorAll('.rv-stelle .fe-stella').length === T('fxLega(2).s') && vt.querySelector('.rv-scena.lv2') && /385/.test(vt.querySelector('.rv-punti').textContent) && /1RM 140 kg/.test(vt.textContent) && sd.querySelector('.rv-barra .rv-traccia i') && T('REC_ANIMA') === null,
        'telefono: toccando la riga del record la coppa si apre nella vetrina coi raggi, il riflesso, le stelline, la lega col punteggio e la barra verso l\'Oro'); }
+  { const n = (h, re) => (h.match(re) || []).length, v0 = T('recVetrina({i:0, punti:50}, true)'), v8 = T('recVetrina({i:8, punti:950}, true)'), f8 = T('festaPremio("", "", "", 1000, 8)');
+    ok(!/rv-raggi|fe-stella|fx-anello/.test(v0) && n(v8, /class="rv-raggi/g) === 2 && n(v8, /fx-anello/g) === 3 && n(v8, /fe-stella/g) === 20 && /lv5/.test(T('recVetrina({i:5, punti:650}, true)')) &&
+       /fe-scena lv8/.test(f8) && n(f8, /class="fe-raggi[ "]/g) === 2 && n(f8, /fx-anello/g) === 3 && /fe-scena lv6/.test(T('festaTappaHtml(26)')),
+       'telefono: l\'effetto cresce con la lega anche qui (Legno senza raggi né stelline, Olimpico doppi raggi, 3 anelli e 20 stelline; la festa nel colore della lega, le tappe coi livelli)'); }
   T('renderRec()'); await settle(20);
   ok(sd.querySelector('.rec-vetrina .rv-raggi') && !sd.querySelector('.rec-vetrina.anima') && !sd.querySelector('.rv-stelle'), 'telefono: ridisegnando il dettaglio l\'animazione della vetrina non riparte');
   sw.matchMedia = () => ({ matches: true });
@@ -7725,7 +7750,7 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   { const fe = sd.getElementById('festa');
     ok(fe && fe.style.display === 'block' && fe.querySelector('.fe-lega.l3') && /Oro/.test(fe.querySelector('.fe-lega').textContent) && /Squat con bilanciere/.test(fe.querySelector('.fe-titolo').textContent) &&
        fe.querySelector('.fe-vecchia img.coppa.l2') && fe.querySelector('.fe-nuova img.coppa.l3') && /più forte di/.test(fe.textContent) && /Prossima lega: Platino/.test(fe.textContent) &&
-       fe.querySelector('.fe-continua') && fe.querySelectorAll('.fe-stella').length === 12 && !fe.classList.contains('fermo'),
+       fe.querySelector('.fe-continua') && fe.querySelectorAll('.fe-stella').length === Math.max(8, T('fxLega(3).s')) && fe.querySelector('.fe-scena.lv3') && fe.querySelectorAll('.fx-anello').length === T('fxLega(3).a') && !fe.classList.contains('fermo'),
        'telefono: «Giorno completato» con lo squat da Argento a Oro → la festa a tutto schermo: la coppa d\'argento che lascia il posto a quella d\'oro, la lega, il record, la lega dopo');
     fe.querySelector('.fe-continua').click(); await settle(20);
     ok(fe.style.display === 'none' && fe.innerHTML === '', 'telefono: «Continua» chiude la festa'); }

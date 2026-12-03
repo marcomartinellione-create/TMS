@@ -27,13 +27,14 @@ function legaDi(q){ const S=LEGHE_MOD.soglie, L=v=>Math.log10(1/Math.max(1-v, 1e
 function legaKgPer(alz, sesso, peso, q){ let lo=1, hi=1500; for(let k=0;k<50;k++){ const m=Math.sqrt(lo*hi); if(legaQuota(alz, sesso, peso, m)<q) lo=m; else hi=m; } return hi; }
 /* la lega del record di un esercizio su tutto il percorso (come le card dei record): la serie dello Storico col massimale
    stimato più alto sul carico vero (sRM: corpo dell'epoca + zavorra per trazioni e dip), confrontata con gli adulti
-   del peso del corpo di quella settimana. Torna {no:'esercizio'|'dati'|'sesso'|'peso'} se la lega non si può dare. */
-function legaMassimale(nome){ let best=null;
-  (DOC.storico||[]).forEach(r=>{ if(!r || r.esercizio!==nome || !candidatoRecord(r)) return; const m=sRM(r); if(m>0 && (!best || m>best.m)) best={m:m, r:r}; });
+   del peso del corpo di quella settimana. Torna {no:'esercizio'|'dati'|'sesso'|'peso'} se la lega non si può dare.
+   Con «fino» (codice di una settimana) conta solo lo Storico fino a quella settimana: la lega di allora, ricalcolata. */
+function legaMassimale(nome, fino){ let best=null;
+  (DOC.storico||[]).forEach(r=>{ if(!r || r.esercizio!==nome || !candidatoRecord(r) || (fino && +r.scheda>fino)) return; const m=sRM(r); if(m>0 && (!best || m>best.m)) best={m:m, r:r}; });
   return best; }
-function legaRecord(nome, nomeCatalogo){
+function legaRecord(nome, nomeCatalogo, fino){
   const alz=legaAlzata(nome)||legaAlzata(nomeCatalogo); if(!alz) return {no:'esercizio'};
-  const best=legaMassimale(nome); if(!best) return {no:'dati'};
+  const best=legaMassimale(nome, fino); if(!best) return {no:'dati'};
   const sx=DOC.dati_utente&&DOC.dati_utente.sesso, sesso=(sx==='M'||sx==='F')? sx : '';
   if(!sesso) return {no:'sesso', m:best.m};
   const peso=pesoCorpoScheda(best.r.scheda); if(!(peso>0)) return {no:'peso', m:best.m};
@@ -70,33 +71,59 @@ function legaChip(L){
       ristrutturiamo la sezione con i fondamentali»). Una riga per alzata: la coppa della lega, il carico più alto (in zavorra
       per le trazioni, come prima), il massimale stimato, la lega col punteggio, quanto manca alla lega dopo. I record non
       seguono il filtro (un massimale è un massimale); un clic porta l'esercizio nel grafico della progressione accanto. ── */
-/* in memoria (non si salva): la lega di ogni fondamentale l'ultima volta che il riquadro è stato disegnato. Se sale mentre
-   l'app è aperta (per esempio dopo aver salvato la settimana nello Storico) la coppa gira e diventa quella nuova
-   (Marco, 03/12/2026: le animazioni di coppe e serie, versione sobria sul PC). */
-const LEGA_VISTE={}, SERIE_VISTE={};
+/* ── LE LEGHE NUOVE (Marco, 03/12/2026: «su pc quando si passa di coppa nella sezione Fondamentali · record e lega, si vede
+      una piccola notifica con la coppa nascosta, all'apertura avvia l'animazione di passaggio di lega con il reveal della
+      nuova lega»). Per ogni fondamentale si ricorda fino a quale settimana dello Storico le leghe sono già state viste
+      (localStorage tms-leghe-viste: «profilo|esercizio» → codice della settimana). È un segno dell'interfaccia, come il
+      tema, non un risultato: la lega di allora si RICALCOLA ogni volta dallo Storico fino a quella settimana (legaRecord
+      con «fino»). Se adesso la lega è più alta, la riga mostra la coppa nascosta e «Nuova lega» (e il titolo del riquadro
+      quante sono) finché non la si apre; aprendola parte il passaggio di lega e la settimana vista diventa l'ultima.
+      Senza segno (la prima volta) si parte dall'ultima settimana, senza notifiche. ── */
+const LEGHE_VISTE_K='tms-leghe-viste', SERIE_VISTE={};
+function legheViste(){ try{ const v=JSON.parse(localStorage.getItem(LEGHE_VISTE_K)||'{}'); return (v && typeof v==='object')? v : {}; }catch(e){ return {}; } }
+function legheVisteScrivi(V){ try{ localStorage.setItem(LEGHE_VISTE_K, JSON.stringify(V)); }catch(e){} }
+function storicoUltima(){ let u=0; (DOC.storico||[]).forEach(r=>{ const s=+(r && r.scheda)||0; if(s>u) u=s; }); return u; }
+/* l'effetto cresce con la lega (Marco, 03/12/2026: «vorrei che ci fosse una differenziazione per le diverse coppe»; uguale
+   nella pagina del telefono): s stelline, r strati di raggi, a anelli che si allargano, k scintille sulla coppa, l passaggi
+   del riflesso, x la scossa all'arrivo. Il colore di raggi, alone e anelli è quello della lega (classi lv0…lv8). */
+const LEGA_FX=[{s:0,r:0,a:0,k:0,l:0,x:0}, {s:5,r:0,a:0,k:0,l:1,x:0}, {s:7,r:1,a:0,k:0,l:1,x:0}, {s:10,r:1,a:1,k:0,l:1,x:0}, {s:12,r:1,a:1,k:2,l:1,x:0},
+  {s:12,r:1,a:2,k:4,l:1,x:0}, {s:14,r:2,a:2,k:3,l:1,x:1}, {s:16,r:2,a:3,k:4,l:2,x:1}, {s:20,r:2,a:3,k:5,l:2,x:1}];
+function fxLega(i){ return LEGA_FX[Math.max(0, Math.min(LEGA_FX.length-1, +i||0))]; }
+function fxAnelli(n, rit){ let h=''; for(let i=0;i<n;i++) h+=`<span class="fx-anello" style="animation-delay:${rit+i*170}ms"></span>`; return h; }
+function fxScintille(n, rit){ const P=[[26,30],[70,24],[60,62],[32,66],[50,14]]; let h='';
+  for(let i=0;i<Math.min(n, P.length);i++) h+=`<span class="fx-scint" style="left:${P[i][0]}%;top:${P[i][1]}%;animation-delay:${rit+i*230}ms">✦</span>`;
+  return h; }
 /* LA RIGA APERTA (Marco, 03/12/2026: «quando si clicca su un record… espande il trofeo con i dettagli del record ed una piccola
    animazione»). Un clic sulla riga di un fondamentale col record la apre, un altro la chiude (e porta comunque l'esercizio
    nel grafico della progressione). Aperta, la coppa diventa grande, in una vetrina coi raggi, e accanto compaiono i dettagli:
    quanti adulti sollevano meno, il massimale stimato con la serie da cui viene, il carico più alto, la barra verso la lega
-   dopo. Subito dopo il clic (FOND_ANIMA, una volta sola) la coppa cresce dalla misura della riga (fondVola), passa un
-   riflesso, escono le stelline, il punteggio conta e la barra si riempie; con «riduci animazioni» niente movimento.
-   In memoria, non si salva. */
-let FOND_APERTO='', FOND_ANIMA='';
+   dopo. Subito dopo il clic (FOND_ANIMA, una volta sola) la coppa cresce dalla misura della riga (fondVola) con gli effetti
+   della sua lega e il punteggio conta; sulla riga con la lega nuova parte invece il passaggio di lega (FOND_ANIMA.svela =
+   la lega di prima). Con «riduci animazioni» niente movimento. In memoria, non si salva. */
+let FOND_APERTO='', FOND_ANIMA=null, FOND_NASCOSTE={};
 function fondFermo(){ try{ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
-function fondStelle(){ let h='';
-  for(let i=0;i<10;i++){ const a=36*i+(i%2? 12 : -6), d=Math.round(66*(i%3===0? 1.15 : i%3===1? 0.85 : 1));
-    h+=`<span class="fv-stella" style="--a:${a}deg;--d:${d}px;font-size:${i%2? 10 : 13}px;animation-duration:${900+(i%3)*120}ms;animation-delay:${480+(i%4)*40}ms">✦</span>`; }
+function fondStelle(n, rit){ let h='';
+  for(let i=0;i<n;i++){ const a=(360/n)*i+(i%2? 12 : -6), d=Math.round(66*(i%3===0? 1.15 : i%3===1? 0.85 : 1));
+    h+=`<span class="fv-stella" style="--a:${a.toFixed(1)}deg;--d:${d}px;font-size:${i%2? 10 : 13}px;animation-duration:${900+(i%3)*120}ms;animation-delay:${rit+(i%4)*40}ms">✦</span>`; }
   return h; }
-/* la coppa grande della riga aperta: la vetrina coi raggi, la coppa, il riflesso e le stelline (questi due solo appena aperta) */
-function fondCoppaGrande(i, an){ const src=i>=0? LEGHE_IMG.coppe[i] : '';
-  return `<span class="fv-vetro">${src? '<span class="fv-raggi"></span>' : ''}</span><span class="fv-volo">${coppaHtml(i)}${an && src? `<span class="fv-lucido" style="-webkit-mask-image:url(${src});mask-image:url(${src})"></span>` : ''}</span>${an && src? `<span class="fv-stelle">${fondStelle()}</span>` : ''}`; }
-/* i dettagli del record sotto la riga aperta */
-function fondVetrina(n, r, L){
+/* la coppa grande della riga aperta: la vetrina con l'alone e i raggi nel colore della lega; appena aperta riflesso, scintille,
+   anelli e stelline secondo la lega (LEGA_FX). Nel passaggio di lega (svela) la coppa nascosta trema e si scioglie in un
+   lampo, poi compare quella nuova. */
+function fondCoppaGrande(i, an, svela){
+  const src=i>=0? LEGHE_IMG.coppe[i] : '', fx=fxLega(i), fa=an && !!src, sv=fa && svela!=null, t0=sv? 1100 : 0;
+  const vetro=`<span class="fv-vetro">${src && i>0? '<span class="fv-alone"></span>' : ''}${src && fx.r? '<span class="fv-raggi"></span>' : ''}${src && fx.r>=2? '<span class="fv-raggi b"></span>' : ''}</span>`;
+  const mistero=sv? `<span class="fv-mistero"><span class="fv-mw fv-trema"><span class="fv-mw fv-via">${coppaHtml(i)}<span class="fv-q">?</span></span></span></span><span class="fv-lampo"></span>` : '';
+  return vetro+mistero+`<span class="fv-volo${sv? ' fv-rivela' : ''}">${coppaHtml(i)}`+
+    (fa && fx.l? `<span class="fv-lucido" style="-webkit-mask-image:url(${src});mask-image:url(${src});animation-delay:${t0+650}ms;animation-iteration-count:${fx.l}"></span>` : '')+(fa? fxScintille(fx.k, t0+900) : '')+'</span>'+
+    (fa? fxAnelli(fx.a, sv? t0+30 : 450) : '')+(fa && fx.s? `<span class="fv-stelle">${fondStelle(fx.s, sv? t0+40 : 480)}</span>` : ''); }
+/* i dettagli del record sotto la riga aperta; nel passaggio di lega in cima «Nuova lega» con la lega di prima e quella nuova */
+function fondVetrina(n, r, L, svela){
   const con=!!(L && !L.no), best=legaMassimale(n), kg=v=>nf(v, v%1? 1 : 0), sett=c=>+c? t('settimana del')+' '+schedaLabel(c) : '';
   const fatti=[];
   if(best) fatti.push(`<div class="fv-f"><span class="fv-k">${t('Massimale stimato')}</span><span class="fv-v">${nf(best.m, 1)} <small>kg</small></span><span class="fv-s">${esc(t('da')+' '+kg(pesoMostrato(best.r))+' kg × '+(+best.r.rip||0)+(sett(best.r.scheda)? ' · '+sett(best.r.scheda) : ''))}</span></div>`);
   if(r) fatti.push(`<div class="fv-f"><span class="fv-k">${t('Carico più alto')}</span><span class="fv-v">${kg(r.peso)} <small>kg × ${nf(r.rip, 0)}</small></span><span class="fv-s">${esc(sett(r.scheda))}</span></div>`);
   let h='';
+  if(con && svela!=null) h+=`<div class="fv-kicker">✦ ${esc(t('Nuova lega'))} ✦ <span>${svela>=0? esc(t(LEGHE_NOMI[svela]))+' → ' : ''}<b>${esc(t(LEGHE_NOMI[L.i]))}</b></span></div>`;
   if(con) h+=`<div class="fv-pop">${esc(legaPopTesto(L))}</div>`;
   else if(L && (L.no==='sesso' || L.no==='peso')) h+=`<div class="fv-pop fv-pop--nd">${esc(L.no==='sesso'? t('Per la lega serve il sesso nei parametri del profilo.') : t('Per la lega serve il peso del corpo: una misura nello Storico misure o il peso nei parametri del profilo.'))}</div>`;
   h+=`<div class="fv-fatti">${fatti.join('')}</div>`;
@@ -105,32 +132,54 @@ function fondVetrina(n, r, L){
       `<div class="fond-barra fv-traccia l${L.i}"><span style="--a2:${Math.round(quota*100)}%"></span></div></div>`; }
   else if(con) h+=`<div class="fv-pop">${esc(t('la lega più alta'))}</div>`;
   return `<div class="fond-vetrina">${h}</div>`; }
-/* dopo il clic che apre la riga: la coppa cresce dal punto e dalla misura che aveva nella riga, il punteggio conta */
+/* dopo il clic che apre la riga: la coppa (o quella nascosta, nel passaggio di lega) cresce dal punto e dalla misura che aveva
+   nella riga, il punteggio conta */
 function fondVola(da){
-  const riga=document.querySelector('#panel-progressi .fond-riga.aperta.anima'), v=riga && riga.querySelector('.fv-volo');
+  const riga=document.querySelector('#panel-progressi .fond-riga.aperta.anima'), sv=!!(riga && riga.classList.contains('svela')), v=riga && riga.querySelector(sv? '.fv-mistero' : '.fv-volo');
   if(!v || typeof v.animate!=='function') return;
   const q=v.getBoundingClientRect(), molla={duration:520, easing:'cubic-bezier(.3,1.3,.5,1)'};
   if(da && q.width) v.animate([{transform:`translate(${(da.x-q.left-q.width/2).toFixed(1)}px,${(da.y-q.top-q.height/2).toFixed(1)}px) scale(${(da.w/q.width).toFixed(3)})`}, {transform:'none'}], molla);
   else v.animate([{opacity:0, transform:'scale(.4)'}, {opacity:1, transform:'none'}], molla);
   const pt=riga.querySelector('.fond-d .lega-pc b'); if(!pt || !window.requestAnimationFrame) return;
-  const fine=+pt.textContent||0, t0=performance.now()+300;
+  const fine=+pt.textContent||0, t0=performance.now()+(sv? 1150 : 300);
   const passo=ora=>{ if(!pt.isConnected) return; const f=Math.min(1, Math.max(0, (ora-t0)/700)); pt.textContent=Math.round(fine*(1-Math.pow(1-f, 3))); if(f<1) requestAnimationFrame(passo); };
   pt.textContent='0'; requestAnimationFrame(passo); }
+/* il clic sulla riga di un fondamentale (08-progressi.js): la riga con la lega nuova si apre col passaggio di lega e la
+   lega si segna come vista; le altre si aprono o si chiudono. Torna dove partiva la coppa, per fondVola. */
+function fondClic(c){
+  const fo=c.dataset.recFond; if(!fo) return null;
+  const k=activeProfile+'|'+fo, cp=c.querySelector('.fond-coppa .coppa'), q=cp? cp.getBoundingClientRect() : null;
+  if(FOND_NASCOSTE[k]!=null){ const V=legheViste(); V[k]=storicoUltima(); legheVisteScrivi(V); FOND_APERTO=k; FOND_ANIMA={k:k, svela:FOND_NASCOSTE[k]}; }
+  else { FOND_APERTO= FOND_APERTO===k? '' : k; FOND_ANIMA= FOND_APERTO? {k:k, svela:null} : null; }
+  return (q && q.width)? {x:q.left+q.width/2, y:q.top+q.height/2, w:q.width} : null; }
 function recFondamentali(exs, filtrato){
-  const A=FOND_ANIMA; FOND_ANIMA='';
-  const righe=MAINLIFTS.map(F=>{ const n=nomeAttuale(F.nome), r=realMax(n), vai=exs.includes(n), L=legaRecord(n, F.nome), conLega=!!(L && !L.no);
-    const kv=activeProfile+'|'+n, prima=LEGA_VISTE[kv], ora=conLega? L.i : -1, aperta=!!r && FOND_APERTO===kv, an=aperta && A===kv && !fondFermo(), sale=!aperta && prima!=null && ora>prima; LEGA_VISTE[kv]=ora;
-    const att=(vai || r)? ` role="button" tabindex="0"${r? ` aria-expanded="${aperta}" data-rec-fond="${esc(n)}"` : ''}${vai? ` data-rec-ex="${esc(n)}"` : ''} title="${t(!r? 'Mostra la progressione di questo esercizio nel grafico qui sotto' : vai? 'Apre i dettagli del record e mostra la progressione nel grafico qui sotto' : 'Apre i dettagli del record (nessuna serie di questo esercizio nei dati scelti)')}"` : '';
+  const A=FOND_ANIMA; FOND_ANIMA=null; FOND_NASCOSTE={};
+  const V=legheViste(), ult=storicoUltima(); let cambia=false;
+  const righe=MAINLIFTS.map(F=>{ const n=nomeAttuale(F.nome), r=realMax(n), vai=exs.includes(n), L=legaRecord(n, F.nome), conLega=!!(L && !L.no), kv=activeProfile+'|'+n, ora=conLega? L.i : -1;
+    /* la lega nuova da scoprire: quella di adesso sopra quella ricalcolata fino all'ultima settimana vista */
+    let prima=-1, nasc=false;
+    if(V[kv]==null){ V[kv]=ult; cambia=true; }
+    else if(+V[kv]<ult){ if(conLega){ const Lp=legaRecord(n, F.nome, +V[kv]); prima=(Lp && !Lp.no)? Lp.i : -1; nasc=L.i>prima; }
+      if(!nasc){ V[kv]=ult; cambia=true; } }
+    if(nasc) FOND_NASCOSTE[kv]=prima;
+    const aperta=!!r && !nasc && FOND_APERTO===kv, mio=!!(A && A.k===kv), an=aperta && mio && !fondFermo(), svela=(aperta && mio && A.svela!=null)? A.svela : null, sv=an && svela!=null, fx=fxLega(ora);
+    const tit=nasc? t('Nuova lega! Clicca per scoprirla') : !r? t('Mostra la progressione di questo esercizio nel grafico qui sotto') : vai? t('Apre i dettagli del record e mostra la progressione nel grafico qui sotto') : t('Apre i dettagli del record (nessuna serie di questo esercizio nei dati scelti)');
+    const att=(vai || r)? ` role="button" tabindex="0"${r? ` aria-expanded="${aperta}" data-rec-fond="${esc(n)}"` : ''}${vai? ` data-rec-ex="${esc(n)}"` : ''} title="${esc(tit)}"` : '';
     const sub=r? t('record')+(r.rip? ' ×'+nf(r.rip,0) : '')+(L && L.m? ' · 1RM '+nf(L.m,0)+' kg' : '') : t('nessun dato');
-    const pross=!conLega? '' : L.prossima? `<div class="fond-pross" title="${esc(t(LEGHE_NOMI[L.i+1])+' '+t('da')+' '+nf(L.prossima,1)+' kg '+t('di massimale')+' · +'+nf(Math.max(0.5, L.prossima-L.m),1)+' kg')}">${esc(t(LEGHE_NOMI[L.i+1]))} <b>${nf(L.prossima,0)}</b> kg · +${nf(Math.max(0.5, L.prossima-L.m),1)}</div>`
+    const pross=(!conLega || nasc)? '' : L.prossima? `<div class="fond-pross" title="${esc(t(LEGHE_NOMI[L.i+1])+' '+t('da')+' '+nf(L.prossima,1)+' kg '+t('di massimale')+' · +'+nf(Math.max(0.5, L.prossima-L.m),1)+' kg')}">${esc(t(LEGHE_NOMI[L.i+1]))} <b>${nf(L.prossima,0)}</b> kg · +${nf(Math.max(0.5, L.prossima-L.m),1)}</div>`
       : `<div class="fond-pross">${esc(t('la lega più alta'))}</div>`;
-    return `<div class="card pr-card fond-riga${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}${sale?' sale':''}${aperta?' aperta':''}${an?' anima':''}"${att}>
-      <span class="fond-coppa${sale?' sale':''}"${conLega? ` title="${esc(legaPopTesto(L))}"` : ''}>${aperta? fondCoppaGrande(ora, an) : sale? `<span class="fc-v">${coppaHtml(prima)}</span><span class="fc-n">${coppaHtml(ora)}</span>` : coppaHtml(ora)}</span>
+    const chip=!r? '' : nasc? `<div class="lega-pc fond-notifica"><i></i>${esc(t('Nuova lega'))}</div>`
+      : sv? `<span class="fv-chip">${svela>=0? `<div class="lega-pc l${svela} fv-chip-v">${esc(t(LEGHE_NOMI[svela]))}</div>` : ''}<span class="fv-chip-n">${legaChip(L)}</span></span>` : legaChip(L);
+    const coppa=aperta? fondCoppaGrande(ora, an, svela) : nasc? `${coppaHtml(ora)}<span class="fv-q">?</span>` : coppaHtml(ora);
+    return `<div class="card pr-card fond-riga${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}${aperta?' aperta':''}${an?' anima':''}${sv?' svela':''}${nasc?' nascosta':''}"${att}>
+      <span class="fond-coppa lv${Math.max(0, ora)}${an && fx.x? ' fx-scossa' : ''}"${an && fx.x? ` style="animation-delay:${sv? 1330 : 470}ms"` : ''}${conLega && !nasc? ` title="${esc(legaPopTesto(L))}"` : ''}>${coppa}</span>
       <div class="fond-c"><div class="pr-ex">${esc(t(F.label))}</div>
         <div class="fond-num"><span class="pr-val">${r?nf(r.peso,0):'—'}<span>kg</span></span><span class="pr-sub">${sub}</span></div>
-        ${conLega? `<div class="fond-barra l${L.i}"><span style="width:${Math.round(Math.min(1, Math.max(0.04, L.f))*100)}%"></span></div>` : ''}</div>
-      <div class="fond-d">${r? legaChip(L) : ''}${pross}</div>${aperta? fondVetrina(n, r, L) : ''}</div>`; });
-  return `<div class="chart-box rec-box"><h4>${t('Fondamentali · record e lega')}${filtrato?`<span class="pill muted" style="text-transform:none">${t('su tutto il percorso')}</span>`:''}${spiegaBtn('record-leghe', null, true)}</h4><div class="rec-fond">${righe.join('')}</div></div>`;
+        ${conLega && !nasc? `<div class="fond-barra l${L.i}"><span style="width:${Math.round(Math.min(1, Math.max(0.04, L.f))*100)}%"></span></div>` : ''}</div>
+      <div class="fond-d">${chip}${pross}</div>${aperta? fondVetrina(n, r, L, svela) : ''}</div>`; });
+  if(cambia) legheVisteScrivi(V);
+  const k=Object.keys(FOND_NASCOSTE).length;
+  return `<div class="chart-box rec-box"><h4>${t('Fondamentali · record e lega')}${k? `<span class="fond-notif" title="${esc(t('Nuova lega! Clicca per scoprirla'))}"><i></i>${k===1? t('1 nuova lega') : k+' '+t('nuove leghe')}</span>` : ''}${filtrato?`<span class="pill muted" style="text-transform:none">${t('su tutto il percorso')}</span>`:''}${spiegaBtn('record-leghe', null, true)}</h4><div class="rec-fond">${righe.join('')}</div></div>`;
 }
 
 /* ── SERIE DI COSTANZA, in settimane (Marco: «settimane complete»; 03/12/2026: «andiamo in settimane e non giorni… per il
