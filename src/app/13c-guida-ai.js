@@ -1005,14 +1005,15 @@ settimana, pesoCorpoScheda, e il sesso del profilo; senza dà no: esercizio, dat
 coppaHtml (la coppa: un'immagine per lega, Legno senza manici, dal Bronzo i manici, dal Platino la stella,
 dal Campione l'alloro, Olimpico i raggi; senza lega la coppa vuota tratteggiata in SVG; la stessa funzione è
 copiata nella pagina del telefono) e
-recFondamentali. SERIE DI COSTANZA: continua finché ogni settimana di calendario ha tanti giorni diversi
-fatti quanti sono i giorni della scheda; la settimana in corso non la rompe finché non è finita; il numero
-sono i giorni dal primo giorno fatto della serie a oggi, riposi compresi (serieCostanza, uguale sul
-telefono); il manubrio è un'immagine per tappa (serieImg: grigio sotto i 7 giorni, poi sempre più dorato a 7,
-30, 90 e 180, a 365 brilla). Le immagini di coppe e manubri sono disegni di Gemini (Marco, 03/12/2026):
+recFondamentali. SERIE DI COSTANZA, in settimane (Marco, 03/12/2026): conta le settimane di calendario
+complete di fila; una settimana è completa se sul telefono ha tanti giorni diversi segnati fatti quanti sono
+i giorni della scheda, oppure, se il telefono quella settimana non ha segnato niente, se è nello Storico (le
+settimane della storia che va al telefono: serieStoricoLunedi, serieLunediCodice); la settimana in corso non
+la rompe finché non è finita (serieCostanza → {settimane, dal}, uguale sul telefono); il manubrio è
+un'immagine per tappa (serieImg: grigio a 0, poi sempre più dorato a 1, 4, 13 e 26 settimane, a 52 brilla). Le immagini di coppe e manubri sono disegni di Gemini (Marco, 03/12/2026):
 tools/leghe/immagini.py li scontorna e li porta alla stessa misura (originali in Doc/grafica-leghe/gemini/,
-risultati in tools/leghe/immagini/*.webp) e genera.js li scrive come LEGHE_IMG accanto a LEGHE_MOD. Sul PC sta nel riquadro del profilo aperto (serieProfiloHtml, 13b-profilo.js) solo se il
-profilo ha giorni segnati; note «?» record-leghe e costanza (anche sul telefono). Dati: il telefono tiene
+risultati in tools/leghe/immagini/*.webp) e genera.js li scrive come LEGHE_IMG accanto a LEGHE_MOD. Sul PC sta nel riquadro del profilo aperto (serieProfiloHtml, 13b-profilo.js) se il profilo
+ha giorni segnati o uno Storico; note «?» record-leghe e costanza (anche sul telefono). Dati: il telefono tiene
 un registro dei giorni segnati fatti o tolti (localStorage tms-allen-<slug>, chiave s|giorno|data) e
 manda il gesto all'hub, evento cifrato 'tms-allenamento' {id, chiave, s, g, d, p, v, ora}; il PC lo
 salva in DOC.scheda.fatti (chiave → {s, g, d, p, v, t}, vince il gesto più recente) e lo rimanda negli

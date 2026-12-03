@@ -85,37 +85,49 @@ function recFondamentali(exs, filtrato){
   return `<div class="chart-box rec-box"><h4>${t('Fondamentali · record e lega')}${filtrato?`<span class="pill muted" style="text-transform:none">${t('su tutto il percorso')}</span>`:''}${spiegaBtn('record-leghe', null, true)}</h4><div class="rec-fond">${righe.join('')}</div></div>`;
 }
 
-/* ── SERIE DI COSTANZA (Marco: «settimane complete»): continua finché ogni settimana di calendario ha tutti i giorni della
-      scheda fatti; la settimana in corso non la rompe finché non è finita. Il numero = giorni dal primo giorno fatto
-      della serie a oggi, riposi compresi. I giorni li segna il cliente sul telefono (DOC.scheda.fatti, 15c-telefono.js). ── */
-const SERIE_TAPPE=[7,30,90,180,365];
+/* ── SERIE DI COSTANZA, in settimane (Marco: «settimane complete»; 03/12/2026: «andiamo in settimane e non giorni… per il
+      mio profilo usare lo storico vecchio degli allenamenti»). Conta le settimane di calendario complete di fila: una
+      settimana è completa se sul telefono ha tutti i giorni della scheda segnati fatti (DOC.scheda.fatti, 15c-telefono.js);
+      se quella settimana il telefono non ha segnato niente, vale lo Storico (la settimana salvata). La settimana in corso
+      non la rompe finché non è finita. Le settimane dello Storico sono quelle della storia che va al telefono
+      (storiaPerTelefono), così PC e telefono contano uguale. Si ricalcola ogni volta, non si salva. ── */
+const SERIE_TAPPE=[1,4,13,26,52];   /* settimane: la prima, un mese, tre mesi, sei mesi, un anno */
 function serieData(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function serieLunedi(d){ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()-(x.getDay()+6)%7); return serieData(x); }
 function seriePiu(d, n){ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return serieData(x); }
-function serieGiorniFra(a, b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000); }
-function serieCostanza(fatti, oggi){
+/* il lunedì della settimana ISO di un codice dello Storico (202648 → 2026-11-23) */
+function serieLunediCodice(c){ const a=Math.floor(+c/100), s=+c%100, j=new Date(Date.UTC(a,0,4));
+  j.setUTCDate(j.getUTCDate()-(j.getUTCDay()+6)%7+(s-1)*7); return j.toISOString().slice(0,10); }
+/* le settimane dello Storico (i loro lunedì), dalla stessa storia che va al telefono */
+function serieStoricoLunedi(storia){ const s=new Set();
+  Object.values(storia||storiaPerTelefono()).forEach(L=>(L||[]).forEach(v=>{ if(+v[0]>0) s.add(serieLunediCodice(v[0])); })); return [...s].sort(); }
+function serieCostanza(fatti, oggi, storico){
   oggi=oggi||serieData(new Date());
   const sett={};
   Object.values(fatti||{}).forEach(x=>{ if(!x || !x.v || !/^\d{4}-\d\d-\d\d$/.test(String(x.d)) || x.d>oggi) return; const w=serieLunedi(x.d);
-    const s=sett[w]=sett[w]||{g:new Set(), p:0, primo:x.d}; s.g.add(x.g); s.p=Math.max(s.p, +x.p||0); if(x.d<s.primo) s.primo=x.d; });
-  const completa=w=>{ const s=sett[w]; return !!(s && s.p>0 && s.g.size>=s.p); };
-  const w0=serieLunedi(oggi), prima=seriePiu(w0, -7);
-  let w=completa(w0)? w0 : (completa(prima)? prima : null);
-  if(!w) return sett[w0]? {giorni:serieGiorniFra(sett[w0].primo, oggi)+1, dal:sett[w0].primo} : {giorni:0, dal:''};
-  while(completa(seriePiu(w, -7))) w=seriePiu(w, -7);
-  return {giorni:serieGiorniFra(sett[w].primo, oggi)+1, dal:sett[w].primo};
+    const s=sett[w]=sett[w]||{g:new Set(), p:0}; s.g.add(x.g); s.p=Math.max(s.p, +x.p||0); });
+  const st=new Set((storico||[]).filter(w=>w<=oggi));
+  /* completa: col telefono tutti i giorni della scheda; senza niente segnato sul telefono, la settimana salvata nello Storico */
+  const completa=w=>{ const s=sett[w]; return s? (s.p>0 && s.g.size>=s.p) : st.has(w); };
+  const w0=serieLunedi(oggi);
+  let w=completa(w0)? w0 : (completa(seriePiu(w0, -7))? seriePiu(w0, -7) : null);
+  if(!w) return {settimane:0, dal:''};
+  let n=1; while(completa(seriePiu(w, -7))){ w=seriePiu(w, -7); n++; }
+  return {settimane:n, dal:w};
 }
-/* il manubrio della serie: sei disegni (LEGHE_IMG.manubrio, rifatti con Gemini il 03/12/2026), dal grigio all'oro che
-   brilla, uno per tappa: grigio sotto i 7 giorni, poi sempre più dorato a 7, 30, 90 e 180, e a 365 brilla (uguale sul telefono) */
-function serieImg(d){ return LEGHE_IMG.manubrio[SERIE_TAPPE.filter(x=>d>=x).length]; }
-/* il riquadro del Profilo (pannello del profilo aperto); compare solo se il profilo ha già giorni segnati dal telefono */
+/* il manubrio della serie: sei disegni (LEGHE_IMG.manubrio), dal grigio all'oro che brilla, uno per tappa: grigio finché non
+   c'è una settimana, poi sempre più dorato a 1, 4, 13 e 26 settimane, e a 52 brilla (uguale sul telefono) */
+function serieImg(n){ return LEGHE_IMG.manubrio[SERIE_TAPPE.filter(x=>n>=x).length]; }
+/* il riquadro del Profilo (pannello del profilo aperto); compare se il profilo ha giorni segnati dal telefono o uno Storico */
 function serieProfiloHtml(){
-  const fatti=(DOC.scheda&&DOC.scheda.fatti)||{}; if(!Object.keys(fatti).length) return '';
-  const S=serieCostanza(fatti), d=S.giorni, prossima=SERIE_TAPPE.find(x=>x>d);
-  const sotto=d? (t('dal')+' '+esc(S.dal.split('-').reverse().join('/'))+(prossima? ' · '+t('prossima tappa')+' '+prossima : ''))
+  const fatti=(DOC.scheda&&DOC.scheda.fatti)||{}, storico=serieStoricoLunedi();
+  if(!Object.keys(fatti).length && !storico.length) return '';
+  const S=serieCostanza(fatti, null, storico), n=S.settimane, prossima=SERIE_TAPPE.find(x=>x>n);
+  const sett=k=>k+' '+t(k===1? 'settimana' : 'settimane');
+  const sotto=n? (t('dal')+' '+esc(S.dal.split('-').reverse().join('/'))+(prossima? ' · '+t('prossima tappa')+' '+sett(prossima) : ''))
     : t('completa tutti i giorni della settimana per cominciarla');
-  return `<div class="serie-pc${d>=SERIE_TAPPE[0]?' oro':''}">
-    <span class="serie-pc__ico"><img class="serie-img" src="${serieImg(d)}" alt="" draggable="false"><b>${d}</b></span>
+  return `<div class="serie-pc${n>=SERIE_TAPPE[0]?' oro':''}">
+    <span class="serie-pc__ico"><img class="serie-img" src="${serieImg(n)}" alt="" draggable="false"><b>${n}</b></span>
     <span class="serie-pc__l"><span class="serie-pc__t">${t('Serie di costanza')} ${spiegaBtn('costanza', null, true)}</span>
-      <span class="serie-pc__n">${d} ${t(d===1? 'giorno' : 'giorni')}</span><span class="serie-pc__s">${sotto}</span></span></div>`;
+      <span class="serie-pc__n">${sett(n)}</span><span class="serie-pc__s">${sotto}</span></span></div>`;
 }

@@ -7557,26 +7557,35 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   ok([0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => C(i) === '<img class="coppa l' + i + '" src="' + imgC[i] + '" alt="" draggable="false">') &&
      /^<svg class="coppa vuota"/.test(C(-1)) && /cp-c/.test(C(-1)) && /cp-b/.test(C(-1)) && !/<img/.test(C(-1)),
      'coppe: ogni lega la sua immagine; senza lega la coppa vuota tratteggiata (disegnata, coi colori della tavolozza)');
-  ok([[0, 0], [6, 0], [7, 1], [29, 1], [30, 2], [89, 2], [90, 3], [180, 4], [364, 4], [365, 5], [900, 5]].every(([g, k]) => E('serieImg(' + g + ')') === imgM[k]),
-     'serie: il manubrio cambia a ogni tappa (grigio sotto i 7 giorni, poi 7, 30, 90, 180; a 365 quello che brilla)');
+  ok([[0, 0], [1, 1], [3, 1], [4, 2], [12, 2], [13, 3], [26, 4], [51, 4], [52, 5], [90, 5]].every(([g, k]) => E('serieImg(' + g + ')') === imgM[k]),
+     'serie: il manubrio cambia a ogni tappa, in settimane (grigio a 0, poi 1, 4, 13, 26; a 52 quello che brilla)');
   /* serie di costanza (date fisse: l'esempio della nota) */
-  const SC = (F, o) => JSON.parse(E('JSON.stringify(serieCostanza(' + J(F) + ',' + J(o) + '))'));
+  const SC = (F, o, S) => JSON.parse(E('JSON.stringify(serieCostanza(' + J(F) + ',' + J(o) + ',' + J(S || null) + '))'));
   const F = {}; ['2026-11-02', '2026-11-09', '2026-11-16'].forEach(m => [0, 2, 4].forEach((n, i) => { const x = new Date(m + 'T12:00:00'); x.setDate(x.getDate() + n); const dd = dl(x); F[m + i] = { s: 1, g: 'G' + (i + 1), d: dd, p: 3, v: 1, t: dd }; }));
   F.ora = { s: 1, g: 'G1', d: '2026-11-23', p: 3, v: 1, t: '2026-11-23' };
-  ok(SC(F, '2026-11-24').giorni === 23 && SC(F, '2026-11-24').dal === '2026-11-02', 'serie: tre settimane complete e il lunedì di questa, oggi martedì → 23 giorni dal primo lunedì (l\'esempio della nota)');
+  ok(SC(F, '2026-11-24').settimane === 3 && SC(F, '2026-11-24').dal === '2026-11-02', 'serie: tre settimane complete e il lunedì di questa, oggi martedì → 3 settimane dal primo lunedì (l\'esempio della nota)');
   const F2 = J(F); const G = JSON.parse(F2); G['2026-11-091'].v = 0;
-  ok(SC(G, '2026-11-24').giorni === 9 && SC(G, '2026-11-24').dal === '2026-11-16', 'serie: un giorno tolto rompe quella settimana, la serie riparte dalla settimana completa dopo (9 giorni)');
-  ok(SC(F, '2026-12-03').giorni === 0 && SC({ a: F.ora }, '2026-11-24').giorni === 2 && SC(Object.assign({ fut: { s: 1, g: 'G2', d: '2026-11-25', p: 3, v: 1, t: 'x' } }, F), '2026-11-24').giorni === 23,
-     'serie: finita una settimana incompleta si azzera; senza settimane complete contano i giorni di questa; un giorno nel futuro non conta');
+  ok(SC(G, '2026-11-24').settimane === 1 && SC(G, '2026-11-24').dal === '2026-11-16', 'serie: un giorno tolto rompe quella settimana, la serie riparte dalla settimana completa dopo (1 settimana)');
+  ok(SC(F, '2026-12-03').settimane === 0 && SC({ a: F.ora }, '2026-11-24').settimane === 0 && SC(Object.assign({ fut: { s: 1, g: 'G2', d: '2026-11-25', p: 3, v: 1, t: 'x' } }, F), '2026-11-24').settimane === 3,
+     'serie: finita una settimana incompleta si azzera; la settimana in corso non conta finché non è completa; un giorno nel futuro non conta');
+  ok(SC(F, '2026-11-24', ['2026-10-19', '2026-10-26']).settimane === 5 && SC(F, '2026-11-24', ['2026-10-19', '2026-10-26']).dal === '2026-10-19' &&
+     SC(G, '2026-11-24', ['2026-11-09']).settimane === 1 && SC({}, '2026-12-03', ['2026-11-16', '2026-11-23']).settimane === 2 && SC({}, '2026-12-03', ['2026-11-16', '2026-11-23', '2026-11-30']).settimane === 3 &&
+     SC({}, '2026-12-03', ['2026-11-09', '2026-11-23']).settimane === 1 && SC({}, '2026-12-03', ['2026-12-07']).settimane === 0,
+     'serie: senza niente segnato sul telefono vale lo Storico (2 settimane salvate prima delle 3 col telefono → 5; solo Storico → 2, con questa già salvata 3); una settimana segnata a metà resta incompleta anche se è nello Storico; un buco azzera');
+  ok(E('JSON.stringify(serieStoricoLunedi())') === J(['2026-09-28', '2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26']) && E('serieLunediCodice(202648)') === '2026-11-23' && E('serieLunediCodice(202601)') === '2025-12-29',
+     'serie: le settimane dello Storico sono i lunedì dei codici della storia (202640-202644 → dal 28/09 al 26/10)');
   /* Profilo: il riquadro della serie nel profilo aperto */
   E('showTab("profilo")'); await settle(120);
-  const sp = d.querySelector('.serie-pc'), attesi = E('serieCostanza(DOC.scheda.fatti).giorni');
-  ok(attesi === 15 + (oggi.getDay() + 6) % 7 && sp && sp.querySelector('.serie-pc__ico b').textContent === String(attesi) && /Serie di costanza/.test(sp.textContent) && sp.querySelector('[data-spieg="costanza"]') &&
+  const sp = d.querySelector('.serie-pc'), attesi = E('serieCostanza(DOC.scheda.fatti, null, serieStoricoLunedi()).settimane');
+  ok(attesi === 2 && sp && sp.querySelector('.serie-pc__ico b').textContent === '2' && /2 settimane/.test(sp.textContent) && /prossima tappa 4 settimane/.test(sp.textContent) && /Serie di costanza/.test(sp.textContent) && sp.querySelector('[data-spieg="costanza"]') &&
      sp.querySelector('.serie-pc__ico img.serie-img').getAttribute('src') === imgM[1] && sp.classList.contains('oro'),
-     'Profilo: nel profilo aperto la serie di costanza (' + attesi + ' giorni) col manubrio della tappa dei 7 giorni e il suo «?»');
+     'Profilo: nel profilo aperto la serie di costanza (' + attesi + ' settimane: le due prima di questa) col manubrio della prima tappa e il suo «?»');
   E('DOC.scheda.fatti={}; renderProfilo()'); await settle(60);
-  ok(!d.querySelector('.serie-pc'), 'Profilo: senza giorni segnati dal telefono il riquadro non c\'è');
-  E('DOC.scheda.fatti=' + J(FATTI));
+  ok(d.querySelector('.serie-pc') && d.querySelector('.serie-pc .serie-pc__ico b').textContent === '0' && /completa tutti i giorni/.test(d.querySelector('.serie-pc').textContent),
+     'Profilo: senza giorni segnati ma con uno Storico il riquadro c\'è (qui 0 settimane: lo Storico è di ottobre)');
+  E('var _stS=DOC.storico; DOC.storico=[]; renderProfilo()'); await settle(60);
+  ok(!d.querySelector('.serie-pc'), 'Profilo: senza giorni segnati né Storico il riquadro non c\'è');
+  E('DOC.storico=_stS; DOC.scheda.fatti=' + J(FATTI));
   /* Progressi: il riquadro dei fondamentali */
   E('showTab("progressi")'); await settle(250);
   const righe = [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')], riga = re => righe.find(r => re.test(r.querySelector('.pr-ex').textContent));
@@ -7635,11 +7644,13 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   T('SCHEDA.collegata=true; SCHEDA.extra=window.__X; SCHEDA.sync={settimana:202649}; avvia()'); await settle(80);
   const punti = [['squat', 'M', 80, 140], ['bench-press', 'F', 62, 55], ['deadlift', 'M', 95, 250], ['pull-up', 'M', 72, 100], ['overhead-press', 'F', 58, 40]];
   ok(punti.every(p => T('legaQuota(' + p.map(x => J(x)).join(',') + ')') === E('legaQuota(' + p.map(x => J(x)).join(',') + ')')) &&
-     [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => T('coppaHtml(' + i + ')') === C(i)) && [0, 7, 30, 90, 180, 365].every(g => T('serieImg(' + g + ')') === E('serieImg(' + g + ')')),
+     [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => T('coppaHtml(' + i + ')') === C(i)) && [0, 1, 4, 13, 26, 52].every(g => T('serieImg(' + g + ')') === E('serieImg(' + g + ')')),
      'telefono: le stesse percentuali del PC, le stesse coppe e gli stessi manubri (coppaHtml e serieImg uguali)');
-  ok(T('serieCostanza("2026-11-24").giorni') === 23 && T('serieCostanza("2026-12-03").giorni') === 0, 'telefono: la serie di costanza dai giorni mandati dal PC, con la stessa regola (23 giorni / azzerata)');
-  ok(!sd.getElementById('serie-cost').hidden && sd.getElementById('serie-n').textContent === String(T('serieCostanza().giorni')) && sd.querySelector('#serie-riga [data-info="costanza"]') &&
-     sd.getElementById('serie-img').getAttribute('src') === T('serieImg(serieCostanza().giorni)') && sd.querySelector('#serie-riga img.serie-img'),
+  ok(T('JSON.stringify(serieStoricoLunedi())') === E('JSON.stringify(serieStoricoLunedi())') && T('serieCostanza("2026-11-24").settimane') === 8 && T('serieCostanza("2026-11-24").dal') === '2026-09-28' &&
+     T('serieCostanza("2026-11-24").settimane') === E('serieCostanza(' + J(F) + ', "2026-11-24", serieStoricoLunedi()).settimane') && T('serieCostanza("2026-12-03").settimane') === 0,
+     'telefono: la serie di costanza dai giorni mandati dal PC e dalle settimane della storia, con la stessa regola del PC (5 dello Storico + 3 segnate = 8 settimane / azzerata)');
+  ok(!sd.getElementById('serie-cost').hidden && sd.getElementById('serie-n').textContent === String(T('serieCostanza().settimane')) && sd.querySelector('#serie-riga [data-info="costanza"]') &&
+     sd.getElementById('serie-img').getAttribute('src') === T('serieImg(serieCostanza().settimane)') && sd.querySelector('#serie-riga img.serie-img'),
      'telefono: il manubrio della tappa col numero dei giorni nella card Allenamento e la riga con la «i»');
   T('recApri()'); await settle(60);
   const rr = [...sd.querySelectorAll('#rec-lista .rec-riga')], rsq = rr.find(r => /Squat/.test(r.textContent));
