@@ -56,6 +56,43 @@ function ultimaPerEsercizio(righe){
     out[n]={peso:+lp.peso||0, rip:+lp.rip||0, rir:(lp.rir===''||lp.rir==null)?null:+lp.rir}; });
   return out;
 }
+/* G34, «I miei record» sul telefono: per ogni esercizio dello Storico la serie migliore di ogni settimana, scelta col
+   massimale stimato del PC (sRM: carico vero e, se attivo, RIR). Si mandano solo dati grezzi: [codice della settimana,
+   kg scritti, ripetizioni, RIR]; massimale, record e lega il telefono li ricalcola con la stessa formula (e1rm, rirNel1rm).
+   Cardio e stretching restano fuori; al massimo le ultime 260 settimane per esercizio. */
+const STORIA_TEL_MAX=260;
+function storiaPerTelefono(){
+  const per={};
+  (DOC.storico||[]).forEach(r=>{ const n=String((r&&r.esercizio)||'').trim(); if(!n || !(+r.rip>0) || !(+r.scheda>0)) return;
+    const e=esLookup(n); if(e && (isCardio(e)||isStretching(e))) return;
+    const m=sRM(r); if(!(m>0)) return;
+    const k=n+'|'+(+r.scheda), x=per[k];
+    if(!x || m>x.m) per[k]={n, m, v:[+r.scheda, +r.peso||0, +r.rip||0, (r.rir===''||r.rir==null)? null : +r.rir]}; });
+  const out={}; Object.values(per).sort((a,b)=>a.v[0]-b.v[0]).forEach(x=>{ (out[x.n]=out[x.n]||[]).push(x.v); });
+  Object.keys(out).forEach(n=>{ if(out[n].length>STORIA_TEL_MAX) out[n]=out[n].slice(-STORIA_TEL_MAX); });
+  return out;
+}
+/* il peso del corpo di ogni settimana della storia (la misura di quella scheda o la più vicina, come per le trazioni del
+   PC): serve alla lega del record, che si confronta con chi pesa uguale; 0 = nessuna misura */
+function corpoSettPerTelefono(storia){
+  const o={}; Object.values(storia||{}).forEach(L=>L.forEach(v=>{ if(o[v[0]]==null){ const p=pesoCorpoScheda(v[0]); if(p>0) o[v[0]]=Math.round(p*10)/10; } }));
+  return o;
+}
+/* quota del corpo che entra nel carico (trazioni e dip 1, leg raise una frazione): per gli esercizi della storia, della
+   scheda e del catalogo che ne hanno una. Il telefono la somma alla zavorra come caricoEff del PC */
+function quotePerTelefono(nomi){
+  const o={}; [...new Set(nomi.map(n=>String(n||'').trim()).filter(Boolean))].forEach(n=>{ const q=quotaCorpo(n); if(q>0) o[n]=q; });
+  return o;
+}
+/* i giorni della scheda segnati fatti sul telefono (G34, registro grezzo: settimana della scheda, giorno, data, giorni
+   in programma, fatto sì/no, ora del gesto). Tornano al telefono, che ne ricava la serie di costanza: così la serie
+   resta anche cambiando telefono. Si tengono gli ultimi due anni. */
+function fattiPerTelefono(){
+  const F=(DOC.scheda && DOC.scheda.fatti && typeof DOC.scheda.fatti==='object' && !Array.isArray(DOC.scheda.fatti))? DOC.scheda.fatti : {};
+  const limite=new Date(Date.now()-730*86400000).toISOString().slice(0,10), o={};
+  Object.keys(F).forEach(k=>{ const x=F[k]; if(x && typeof x==='object' && String(x.d||'')>=limite) o[k]=x; });
+  return o;
+}
 /* attrezzo degli esercizi della scheda che hanno una riga «cosa caricare» sul telefono: {nome: 'bilanciere'|'bilanciere ez'|'manubri'} */
 function attrezziScheda(rows){ const o={};
   (rows||[]).forEach(r=>{ const a=String((esLookup(r.esercizio)||{}).attrezzatura||'').toLowerCase(); if(['bilanciere','bilanciere ez','manubri'].includes(a)) o[r.esercizio]=a; });
@@ -89,6 +126,7 @@ function costruisciSchedaJSON(videoMap, modificabile){
      scritte: servono alle zone del battito (senza FC max il telefono la stima dall'età, come il TMS).
      Dal 27/11/2026 anche peso e massa grassa (frazione): servono alla stima delle calorie bruciate del telefono */
   const u=DOC.dati_utente||{};
+  const storia=storiaPerTelefono();   /* G34: «I miei record» */
   return {tipo:'tms-scheda', versione:1, app:APP_VERSION, modificabile:!!modificabile, rpe:useRpeActive(),
     profilo:{slug:activeProfile, nome:profNome()}, esportata:new Date().toISOString().slice(0,10),
     corpo:{altezza:+u.altezza||0, sesso:(u.sesso==='F'||u.sesso==='M')?u.sesso:'', eta:etaOf(u)||0, fcMax:+u.fcMax||0, fcRiposo:+u.fcRiposo||0,
@@ -111,7 +149,12 @@ function costruisciSchedaJSON(videoMap, modificabile){
     bilanciere:[...new Set(rows.filter(r=>String((esLookup(r.esercizio)||{}).attrezzatura||'').toLowerCase()==='bilanciere').map(r=>r.esercizio))],
     attrezzi:attrezziScheda(conAlt),   /* bilanciere, EZ e manubri (01/12/2026): il telefono dice cosa caricare, anche per le alternative */
     palestra:palestraPerTelefono(),   /* la palestra scelta dal coach per il set aperto (P1): null = valori di serie */
-    video:videoMap, dieta:costruisciDietaJSON(), diete:dietePerTelefono(), catalogo:catalogo};   /* diete: periodi per la digestione (09g) */
+    video:videoMap, dieta:costruisciDietaJSON(), diete:dietePerTelefono(), catalogo:catalogo,   /* diete: periodi per la digestione (09g) */
+    /* G34 (telefoni dalla 1.17): storia dei record, peso del corpo per settimana, quote del corpo libero, formula del massimale
+       e giorni fatti (serie di costanza). Tutti dati grezzi o impostazioni: il telefono ricalcola */
+    storia:storia, corpoSett:corpoSettPerTelefono(storia),
+    quote:quotePerTelefono(Object.keys(storia).concat(conAlt.map(r=>r.esercizio), (catalogo||[]).map(e=>e.n))),
+    e1rm:e1rmFormula(), rirNel1rm:useRirActive(), fatti:fattiPerTelefono()};
 }
 
 /* FOTO dal telefono → file binari in TMS_Dati/<profilo>/foto/ + metadati in corpo.json, identici alle

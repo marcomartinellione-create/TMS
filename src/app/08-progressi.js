@@ -373,14 +373,12 @@ function renderProgressi(){
   const exs=exerciseList(sf,f); if(progEx==null||!exs.includes(progEx)) progEx=exs[0]||'';
   /* i RECORD non seguono il filtro: un massimale è un massimale, in qualunque Training Set
      sia stato fatto (richiesta di Marco). Quando un filtro è attivo lo si dice, per chiarezza.
-     Un clic su una card mette quell'esercizio nel grafico della progressione qui sotto (Marco,
+     Un clic su una riga mette quell'esercizio nel grafico della progressione qui sotto (Marco,
      16/11/2026); si può solo se l'esercizio c'è nei dati scelti, altrimenti il grafico non
-     avrebbe niente da mostrare. La card dell'esercizio nel grafico resta evidenziata.
+     avrebbe niente da mostrare. La riga dell'esercizio nel grafico resta evidenziata.
      Impaginazione della sezione (stessa sera): a sinistra, grande, il Progresso reale; a destra
-     le card dei record con sotto la progressione dell'esercizio (02-stili.css, .chart-grid--forza). */
-  const cards=`<div class="chart-box rec-box"><h4>${t('Record personali · carico massimo')}${(sf!=='__tutti__'||f)?`<span class="pill muted" style="text-transform:none">${t('su tutto il percorso')}</span>`:''}</h4><div class="cards rec-cards">${MAINLIFTS.map(L=>{ const n=nomeAttuale(L.nome), r=realMax(n), vai=exs.includes(n);
-    const att=vai? ` role="button" tabindex="0" data-rec-ex="${esc(n)}" title="${t('Mostra la progressione di questo esercizio nel grafico qui sotto')}"` : (r? ` title="${t('Nessuna serie di questo esercizio nei dati scelti')}"` : '');
-    return `<div class="card pr-card${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}"${att}><div class="pr-ex">${esc(t(L.label))}</div><div class="pr-val">${r?nf(r.peso,0):'—'}<span>kg</span></div><div class="pr-sub">${r?(t('record')+(r.rip?(' · ×'+nf(r.rip,0)):'')):t('nessun dato')}</div></div>`; }).join('')}</div></div>`;
+     i fondamentali (record, coppa e lega) con sotto la progressione dell'esercizio (02-stili.css, .chart-grid--forza). */
+  const cards=recFondamentali(exs, sf!=='__tutti__'||!!f);   /* G34: i fondamentali con record, coppa e lega (08b-leghe.js) */
   /* settimane di scarico segnate (A3): fascia chiara nei grafici TL e ACWR, «scarico» al passaggio del mouse */
   const scarSet=scaricoSettimane(), scarIdx=ag.map((a,i)=>scarSet.has(+a.scheda)? i : -1).filter(i=>i>=0);
   const scarNota=a=>scarSet.has(+a.scheda)? t('settimana di scarico') : undefined;

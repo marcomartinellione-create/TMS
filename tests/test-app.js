@@ -1769,8 +1769,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(w.eval('Object.keys(SPIEG).filter(function(k){ return !(k in SPIEG_BR); }).every(function(k){ var v=SPIEG[k]; return v.t && v.a && v.dove && v.s.length>=5 && v.b.length>=1 && v.s.some(function(x){ return /spf/.test(x[1]); }); })'),
        'Note dei grafici: ognuna ha titolo, sommario, almeno 5 sezioni, una formula e la bibliografia');
     /* spiegazioni dei valori del bracciale e del suggerimento della dieta (28/11/2026): niente formule, ma le stesse parti */
-    ok(w.eval('Object.keys(SPIEG_BR).length')===16 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
-       'Spiegazioni del bracciale: 16 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa) con almeno 4 parti, le fonti e la versione inglese'); 
+    ok(w.eval('Object.keys(SPIEG_BR).length')===18 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
+       'Spiegazioni del bracciale: 18 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
     const copertura = {};
     ['allenamento', 'storico', 'progressi', 'corpo', 'cardio', 'alimentazione', 'analisi'].forEach(tab => {
       w.eval('showTab("' + tab + '")');
@@ -2865,8 +2865,8 @@ console.log('--- T10: avvisi e conferme in stile app, pannelli laterali ---');
        'Progressi: in «Equilibrio e distribuzione» la ragnatela tiene la didascalia del riferimento, «⚙ Riferimento» e il «?»');
     ok(/Serie per gruppo/.test(equi.textContent) && /Distribuzione intensità/.test(equi.textContent) && /Andamento TL per gruppo/.test(equi.textContent),
        'Progressi: in «Equilibrio e distribuzione» anche serie per gruppo, intensità e TL per gruppo');
-    ok([...pp.querySelectorAll('.chart-grid--compatta svg:not(.ic)')].every(x => /--graf-fs/.test(x.getAttribute('style') || '')),
-       'Progressi: tutti i grafici della griglia sono disegnati per la vista compatta');
+    ok([...pp.querySelectorAll('.chart-grid--compatta svg:not(.ic):not(.coppa)')].every(x => /--graf-fs/.test(x.getAttribute('style') || '')),
+       'Progressi: tutti i grafici della griglia sono disegnati per la vista compatta (le coppe delle leghe sono icone)');
     /* schede Fable nella ragnatela dei Progressi: fascia viola e avvertimento sempre presenti */
     w.eval('DOC.dati_utente.rifDistr={raccolta:"schede", esperienza:"", tipo:"resistenza", fable:true}; renderProgressi();');
     { const rb = d.querySelector('#panel-progressi .chart-box--radar');
@@ -7503,6 +7503,151 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
        /PALLINI DELLE NOTIFICHE del telefono \(N1\)/.test(ai) && /niente notifiche di Android/.test(ai),
        'guide IT/EN e guida per AI descrivono i pallini delle notifiche del telefono (rosso, blu, giallo; N1, 02/12/2026)'); }
   ok(errors.length === 0, 'sostituzione: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  sub.window.close(); dom.window.close();
+}
+
+console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali, serie di costanza (PC e telefono) ---');
+{
+  /* 02-03/12/2026, G34 dell'elenco di Marco: leghe dal modello della popolazione (tools/leghe), coppe, «I miei record» sul telefono,
+     serie di costanza a settimane complete. Scenario autosufficiente (gira anche in CI). */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const dl = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  const { execFileSync } = require('child_process');
+  let gen = ''; try { gen = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'leghe', 'genera.js'), '--verifica'], { encoding: 'utf8' }); } catch (e) { gen = 'ERR ' + (e.stderr || e.message); }
+  ok(/aggiornate/.test(gen), 'leghe: LEGHE_MOD di PC (src/dati/06-leghe.js) e telefono uguali a quelle del generatore (genera.js --verifica)' + (/aggiornate/.test(gen) ? '' : ' -> ' + gen));
+  /* i giorni fatti per il Profilo: due settimane complete prima di questa (scheda di 3 giorni) e il lunedì di questa */
+  const oggi = new Date(), lun = new Date(oggi); lun.setDate(lun.getDate() - (oggi.getDay() + 6) % 7);
+  const giorno = n => { const x = new Date(lun); x.setDate(x.getDate() + n); return dl(x); };
+  const FATTI = {};
+  [-14, -7].forEach(w => ['Giorno 1', 'Giorno 2', 'Giorno 3'].forEach((g, i) => { const d = giorno(w + i * 2); FATTI['202640|' + g + '|' + d] = { s: 202640, g, d, p: 3, v: 1, t: d + 'T18:00:00.000Z' }; }));
+  FATTI['202641|Giorno 1|' + giorno(0)] = { s: 202641, g: 'Giorno 1', d: giorno(0), p: 3, v: 1, t: giorno(0) + 'T18:00:00.000Z' };
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'lea', nome: 'Lea', creato: '2026-01-01' }], active: 'lea' }));
+  await fsmem.writeFile('TMS_Dati/lea/scheda.json', J({ settimanale: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 120, rest: '3:00' }], mensile: [], fatti: FATTI }));
+  const ST = [];
+  for (let k = 0; k < 5; k++) ST.push({ scheda: 202640 + k, esercizio: 'Squat con bilanciere', seduta: 1, macro: 'Gambe', serie: 3, rip: 5, peso: 100 + 5 * k });
+  ST.push({ scheda: 202644, esercizio: 'Trazioni alla sbarra (pull-up)', seduta: 2, macro: 'Dorso', serie: 3, rip: 8, peso: 10 });
+  await fsmem.writeFile('TMS_Dati/lea/storico.json', J(ST));
+  await fsmem.writeFile('TMS_Dati/lea/corpo.json', J({ dati_utente: { nome: 'Lea', sesso: 'M', nascita: '1990-01-01', peso: 80, altezza: 180 }, storico_io: [{ scheda: 202640, peso: 80 }] }));
+  await fsmem.writeFile('TMS_Dati/lea/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem); await settle(200);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* il modello: l'esempio della nota e i bordi della scala */
+  const q140 = E('legaQuota("squat","M",80,140)'), L140 = JSON.parse(E('JSON.stringify(legaDi(legaQuota("squat","M",80,140)))'));
+  ok(Math.abs(q140 - 0.8862) < 0.0005 && L140.i === 2 && L140.punti === 385 && Math.abs(E('legaKgPer("squat","M",80,LEGHE_MOD.soglie[3])') - 143.4) < 0.1,
+     'leghe: l\'esempio della nota (uomo di 80 kg, squat 140 kg di massimale) = 88,6 %, Argento 385, Oro da 143,4 kg');
+  const LD = q => JSON.parse(E('JSON.stringify(legaDi(' + q + '))'));
+  ok(LD(0).i === 0 && LD(0).punti === 1 && LD(0.5).i === 1 && LD(0.5).punti === 200 && LD(0.9).i === 3 && LD(0.9).punti === 400 && LD(0.9999).i === 8 && LD(0.9999).punti === 900 && LD(0.999995).punti === 1000,
+     'leghe: soglie Legno 0, Bronzo 50 %, Oro 90 %, Olimpico 99,99 %; punteggio 1 / 200 / 400 / 900 alle soglie, 1000 a uno su centomila');
+  { let cresce = true, prima = -1; for (let kg = 40; kg <= 300; kg += 5) { const p = LD('legaQuota("squat","M",80,' + kg + ')').punti; if (p < prima) cresce = false; prima = p; }
+    ok(cresce && E('legaQuota("squat","F",60,100)') > E('legaQuota("squat","M",80,100)') && E('legaQuota("squat","M",60,140)') > E('legaQuota("squat","M",100,140)'),
+       'leghe: il punteggio cresce col massimale; a parità di kg conta di più per una donna e per chi pesa meno'); }
+  ok(E('legaAlzata("Squat con bilanciere")') === 'squat' && E('legaAlzata("trazioni alla sbarra (pull-up)")') === 'pull-up' && E('legaAlzata("Curl con manubri")') === null && E('Object.keys(LEGHE_MOD.alz).length') === 14,
+     'leghe: le 14 alzate riconosciute dal nome del catalogo (senza badare alle maiuscole); gli altri esercizi senza lega');
+  /* le coppe: più la lega è alta più la coppa è ricca */
+  const C = i => E('coppaSvg(' + i + ')');
+  ok(/class="coppa l0"/.test(C(0)) && !/cp-l/.test(C(0)) && /cp-l/.test(C(1)) && !/cp-s/.test(C(3)) && /cp-s/.test(C(4)) && !/cp-f/.test(C(5)) && /cp-f/.test(C(6)) && !/cp-r/.test(C(7)) && /cp-r/.test(C(8)) && /class="coppa vuota"/.test(C(-1)),
+     'coppe: Legno liscia, dal Bronzo i manici, dal Platino la stella, dal Campione l\'alloro, Olimpico i raggi; senza lega la coppa vuota');
+  /* serie di costanza (date fisse: l'esempio della nota) */
+  const SC = (F, o) => JSON.parse(E('JSON.stringify(serieCostanza(' + J(F) + ',' + J(o) + '))'));
+  const F = {}; ['2026-11-02', '2026-11-09', '2026-11-16'].forEach(m => [0, 2, 4].forEach((n, i) => { const x = new Date(m + 'T12:00:00'); x.setDate(x.getDate() + n); const dd = dl(x); F[m + i] = { s: 1, g: 'G' + (i + 1), d: dd, p: 3, v: 1, t: dd }; }));
+  F.ora = { s: 1, g: 'G1', d: '2026-11-23', p: 3, v: 1, t: '2026-11-23' };
+  ok(SC(F, '2026-11-24').giorni === 23 && SC(F, '2026-11-24').dal === '2026-11-02', 'serie: tre settimane complete e il lunedì di questa, oggi martedì → 23 giorni dal primo lunedì (l\'esempio della nota)');
+  const F2 = J(F); const G = JSON.parse(F2); G['2026-11-091'].v = 0;
+  ok(SC(G, '2026-11-24').giorni === 9 && SC(G, '2026-11-24').dal === '2026-11-16', 'serie: un giorno tolto rompe quella settimana, la serie riparte dalla settimana completa dopo (9 giorni)');
+  ok(SC(F, '2026-12-03').giorni === 0 && SC({ a: F.ora }, '2026-11-24').giorni === 2 && SC(Object.assign({ fut: { s: 1, g: 'G2', d: '2026-11-25', p: 3, v: 1, t: 'x' } }, F), '2026-11-24').giorni === 23,
+     'serie: finita una settimana incompleta si azzera; senza settimane complete contano i giorni di questa; un giorno nel futuro non conta');
+  /* Profilo: il riquadro della serie nel profilo aperto */
+  E('showTab("profilo")'); await settle(120);
+  const sp = d.querySelector('.serie-pc'), attesi = E('serieCostanza(DOC.scheda.fatti).giorni');
+  ok(attesi === 15 + (oggi.getDay() + 6) % 7 && sp && sp.querySelector('.serie-pc__ico b').textContent === String(attesi) && /Serie di costanza/.test(sp.textContent) && sp.querySelector('[data-spieg="costanza"]') &&
+     /--oro-serie:\d+%/.test(sp.getAttribute('style')), 'Profilo: nel profilo aperto la serie di costanza (' + attesi + ' giorni) col manubrio che si fa d\'oro e il suo «?»');
+  E('DOC.scheda.fatti={}; renderProfilo()'); await settle(60);
+  ok(!d.querySelector('.serie-pc'), 'Profilo: senza giorni segnati dal telefono il riquadro non c\'è');
+  E('DOC.scheda.fatti=' + J(FATTI));
+  /* Progressi: il riquadro dei fondamentali */
+  E('showTab("progressi")'); await settle(250);
+  const righe = [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')], riga = re => righe.find(r => re.test(r.querySelector('.pr-ex').textContent));
+  const sq = riga(/Squat/), tr = riga(/Trazioni/), pa = riga(/Panca/);
+  ok(righe.length === E('MAINLIFTS.length') && /Fondamentali · record e lega/.test(d.querySelector('#panel-progressi .rec-box h4').textContent), 'Progressi: «Fondamentali · record e lega», una riga per ognuna delle 5 alzate');
+  ok(sq && sq.querySelector('.coppa.l2') && /Argento/.test(sq.querySelector('.lega-pc.l2').textContent) && /385/.test(sq.querySelector('.lega-pc').textContent) &&
+     /120\s*kg/.test(sq.querySelector('.pr-val').textContent) && /1RM 140 kg/.test(sq.querySelector('.pr-sub').textContent) && /Oro\s*143/.test(sq.querySelector('.fond-pross').textContent) &&
+     /più forte di 88 adulti su 100 \(uomini di 80 kg\)/.test(sq.querySelector('.fond-coppa').getAttribute('title')),
+     'Progressi: Squat 120 kg ×5 → 1RM 140, coppa e casella Argento 385, «Oro 143 kg», la percentuale sulla coppa');
+  const iTr = E('legaDi(legaQuota("pull-up","M",80,90*(1+8/30))).i');
+  ok(tr && /20|10/.test(tr.querySelector('.pr-val').textContent) && /1RM 114 kg/.test(tr.querySelector('.pr-sub').textContent) && tr.querySelector('.coppa.l' + iTr),
+     'Progressi: Trazioni con 10 kg × 8 a 80 kg di corpo → massimale sul carico vero (114 kg) e la sua coppa');
+  ok(pa && pa.querySelector('.coppa.vuota') && /nessun dato/.test(pa.textContent) && !pa.querySelector('.lega-pc'), 'Progressi: un fondamentale senza serie ha la coppa vuota e «nessun dato»');
+  ok(sq.dataset.recEx === 'Squat con bilanciere' && /qui sotto/.test(sq.getAttribute('title')), 'Progressi: la riga porta l\'esercizio nel grafico della progressione (come le card di prima)');
+  E('DOC.dati_utente.sesso=""; renderProgressi()'); await settle(150);
+  { const s2 = [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')].find(r => /Squat/.test(r.querySelector('.pr-ex').textContent));
+    ok(E('legaRecord("Squat con bilanciere").no') === 'sesso' && s2.querySelector('.lega-pc.nd') && /senza lega/.test(s2.textContent) && s2.querySelector('.coppa.vuota'),
+       'Progressi: senza il sesso nel profilo niente lega («senza lega», col motivo nel suggerimento)'); }
+  E('DOC.dati_utente.sesso="M"; renderProgressi()'); await settle(150);
+  d.querySelector('#panel-progressi .rec-box [data-spieg="record-leghe"]').click(); await settle(40);
+  ok(/Leghe dei record/.test(d.getElementById('modal').textContent) && d.querySelectorAll('#modal .lega-tab .coppa').length === 9 && /99,99 %/.test(d.querySelector('#modal .lega-tab').textContent) && /FitnessVolt/.test(d.getElementById('modal').textContent),
+     'Progressi: il «?» apre la nota delle leghe, in fondo le leghe in ordine con la coppa, la percentuale e i punti');
+  E('closeModal()');
+  /* al telefono: storia (una serie per settimana), peso del corpo, quote, giorni fatti; il PC unisce i gesti del telefono */
+  const sj = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, true))'));
+  ok(sj.storia && sj.storia['Squat con bilanciere'].length === 5 && J(sj.storia['Squat con bilanciere'][4]) === J([202644, 120, 5, null]) && sj.corpoSett['202644'] === 80 &&
+     sj.quote['Trazioni alla sbarra (pull-up)'] === 1 && !sj.quote['Squat con bilanciere'] && Object.keys(sj.fatti).length === 7 && sj.e1rm === 'epley' && sj.rirNel1rm === false,
+     'al telefono: storia [settimana, kg, rip, RIR], peso del corpo per settimana, quota del corpo delle trazioni, giorni fatti, formula del massimale (solo dati grezzi)');
+  { const D = { scheda: { settimanale: [] } };
+    const ev = (v, ora) => ({ tipo: 'tms-allenamento', id: 'allen|k|' + ora, chiave: '202649|Giorno 1|2026-12-01', s: 202649, g: 'Giorno 1', d: '2026-12-01', p: 3, v, ora });
+    w.__D = D; w.__L = [ev(1, '2026-12-01T10:00:00Z'), ev(0, '2026-12-01T12:00:00Z')];
+    const n1 = E('telFattiUnisci(window.__D, window.__L)'); w.__L = [ev(1, '2026-12-01T11:00:00Z')]; const n2 = E('telFattiUnisci(window.__D, window.__L)');
+    ok(n1 === 2 && n2 === 0 && D.scheda.fatti['202649|Giorno 1|2026-12-01'].v === 0 && D.scheda.fatti['202649|Giorno 1|2026-12-01'].t === '2026-12-01T12:00:00Z',
+       'PC: vince il gesto più recente del telefono (un «fatto» vecchio arrivato dopo non rimette un giorno tolto)');
+    w.__E = ev(1, 'x'); const buono = E('pulisciFatto(window.__E)'); w.__E = Object.assign(ev(1, 'x'), { d: 'ieri' }); const cattivo1 = E('pulisciFatto(window.__E)');
+    w.__E = Object.assign(ev(1, 'x'), { v: 2 }); const cattivo2 = E('pulisciFatto(window.__E)');
+    ok(buono === true && cattivo1 === false && cattivo2 === false, 'PC: un evento dei giorni fatti con data o valore sbagliati si scarta'); }
+  /* traduzioni EN delle scritte nuove del PC */
+  { const sorg = fs.readFileSync(path.join(ROOT, 'src', 'app', '08b-leghe.js'), 'utf8'), chiavi = new Set(['Legno', 'Bronzo', 'Argento', 'Oro', 'Platino', 'Diamante', 'Campione', 'Titano', 'Olimpico', 'giorno', 'giorni', 'donne', 'uomini']);
+    for (const m of sorg.matchAll(/\bt\('((?:[^'\\]|\\.)*)'\)/g)) chiavi.add(m[1].replace(/\\'/g, '\''));
+    const senza = [...chiavi].filter(k => typeof E('EN[' + J(k) + ']') !== 'string');
+    ok(senza.length === 0, 'EN: le scritte di leghe, fondamentali e serie hanno la traduzione (' + chiavi.size + ')' + (senza.length ? ' -> mancano: ' + senza.join(' | ') : '')); }
+  ok(E('SPIEG_EN["record-leghe"].s.length===SPIEG["record-leghe"].s.length && SPIEG_EN["costanza"].s.length===SPIEG["costanza"].s.length'), 'note: record-leghe e costanza in italiano e in inglese con le stesse sezioni');
+
+  /* ── il telefono: stessi calcoli, stesse coppe ── */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.16.0', modificabile: true, rpe: false, profilo: { slug: 'lea', nome: 'Lea' }, esportata: dl(oggi),
+    corpo: { altezza: 180, sesso: 'M', peso: 80 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 125, rest: '3:00', rir: null, test: false, note: '', video: '' },
+            { giorno: 'Giorno 2', esercizio: 'Trazioni alla sbarra (pull-up)', serie: 3, rip: 8, peso: 10, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {}; } });
+  await settle(300);
+  const sw = sub.window, sd = sw.document, T = s => sw.eval(s), telErr = [];
+  sw.addEventListener('error', e => telErr.push(String(e.message)));
+  sw.__X = { storia: sj.storia, corpoSett: sj.corpoSett, quote: sj.quote, e1rm: 'epley', rirNel1rm: false, fatti: F };
+  T('SCHEDA.collegata=true; SCHEDA.extra=window.__X; SCHEDA.sync={settimana:202649}; avvia()'); await settle(80);
+  const punti = [['squat', 'M', 80, 140], ['bench-press', 'F', 62, 55], ['deadlift', 'M', 95, 250], ['pull-up', 'M', 72, 100], ['overhead-press', 'F', 58, 40]];
+  ok(punti.every(p => T('legaQuota(' + p.map(x => J(x)).join(',') + ')') === E('legaQuota(' + p.map(x => J(x)).join(',') + ')')) &&
+     [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => T('coppaSvg(' + i + ')') === C(i)),
+     'telefono: le stesse percentuali del PC e le stesse coppe (coppaSvg uguale)');
+  ok(T('serieCostanza("2026-11-24").giorni') === 23 && T('serieCostanza("2026-12-03").giorni') === 0, 'telefono: la serie di costanza dai giorni mandati dal PC, con la stessa regola (23 giorni / azzerata)');
+  ok(!sd.getElementById('serie-cost').hidden && sd.getElementById('serie-n').textContent === String(T('serieCostanza().giorni')) && sd.querySelector('#serie-riga [data-info="costanza"]'),
+     'telefono: il manubrio col numero dei giorni nella card Allenamento e la riga con la «i»');
+  T('recApri()'); await settle(60);
+  const rr = [...sd.querySelectorAll('#rec-lista .rec-riga')], rsq = rr.find(r => /Squat/.test(r.textContent));
+  const fv = sd.querySelector('#rec-body a[href*="fitnessvolt.com/strength-standards"]');
+  ok(rr.length === 2 && rsq && rsq.querySelector('.lega-c .coppa.l2') && /Argento/.test(rsq.querySelector('.lega.l2').textContent) && fv && /Powered by FitnessVolt/.test(fv.textContent),
+     'telefono: I miei record con coppa e lega (Squat Argento) e l\'attribuzione «Powered by FitnessVolt»');
+  T('REC_SEL="Squat con bilanciere"; renderRec()'); await settle(40);
+  ok(/385/.test(sd.querySelector('.rec-testa .lega.l2').textContent) && sd.querySelector('.rec-testa .lega-c.grande .coppa.l2') && sd.querySelector('svg.rec-graf') && /Oro da 143 kg/.test(sd.getElementById('rec-body').textContent),
+     'telefono: il dettaglio con la coppa grande, Argento 385, l\'andamento e «Oro da 143 kg»');
+  T('infoApri("record-leghe")'); await settle(20);
+  ok(sd.querySelectorAll('#info-corpo .lega-tab .coppa').length === 9, 'telefono: anche qui la nota finisce con le leghe in ordine e le coppe');
+  T('infoChiudi(); REC_SEL=""; recApri(); apriGiorno(0)'); await settle(40);
+  T('(function(){ var p=$("p-0"); p.value="130"; TOCCATI.add("p-0"); aggiornaStato(); })()'); await settle(30);
+  ok(!sd.querySelector('.ex-rec[data-rid="0"]').hidden && /Oggi\s*1\s*record/.test(sd.getElementById('recoggi-0').textContent), 'telefono: 130 kg × 5 supera la settimana migliore → «Record» sulla riga e «Oggi 1 record» nella Fine');
+  T('(function(){ var c=$("fatto-0"); if(c){ c.checked=true; TOCCATI.add("fatto-0"); } aggiornaStato(); })()'); await settle(30);
+  { const reg = JSON.parse(sw.localStorage.getItem('tms-allen-lea') || '{}'), voci = Object.values(reg.e || {});
+    ok(voci.length === 1 && voci[0].v === 1 && voci[0].g === 'Giorno 1' && voci[0].s === 202649 && voci[0].p === 2 && voci[0].d === dl(new Date()),
+       'telefono: «Giorno completato» finisce nel registro dei giorni fatti (settimana, giorno, data, giorni in programma)'); }
+  ok(telErr.length === 0, 'telefono G34: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
+  ok(errors.length === 0, 'G34 sul PC: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();
 }
 

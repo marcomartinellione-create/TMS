@@ -11,7 +11,8 @@
     "test": "node tools/lint.js && node tools/controlla-sintassi.js && node --no-warnings tests/test-hub.js && node --no-warnings tests/test-app.js",
     "release": "node tools/release.js",
     "alimenti": "python tools/genera-alimenti.py",
-    "riferimenti": "python tools/genera-riferimenti.py"
+    "riferimenti": "python tools/genera-riferimenti.py",
+    "leghe": "node tools/leghe/genera.js"
   },
   "devDependencies": {
     "eslint": "^10.4.1",

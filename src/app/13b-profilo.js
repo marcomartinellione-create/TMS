@@ -5,6 +5,7 @@ function riepilogoProfiloAperto(){
   const ult=sett.size? Math.max(...sett) : 0, io=DOC.storico_io||[], S=(DOC.scheda&&DOC.scheda.setsOrdine)||[];
   const R=(a,b)=>`<div class="lat-num"><span>${a}</span><b>${b}</b></div>`;
   return `<div class="lat"><h4>${esc(profNome()||'—')} <span class="muted">${t('profilo aperto')}</span></h4>
+    ${serieProfiloHtml()}
     ${R(t('Settimane di allenamento salvate'), sett.size)}
     ${ult? R(t('Ultima settimana salvata'), esc(schedaLabel(ult))) : ''}
     ${R(t('Righe nello Storico'), st.length)}

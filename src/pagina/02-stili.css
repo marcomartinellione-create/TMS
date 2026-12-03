@@ -721,16 +721,47 @@ table.recu-sett td:first-child{white-space:nowrap}
    card su due file da tre riempiono l'altezza del riquadro senza diventare colonne vuote */
 .rec-box{display:flex; flex-direction:column}
 .rec-box h4 .pill{margin-left:4px}
-.cards.rec-cards{flex:1; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:4px 0 3px}
-.rec-cards .pr-card{padding:8px 6px; display:flex; flex-direction:column; justify-content:center}
-.rec-cards .pr-ex{font-size:11px}
-.rec-cards .pr-val{font-size:30px; margin:5px 0 3px}
-/* un clic sulla card porta quell'esercizio nel grafico della progressione accanto */
-.rec-cards .pr-card--vai{cursor:pointer; transition:box-shadow var(--media), transform var(--media), border-color var(--rapida)}
-.rec-cards .pr-card--vai:hover{border-color:var(--gold-2)}
-.rec-cards .pr-card.is-sel{border-color:var(--orange); box-shadow:0 0 0 1px var(--orange), var(--shadow)}
-.rec-cards .pr-card.is-sel::before{background:var(--orange)}
-.rec-cards .pr-card.is-sel .pr-ex{color:var(--orange)}
+.rec-fond{flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:5px; margin:4px 0 3px}
+.rec-fond .fond-riga{display:flex; align-items:center; gap:11px; text-align:left; padding:6px 11px 6px 6px}
+.fond-coppa{flex:none; width:46px; height:46px; display:grid; place-items:center; border-radius:var(--r-sm); background:var(--paper-2); border:1px solid var(--border)}
+.fond-coppa .coppa{width:40px; height:40px}
+.fond-c{flex:1; min-width:0; display:flex; flex-direction:column}
+.rec-fond .pr-ex{font-size:11px; line-height:1.2}
+.fond-num{display:flex; align-items:baseline; gap:7px; min-width:0; white-space:nowrap}
+.rec-fond .pr-val{font-size:23px; margin:1px 0 0}
+.rec-fond .pr-val span{font-size:12px}
+.rec-fond .pr-sub{overflow:hidden; text-overflow:ellipsis}
+.fond-barra{height:4px; border-radius:var(--r-pill); background:var(--paper-3); overflow:hidden; margin-top:4px}
+.fond-barra > span{display:block; height:100%; border-radius:inherit; background:var(--cp1)}
+.fond-d{flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:4px}
+.rec-fond .lega-pc{margin:0; align-self:auto}
+.fond-pross{font-size:10.5px; color:var(--ink-3); white-space:nowrap}
+.fond-pross b{color:var(--ink-2); font-family:var(--font-num); font-weight:700}
+/* un clic sulla riga porta quell'esercizio nel grafico della progressione accanto */
+.rec-fond .pr-card--vai{cursor:pointer; transition:box-shadow var(--media), border-color var(--rapida)}
+.rec-fond .pr-card--vai:hover{border-color:var(--gold-2)}
+.rec-fond .pr-card.is-sel{border-color:var(--orange); box-shadow:0 0 0 1px var(--orange), var(--shadow)}
+.rec-fond .pr-card.is-sel .pr-ex{color:var(--orange)}
+/* la coppa della lega (coppaSvg in 08b-leghe.js): --cp1 corpo, --cp2 riflesso; base e alloro uguali per tutte */
+.coppa{display:block; overflow:visible; --cp-base:var(--ink-2); --cp-lauro:var(--gold-2)}
+.coppa .cp-c{fill:var(--cp1)}
+.coppa .cp-l{fill:none; stroke:var(--cp1); stroke-width:2.6; stroke-linecap:round}
+.coppa .cp-h{fill:none; stroke:var(--cp2); stroke-width:2.2; stroke-linecap:round; opacity:.85}
+.coppa .cp-s{fill:var(--cp2)}
+.coppa .cp-o{fill:var(--ink); opacity:.16}
+.coppa .cp-b{fill:var(--cp-base)}
+.coppa .cp-f{fill:var(--cp-lauro)}
+.coppa .cp-r{stroke:var(--cp1); stroke-width:1.8; stroke-linecap:round; opacity:.7}
+.coppa.vuota .cp-c,.coppa.vuota .cp-b{fill:none; stroke:var(--border-2); stroke-width:1.2; stroke-dasharray:2 2}
+.coppa.l0,.fond-barra.l0{--cp1:var(--ink-3); --cp2:var(--paper-4)}
+.coppa.l1,.fond-barra.l1{--cp1:var(--orange); --cp2:var(--orange-t)}
+.coppa.l2,.fond-barra.l2{--cp1:var(--ink-4); --cp2:var(--paper)}
+.coppa.l3,.fond-barra.l3{--cp1:var(--gold); --cp2:var(--gold-t)}
+.coppa.l4,.fond-barra.l4{--cp1:var(--ok); --cp2:var(--ok-t)}
+.coppa.l5,.fond-barra.l5{--cp1:var(--violet); --cp2:var(--paper-2)}
+.coppa.l6,.fond-barra.l6{--cp1:var(--danger); --cp2:var(--danger-t)}
+.coppa.l7,.fond-barra.l7{--cp1:var(--ink-2); --cp2:var(--paper-3); --cp-base:var(--ember)}
+.coppa.l8,.fond-barra.l8{--cp1:var(--grace); --cp2:var(--gold-t); --cp-base:var(--ember)}
 /* Corpo: composizione e i tre grafici in una griglia 2×2, quattro riquadri tutti della stessa
    grandezza (righe di pari altezza), compatti, non giganti (2026-11-13, richiesta di Marco) */
 .chart-grid--corpo{grid-auto-rows:1fr}
@@ -799,6 +830,29 @@ tr[data-exrow]{cursor:pointer}
 .pr-val{font-family:var(--font-disp); font-size:36px; line-height:1; color:var(--ember-2); margin:9px 0 4px; font-variant-numeric:lining-nums tabular-nums}
 .pr-val span{font-size:14px; color:var(--ink-3); font-family:var(--font-body); margin-left:3px}
 .pr-sub{font-size:10.5px; color:var(--ink-4); font-family:var(--font-mono)}
+/* G34: la lega del record (08b-leghe.js), stessi colori della app del telefono tradotti nella tavolozza del PC */
+.lega-pc{display:inline-flex; align-items:baseline; justify-content:center; gap:6px; align-self:center; margin:6px auto 0; padding:3px 9px; border-radius:var(--r-pill); border:1px solid transparent; font-family:var(--font-body); font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; line-height:1.3; cursor:help}
+.lega-pc b{font-family:var(--font-num); font-size:12px; letter-spacing:0; font-variant-numeric:lining-nums tabular-nums}
+.lega-pc.l0{background:var(--paper-3); color:var(--ink-3)}
+.lega-pc.l1{background:var(--orange-t); color:var(--orange)}
+.lega-pc.l2{background:var(--paper); color:var(--ink-2); border-color:var(--border-2)}
+.lega-pc.l3{background:var(--grace); color:var(--ember)}
+.lega-pc.l4{background:var(--ok-t); color:var(--ok)}
+.lega-pc.l5{background:var(--paper-2); color:var(--violet); border-color:var(--violet)}
+.lega-pc.l6{background:var(--danger-t); color:var(--danger)}
+.lega-pc.l7{background:var(--ink-2); color:var(--paper)}
+.lega-pc.l8{background:linear-gradient(155deg,var(--ember-2),var(--ember)); color:var(--grace); border-color:var(--gold-2)}
+.lega-pc.nd{background:none; color:var(--ink-4); border:1px dashed var(--border-2); font-weight:400; text-transform:none; letter-spacing:0}
+/* G34: serie di costanza nel pannello del profilo aperto: il manubrio si fa d'oro coi giorni (--oro-serie, da 08b-leghe.js) */
+.serie-pc{display:flex; align-items:center; gap:12px; padding:9px 10px; margin:0 0 8px; border-radius:var(--r-sm); background:var(--paper-2); border:1px solid var(--border)}
+.serie-pc__ico{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:40px; color:color-mix(in srgb, var(--grace) var(--oro-serie), var(--ink-4))}
+.serie-pc__ico .ic{width:28px; height:28px; fill:currentColor; fill-opacity:.25}
+.serie-pc__ico b{font-family:var(--font-num); font-size:15px; line-height:1; font-variant-numeric:lining-nums tabular-nums}
+.serie-pc.piena .serie-pc__ico .ic{fill-opacity:.55; filter:drop-shadow(0 0 5px var(--grace))}
+.serie-pc__l{display:flex; flex-direction:column; gap:1px; min-width:0}
+.serie-pc__t{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-3); display:flex; align-items:center; gap:4px}
+.serie-pc__n{font-family:var(--font-num); font-size:17px; color:var(--ember-2)}
+.serie-pc__s{font-size:11.5px; color:var(--ink-4)}
 
 /* ── TABLES ── */
 .tbl-wrap{overflow-x:auto; border:1px solid var(--border); border-radius:var(--r-md); box-shadow:var(--shadow); background:var(--paper)}
@@ -948,6 +1002,14 @@ tr.per-riga-live td{background:var(--ok-t)}
 .spieg-bib ol{font-size:12px; padding-left:20px; margin:4px 0 0; color:var(--ink-2)}
 .spieg-bib li{margin-bottom:3px}
 .spieg-doc section ul{margin:4px 0 6px; padding-left:20px}
+/* G34: le leghe in ordine (nota record-leghe), una griglia di span perché il testo delle note è inline */
+.lega-tab{display:grid; grid-template-columns:34px minmax(0,1fr) auto auto auto; align-items:center; column-gap:14px; row-gap:2px; margin:10px 0 2px; font-size:13px}
+.lega-tab .lt-r{display:contents}
+.lega-tab .lt-h > span{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-3); padding-bottom:3px; border-bottom:1px solid var(--border)}
+.lega-tab .lt-c{display:block; width:30px; height:30px}
+.lega-tab .lt-c .coppa{width:30px; height:30px}
+.lega-tab .lt-n{font-weight:700; color:var(--ink-2)}
+.lega-tab .lt-r:not(.lt-h) > span:nth-child(n+3){font-variant-numeric:lining-nums tabular-nums; text-align:right}
 .spieg-doc section ul li{margin-bottom:3px}
 .chart-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px}
 svg .axis{stroke:var(--border); stroke-width:1}

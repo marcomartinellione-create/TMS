@@ -318,6 +318,8 @@ function telExtra(p){
   if(d.bilanciere && d.bilanciere.length) dati.bilanciere=d.bilanciere;   /* B6: esercizi col bilanciere (telefoni 1.13.0) */
   if(d.attrezzi && Object.keys(d.attrezzi).length) dati.attrezzi=d.attrezzi;   /* bilanciere, EZ e manubri (telefoni dalla 1.14.0) */
   if(d.palestra) dati.palestra=d.palestra;   /* la palestra del coach per il set aperto (P1): sul telefono in sola lettura */
+  /* G34 (telefoni dalla 1.17): «I miei record» e serie di costanza. Solo dati grezzi e impostazioni, il telefono ricalcola */
+  Object.assign(dati, {storia:d.storia, corpoSett:d.corpoSett, quote:d.quote, e1rm:d.e1rm, rirNel1rm:d.rirNel1rm, fatti:d.fatti});
   const pct={}; ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ const v=pctDi(r); if(r && r.uid && v!=null) pct[r.uid]=v; });
   if(Object.keys(pct).length) dati.pct=pct;
   /* B8: le alternative del coach per riga (per uid), solo da leggere sul telefono: con queste la riga ha «⇄ Cambia» */
@@ -435,7 +437,7 @@ function telSettimanaSalvata(code){
 /* i file arrivati dal telefono (pesate, foto, giorni della dieta, sedute della fascia cardio), decifrati;
    quelli illeggibili restano sull'hub */
 async function telEventi(p, lista){
-  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], fatti=[];
+  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], allen=[], fatti=[];
   const arrivati=(lista||[]).filter(x=>/^eventi\//.test(x.nome) && typeof x.testo==='string');
   for(const f of arrivati.slice().sort((a,b)=>a.nome<b.nome?-1:1)){
     let ev; try{ ev=await telDecifra(f.testo, p.codice); }catch(e){ continue; }   /* illeggibile: si lascia */
@@ -452,8 +454,10 @@ async function telEventi(p, lista){
     else if(ev && ev.tipo==='tms-bracciale' && ev.id && pulisciBracciale(ev.giorno)){ brac.push(ev.giorno); fatti.push({nome:f.nome, id:String(ev.id), brData:String(ev.giorno.data)}); }
     /* la palestra scritta dal cliente sul telefono (B6, fino alla 1.13.0): vale solo se il coach non ne ha scelta una */
     else if(ev && ev.tipo==='tms-palestra' && ev.id){ const pa=pulisciPalestra(ev.palestra); if(pa){ palestre.push(pa); fatti.push({nome:f.nome, id:String(ev.id)}); } }
+    /* G34: un giorno della scheda segnato fatto (o tolto) sul telefono: va nella scheda del profilo, quindi solo col profilo aperto */
+    else if(ev && ev.tipo==='tms-allenamento' && ev.id && pulisciFatto(ev)){ allen.push(ev); fatti.push({nome:f.nome, id:String(ev.id), soloAperto:true}); }
   }
-  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, fatti};
+  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, fatti};
 }
 /* arrivati e salvati: il telefono li vede «al PC» e dall'hub se ne vanno */
 async function telConfermaEventi(slug, p, fatti){
@@ -462,11 +466,11 @@ async function telConfermaEventi(slug, p, fatti){
   for(const f of fatti){ try{ await telTogli(p, 'dal-telefono/'+f.nome); }catch(e){ logErrore('telefono/togli', e); } }
 }
 async function telLeggiEventi(slug, p, lista){
-  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, fatti:arrivati}=await telEventi(p, lista);
+  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, fatti:arrivati}=await telEventi(p, lista);
   let fatti=arrivati;
   if(!fatti.length || activeProfile!==slug) return null;
   const pd=profileDir;
-  let rp=null, nFoto=0, nDieta=0, nCardio=0, nSedFc=0, nRec=0;
+  let rp=null, nFoto=0, nDieta=0, nCardio=0, nSedFc=0, nRec=0, nAllen=0;
   /* i campioni del bracciale si scrivono subito nei file dei mesi; un mese che non si legge resta sull'hub */
   if(brac.length){ const r=await braccialeUnisci(pd, brac); nRec+=r.giorni; if(r.falliti.size) fatti=fatti.filter(f=>!(f.brData && r.falliti.has(f.brData))); }
   /* il grezzo delle sedute (battito al secondo, GPS) nel suo file; una seduta che non si scrive resta sull'hub */
@@ -480,6 +484,7 @@ async function telLeggiEventi(slug, p, lista){
   if(sedFc.length){ nSedFc=sedutaFcUnisci(DOC, sedFc, p, new Set(p.ricevute||[])); if(nSedFc){ persist('scheda'); persist('corpo'); } }
   if(notti.length || giorni.length){ const r=recuperoUnisci(DOC, {notti:notti, giorni:giorni}); nRec+=r.notti+r.giorni; if(r.notti+r.giorni) persist('corpo'); }
   if(palestre.length){ if(!DOC.dati_utente || typeof DOC.dati_utente!=='object') DOC.dati_utente={}; if(palestraUnisci(DOC.dati_utente, palestre)) persist('corpo'); }
+  if(allen.length){ nAllen=telFattiUnisci(DOC, allen); if(nAllen){ _telInterno=true; try{ persist('scheda'); } finally{ _telInterno=false; } } }   /* G34 */
   /* salvataggio VERO su disco prima di togliere qualcosa dall'hub */
   clearTimeout(saveTimer); await flushSaves();
   if(activeProfile!==slug) return null;
@@ -490,7 +495,7 @@ async function telLeggiEventi(slug, p, lista){
   if(nSedFc && curTab==='allenamento') renderAllenamento();
   if(nSedFc && curTab==='storico') renderStorico();
   if(nRec && curTab==='corpo') renderCorpo();
-  return {pesate:rp, foto:nFoto, dieta:nDieta, cardio:nCardio, sedFc:nSedFc, recupero:nRec};
+  return {pesate:rp, foto:nFoto, dieta:nDieta, cardio:nCardio, sedFc:nSedFc, recupero:nRec, allenamento:nAllen};
 }
 /* «dieta seguita» segnata dal cliente sul telefono: DOC.alimentazione.aderenza = {data: {v:'si'|'no'|'', t:ora
    del cambio}}. Vince il cambio più recente (uno più vecchio arrivato dopo non torna indietro); un giorno
@@ -507,6 +512,23 @@ function telDietaUnisci(A, lista){
     const d=String(e.data), v=(e.valore==='si'||e.valore==='no')? e.valore : '', ora=String(e.ora||'');
     const c=ad[d]; if(c && c.t && ora && ora<c.t) return;
     ad[d]={v:v, t:ora}; n++; });
+  return n;
+}
+
+/* G34: i giorni della scheda segnati fatti sul telefono → DOC.scheda.fatti = {chiave: {s, g, d, p, v, t}}: settimana della
+   scheda, giorno, data del gesto, giorni in programma, fatto 1/0, ora. Vince il gesto più recente (uno più vecchio arrivato
+   dopo non torna indietro); un giorno tolto resta con v 0, così un vecchio «fatto» in ritardo non lo rimette. */
+function pulisciFatto(ev){
+  return typeof ev.chiave==='string' && ev.chiave.length>0 && ev.chiave.length<=160 && /^\d{4}-\d\d-\d\d$/.test(String(ev.d||'')) &&
+    typeof ev.g==='string' && ev.g.length>0 && ev.g.length<=80 && (+ev.p>=0 && +ev.p<=14) && (ev.v===0 || ev.v===1) && typeof ev.ora==='string';
+}
+function telFattiUnisci(D, lista){
+  if(!D.scheda || typeof D.scheda!=='object') D.scheda={settimanale:[],mensile:[]};
+  const F=D.scheda.fatti=(D.scheda.fatti && typeof D.scheda.fatti==='object' && !Array.isArray(D.scheda.fatti))? D.scheda.fatti : {};
+  let n=0;
+  lista.slice().sort((a,b)=>String(a.ora||'').localeCompare(String(b.ora||''))).forEach(e=>{ const k=String(e.chiave), c=F[k], ora=String(e.ora||'');
+    if(c && c.t && ora && ora<c.t) return;
+    F[k]={s:+e.s||0, g:String(e.g), d:String(e.d), p:+e.p||0, v:e.v? 1 : 0, t:ora}; n++; });
   return n;
 }
 

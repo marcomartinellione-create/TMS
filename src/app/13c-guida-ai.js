@@ -611,9 +611,12 @@ Due modi per registrare una seduta:
   monotonia, strain, interno contro esterno) · «Forza e record»: a sinistra, grande, il
   «Progresso reale · a parità di esercizi» (tre linee a base 100 con i loro numeri sopra: TL
   totale grezzo coi salti, TL per serie a parità di esercizi, forza = 1RM stimato a parità di
-  esercizi, la principale; la % al mese è la pendenza degli ultimi 3 mesi), a destra i record
-  personali per esercizio (carico massimo) e sotto la progressione del singolo esercizio (1RM e
-  peso max nel tempo; cliccando la card di un record il grafico passa a quell'esercizio) ·
+  esercizi, la principale; la % al mese è la pendenza degli ultimi 3 mesi), a destra il riquadro
+  «Fondamentali · record e lega» (recFondamentali in 08b-leghe.js: una riga per alzata di MAINLIFTS
+  con la coppa della lega, il carico massimo in zavorra, le ripetizioni, il massimale stimato più alto,
+  la lega col punteggio, la barra dentro la lega e i kg per la lega dopo; su tutto il percorso, non
+  segue il filtro) e sotto la progressione del singolo esercizio (1RM e peso max nel tempo; cliccando
+  la riga di un record il grafico passa a quell'esercizio) ·
   «Equilibrio e distribuzione» (ragnatela della distribuzione fra i gruppi con
   sotto la didascalia del riferimento e il pulsante Riferimento, serie per gruppo,
   distribuzione delle intensità %1RM, TL per gruppo muscolare) · «Cardio · progressione per
@@ -984,6 +987,43 @@ settimana sale, fatica, durata e spunte si azzerano anche sul telefono; la sched
 collegata e fa da base alla settimana dopo. Dieta (pasti, grammi, kcal e macro già calcolati: il
 telefono non ha la banca alimenti), riscaldamento, «l'ultima volta», catalogo degli esercizi,
 altezza/età/sesso per la bilancia, FC max e FC a riposo per le zone della fascia cardio e video vanno SOLO dal PC al telefono.
+
+**LEGHE DEI RECORD E SERIE DI COSTANZA (G34, 03/12/2026).** Il modello della popolazione sta in
+tools/leghe/ (genera.js, LEGGIMI.md col metodo, MODELLO.md coi numeri, dati in tools/leghe/dati/): miscela
+di tre lognormali per sesso, non allenati (norme Cooper per età, pesate con l'età dell'UE), allenati in
+palestra (percentili FitnessVolt per classe di peso) e powerlifter da gara (percentili verificati e
+OpenPowerlifting), con media dei logaritmi a + b·ln(peso) + c·ln(peso)² e sigma comune; quote dei gruppi
+dalle indagini EHIS 2019, HHS PA-04 e HSE 2021. npm run leghe scrive LEGHE_MOD in src/dati/06-leghe.js
+(PC) e nella pagina del telefono fra i segni LEGHE:INIZIO e LEGHE:FINE; con --verifica controlla che le
+due copie siano aggiornate. Soglie (quota di adulti dello stesso sesso e peso che solleva meno): Legno 0,
+Bronzo 0,5, Argento 0,75, Oro 0,9, Platino 0,95, Diamante 0,98, Campione 0,995, Titano 0,999, Olimpico
+0,9999; punteggio 1-1000 (100 per lega dal Bronzo, dentro la lega col logaritmo della rarità; 1000 = 1 su
+100.000). Le 14 alzate riconosciute e i loro nomi del catalogo sono in LEGHE_MOD.alz[id].nomi. Sul PC
+08b-leghe.js: legaAlzata, legaQuota, legaDi (lega, frazione dentro la lega, punteggio), legaKgPer,
+legaMassimale (la riga dello Storico col sRM più alto), legaRecord (lega col peso del corpo della stessa
+settimana, pesoCorpoScheda, e il sesso del profilo; senza dà no: esercizio, dati, sesso o peso), legaChip,
+coppaSvg (la coppa: Legno liscia, dal Bronzo i manici, dal Platino la stella, dal Campione l'alloro,
+Olimpico i raggi; colori dal CSS .coppa.l0-l8; la stessa funzione è copiata nella pagina del telefono) e
+recFondamentali. SERIE DI COSTANZA: continua finché ogni settimana di calendario ha tanti giorni diversi
+fatti quanti sono i giorni della scheda; la settimana in corso non la rompe finché non è finita; il numero
+sono i giorni dal primo giorno fatto della serie a oggi, riposi compresi (serieCostanza, uguale sul
+telefono); il manubrio passa dal grigio all'oro col logaritmo dei giorni (tutto oro a 365); tappe 7, 30,
+90, 180, 365. Sul PC sta nel riquadro del profilo aperto (serieProfiloHtml, 13b-profilo.js) solo se il
+profilo ha giorni segnati; note «?» record-leghe e costanza (anche sul telefono). Dati: il telefono tiene
+un registro dei giorni segnati fatti o tolti (localStorage tms-allen-<slug>, chiave s|giorno|data) e
+manda il gesto all'hub, evento cifrato 'tms-allenamento' {id, chiave, s, g, d, p, v, ora}; il PC lo
+salva in DOC.scheda.fatti (chiave → {s, g, d, p, v, t}, vince il gesto più recente) e lo rimanda negli
+extra come fatti (ultimi 730 giorni). Negli extra vanno anche storia (per esercizio la serie migliore
+di ogni settimana, [scheda, kg, rip, rir], al massimo 260), corpoSett (peso del corpo per settimana),
+quote (quota del corpo degli esercizi a corpo libero), e1rm e rirNel1rm. REGOLA DEI DATI GREZZI: si
+salvano solo i gesti e le serie; lega, punteggio, record e serie si ricalcolano ogni volta. Sul telefono:
+il manubrio col numero dei giorni a destra della card Allenamento del menu e una riga sotto i giorni; la
+card «I miei record» (schermata rec): il cliente sceglie gli esercizi (scelta in localStorage
+tms-rec-<slug>; finché non sceglie, quelli con una lega fra storia e scheda), per ognuno coppa, lega,
+massimale stimato e, toccandolo, l'andamento settimana per settimana con la soglia della lega dopo;
+la pillola «Record» sulla riga di un esercizio che in questa settimana supera la settimana migliore
+di prima e «Oggi N record» nella Fine del giorno. Attribuzione obbligatoria «Powered by FitnessVolt»
+(CC BY 4.0) col collegamento, in fondo alla schermata dei record.
 
 **SUL TELEFONO** l'app si apre su un menu: «Allenamento» (palestra e cardio), «Alimentazione» (piano in
 sola lettura, grammi in evidenza; dall'ora dei promemoria, predefinita 21:00, in cima chiede «Oggi hai
