@@ -7545,10 +7545,20 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
        'leghe: il punteggio cresce col massimale; a parità di kg conta di più per una donna e per chi pesa meno'); }
   ok(E('legaAlzata("Squat con bilanciere")') === 'squat' && E('legaAlzata("trazioni alla sbarra (pull-up)")') === 'pull-up' && E('legaAlzata("Curl con manubri")') === null && E('Object.keys(LEGHE_MOD.alz).length') === 14,
      'leghe: le 14 alzate riconosciute dal nome del catalogo (senza badare alle maiuscole); gli altri esercizi senza lega');
-  /* le coppe: più la lega è alta più la coppa è ricca */
-  const C = i => E('coppaSvg(' + i + ')');
-  ok(/class="coppa l0"/.test(C(0)) && !/cp-l/.test(C(0)) && /cp-l/.test(C(1)) && !/cp-s/.test(C(3)) && /cp-s/.test(C(4)) && !/cp-f/.test(C(5)) && /cp-f/.test(C(6)) && !/cp-r/.test(C(7)) && /cp-r/.test(C(8)) && /class="coppa vuota"/.test(C(-1)),
-     'coppe: Legno liscia, dal Bronzo i manici, dal Platino la stella, dal Campione l\'alloro, Olimpico i raggi; senza lega la coppa vuota');
+  /* le coppe (disegni di Gemini, 03/12/2026): un'immagine per lega, WebP con la trasparenza, tutte della stessa misura */
+  const C = i => E('coppaHtml(' + i + ')');
+  const webpInfo = u => { const b = Buffer.from(String(u).split(',')[1] || '', 'base64');
+    return b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP' && b.toString('ascii', 12, 16) === 'VP8X'
+      ? { alfa: !!(b[20] & 0x10), w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) } : null; };
+  const imgC = JSON.parse(E('JSON.stringify(LEGHE_IMG.coppe)')), imgM = JSON.parse(E('JSON.stringify(LEGHE_IMG.manubrio)'));
+  ok(imgC.length === 9 && new Set(imgC).size === 9 && imgC.every(u => { const x = webpInfo(u); return x && x.alfa && x.w === 192 && x.h === 192; }) &&
+     imgM.length === 6 && new Set(imgM).size === 6 && imgM.every(u => { const x = webpInfo(u); return x && x.alfa && x.w === 128 && x.h === 128; }),
+     'coppe e manubri: 9 coppe (192 px) e 6 manubri (128 px), tutte immagini diverse, WebP con lo sfondo trasparente');
+  ok([0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => C(i) === '<img class="coppa l' + i + '" src="' + imgC[i] + '" alt="" draggable="false">') &&
+     /^<svg class="coppa vuota"/.test(C(-1)) && /cp-c/.test(C(-1)) && /cp-b/.test(C(-1)) && !/<img/.test(C(-1)),
+     'coppe: ogni lega la sua immagine; senza lega la coppa vuota tratteggiata (disegnata, coi colori della tavolozza)');
+  ok([[0, 0], [6, 0], [7, 1], [29, 1], [30, 2], [89, 2], [90, 3], [180, 4], [364, 4], [365, 5], [900, 5]].every(([g, k]) => E('serieImg(' + g + ')') === imgM[k]),
+     'serie: il manubrio cambia a ogni tappa (grigio sotto i 7 giorni, poi 7, 30, 90, 180; a 365 quello che brilla)');
   /* serie di costanza (date fisse: l'esempio della nota) */
   const SC = (F, o) => JSON.parse(E('JSON.stringify(serieCostanza(' + J(F) + ',' + J(o) + '))'));
   const F = {}; ['2026-11-02', '2026-11-09', '2026-11-16'].forEach(m => [0, 2, 4].forEach((n, i) => { const x = new Date(m + 'T12:00:00'); x.setDate(x.getDate() + n); const dd = dl(x); F[m + i] = { s: 1, g: 'G' + (i + 1), d: dd, p: 3, v: 1, t: dd }; }));
@@ -7562,7 +7572,8 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   E('showTab("profilo")'); await settle(120);
   const sp = d.querySelector('.serie-pc'), attesi = E('serieCostanza(DOC.scheda.fatti).giorni');
   ok(attesi === 15 + (oggi.getDay() + 6) % 7 && sp && sp.querySelector('.serie-pc__ico b').textContent === String(attesi) && /Serie di costanza/.test(sp.textContent) && sp.querySelector('[data-spieg="costanza"]') &&
-     /--oro-serie:\d+%/.test(sp.getAttribute('style')), 'Profilo: nel profilo aperto la serie di costanza (' + attesi + ' giorni) col manubrio che si fa d\'oro e il suo «?»');
+     sp.querySelector('.serie-pc__ico img.serie-img').getAttribute('src') === imgM[1] && sp.classList.contains('oro'),
+     'Profilo: nel profilo aperto la serie di costanza (' + attesi + ' giorni) col manubrio della tappa dei 7 giorni e il suo «?»');
   E('DOC.scheda.fatti={}; renderProfilo()'); await settle(60);
   ok(!d.querySelector('.serie-pc'), 'Profilo: senza giorni segnati dal telefono il riquadro non c\'è');
   E('DOC.scheda.fatti=' + J(FATTI));
@@ -7624,11 +7635,12 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   T('SCHEDA.collegata=true; SCHEDA.extra=window.__X; SCHEDA.sync={settimana:202649}; avvia()'); await settle(80);
   const punti = [['squat', 'M', 80, 140], ['bench-press', 'F', 62, 55], ['deadlift', 'M', 95, 250], ['pull-up', 'M', 72, 100], ['overhead-press', 'F', 58, 40]];
   ok(punti.every(p => T('legaQuota(' + p.map(x => J(x)).join(',') + ')') === E('legaQuota(' + p.map(x => J(x)).join(',') + ')')) &&
-     [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => T('coppaSvg(' + i + ')') === C(i)),
-     'telefono: le stesse percentuali del PC e le stesse coppe (coppaSvg uguale)');
+     [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => T('coppaHtml(' + i + ')') === C(i)) && [0, 7, 30, 90, 180, 365].every(g => T('serieImg(' + g + ')') === E('serieImg(' + g + ')')),
+     'telefono: le stesse percentuali del PC, le stesse coppe e gli stessi manubri (coppaHtml e serieImg uguali)');
   ok(T('serieCostanza("2026-11-24").giorni') === 23 && T('serieCostanza("2026-12-03").giorni') === 0, 'telefono: la serie di costanza dai giorni mandati dal PC, con la stessa regola (23 giorni / azzerata)');
-  ok(!sd.getElementById('serie-cost').hidden && sd.getElementById('serie-n').textContent === String(T('serieCostanza().giorni')) && sd.querySelector('#serie-riga [data-info="costanza"]'),
-     'telefono: il manubrio col numero dei giorni nella card Allenamento e la riga con la «i»');
+  ok(!sd.getElementById('serie-cost').hidden && sd.getElementById('serie-n').textContent === String(T('serieCostanza().giorni')) && sd.querySelector('#serie-riga [data-info="costanza"]') &&
+     sd.getElementById('serie-img').getAttribute('src') === T('serieImg(serieCostanza().giorni)') && sd.querySelector('#serie-riga img.serie-img'),
+     'telefono: il manubrio della tappa col numero dei giorni nella card Allenamento e la riga con la «i»');
   T('recApri()'); await settle(60);
   const rr = [...sd.querySelectorAll('#rec-lista .rec-riga')], rsq = rr.find(r => /Squat/.test(r.textContent));
   const fv = sd.querySelector('#rec-body a[href*="fitnessvolt.com/strength-standards"]');

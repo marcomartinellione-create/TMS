@@ -1002,13 +1002,16 @@ Bronzo 0,5, Argento 0,75, Oro 0,9, Platino 0,95, Diamante 0,98, Campione 0,995, 
 08b-leghe.js: legaAlzata, legaQuota, legaDi (lega, frazione dentro la lega, punteggio), legaKgPer,
 legaMassimale (la riga dello Storico col sRM più alto), legaRecord (lega col peso del corpo della stessa
 settimana, pesoCorpoScheda, e il sesso del profilo; senza dà no: esercizio, dati, sesso o peso), legaChip,
-coppaSvg (la coppa: Legno liscia, dal Bronzo i manici, dal Platino la stella, dal Campione l'alloro,
-Olimpico i raggi; colori dal CSS .coppa.l0-l8; la stessa funzione è copiata nella pagina del telefono) e
+coppaHtml (la coppa: un'immagine per lega, Legno senza manici, dal Bronzo i manici, dal Platino la stella,
+dal Campione l'alloro, Olimpico i raggi; senza lega la coppa vuota tratteggiata in SVG; la stessa funzione è
+copiata nella pagina del telefono) e
 recFondamentali. SERIE DI COSTANZA: continua finché ogni settimana di calendario ha tanti giorni diversi
 fatti quanti sono i giorni della scheda; la settimana in corso non la rompe finché non è finita; il numero
 sono i giorni dal primo giorno fatto della serie a oggi, riposi compresi (serieCostanza, uguale sul
-telefono); il manubrio passa dal grigio all'oro col logaritmo dei giorni (tutto oro a 365); tappe 7, 30,
-90, 180, 365. Sul PC sta nel riquadro del profilo aperto (serieProfiloHtml, 13b-profilo.js) solo se il
+telefono); il manubrio è un'immagine per tappa (serieImg: grigio sotto i 7 giorni, poi sempre più dorato a 7,
+30, 90 e 180, a 365 brilla). Le immagini di coppe e manubri sono disegni di Gemini (Marco, 03/12/2026):
+tools/leghe/immagini.py li scontorna e li porta alla stessa misura (originali in Doc/grafica-leghe/gemini/,
+risultati in tools/leghe/immagini/*.webp) e genera.js li scrive come LEGHE_IMG accanto a LEGHE_MOD. Sul PC sta nel riquadro del profilo aperto (serieProfiloHtml, 13b-profilo.js) solo se il
 profilo ha giorni segnati; note «?» record-leghe e costanza (anche sul telefono). Dati: il telefono tiene
 un registro dei giorni segnati fatti o tolti (localStorage tms-allen-<slug>, chiave s|giorno|data) e
 manda il gesto all'hub, evento cifrato 'tms-allenamento' {id, chiave, s, g, d, p, v, ora}; il PC lo

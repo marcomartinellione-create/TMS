@@ -172,3 +172,26 @@ ripetizioni e kg; lega, percentuale e punteggio non si salvano mai.
 - US Department of Health and Human Services, Healthy People 2030, obiettivo PA-04.
 - NHS England, Health Survey for England 2021, Part 2: Physical activity.
 - Liftoff, *Strength Standards* (leghe e punteggi): https://liftoffrank.com/research/strength-standards
+
+## 7. Le coppe e i manubri (immagini)
+
+Marco, 03/12/2026: le coppe delle leghe e i manubri della serie di costanza sono disegni fatti con Nano Banana (Gemini).
+
+- **Originali**, a 1024 px su fondo bianco, in `Doc/grafica-leghe/gemini/` (fuori da git):
+  - `coppa-0-legno.jpeg` … `coppa-8-olimpico.jpeg`;
+  - `manubrio-1.jpeg` … `manubrio-6.jpeg`.
+
+  I prompt usati sono in `Doc/grafica-leghe/PROMPT_NANO_BANANA.md`.
+- **Lo script**, `python -I tools/leghe/immagini.py`, fa tre cose:
+  1. **Toglie il fondo.** È fondo il bianco raggiungibile dal bordo, più i buchi di bianco puro dentro i manici. I bordi sfumati, i raggi e l'alone diventano trasparenti togliendo il bianco. I riflessi chiari dentro la coppa restano pieni perché il contorno scuro li chiude.
+  2. **Porta tutto alla stessa misura.**
+     - Coppe: stessa altezza dall'orlo al fondo della base e stessa linea d'appoggio. L'orlo è la prima riga con un tratto pieno largo almeno un quarto del disegno, quindi i raggi sparsi dell'Olimpico non contano.
+     - Manubri: stessa larghezza, centrati.
+  3. **Scrive le immagini e i fogli di prova.**
+     - `immagini/coppa-0.webp` … `coppa-8.webp` (192 px) e `immagini/manubrio-1.webp` … `manubrio-6.webp` (128 px), in git;
+     - i fogli di prova su fondo chiaro, scuro e magenta, in `Doc/grafica-leghe/`.
+- **Dove finiscono.** `npm run leghe` mette le immagini come WebP accanto a `LEGHE_MOD`, sia in `src/dati/06-leghe.js` sia nella pagina del telefono, col nome `LEGHE_IMG = {coppe, manubrio}`. `--verifica` controlla anche queste.
+- **Come si usano.**
+  - `coppaHtml(i)` dà l'immagine della lega `i`. Senza lega dà la coppa vuota tratteggiata, disegnata in SVG coi colori della tavolozza.
+  - `serieImg(d)` dà il manubrio della tappa: sotto i 7 giorni il primo (grigio), poi un disegno nuovo a 7, 30, 90 e 180 giorni, e a 365 quello che brilla.
+- **Per cambiare un disegno:** si sostituisce l'originale in `Doc/grafica-leghe/gemini/`, poi si lanciano `immagini.py` e `npm run leghe`.

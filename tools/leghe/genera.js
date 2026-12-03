@@ -1,7 +1,9 @@
 'use strict';
 /* tools/leghe/genera.js — modello delle leghe dei record (G34).
    Legge SOLO i dati di dati/ e scrive:
-   - la tabella LEGHE_MOD dentro app-android/web/index.html (fra i segni LEGHE:INIZIO e LEGHE:FINE);
+   - la tabella LEGHE_MOD dentro app-android/web/index.html (fra i segni LEGHE:INIZIO e LEGHE:FINE) e in src/dati/06-leghe.js;
+   - accanto, LEGHE_IMG: le coppe delle leghe e i manubri della serie, dalle immagini di immagini/ (le prepara immagini.py
+     dai disegni di Gemini), come WebP dentro la pagina;
    - tools/leghe/MODELLO.md (parametri, bontà dell'adattamento, prove a campione, sensibilità).
    Il metodo è spiegato in LEGGIMI.md. Uso: node tools/leghe/genera.js [--verifica]
    (--verifica non scrive nulla: esce con errore se la pagina non ha la tabella di adesso). */
@@ -185,13 +187,20 @@ function kgPer(alz, sesso, peso, q){ let lo = 1, hi = 1000; for(let k=0; k<60; k
 
 /* ---------- 6. scrittura ---------- */
 const json = JSON.stringify(MOD);
-const blocco = '/*LEGHE:INIZIO — generato da tools/leghe/genera.js, non toccare a mano*/\nconst LEGHE_MOD=' + json + ';\n/*LEGHE:FINE*/';
+// le immagini (Marco, 03/12/2026: coppe e manubri rifatti con Gemini): coppa-0…8 per lega, manubrio-1…6 per tappa della serie
+const IMMAGINI = path.join(QUI, 'immagini');
+const webp = f => 'data:image/webp;base64,' + fs.readFileSync(path.join(IMMAGINI, f)).toString('base64');
+const jsonImg = JSON.stringify({ coppe: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => webp('coppa-' + i + '.webp')),
+  manubrio: [1, 2, 3, 4, 5, 6].map(k => webp('manubrio-' + k + '.webp')) });
+const blocco = '/*LEGHE:INIZIO — generato da tools/leghe/genera.js, non toccare a mano*/\nconst LEGHE_MOD=' + json + ';\nconst LEGHE_IMG=' + jsonImg + ';\n/*LEGHE:FINE*/';
 const pagina = fs.readFileSync(PAGINA, 'utf8');
 const re = /\/\*LEGHE:INIZIO[\s\S]*?\/\*LEGHE:FINE\*\//;
 if(!re.test(pagina)){ console.error('Nella pagina del telefono mancano i segni /*LEGHE:INIZIO…*/ … /*LEGHE:FINE*/'); process.exit(1); }
 const testoPC = '/* Modello delle leghe dei record (G34, Progressi e Profilo): GENERATO da tools/leghe/genera.js, non toccare a mano.\n' +
   '   Metodo in tools/leghe/LEGGIMI.md; la stessa tabella sta nella pagina del telefono. */\n' +
-  'const LEGHE_MOD=' + json + ';\n';
+  'const LEGHE_MOD=' + json + ';\n' +
+  '/* le coppe delle leghe e i manubri della serie (tools/leghe/immagini.py → immagini/*.webp) */\n' +
+  'const LEGHE_IMG=' + jsonImg + ';\n';
 if(VERIFICA){
   if(pagina.match(re)[0] !== blocco){ console.error('La tabella LEGHE_MOD della pagina non è quella di adesso: lancia node tools/leghe/genera.js'); process.exit(1); }
   if(!fs.existsSync(DATI_PC) || fs.readFileSync(DATI_PC, 'utf8') !== testoPC){ console.error('src/dati/06-leghe.js non è quello di adesso: lancia node tools/leghe/genera.js'); process.exit(1); }

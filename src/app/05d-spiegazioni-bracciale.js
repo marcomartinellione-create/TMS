@@ -235,7 +235,7 @@ const SPIEG_BR={
   s:[['Da quali dati',`Dai giorni della scheda che il cliente segna fatti sul telefono (la casella «Giorno completato» oppure, quando il coach chiede lo sforzo della seduta, RPE e minuti scritti). Il telefono manda al PC solo il gesto (quale giorno, quando, fatto o tolto); la serie si ricalcola ogni volta da lì e non si salva.`],
    ['La regola',`Una settimana è completa quando ha tanti giorni diversi fatti quanti sono i giorni della scheda. La serie continua finché ogni settimana è completa; la settimana in corso non la rompe finché non è finita. Se la settimana scorsa non è completa, il numero riparte dai giorni fatti in questa.`],
    ['Esempio svolto',`Scheda di 3 giorni. Il cliente fa i tre giorni lunedì, mercoledì e venerdì per tre settimane di fila, poi questa settimana ha fatto il lunedì e oggi è martedì: la serie comincia dal primo lunedì e dura 3 × 7 + 2 = <b>23 giorni</b>.`],
-   ['Il colore',`Il manubrio passa dal grigio all’oro col logaritmo dei giorni: un terzo a 7 giorni, metà a 30, tutto oro a 365, e da lì brilla. Le tappe segnate sono 7, 30, 90, 180 e 365 giorni.`],
+   ['Il colore',`Il manubrio cambia a ogni tappa: grigio nei primi 6 giorni, poi sempre più dorato a 7, 30, 90 e 180 giorni, e a 365 brilla. Le stesse tappe sono quelle segnate sotto la serie.`],
    ['Limiti',`Conta solo i giorni segnati sul telefono: chi si allena senza segnarli non allunga la serie. I giorni si contano da quando il telefono li segna, quindi la serie comincia con la versione che li ha introdotti.`]],
   b:['Lally P, van Jaarsveld CHM, Potts HWW, Wardle J (2010). How are habits formed: modelling habit formation in the real world. <i>Eur J Soc Psychol</i> 40(6):998–1009.']},
 };

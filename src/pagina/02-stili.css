@@ -742,26 +742,19 @@ table.recu-sett td:first-child{white-space:nowrap}
 .rec-fond .pr-card--vai:hover{border-color:var(--gold-2)}
 .rec-fond .pr-card.is-sel{border-color:var(--orange); box-shadow:0 0 0 1px var(--orange), var(--shadow)}
 .rec-fond .pr-card.is-sel .pr-ex{color:var(--orange)}
-/* la coppa della lega (coppaSvg in 08b-leghe.js): --cp1 corpo, --cp2 riflesso; base e alloro uguali per tutte */
-.coppa{display:block; overflow:visible; --cp-base:var(--ink-2); --cp-lauro:var(--gold-2)}
-.coppa .cp-c{fill:var(--cp1)}
-.coppa .cp-l{fill:none; stroke:var(--cp1); stroke-width:2.6; stroke-linecap:round}
-.coppa .cp-h{fill:none; stroke:var(--cp2); stroke-width:2.2; stroke-linecap:round; opacity:.85}
-.coppa .cp-s{fill:var(--cp2)}
-.coppa .cp-o{fill:var(--ink); opacity:.16}
-.coppa .cp-b{fill:var(--cp-base)}
-.coppa .cp-f{fill:var(--cp-lauro)}
-.coppa .cp-r{stroke:var(--cp1); stroke-width:1.8; stroke-linecap:round; opacity:.7}
+/* la coppa della lega (coppaHtml in 08b-leghe.js): un'immagine per lega; senza lega la coppa vuota tratteggiata */
+.coppa{display:block; object-fit:contain; user-select:none}
 .coppa.vuota .cp-c,.coppa.vuota .cp-b{fill:none; stroke:var(--border-2); stroke-width:1.2; stroke-dasharray:2 2}
-.coppa.l0,.fond-barra.l0{--cp1:var(--ink-3); --cp2:var(--paper-4)}
-.coppa.l1,.fond-barra.l1{--cp1:var(--orange); --cp2:var(--orange-t)}
-.coppa.l2,.fond-barra.l2{--cp1:var(--ink-4); --cp2:var(--paper)}
-.coppa.l3,.fond-barra.l3{--cp1:var(--gold); --cp2:var(--gold-t)}
-.coppa.l4,.fond-barra.l4{--cp1:var(--ok); --cp2:var(--ok-t)}
-.coppa.l5,.fond-barra.l5{--cp1:var(--violet); --cp2:var(--paper-2)}
-.coppa.l6,.fond-barra.l6{--cp1:var(--danger); --cp2:var(--danger-t)}
-.coppa.l7,.fond-barra.l7{--cp1:var(--ink-2); --cp2:var(--paper-3); --cp-base:var(--ember)}
-.coppa.l8,.fond-barra.l8{--cp1:var(--grace); --cp2:var(--gold-t); --cp-base:var(--ember)}
+/* la barra dentro la lega, nel colore della lega */
+.fond-barra.l0{--cp1:var(--ink-3)}
+.fond-barra.l1{--cp1:var(--orange)}
+.fond-barra.l2{--cp1:var(--ink-4)}
+.fond-barra.l3{--cp1:var(--gold)}
+.fond-barra.l4{--cp1:var(--ok)}
+.fond-barra.l5{--cp1:var(--violet)}
+.fond-barra.l6{--cp1:var(--danger)}
+.fond-barra.l7{--cp1:var(--ink-2)}
+.fond-barra.l8{--cp1:var(--grace)}
 /* Corpo: composizione e i tre grafici in una griglia 2×2, quattro riquadri tutti della stessa
    grandezza (righe di pari altezza), compatti, non giganti (2026-11-13, richiesta di Marco) */
 .chart-grid--corpo{grid-auto-rows:1fr}
@@ -843,12 +836,12 @@ tr[data-exrow]{cursor:pointer}
 .lega-pc.l7{background:var(--ink-2); color:var(--paper)}
 .lega-pc.l8{background:linear-gradient(155deg,var(--ember-2),var(--ember)); color:var(--grace); border-color:var(--gold-2)}
 .lega-pc.nd{background:none; color:var(--ink-4); border:1px dashed var(--border-2); font-weight:400; text-transform:none; letter-spacing:0}
-/* G34: serie di costanza nel pannello del profilo aperto: il manubrio si fa d'oro coi giorni (--oro-serie, da 08b-leghe.js) */
+/* G34: serie di costanza nel pannello del profilo aperto: il manubrio si fa d'oro a ogni tappa (serieImg in 08b-leghe.js) */
 .serie-pc{display:flex; align-items:center; gap:12px; padding:9px 10px; margin:0 0 8px; border-radius:var(--r-sm); background:var(--paper-2); border:1px solid var(--border)}
-.serie-pc__ico{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:40px; color:color-mix(in srgb, var(--grace) var(--oro-serie), var(--ink-4))}
-.serie-pc__ico .ic{width:28px; height:28px; fill:currentColor; fill-opacity:.25}
+.serie-pc__ico{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:40px; color:var(--ink-4)}
+.serie-pc__ico .serie-img{display:block; width:34px; height:34px; user-select:none}
+.serie-pc.oro .serie-pc__ico{color:var(--gold-2)}
 .serie-pc__ico b{font-family:var(--font-num); font-size:15px; line-height:1; font-variant-numeric:lining-nums tabular-nums}
-.serie-pc.piena .serie-pc__ico .ic{fill-opacity:.55; filter:drop-shadow(0 0 5px var(--grace))}
 .serie-pc__l{display:flex; flex-direction:column; gap:1px; min-width:0}
 .serie-pc__t{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-3); display:flex; align-items:center; gap:4px}
 .serie-pc__n{font-family:var(--font-num); font-size:17px; color:var(--ember-2)}

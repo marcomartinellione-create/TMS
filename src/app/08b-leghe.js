@@ -40,26 +40,17 @@ function legaRecord(nome, nomeCatalogo){
   const q=legaQuota(alz, sesso, peso, best.m); if(q==null) return {no:'esercizio'};
   const L=legaDi(q), prossima=L.i<LEGHE_NOMI.length-1? legaKgPer(alz, sesso, peso, LEGHE_MOD.soglie[L.i+1]) : 0;
   return {alz:alz, sesso:sesso, peso:peso, m:best.m, scheda:+best.r.scheda||0, q:q, i:L.i, f:L.f, punti:L.punti, prossima:prossima}; }
-/* ── LA COPPA della lega (stessa funzione nella pagina del telefono): più la lega è alta, più la coppa è ricca. Legno una
-      coppa liscia; dal Bronzo i manici; dal Platino la stella; dal Campione l'alloro; Olimpico anche i raggi. I colori
-      vengono dal CSS (.coppa.l0…l8: --cp1 corpo, --cp2 riflesso), così seguono la tavolozza e il tema notte.
-      i < 0 = coppa vuota tratteggiata (nessuna lega). ── */
-function coppaSvg(i){
-  const v=!(i>=0), p=[];
-  if(i>=8) for(let k=0;k<12;k++){ const a=k*Math.PI/6, c=Math.cos(a), s=Math.sin(a);
-    p.push('<line class="cp-r" x1="'+(28+15*c).toFixed(1)+'" y1="'+(19+15*s).toFixed(1)+'" x2="'+(28+21*c).toFixed(1)+'" y2="'+(19+21*s).toFixed(1)+'"/>'); }
-  if(i>=6) for(let k=0;k<6;k++){ const g=130+k*21, a=g*Math.PI/180, x=28+21*Math.cos(a), y=30+21*Math.sin(a), r=g+90-18;
-    p.push('<ellipse class="cp-f" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="3.3" ry="1.5" transform="rotate('+r+' '+x.toFixed(1)+' '+y.toFixed(1)+')"/>',
-      '<ellipse class="cp-f" cx="'+(56-x).toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="3.3" ry="1.5" transform="rotate('+(180-r)+' '+(56-x).toFixed(1)+' '+y.toFixed(1)+')"/>'); }
-  if(i>=1) p.push('<path class="cp-l" d="M16.5 11.5H12.5C10 11.5 9.6 15 11 17.6C12.4 20.3 15 21.8 18 22.6"/><path class="cp-l" d="M39.5 11.5H43.5C46 11.5 46.4 15 45 17.6C43.6 20.3 41 21.8 38 22.6"/>');
-  p.push('<path class="cp-c" d="M16.5 9H39.5V14C39.5 25.5 34.5 31.5 28 31.5C21.5 31.5 16.5 25.5 16.5 14Z"/>',
-    '<rect class="cp-c" x="15" y="6" width="26" height="3.4" rx="1.7"/>',
-    '<path class="cp-c" d="M25.2 31H30.8L30 38H26Z"/>', '<rect class="cp-c" x="23" y="37.5" width="10" height="2.6" rx="1.2"/>');
-  if(!v) p.push('<path class="cp-o" d="M25.2 31H30.8L30 38H26Z"/>', '<path class="cp-h" d="M20 12C20 20 21.6 25.5 24.5 28"/>');
-  if(i>=4) p.push('<path class="cp-s" d="M28 13.4L29.4 16.7L32.9 17L30.2 19.3L31 22.7L28 20.9L25 22.7L25.8 19.3L23.1 17L26.6 16.7Z"/>');
-  p.push('<path class="cp-b" d="M19 41H37L38.5 47H17.5Z"/>', '<rect class="cp-b" x="16" y="47" width="24" height="5" rx="1.2"/>');
-  if(!v) p.push('<rect class="cp-c" x="23.5" y="42.6" width="9" height="2.8" rx=".6"/>');
-  return '<svg class="coppa '+(v? 'vuota' : 'l'+i)+'" viewBox="0 0 56 56" aria-hidden="true">'+p.join('')+'</svg>'; }
+/* ── LA COPPA della lega (stessa funzione nella pagina del telefono). Marco, 03/12/2026: i disegni rifatti con Gemini, uno
+      per lega (più la lega è alta, più la coppa è ricca: Legno senza manici, dal Bronzo i manici, dal Platino la stella, dal
+      Campione l'alloro, Olimpico anche i raggi). Sono in LEGHE_IMG.coppe (src/dati/06-leghe.js): li scontorna e li porta alla
+      stessa misura tools/leghe/immagini.py, li mette nell'app tools/leghe/genera.js. i < 0 = coppa vuota tratteggiata
+      (nessuna lega), disegnata qui coi colori della tavolozza. ── */
+function coppaHtml(i){
+  if(i>=0 && LEGHE_IMG.coppe[i]) return '<img class="coppa l'+i+'" src="'+LEGHE_IMG.coppe[i]+'" alt="" draggable="false">';
+  return '<svg class="coppa vuota" viewBox="2.5 2.8 51 51" aria-hidden="true">'+
+    '<path class="cp-c" d="M16.5 9H39.5V14C39.5 25.5 34.5 31.5 28 31.5C21.5 31.5 16.5 25.5 16.5 14Z"/><rect class="cp-c" x="15" y="6" width="26" height="3.4" rx="1.7"/>'+
+    '<path class="cp-c" d="M25.2 31H30.8L30 38H26Z"/><rect class="cp-c" x="23" y="37.5" width="10" height="2.6" rx="1.2"/>'+
+    '<path class="cp-b" d="M19 41H37L38.5 47H17.5Z"/><rect class="cp-b" x="16" y="47" width="24" height="5" rx="1.2"/></svg>'; }
 /* «più forte di 87 adulti su 100 (uomini di 80 kg)», oltre il 99 % «solo 1 adulto su 400 solleva di più» */
 function legaPopTesto(L){
   const chi=t(L.sesso==='F'? 'donne' : 'uomini')+' '+t('di')+' '+nf(L.peso, 0)+' kg';
@@ -86,7 +77,7 @@ function recFondamentali(exs, filtrato){
     const pross=!conLega? '' : L.prossima? `<div class="fond-pross" title="${esc(t(LEGHE_NOMI[L.i+1])+' '+t('da')+' '+nf(L.prossima,1)+' kg '+t('di massimale')+' · +'+nf(Math.max(0.5, L.prossima-L.m),1)+' kg')}">${esc(t(LEGHE_NOMI[L.i+1]))} <b>${nf(L.prossima,0)}</b> kg · +${nf(Math.max(0.5, L.prossima-L.m),1)}</div>`
       : `<div class="fond-pross">${esc(t('la lega più alta'))}</div>`;
     return `<div class="card pr-card fond-riga${vai?' pr-card--vai':''}${vai&&n===progEx?' is-sel':''}"${att}>
-      <span class="fond-coppa"${conLega? ` title="${esc(legaPopTesto(L))}"` : ''}>${coppaSvg(conLega? L.i : -1)}</span>
+      <span class="fond-coppa"${conLega? ` title="${esc(legaPopTesto(L))}"` : ''}>${coppaHtml(conLega? L.i : -1)}</span>
       <div class="fond-c"><div class="pr-ex">${esc(t(F.label))}</div>
         <div class="fond-num"><span class="pr-val">${r?nf(r.peso,0):'—'}<span>kg</span></span><span class="pr-sub">${sub}</span></div>
         ${conLega? `<div class="fond-barra l${L.i}"><span style="width:${Math.round(Math.min(1, Math.max(0.04, L.f))*100)}%"></span></div>` : ''}</div>
@@ -114,16 +105,17 @@ function serieCostanza(fatti, oggi){
   while(completa(seriePiu(w, -7))) w=seriePiu(w, -7);
   return {giorni:serieGiorniFra(sett[w].primo, oggi)+1, dal:sett[w].primo};
 }
-/* il manubrio diventa via via più dorato, come sul telefono: a 7 giorni un terzo, a 30 metà, a 365 tutto oro */
-function serieOro(d){ return d>0? Math.min(1, Math.log(1+d)/Math.log(366)) : 0; }
+/* il manubrio della serie: sei disegni (LEGHE_IMG.manubrio, rifatti con Gemini il 03/12/2026), dal grigio all'oro che
+   brilla, uno per tappa: grigio sotto i 7 giorni, poi sempre più dorato a 7, 30, 90 e 180, e a 365 brilla (uguale sul telefono) */
+function serieImg(d){ return LEGHE_IMG.manubrio[SERIE_TAPPE.filter(x=>d>=x).length]; }
 /* il riquadro del Profilo (pannello del profilo aperto); compare solo se il profilo ha già giorni segnati dal telefono */
 function serieProfiloHtml(){
   const fatti=(DOC.scheda&&DOC.scheda.fatti)||{}; if(!Object.keys(fatti).length) return '';
-  const S=serieCostanza(fatti), d=S.giorni, prossima=SERIE_TAPPE.find(x=>x>d), oro=Math.round(serieOro(d)*100);
+  const S=serieCostanza(fatti), d=S.giorni, prossima=SERIE_TAPPE.find(x=>x>d);
   const sotto=d? (t('dal')+' '+esc(S.dal.split('-').reverse().join('/'))+(prossima? ' · '+t('prossima tappa')+' '+prossima : ''))
     : t('completa tutti i giorni della settimana per cominciarla');
-  return `<div class="serie-pc${d>=365?' piena':''}" style="--oro-serie:${oro}%">
-    <span class="serie-pc__ico">${ico('manubrio')}<b>${d}</b></span>
+  return `<div class="serie-pc${d>=SERIE_TAPPE[0]?' oro':''}">
+    <span class="serie-pc__ico"><img class="serie-img" src="${serieImg(d)}" alt="" draggable="false"><b>${d}</b></span>
     <span class="serie-pc__l"><span class="serie-pc__t">${t('Serie di costanza')} ${spiegaBtn('costanza', null, true)}</span>
       <span class="serie-pc__n">${d} ${t(d===1? 'giorno' : 'giorni')}</span><span class="serie-pc__s">${sotto}</span></span></div>`;
 }

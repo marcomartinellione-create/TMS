@@ -639,7 +639,7 @@ function spiegaModal(id, dopo){
    </article>
    <div class="modal__actions"><button class="btn btn--ember" id="spieg-ok">${dopo?t('◂ Torna al grafico'):t('Chiudi')}</button></div>`);
   const m=document.getElementById('modal'); if(m){ m.style.maxWidth='780px'; m.scrollTop=0; }
-  if(m && typeof coppaSvg==='function') m.querySelectorAll('[data-coppa]').forEach(el=>{ el.innerHTML=coppaSvg(+el.getAttribute('data-coppa')); });   /* G34: le coppe delle leghe */
+  if(m && typeof coppaHtml==='function') m.querySelectorAll('[data-coppa]').forEach(el=>{ el.innerHTML=coppaHtml(+el.getAttribute('data-coppa')); });   /* G34: le coppe delle leghe */
   const ok=document.getElementById('spieg-ok');
   if(ok) ok.onclick=()=>{ if(dopo==='bilanciamento') bilanciamentoModal(); else if(dopo==='progressione' && typeof progRiapri==='function' && _prog) progRiapri(); else closeModal(); };
 }

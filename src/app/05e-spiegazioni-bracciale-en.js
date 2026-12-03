@@ -219,7 +219,7 @@ const SPIEG_BR_EN={
   s:[['Which data',`The program days the client marks done on the phone (the «Day completed» box or, when the coach asks for session effort, RPE and minutes filled in). The phone sends the PC only the gesture (which day, when, done or undone); the streak is recomputed from there every time and is not saved.`],
    ['The rule',`A week is complete when it has as many different days done as the program has days. The streak goes on while every week is complete; the current week does not break it until it is over. If last week is not complete, the number restarts from the days done this week.`],
    ['Worked example',`A 3-day program. The client does the three days on Monday, Wednesday and Friday for three weeks in a row; this week they did Monday and today is Tuesday: the streak starts from the first Monday and lasts 3 × 7 + 2 = <b>23 days</b>.`],
-   ['The colour',`The dumbbell goes from grey to gold with the logarithm of the days: a third at 7 days, half at 30, fully gold at 365, and from there it shines. The milestones shown are 7, 30, 90, 180 and 365 days.`],
+   ['The colour',`The dumbbell changes at every milestone: grey for the first 6 days, then more and more golden at 7, 30, 90 and 180 days, and at 365 it shines. These are the same milestones shown under the streak.`],
    ['Limits',`Only days marked on the phone count: training without marking them does not extend the streak. Days are counted from when the phone marks them, so the streak starts with the version that introduced them.`]],
   b:['Lally P, van Jaarsveld CHM, Potts HWW, Wardle J (2010). How are habits formed: modelling habit formation in the real world. <i>Eur J Soc Psychol</i> 40(6):998–1009.']},
 };
