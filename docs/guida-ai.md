@@ -1014,13 +1014,17 @@ festa a tutto schermo (festaApri, festaLegaHtml; le altre leghe salite elencate 
 nell'elenco dei record (REC_NUOVE, legaBoxSale); la serie che arriva a una tappa → festa del manubrio
 (festaTappaHtml); la serie che sale di una settimana → avviso in basso (serieAvviso). Con «riduci animazioni»
 si vede subito l'immagine finale. Sul PC il manubrio della serie fa un «curl» quando la serie sale mentre l'app è aperta (SERIE_VISTE). Leghe nuove
-sul PC: per ogni fondamentale si ricorda fino a quale settimana dello Storico le leghe sono state viste (localStorage
-tms-leghe-viste, «profilo|esercizio» → codice della settimana: un segno dell'interfaccia, non un risultato; la lega di
-allora si ricalcola con legaRecord(nome, nomeCatalogo, fino)); se adesso è più alta la riga mostra la coppa nascosta
+sul PC: per ogni fondamentale si ricorda la serie record già vista (localStorage tms-leghe-viste, «profilo|esercizio» →
+legaVistaCopia, la copia della serie com'è scritta nello Storico: settimana, kg, ripetizioni, RIR; {} se allora non c'era
+nessuna serie; un segno dell'interfaccia fatto di dati scritti, non un risultato; la sua lega si ricalcola ogni volta con
+legaRecord(nome, nomeCatalogo, 0, legaVistaBest(nome, segno)), e il vecchio segno numerico, un codice di settimana, vale
+come la serie migliore fino a lì); se adesso è più alta, per una settimana nuova o per una serie corretta nella stessa
+settimana, la riga mostra la coppa nascosta
 (la sagoma col «?»), «Nuova lega» e il titolo del riquadro quante sono (FOND_NASCOSTE); il clic (fondClic) segna la
-lega vista e apre la riga col passaggio di lega (FOND_ANIMA.svela: la coppa nascosta trema, lampo, la nuova, la lega di
-prima lascia il posto alla nuova, «Nuova lega ✦ prima → nuova»). Senza segno si parte dall'ultima settimana, senza
-notifiche. Gli effetti crescono con la lega (LEGA_FX, uguale sul telefono: stelline, strati di raggi, anelli,
+serie di adesso come vista e apre la riga col passaggio di lega (FOND_ANIMA.svela: la coppa nascosta trema, lampo, la
+nuova, la lega di prima lascia il posto alla nuova, «Nuova lega ✦ prima → nuova»). Senza segno si ricorda la serie di
+adesso, senza notifiche; un fondamentale ancora senza serie parte da {} e la sua prima lega si scopre con la coppa
+nascosta. Gli effetti crescono con la lega (LEGA_FX, uguale sul telefono: stelline, strati di raggi, anelli,
 scintille, passaggi del riflesso, scossa; colore della lega con le classi lv0…lv8): vetrina del PC, vetrina e festa del
 telefono (le tappe della serie con TAPPA_LIV). Il clic su una riga dei
 fondamentali (data-rec-fond) la apre o la chiude (FOND_APERTO, in memoria): la coppa grande in una vetrina coi raggi

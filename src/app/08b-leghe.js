@@ -28,13 +28,14 @@ function legaKgPer(alz, sesso, peso, q){ let lo=1, hi=1500; for(let k=0;k<50;k++
 /* la lega del record di un esercizio su tutto il percorso (come le card dei record): la serie dello Storico col massimale
    stimato più alto sul carico vero (sRM: corpo dell'epoca + zavorra per trazioni e dip), confrontata con gli adulti
    del peso del corpo di quella settimana. Torna {no:'esercizio'|'dati'|'sesso'|'peso'} se la lega non si può dare.
-   Con «fino» (codice di una settimana) conta solo lo Storico fino a quella settimana: la lega di allora, ricalcolata. */
+   Con «fino» (codice di una settimana) conta solo lo Storico fino a quella settimana: la lega di allora, ricalcolata.
+   Con «visto» ({m, r} di legaVistaBest, o null) la lega di quella serie invece della migliore dello Storico. */
 function legaMassimale(nome, fino){ let best=null;
   (DOC.storico||[]).forEach(r=>{ if(!r || r.esercizio!==nome || !candidatoRecord(r) || (fino && +r.scheda>fino)) return; const m=sRM(r); if(m>0 && (!best || m>best.m)) best={m:m, r:r}; });
   return best; }
-function legaRecord(nome, nomeCatalogo, fino){
+function legaRecord(nome, nomeCatalogo, fino, visto){
   const alz=legaAlzata(nome)||legaAlzata(nomeCatalogo); if(!alz) return {no:'esercizio'};
-  const best=legaMassimale(nome, fino); if(!best) return {no:'dati'};
+  const best=visto!==undefined? visto : legaMassimale(nome, fino); if(!best) return {no:'dati'};
   const sx=DOC.dati_utente&&DOC.dati_utente.sesso, sesso=(sx==='M'||sx==='F')? sx : '';
   if(!sesso) return {no:'sesso', m:best.m};
   const peso=pesoCorpoScheda(best.r.scheda); if(!(peso>0)) return {no:'peso', m:best.m};
@@ -73,16 +74,27 @@ function legaChip(L){
       seguono il filtro (un massimale è un massimale); un clic porta l'esercizio nel grafico della progressione accanto. ── */
 /* ── LE LEGHE NUOVE (Marco, 03/12/2026: «su pc quando si passa di coppa nella sezione Fondamentali · record e lega, si vede
       una piccola notifica con la coppa nascosta, all'apertura avvia l'animazione di passaggio di lega con il reveal della
-      nuova lega»). Per ogni fondamentale si ricorda fino a quale settimana dello Storico le leghe sono già state viste
-      (localStorage tms-leghe-viste: «profilo|esercizio» → codice della settimana). È un segno dell'interfaccia, come il
-      tema, non un risultato: la lega di allora si RICALCOLA ogni volta dallo Storico fino a quella settimana (legaRecord
-      con «fino»). Se adesso la lega è più alta, la riga mostra la coppa nascosta e «Nuova lega» (e il titolo del riquadro
-      quante sono) finché non la si apre; aprendola parte il passaggio di lega e la settimana vista diventa l'ultima.
-      Senza segno (la prima volta) si parte dall'ultima settimana, senza notifiche. ── */
+      nuova lega»). Per ogni fondamentale si ricorda la serie record già vista (localStorage tms-leghe-viste:
+      «profilo|esercizio» → la copia della serie com'è scritta nello Storico: settimana, kg, ripetizioni, RIR; {} se allora
+      non c'era nessuna serie). È un segno dell'interfaccia, come il tema, fatto di dati scritti e non di risultati: la lega
+      di quella serie si RICALCOLA ogni volta (legaRecord con «visto»). Se adesso la lega è più alta, che sia per una
+      settimana nuova o per una serie corretta nella stessa settimana (Marco, 03/12/2026: «sto provando con un profilo di
+      prova ma non vedo il trofeo nascosto»), la riga mostra la coppa nascosta e «Nuova lega» (e il titolo del riquadro
+      quante sono) finché non la si apre; aprendola parte il passaggio di lega e la serie vista diventa quella di adesso.
+      Senza segno (la prima volta) si ricorda la serie di adesso, senza notifiche: un fondamentale ancora senza serie parte
+      da {}, e la sua prima lega si scopre con la coppa nascosta. Il segno di prima (il codice di una settimana) vale come
+      la serie migliore fino a quella settimana. ── */
 const LEGHE_VISTE_K='tms-leghe-viste', SERIE_VISTE={};
 function legheViste(){ try{ const v=JSON.parse(localStorage.getItem(LEGHE_VISTE_K)||'{}'); return (v && typeof v==='object')? v : {}; }catch(e){ return {}; } }
 function legheVisteScrivi(V){ try{ localStorage.setItem(LEGHE_VISTE_K, JSON.stringify(V)); }catch(e){} }
-function storicoUltima(){ let u=0; (DOC.storico||[]).forEach(r=>{ const s=+(r && r.scheda)||0; if(s>u) u=s; }); return u; }
+/* la copia da ricordare di una serie dello Storico, coi campi come sono scritti ({} senza serie) */
+function legaVistaCopia(r){ return r? {s:+r.scheda||0, peso:+r.peso||0, rip:+r.rip||0, rir:(r.rir==null || r.rir==='')? null : +r.rir} : {}; }
+/* la serie vista di nuovo come riga dello Storico, col massimale ricalcolato ({m, r}), o null se allora non c'era */
+function legaVistaBest(nome, v){
+  if(typeof v==='number') return v>0? legaMassimale(nome, v) : null;
+  if(!v || typeof v!=='object') return null;
+  const r={esercizio:nome, scheda:+v.s||0, peso:+v.peso||0, rip:+v.rip||0, rir:v.rir}, m=candidatoRecord(r)? sRM(r) : 0;
+  return m>0? {m:m, r:r} : null; }
 /* l'effetto cresce con la lega (Marco, 03/12/2026: «vorrei che ci fosse una differenziazione per le diverse coppe»; uguale
    nella pagina del telefono): s stelline, r strati di raggi, a anelli che si allargano, k scintille sulla coppa, l passaggi
    del riflesso, x la scossa all'arrivo. Il colore di raggi, alone e anelli è quello della lega (classi lv0…lv8). */
@@ -149,18 +161,18 @@ function fondVola(da){
 function fondClic(c){
   const fo=c.dataset.recFond; if(!fo) return null;
   const k=activeProfile+'|'+fo, cp=c.querySelector('.fond-coppa .coppa'), q=cp? cp.getBoundingClientRect() : null;
-  if(FOND_NASCOSTE[k]!=null){ const V=legheViste(); V[k]=storicoUltima(); legheVisteScrivi(V); FOND_APERTO=k; FOND_ANIMA={k:k, svela:FOND_NASCOSTE[k]}; }
+  if(FOND_NASCOSTE[k]!=null){ const V=legheViste(), b=legaMassimale(fo); V[k]=legaVistaCopia(b && b.r); legheVisteScrivi(V); FOND_APERTO=k; FOND_ANIMA={k:k, svela:FOND_NASCOSTE[k]}; }
   else { FOND_APERTO= FOND_APERTO===k? '' : k; FOND_ANIMA= FOND_APERTO? {k:k, svela:null} : null; }
   return (q && q.width)? {x:q.left+q.width/2, y:q.top+q.height/2, w:q.width} : null; }
 function recFondamentali(exs, filtrato){
   const A=FOND_ANIMA; FOND_ANIMA=null; FOND_NASCOSTE={};
-  const V=legheViste(), ult=storicoUltima(); let cambia=false;
+  const V=legheViste(); let cambia=false;
   const righe=MAINLIFTS.map(F=>{ const n=nomeAttuale(F.nome), r=realMax(n), vai=exs.includes(n), L=legaRecord(n, F.nome), conLega=!!(L && !L.no), kv=activeProfile+'|'+n, ora=conLega? L.i : -1;
-    /* la lega nuova da scoprire: quella di adesso sopra quella ricalcolata fino all'ultima settimana vista */
+    /* la lega nuova da scoprire: quella di adesso sopra quella della serie record vista l'ultima volta */
+    const bOra=legaMassimale(n), copia=legaVistaCopia(bOra && bOra.r);
     let prima=-1, nasc=false;
-    if(V[kv]==null){ V[kv]=ult; cambia=true; }
-    else if(+V[kv]<ult){ if(conLega){ const Lp=legaRecord(n, F.nome, +V[kv]); prima=(Lp && !Lp.no)? Lp.i : -1; nasc=L.i>prima; }
-      if(!nasc){ V[kv]=ult; cambia=true; } }
+    if(V[kv]!=null && conLega){ const Lp=legaRecord(n, F.nome, 0, legaVistaBest(n, V[kv])); prima=(Lp && !Lp.no)? Lp.i : -1; nasc=L.i>prima; }
+    if(!nasc && JSON.stringify(V[kv])!==JSON.stringify(copia)){ V[kv]=copia; cambia=true; }
     if(nasc) FOND_NASCOSTE[kv]=prima;
     const aperta=!!r && !nasc && FOND_APERTO===kv, mio=!!(A && A.k===kv), an=aperta && mio && !fondFermo(), svela=(aperta && mio && A.svela!=null)? A.svela : null, sv=an && svela!=null, fx=fxLega(ora);
     const tit=nasc? t('Nuova lega! Clicca per scoprirla') : !r? t('Mostra la progressione di questo esercizio nel grafico qui sotto') : vai? t('Apre i dettagli del record e mostra la progressione nel grafico qui sotto') : t('Apre i dettagli del record (nessuna serie di questo esercizio nei dati scelti)');

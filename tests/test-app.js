@@ -2937,7 +2937,9 @@ console.log('--- T10: avvisi e conferme in stile app, pannelli laterali ---');
     w.eval('DOC.storico=' + JSON.stringify(w1) + '; renderProgressi();');
     ok(/Servono almeno due settimane salvate/.test(d.querySelector('#panel-progressi .prog-reale').textContent) && d.querySelector('#panel-progressi .rec-box'),
        'Progresso reale: con una settimana sola il riquadro lo dice e il resto della pagina c\'è');
-    w.eval('DOC.storico=_st; if(_ps===undefined) delete DOC.dati_utente.progSet; else DOC.dati_utente.progSet=_ps;');
+    /* lo Storico finto qui sopra ha fatto ricordare serie record più leggere (tms-leghe-viste): rimesso quello vero, le
+       righe dei fondamentali mostrerebbero la coppa nascosta, quindi si riparte senza segno */
+    w.eval('DOC.storico=_st; if(_ps===undefined) delete DOC.dati_utente.progSet; else DOC.dati_utente.progSet=_ps; localStorage.removeItem("tms-leghe-viste");');
     const primaSt = w.eval('JSON.stringify(DOC.storico)'), primaU = w.eval('JSON.stringify(DOC.dati_utente)');
     w.eval('renderProgressi()');
     ok(w.eval('JSON.stringify(DOC.storico)') === primaSt && w.eval('JSON.stringify(DOC.dati_utente)') === primaU,
@@ -7607,9 +7609,11 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   ok(sq.dataset.recEx === 'Squat con bilanciere' && /qui sotto/.test(sq.getAttribute('title')), 'Progressi: la riga porta l\'esercizio nel grafico della progressione (come le card di prima)');
   { const iSq = E('legaRecord("Squat con bilanciere").i'), riga = () => [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')].find(r => /Squat/.test(r.querySelector('.pr-ex').textContent));
     /* la lega nuova da scoprire (Marco, 03/12/2026: «si vede una piccola notifica con la coppa nascosta, all'apertura avvia l'animazione di passaggio di lega») */
-    const kS = E('activeProfile+"|"+nomeAttuale("Squat con bilanciere")'), ult = E('storicoUltima()');
-    ok(ult > 0 && E('legheViste()[' + J(kS) + ']') === ult && !d.querySelector('#panel-progressi .fond-riga.nascosta') && !d.querySelector('#panel-progressi .fond-notif'),
-       'Progressi: la prima volta le leghe si segnano viste fino all\'ultima settimana dello Storico, senza notifiche');
+    const kS = E('activeProfile+"|"+nomeAttuale("Squat con bilanciere")'), copiaOra = E('JSON.stringify(legaVistaCopia(legaMassimale(nomeAttuale("Squat con bilanciere")).r))'), vista = () => E('JSON.stringify(legheViste()[' + J(kS) + '])');
+    const bS = JSON.parse(E('JSON.stringify(legaMassimale(nomeAttuale("Squat con bilanciere")).r)'));
+    ok(copiaOra === JSON.stringify({ s: +bS.scheda, peso: +bS.peso, rip: +bS.rip, rir: (bS.rir == null || bS.rir === '') ? null : +bS.rir }) && vista() === copiaOra &&
+       !d.querySelector('#panel-progressi .fond-riga.nascosta') && !d.querySelector('#panel-progressi .fond-notif'),
+       'Progressi: la prima volta si ricorda la serie record di adesso, copiata com\'è scritta nello Storico (settimana, kg, ripetizioni, RIR), senza notifiche');
     const settS = JSON.parse(E('JSON.stringify([...new Set(DOC.storico.filter(r=>r.esercizio===nomeAttuale("Squat con bilanciere")).map(r=>+r.scheda))].sort((a,b)=>a-b))'));
     const wP = settS.filter(c => { const L = JSON.parse(E('JSON.stringify(legaRecord(nomeAttuale("Squat con bilanciere"), "Squat con bilanciere", ' + c + '))')); return !L.no && L.i < iSq; }).pop();
     const iP = wP ? E('legaRecord(nomeAttuale("Squat con bilanciere"), "Squat con bilanciere", ' + wP + ').i') : -9;
@@ -7618,7 +7622,7 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
       ok(wP && s3.classList.contains('nascosta') && s3.querySelector('.fond-coppa .coppa.l' + iSq) && s3.querySelector('.fond-coppa .fv-q') && s3.querySelector('.fond-notifica') && /Nuova lega/.test(s3.querySelector('.fond-d').textContent) &&
          !s3.querySelector('.fond-d .lega-pc.l' + iSq) && !s3.querySelector('.fond-pross') && !s3.querySelector('.fond-c .fond-barra') && !s3.querySelector('.fond-coppa').hasAttribute('title') && /Clicca per scoprirla/.test(s3.getAttribute('title')) &&
          /1 nuova lega/.test(h.textContent) && E('FOND_NASCOSTE[' + J(kS) + ']') === iP,
-         'Progressi: la lega salita dopo l\'ultima settimana vista → la coppa nascosta (la sagoma col «?»), «Nuova lega» al posto della lega e «1 nuova lega» nel titolo del riquadro'); }
+         'Progressi: il segno di prima (una settimana) vale come la serie migliore fino a lì; la lega salita dopo → la coppa nascosta (la sagoma col «?»), «Nuova lega» al posto della lega e «1 nuova lega» nel titolo del riquadro'); }
     E('renderProgressi()'); await settle(100);
     ok(riga().classList.contains('nascosta'), 'Progressi: la coppa resta nascosta finché non la si apre');
     riga().click(); await settle(100);
@@ -7626,10 +7630,29 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
       ok(a.classList.contains('aperta') && a.classList.contains('anima') && a.classList.contains('svela') && !a.classList.contains('nascosta') &&
          a.querySelector('.fv-mistero .coppa.l' + iSq) && a.querySelector('.fv-lampo') && a.querySelector('.fv-volo.fv-rivela .coppa.l' + iSq) &&
          a.querySelector('.fv-chip-v.l' + iP) && a.querySelector('.fv-chip-n .lega-pc.l' + iSq) && tx.indexOf('Nuova lega ✦ ' + E('t(LEGHE_NOMI[' + iP + '])') + ' → ' + E('t(LEGHE_NOMI[' + iSq + '])')) >= 0 &&
-         E('legheViste()[' + J(kS) + ']') === ult && !d.querySelector('#panel-progressi .fond-notif') && E('Object.keys(FOND_NASCOSTE).length') === 0,
+         vista() === copiaOra && !d.querySelector('#panel-progressi .fond-notif') && E('Object.keys(FOND_NASCOSTE).length') === 0,
          'Progressi: aprendo la riga parte il passaggio di lega (la coppa nascosta, il lampo, quella nuova, «Nuova lega ✦ ' + E('t(LEGHE_NOMI[' + iP + '])') + ' → ' + E('t(LEGHE_NOMI[' + iSq + '])') + '») e la lega si segna vista'); }
     E('renderProgressi()'); await settle(100);
     ok(riga().classList.contains('aperta') && !riga().classList.contains('svela') && !riga().querySelector('.fv-kicker') && !riga().classList.contains('nascosta'), 'Progressi: ridisegnando, il passaggio di lega non riparte');
+    /* una serie corretta nella stessa settimana vale come una settimana nuova (Marco, 03/12/2026: «sto provando con un profilo di prova ma non vedo il trofeo nascosto») */
+    { const segna = v => E('(function(){ const V=legheViste(); V[' + J(kS) + ']=' + JSON.stringify(v) + '; legheVisteScrivi(V); renderProgressi(); })()');
+      const leggera = { s: +bS.scheda, peso: 40, rip: +bS.rip, rir: null };
+      const iL = E('legaRecord(nomeAttuale("Squat con bilanciere"), "Squat con bilanciere", 0, legaVistaBest(nomeAttuale("Squat con bilanciere"), ' + JSON.stringify(leggera) + ')).i');
+      segna(leggera); await settle(100);
+      ok(iL >= 0 && iL < iSq && riga().classList.contains('nascosta') && E('FOND_NASCOSTE[' + J(kS) + ']') === iL && vista() === JSON.stringify(leggera),
+         'Progressi: la serie vista era di 40 kg nella stessa settimana del record di adesso (una serie corretta, nessuna settimana nuova) → la coppa nascosta, e il segno resta finché non la si apre');
+      segna({}); await settle(100);
+      ok(riga().classList.contains('nascosta') && E('FOND_NASCOSTE[' + J(kS) + ']') === -1, 'Progressi: un fondamentale che l\'ultima volta non aveva serie ({}) → anche la prima lega si scopre con la coppa nascosta');
+      riga().click(); await settle(100);
+      { const a = riga(), k = a.querySelector('.fv-kicker'), tx = k ? k.textContent.replace(/\s+/g, ' ') : '';
+        ok(a.classList.contains('svela') && !a.querySelector('.fv-chip-v') && a.querySelector('.fv-chip-n .lega-pc.l' + iSq) && tx.indexOf('Nuova lega ✦ ' + E('t(LEGHE_NOMI[' + iSq + '])')) >= 0 && tx.indexOf('→') < 0 && vista() === copiaOra,
+           'Progressi: la prima lega si scopre senza «prima → nuova» (solo «Nuova lega ✦ ' + E('t(LEGHE_NOMI[' + iSq + '])') + '») e si ricorda la serie di adesso'); }
+      segna({ s: +bS.scheda, peso: 400, rip: +bS.rip, rir: null }); await settle(100);
+      ok(!riga().classList.contains('nascosta') && vista() === copiaOra, 'Progressi: se la serie vista era più pesante di quella di adesso (corretta al ribasso) niente coppa nascosta e si ricorda quella di adesso');
+      segna(0); await settle(100);
+      ok(riga().classList.contains('nascosta') && E('FOND_NASCOSTE[' + J(kS) + ']') === -1, 'Progressi: il vecchio segno 0 (profilo vuoto) vale come nessuna serie, non come «tutto lo Storico»');
+      E('(function(){ const V=legheViste(); V[' + J(kS) + ']=' + copiaOra + '; legheVisteScrivi(V); FOND_APERTO=""; renderProgressi(); })()'); await settle(100);
+      ok(!riga().classList.contains('nascosta') && !d.querySelector('#panel-progressi .fond-notif'), 'Progressi: con la serie di adesso già vista nessuna notifica'); }
     /* l'effetto cresce con la lega (Marco, 03/12/2026: «vorrei che ci fosse una differenziazione per le diverse coppe») */
     { const n = (h, re) => (h.match(re) || []).length, h0 = E('fondCoppaGrande(0, true, null)'), h3 = E('fondCoppaGrande(3, true, null)'), h8 = E('fondCoppaGrande(8, true, null)');
       ok(!/fv-raggi|fv-stella|fx-anello/.test(h0) && n(h3, /fv-stella/g) === 10 && n(h3, /class="fv-raggi/g) === 1 && n(h3, /fx-anello/g) === 1 &&
