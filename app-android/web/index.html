@@ -232,6 +232,34 @@
  .rec-graf text{font-family:var(--sans);font-size:10px;fill:var(--ink-3)}
  .rec-fonte{font-size:11.5px;color:var(--ink-4);line-height:1.45;margin:6px 2px 12px}
  .rec-fonte a{color:var(--ink-3)}
+ /* la vetrina del record (recVetrina): la coppa grande coi raggi in cima al dettaglio; con .anima (dopo il tocco sulla
+    riga) la coppa vola e si ingrandisce, poi raggi, riflesso, stelline, la lega che salta e le righe che salgono */
+ .rec-testa.rec-vetrina{flex-direction:column;gap:8px;text-align:center;margin:2px 0 12px}
+ .rec-vetrina .rec-l{align-items:center}
+ .rec-vetrina .rec-n{font-size:24px}
+ .lega-c.grande.rv-c{width:auto;gap:8px}
+ .rv-scena{position:relative;display:block;width:136px;height:136px}
+ .rv-raggi{position:absolute;left:50%;top:50%;width:250px;height:250px;margin:-125px 0 0 -125px;border-radius:50%;pointer-events:none;
+   background:repeating-conic-gradient(from 0deg,rgba(232,196,90,.3) 0 9deg,transparent 9deg 24deg);
+   -webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%)}
+ .rv-volo{position:absolute;inset:4px;display:block}
+ .lega-c.grande.rv-c .coppa{width:100%;height:100%}
+ .rv-lucido{position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,250,235,.85) 50%,transparent 62%);background-size:300% 100%;background-position:160% 0;
+   -webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;mask-size:contain;mask-repeat:no-repeat;mask-position:center;animation:fe-lucido 900ms 700ms ease-in-out both}
+ .rv-stelle{position:absolute;left:50%;top:50%}
+ .rv-c .lega{width:auto;min-width:112px;font-variant-numeric:tabular-nums}
+ .rv-barra{margin:8px 0 2px}
+ .rv-traccia{display:block;height:6px;border-radius:3px;background:var(--carta-3);overflow:hidden}
+ .rv-traccia i{display:block;height:100%;width:var(--a2);border-radius:3px;background:var(--oro)}
+ .rv-barra-r{display:flex;justify-content:space-between;gap:10px;margin-top:4px;font-size:11.5px;color:var(--ink-3)}
+ .rec-vetrina.anima .rv-raggi{animation:rv-raggi 2200ms 250ms ease-out both}
+ .rec-vetrina.anima .rv-c .lega{animation:fe-pill 420ms 380ms cubic-bezier(.2,.7,.3,1) both}
+ .rec-vetrina.anima .rec-l>*{animation:fe-su 420ms 520ms cubic-bezier(.2,.7,.3,1) both}
+ .rec-vetrina.anima .rec-l>:nth-child(2){animation-delay:600ms}
+ .rec-vetrina.anima .rec-l>:nth-child(3){animation-delay:680ms}
+ .rec-vetrina.anima~.rec-pop,.rec-vetrina.anima~.rv-barra{animation:fe-su 420ms 760ms cubic-bezier(.2,.7,.3,1) both}
+ .rec-vetrina.anima~.rv-barra i{animation:fe-riempi 800ms 950ms cubic-bezier(.2,.7,.3,1) both}
+ @keyframes rv-raggi{from{opacity:0;transform:rotate(-40deg) scale(.6)}to{opacity:1;transform:none}}
  /* ── FESTE (Marco, 03/12/2026: animazioni di coppe e serie, dai video di Doc/grafica-leghe/animazioni): la festa a tutto
     schermo della nuova lega e della nuova tappa della serie, l'avviso della settimana completata, la coppa che gira
     nell'elenco dei record. Colori e forme dell'app: il fondo è quello della barra in alto. ── */
@@ -1518,7 +1546,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.20';
+const CVER='5.21';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3011,6 +3039,7 @@ function legaBoxSale(da, L){
       stimato più alto: dalla storia mandata dal PC, una serie per settimana, più quello che ha scritto in questa settimana),
       la lega (tools/leghe/LEGGIMI.md) e, toccandolo, l'andamento del massimale nel tempo. ── */
 let REC_SEL='', REC_SCEGLI=false, REC_CERCA='';
+var REC_ANIMA=null;   /* il tocco su una riga dei record: da dove parte la coppa della vetrina (si usa una volta sola) */
 function recKey(){ return 'tms-rec-'+(((SCHEDA&&SCHEDA.profilo)||{}).slug||'cliente'); }
 function recLeggi(){ try{ const o=JSON.parse(localStorage.getItem(recKey())||'null'); if(o && Array.isArray(o.sel)) return o; }catch(e){} return null; }
 function recScrivi(o){ try{ localStorage.setItem(recKey(), JSON.stringify(o)); }catch(e){} }
@@ -3132,25 +3161,51 @@ function renderRec(){
   h+='<button type="button" class="btn-lite" id="rec-scegli">'+ico('matita')+esc(tt('Scegli gli esercizi'))+'</button>';
   h+=recFonte();
   box.innerHTML=h;
-  box.querySelectorAll('[data-rec-apri]').forEach(b=>{ b.onclick=()=>{ REC_SEL=b.getAttribute('data-rec-apri'); navEntra(); renderRec(); }; });
+  box.querySelectorAll('[data-rec-apri]').forEach(b=>{ b.onclick=()=>{ const c=b.querySelector('.lc-n .coppa')||b.querySelector('.coppa'), r=c? c.getBoundingClientRect() : null;
+    REC_SEL=b.getAttribute('data-rec-apri'); REC_ANIMA={n:REC_SEL, r:(r && r.width)? {x:r.left+r.width/2, y:r.top+r.height/2, w:r.width} : null};   /* da dove parte la coppa */
+    navEntra(); renderRec(); }; });
   $('rec-scegli').onclick=()=>{ REC_SCEGLI=true; REC_CERCA=''; navEntra(); renderRec(); };
 }
 function recFonte(){ return '<p class="rec-fonte">'+esc(tt('Leghe e punteggi come Liftoff; percentuali dal modello della popolazione del TMS su dati'))+
   ' <a href="https://fitnessvolt.com/strength-standards/" target="_blank" rel="noopener">Powered by FitnessVolt</a> (CC BY 4.0), OpenPowerlifting, Cooper Institute.</p>'; }
+/* ── LA VETRINA DEL RECORD (Marco, 03/12/2026: «quando si clicca su un record… espande il trofeo con i dettagli del record ed
+      una piccola animazione»). In cima al dettaglio la coppa grande coi raggi, la lega col punteggio, il massimale e la barra
+      verso la lega dopo. Dopo il tocco sulla riga (REC_ANIMA, una volta sola) la coppa vola dalla riga e si ingrandisce
+      (recVola), passa un riflesso, escono le stelline, il punteggio conta fino al suo valore e le righe salgono. Con «riduci
+      animazioni» si vede subito l'immagine finale. Niente si salva. ── */
+function recVetrina(L, an){
+  const con=!!(L && !L.no), src=con? LEGHE_IMG.coppe[L.i] : '';
+  return '<span class="lega-c grande rv-c"><span class="rv-scena">'+(con? '<span class="rv-raggi"></span>' : '')+
+    '<span class="rv-volo">'+coppaHtml(con? L.i : -1)+(an && src? '<span class="rv-lucido" style="-webkit-mask-image:url('+src+');mask-image:url('+src+')"></span>' : '')+'</span>'+
+    (an && con? '<span class="rv-stelle">'+festaStelle(10, 80, 520, 13)+'</span>' : '')+'</span>'+
+    (con? '<span class="lega l'+L.i+'">'+esc(tt(LEGHE_NOMI[L.i]))+'<small class="rv-punti">'+L.punti+'</small></span>' : '<span class="lega nd">'+esc(tt('senza lega'))+'</span>')+'</span>'; }
+function recVola(box, da, L){
+  try{ window.scrollTo(0,0); }catch(e){}
+  const v=box.querySelector('.rv-volo'); if(!v || typeof v.animate!=='function') return;
+  const q=v.getBoundingClientRect(), molla={duration:560, easing:'cubic-bezier(.3,1.3,.5,1)'};
+  if(da && q.width) v.animate([{transform:'translate('+(da.x-q.left-q.width/2).toFixed(1)+'px,'+(da.y-q.top-q.height/2).toFixed(1)+'px) scale('+(da.w/q.width).toFixed(3)+')'}, {transform:'none'}], molla);
+  else v.animate([{opacity:0, transform:'scale(.4)'}, {opacity:1, transform:'none'}], molla);
+  const pt=box.querySelector('.rv-punti'); if(!pt || !L || L.no || !window.requestAnimationFrame) return;
+  const fine=L.punti, t0=performance.now()+380;
+  const passo=ora=>{ if(!pt.isConnected) return; const f=Math.min(1, Math.max(0, (ora-t0)/700)); pt.textContent=Math.round(fine*(1-Math.pow(1-f, 3))); if(f<1) requestAnimationFrame(passo); };
+  pt.textContent='0'; requestAnimationFrame(passo); }
 function renderRecDettaglio(box, nome){
-  const p=recPunti(nome), b=recMigliore(p);
+  const p=recPunti(nome), b=recMigliore(p), A=REC_ANIMA; REC_ANIMA=null;
   let h='<div class="box"><div class="pick-title">'+esc(nome)+'</div>';
   if(!b){ box.innerHTML=h+'<p class="sez-nota">'+esc(tt('Nessuna serie ancora: il record compare appena lo scrivi nella scheda o il coach salva la settimana.'))+'</p></div>'+recFonte(); return; }
-  const L=recLega(nome, b);
-  h+='<div class="rec-testa">'+legaBox(L, true)+'<div class="rec-l"><span class="rec-n">1RM '+nfR(b.m)+' kg</span><span class="rec-m">'+esc(recTesto(b))+'</span><span class="rec-m">'+esc(recQuandoTesto(b))+'</span></div></div>';
+  const L=recLega(nome, b), an=!!(A && A.n===nome) && !festaFermo();
+  h+='<div class="rec-testa rec-vetrina'+(an? ' anima' : '')+'">'+recVetrina(L, an)+'<div class="rec-l"><span class="rec-n">1RM '+nfR(b.m)+' kg</span><span class="rec-m">'+esc(recTesto(b))+'</span><span class="rec-m">'+esc(recQuandoTesto(b))+'</span></div></div>';
   if(L && !L.no){ h+='<p class="rec-pop">'+esc(recPopTesto(L))+'</p>';
-    if(L.prossima) h+='<p class="rec-pop">'+esc(tt(LEGHE_NOMI[L.i+1]))+' '+esc(tt('da'))+' <b>'+nfR(L.prossima)+' kg</b> '+esc(tt('di massimale'))+' ('+esc(tt('mancano'))+' '+nfR(Math.max(0.5, L.prossima-b.m), 1)+' kg)</p>'; }
+    if(L.prossima){ const base=L.i>0? legaKgPer(L.alz, L.sesso, L.peso, LEGHE_MOD.soglie[L.i]) : 0, quota=Math.min(1, Math.max(0.04, (b.m-base)/((L.prossima-base)||1)));
+      h+='<p class="rec-pop">'+esc(tt(LEGHE_NOMI[L.i+1]))+' '+esc(tt('da'))+' <b>'+nfR(L.prossima)+' kg</b> '+esc(tt('di massimale'))+' ('+esc(tt('mancano'))+' '+nfR(Math.max(0.5, L.prossima-b.m), 1)+' kg)</p>'+
+        '<div class="rv-barra"><span class="rv-traccia l'+L.i+'"><i style="--a2:'+Math.round(quota*100)+'%"></i></span><span class="rv-barra-r"><span>'+esc(tt(LEGHE_NOMI[L.i]))+'</span><span>'+esc(tt(LEGHE_NOMI[L.i+1]))+'</span></span></div>'; } }
   else if(L && L.no==='sesso') h+='<p class="rec-pop">'+esc(tt('La lega si calcola col sesso scritto dal coach nel profilo, che qui manca.'))+'</p>';
   else if(L && L.no==='peso') h+='<p class="rec-pop">'+esc(tt('La lega si calcola col peso del corpo: pesati o chiedi al coach di scriverlo nel profilo.'))+'</p>';
   else h+='<p class="rec-pop">'+esc(tt('La lega c’è per le 14 alzate di riferimento (squat, panca, stacco, military press, trazioni, dip…).'))+'</p>';
   h+='</div>';
   if(p.length>=2) h+='<div class="box"><div class="pick-title">'+esc(tt('Andamento del massimale'))+'</div>'+recGrafico(p, b, L)+'</div>';
   box.innerHTML=h+recFonte();
+  if(an) recVola(box, A.r, L);
 }
 /* massimale stimato per settimana: linea, il record in oro, la soglia della lega dopo tratteggiata */
 function recGrafico(p, b, L){

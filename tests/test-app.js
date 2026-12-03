@@ -7613,7 +7613,26 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
     ok(s3.classList.contains('sale') && s3.querySelector('.fond-coppa.sale .fc-v .coppa.l' + (iSq - 1)) && s3.querySelector('.fond-coppa.sale .fc-n .coppa.l' + iSq),
        'Progressi: quando la lega sale mentre l\'app è aperta la coppa gira, da quella di prima alla nuova');
     E('renderProgressi()'); await settle(150);
-    ok(!riga().classList.contains('sale') && !riga().querySelector('.fc-v'), 'Progressi: ridisegnando con la stessa lega la coppa non gira più'); }
+    ok(!riga().classList.contains('sale') && !riga().querySelector('.fc-v'), 'Progressi: ridisegnando con la stessa lega la coppa non gira più');
+    /* la riga aperta (Marco, 03/12/2026: «quando si clicca su un record… espande il trofeo con i dettagli del record ed una piccola animazione») */
+    E('FOND_APERTO=""; renderProgressi()'); await settle(100);
+    riga().click(); await settle(100);
+    { const a = riga(), v = a.querySelector('.fond-vetrina'), tx = v ? v.textContent.replace(/\s+/g, ' ') : '';
+      ok(a.classList.contains('aperta') && a.classList.contains('anima') && a.getAttribute('aria-expanded') === 'true' && a.querySelector('.fond-coppa .fv-volo .coppa.l' + iSq) && a.querySelector('.fv-raggi') &&
+         a.querySelectorAll('.fv-stelle .fv-stella').length === 10 && a.querySelector('.fv-lucido') && /385/.test(a.querySelector('.fond-d .lega-pc').textContent) &&
+         /più forte di 88 adulti su 100/.test(tx) && /Massimale stimato\s*140,0 kg\s*da 120 kg × 5 · settimana del/.test(tx) && /Carico più alto\s*120 kg × 5/.test(tx) && /mancano 3,\d kg/.test(tx) && /Oro 143 kg/.test(tx) &&
+         a.querySelector('.fv-traccia.l' + iSq + ' > span') && E('progEx') === 'Squat con bilanciere' && d.querySelectorAll('#panel-progressi .fond-riga.aperta').length === 1,
+         'Progressi: un clic sulla riga del record la apre: coppa grande nella vetrina coi raggi, riflesso e stelline, la percentuale, massimale e carico più alto, la barra verso l\'Oro (e l\'esercizio va nel grafico)'); }
+    E('renderProgressi()'); await settle(100);
+    ok(riga().classList.contains('aperta') && !riga().classList.contains('anima') && !riga().querySelector('.fv-stelle') && !riga().querySelector('.fv-lucido') && riga().querySelector('.fv-raggi'),
+       'Progressi: ridisegnando, la riga resta aperta ma l\'animazione non riparte');
+    riga().dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle(100);
+    ok(!riga().classList.contains('aperta') && !d.querySelector('#panel-progressi .fond-vetrina') && riga().getAttribute('aria-expanded') === 'false' && d.activeElement === riga(),
+       'Progressi: un altro clic (anche con Invio) la chiude e il fuoco resta sulla riga');
+    const mm0 = w.matchMedia; w.matchMedia = q => ({ matches: /reduce/.test(q), addListener(){}, removeListener(){} });
+    riga().click(); await settle(100);
+    ok(riga().classList.contains('aperta') && !riga().classList.contains('anima') && !riga().querySelector('.fv-stelle'), 'Progressi: con «riduci animazioni» la riga si apre ferma');
+    w.matchMedia = mm0; E('FOND_APERTO=""; renderProgressi()'); await settle(100); }
   E('DOC.dati_utente.sesso=""; renderProgressi()'); await settle(150);
   { const s2 = [...d.querySelectorAll('#panel-progressi .rec-box .fond-riga')].find(r => /Squat/.test(r.querySelector('.pr-ex').textContent));
     ok(E('legaRecord("Squat con bilanciere").no') === 'sesso' && s2.querySelector('.lega-pc.nd') && /senza lega/.test(s2.textContent) && s2.querySelector('.coppa.vuota'),
@@ -7674,6 +7693,22 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   T('REC_SEL="Squat con bilanciere"; renderRec()'); await settle(40);
   ok(/385/.test(sd.querySelector('.rec-testa .lega.l2').textContent) && sd.querySelector('.rec-testa .lega-c.grande .coppa.l2') && sd.querySelector('svg.rec-graf') && /Oro da 143 kg/.test(sd.getElementById('rec-body').textContent),
      'telefono: il dettaglio con la coppa grande, Argento 385, l\'andamento e «Oro da 143 kg»');
+  ok(sd.querySelector('.rec-testa.rec-vetrina .rv-raggi') && !sd.querySelector('.rec-vetrina.anima') && !sd.querySelector('.rv-stelle') && sd.querySelector('.rv-barra .rv-traccia i'),
+     'telefono: aperto senza toccare la riga, la vetrina della coppa è ferma (raggi e barra verso l\'Oro, niente stelline)');
+  /* la vetrina del record (Marco, 03/12/2026: «quando si clicca su un record… espande il trofeo con i dettagli del record ed una piccola animazione») */
+  T('REC_SEL=""; renderRec()'); await settle(20);
+  [...sd.querySelectorAll('#rec-lista .rec-riga')].find(r => /Squat/.test(r.textContent)).click(); await settle(40);
+  { const vt = sd.querySelector('.rec-testa.rec-vetrina');
+    ok(T('REC_SEL') === 'Squat con bilanciere' && vt && vt.classList.contains('anima') && vt.querySelector('.rv-volo .coppa.l2') && vt.querySelector('.rv-raggi') && vt.querySelector('.rv-lucido') &&
+       vt.querySelectorAll('.rv-stelle .fe-stella').length === 10 && /385/.test(vt.querySelector('.rv-punti').textContent) && /1RM 140 kg/.test(vt.textContent) && sd.querySelector('.rv-barra .rv-traccia i') && T('REC_ANIMA') === null,
+       'telefono: toccando la riga del record la coppa si apre nella vetrina coi raggi, il riflesso, le stelline, la lega col punteggio e la barra verso l\'Oro'); }
+  T('renderRec()'); await settle(20);
+  ok(sd.querySelector('.rec-vetrina .rv-raggi') && !sd.querySelector('.rec-vetrina.anima') && !sd.querySelector('.rv-stelle'), 'telefono: ridisegnando il dettaglio l\'animazione della vetrina non riparte');
+  sw.matchMedia = () => ({ matches: true });
+  T('REC_SEL=""; renderRec()'); await settle(20);
+  [...sd.querySelectorAll('#rec-lista .rec-riga')].find(r => /Squat/.test(r.textContent)).click(); await settle(40);
+  ok(T('REC_SEL') === 'Squat con bilanciere' && sd.querySelector('.rec-vetrina') && !sd.querySelector('.rec-vetrina.anima') && !sd.querySelector('.rv-stelle'), 'telefono: con «riduci animazioni» la vetrina si apre ferma');
+  delete sw.matchMedia;
   T('infoApri("record-leghe")'); await settle(20);
   ok(sd.querySelectorAll('#info-corpo .lega-gal .lg-c img.coppa').length === 9 && sd.querySelectorAll('#info-corpo .lega-gal .lega.l8').length === 1, 'telefono: anche qui la nota finisce con le leghe in ordine e le coppe');
   T('infoChiudi(); REC_SEL=""; recApri(); apriGiorno(0)'); await settle(40);

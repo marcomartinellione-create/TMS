@@ -1810,6 +1810,9 @@ const EN={
   "prossima tappa":"next milestone",
   "completa tutti i giorni della settimana per cominciarla":"complete every day of the week to start it",
   "Lega: quanto è raro il massimale fra gli adulti del tuo sesso e del tuo peso":"League: how rare the 1RM is among adults of your sex and bodyweight",
+  "Carico più alto":"Heaviest load",
+  "Apre i dettagli del record e mostra la progressione nel grafico qui sotto":"Opens the record details and shows the progression in the chart below",
+  "Apre i dettagli del record (nessuna serie di questo esercizio nei dati scelti)":"Opens the record details (no sets of this exercise in the chosen data)",
 };
 const I18N={en:EN};
 /* t(s): traduce una stringa d'interfaccia (chiave = italiano). */

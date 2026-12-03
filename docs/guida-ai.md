@@ -1014,7 +1014,13 @@ festa a tutto schermo (festaApri, festaLegaHtml; le altre leghe salite elencate 
 nell'elenco dei record (REC_NUOVE, legaBoxSale); la serie che arriva a una tappa → festa del manubrio
 (festaTappaHtml); la serie che sale di una settimana → avviso in basso (serieAvviso). Con «riduci animazioni»
 si vede subito l'immagine finale. Sul PC solo la versione sobria: la coppa del fondamentale gira quando la lega
-sale mentre l'app è aperta (LEGA_VISTE) e il manubrio della serie fa un «curl» (SERIE_VISTE). Coppe a 512 px e
+sale mentre l'app è aperta (LEGA_VISTE) e il manubrio della serie fa un «curl» (SERIE_VISTE). Il clic su una riga dei
+fondamentali (data-rec-fond) la apre o la chiude (FOND_APERTO, in memoria): la coppa grande in una vetrina coi raggi
+(fondCoppaGrande) e i dettagli del record sotto (fondVetrina: percentuale, massimale stimato con la serie da cui viene,
+carico più alto, barra verso la lega dopo); appena aperta (FOND_ANIMA, una volta sola) la coppa cresce dalla misura
+della riga (fondVola, Element.animate), riflesso, stelline, punteggio che conta. Sul telefono il tocco su una riga
+di I miei record (REC_ANIMA) apre il dettaglio con la vetrina (recVetrina): la coppa vola dalla riga e si ingrandisce
+(recVola), raggi, riflesso, stelline, punteggio che conta e la barra verso la lega dopo; ridisegnando non riparte. Coppe a 512 px e
 manubri a 384 px, per la festa a tutto schermo. Le immagini di coppe e manubri sono disegni di Gemini (Marco, 03/12/2026):
 tools/leghe/immagini.py li scontorna e li porta alla stessa misura (originali in Doc/grafica-leghe/gemini/,
 risultati in tools/leghe/immagini/*.webp) e genera.js li scrive come LEGHE_IMG accanto a LEGHE_MOD. Sul PC sta nel riquadro del profilo aperto (serieProfiloHtml, 13b-profilo.js) se il profilo

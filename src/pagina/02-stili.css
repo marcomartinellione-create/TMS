@@ -860,9 +860,54 @@ tr[data-exrow]{cursor:pointer}
 @keyframes lg-luce{0%,100%{box-shadow:inset 0 0 0 999px transparent}15%,75%{box-shadow:inset 0 0 0 999px color-mix(in srgb, var(--gold) 16%, transparent)}}
 @keyframes lg-pill{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:none}}
 @keyframes lg-curl{0%,100%{transform:none}30%{transform:translateY(-5px) rotate(-16deg) scale(1.25)}60%{transform:translateY(-2px) rotate(10deg) scale(1.2)}}
+/* la riga aperta (FOND_APERTO in 08b-leghe.js): la coppa grande in una vetrina coi raggi, a sinistra su due righe, e sotto
+   i dettagli del record; con .anima (subito dopo il clic) la coppa cresce dalla riga (fondVola), passa un riflesso,
+   escono le stelline, la lega salta, i dettagli salgono e la barra si riempie */
+.rec-fond .fond-riga[role=button]{cursor:pointer}
+.rec-fond .fond-riga.aperta{display:grid; grid-template-columns:112px minmax(0,1fr) auto; grid-template-areas:"coppa c d" "coppa v v"; column-gap:14px; row-gap:6px; align-items:center; padding:10px 12px 10px 10px}
+.fond-riga.aperta>.fond-coppa{grid-area:coppa; position:relative; width:112px; height:112px; align-self:center}
+.fond-riga.aperta>.fond-c{grid-area:c}
+.fond-riga.aperta>.fond-d{grid-area:d; align-self:start}
+.fond-riga.aperta>.fond-vetrina{grid-area:v}
+.fond-riga.aperta .fond-c>.fond-barra,.fond-riga.aperta .fond-pross{display:none}
+.fv-vetro{position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none}
+.fv-raggi{position:absolute; left:50%; top:50%; width:220px; height:220px; margin:-110px 0 0 -110px; border-radius:50%;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gold) 32%, transparent) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 18%,transparent 68%); mask:radial-gradient(circle,#000 18%,transparent 68%)}
+.fv-volo{position:relative; display:block; width:98px; height:98px}
+.fond-riga.aperta .fond-coppa .coppa{width:98px; height:98px}
+.fv-lucido{position:absolute; inset:0; background:linear-gradient(105deg,transparent 38%,rgba(255,250,235,.85) 50%,transparent 62%); background-size:300% 100%; background-position:160% 0;
+  -webkit-mask-size:contain; -webkit-mask-repeat:no-repeat; -webkit-mask-position:center; mask-size:contain; mask-repeat:no-repeat; mask-position:center; animation:lg-lucido 900ms 650ms ease-in-out both}
+.fv-stelle{position:absolute; left:50%; top:50%; pointer-events:none}
+.fv-stella{position:absolute; left:-8px; top:-12px; width:16px; text-align:center; line-height:24px; color:var(--gold); text-shadow:0 0 8px color-mix(in srgb, var(--gold) 80%, transparent);
+  animation-name:lg-scoppio; animation-timing-function:ease-out; animation-fill-mode:both}
+.fond-vetrina{display:flex; flex-direction:column; gap:7px; min-width:0; padding-top:7px; border-top:1px solid var(--border)}
+.fv-pop{font-size:12.5px; color:var(--ink-2); line-height:1.35}
+.fv-pop--nd{color:var(--ink-3)}
+.fv-fatti{display:flex; flex-wrap:wrap; gap:6px 24px}
+.fv-f{display:flex; flex-direction:column; min-width:0}
+.fv-k{font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-3)}
+.fv-v{font-family:var(--font-num); font-size:19px; line-height:1.2; color:var(--ember-2); font-variant-numeric:lining-nums tabular-nums}
+.fv-v small{font-size:11.5px; color:var(--ink-3)}
+.fv-s{font-size:11px; color:var(--ink-4)}
+.fv-barra-r{display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--ink-3)}
+.fv-barra-r b{font-family:var(--font-num); font-weight:700; color:var(--ink-2)}
+.fond-barra.fv-traccia{height:6px; margin-top:3px}
+.fv-traccia>span{width:var(--a2)}
+.fond-riga.anima .fv-raggi{animation:lg-raggi 2200ms 200ms ease-out both}
+.fond-riga.anima .fond-d .lega-pc{animation:lg-pill 420ms 350ms cubic-bezier(.2,.7,.3,1) both}
+.fond-riga.anima .fond-vetrina>*{animation:lg-su 420ms 420ms cubic-bezier(.2,.7,.3,1) both}
+.fond-riga.anima .fond-vetrina>:nth-child(2){animation-delay:500ms}
+.fond-riga.anima .fond-vetrina>:nth-child(3){animation-delay:580ms}
+.fond-riga.anima .fv-traccia>span{animation:lg-riempi 800ms 760ms cubic-bezier(.2,.7,.3,1) both}
+@keyframes lg-raggi{from{opacity:0; transform:rotate(-40deg) scale(.6)}to{opacity:1; transform:none}}
+@keyframes lg-lucido{from{background-position:160% 0}to{background-position:-60% 0}}
+@keyframes lg-scoppio{0%{opacity:0; transform:rotate(var(--a)) translateY(0) scale(.3)}20%{opacity:1}100%{opacity:0; transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1)}}
+@keyframes lg-su{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+@keyframes lg-riempi{from{width:0}to{width:var(--a2)}}
 @media (prefers-reduced-motion:reduce){
-  .fond-riga.sale,.fond-riga.sale *,.serie-pc.sale *{animation:none!important}
-  .fond-coppa.sale .fc-v{display:none}
+  .fond-riga.sale,.fond-riga.sale *,.serie-pc.sale *,.fond-riga.anima *{animation:none!important}
+  .fond-coppa.sale .fc-v,.fond-riga.anima .fv-stelle,.fond-riga.anima .fv-lucido{display:none}
 }
 
 /* ── TABLES ── */
