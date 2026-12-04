@@ -4,6 +4,17 @@
 
 ---
 
+### 2026-12-04 — TMS v1.19.0 e TMS Scheda 1.19.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.18.0 (PC e telefono)
+**Descrizione**:
+- Record e leghe col 1RM stimato o col massimale effettivo, sul PC e sul telefono
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-04)
+
+---
+
 ### 2026-12-03 — TMS v1.18.0 e TMS Scheda 1.18.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.17.0 (PC e telefono)
