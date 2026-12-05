@@ -25,8 +25,14 @@ function sportInfo(nome){ const n=String(nome||'').trim().toLowerCase();
   return CARDIO_SPORT.find(s=>s.nome.toLowerCase()===n) || {nome:String(nome||''),dist:true,ritmo:'',quota:false}; }
 function cardioSportDisponibili(){ const out=CARDIO_SPORT.map(s=>s.nome);
   cardioList().forEach(s=>{ const t=String(s.tipo||'').trim(); if(t && !out.some(x=>x.toLowerCase()===t.toLowerCase())) out.push(t); }); return out; }
-function passoMinKm(s){ const d=+s.distanza||0,m=+s.durata||0; return (d>0&&m>0)? m/d : null; }
-function velocitaKmh(s){ const d=+s.distanza||0,m=+s.durata||0; return (d>0&&m>0)? d/(m/60) : null; }
+/* i minuti di una seduta: i secondi del cronometro del telefono (durataSec, dal 05/12/2026) quando tornano coi minuti salvati,
+   se no i minuti (una durata cambiata a mano vince sui secondi) */
+function cardioMinuti(s){ const d=+(s&&s.durata)||0, ds=Math.round(+(s&&s.durataSec)); return (ds>0 && Math.max(1, Math.round(ds/60))===Math.round(d))? ds/60 : d; }
+/* i km di una seduta: dal GPS o scritti qui, se no quelli letti sul display della macchina (distanzaScritta: sedute del
+   telefono col battito ma senza GPS, come vogatore, tapis roulant, cyclette) */
+function cardioKm(s){ return +(s&&s.distanza) || +(s&&s.distanzaScritta) || 0; }
+function passoMinKm(s){ const d=cardioKm(s),m=cardioMinuti(s); return (d>0&&m>0)? m/d : null; }
+function velocitaKmh(s){ const d=cardioKm(s),m=cardioMinuti(s); return (d>0&&m>0)? d/(m/60) : null; }
 function fmtPasso(mk){ if(mk==null||!isFinite(mk)) return '—'; const t=Math.round(mk*60); return Math.floor(t/60)+':'+((t%60)<10?'0':'')+(t%60); }
 function cardioRitmo(s){ const inf=sportInfo(s.tipo);
   if(inf.ritmo==='passo'){ const p=passoMinKm(s); return p==null?'—':fmtPasso(p)+'/km'; }
@@ -147,6 +153,7 @@ function cardioModal(idx, preset){
   /* seduta del telefono col grezzo (06c-sedute-grezze.js): distanza, dislivello e FC media sono calcolati dalla registrazione,
      quindi si vedono ma non si scrivono (regola dei dati grezzi) */
   const grezzo=!!(idx>=0 && s.grezzo && +s.inizio>0), daReg=grezzo? ' disabled title="'+esc(t('calcolato dalla registrazione del telefono'))+'"' : '';
+  const kmDisplay=grezzo && (+s.distanzaScritta>0 || !(+s.distanza>0));   /* col battito ma senza distanza dal GPS: quella letta sul display della macchina */
   const opts=cardioSportDisponibili().map(sp=>`<option value="${esc(sp)}"${String(s.tipo||'').toLowerCase()===sp.toLowerCase()?' selected':''}>${esc(t(sp))}</option>`).join('');
   modal(`<h3>${idx>=0?t('Modifica attività'):t('Nuova attività cardio')}</h3>
     ${preset?`<div class="callout callout--info" style="margin:0 0 10px"><div>${t('Dati letti dal file. Controlla, aggiungi la <b>fatica RPE</b> e salva.')}</div></div>`:''}
@@ -155,11 +162,11 @@ function cardioModal(idx, preset){
         <input id="c-tipo-altro" placeholder="${t('nome dello sport')}" value="${esc(cardioSportDisponibili().some(x=>x.toLowerCase()===String(s.tipo||'').toLowerCase())?'':(s.tipo||''))}" style="margin-top:5px;display:none"></div></div>
     <div class="row"><div class="field"><label>${t('Durata (min)')}</label><input id="c-min" type="number" min="0" value="${s.durata??''}"></div>
       <div class="field"><label>${t('Fatica RPE (0–10)')}</label><input id="c-rpe" type="number" min="0" max="10" step="0.5" value="${s.rpe??''}" placeholder="–"></div></div>
-    <div class="row"><div class="field" id="c-dist-wrap"><label>${t('Distanza (km)')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-dist" type="number" min="0" step="0.1" value="${s.distanza??''}"${daReg}></div>
+    <div class="row"><div class="field" id="c-dist-wrap"><label>${t('Distanza (km)')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-dist" type="number" min="0" step="0.1" value="${kmDisplay? (s.distanzaScritta??'') : (s.distanza??'')}"${kmDisplay? '' : daReg}></div>
       <div class="field" id="c-quota-wrap"><label>${t('Dislivello D+ (m)')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-quota" type="number" min="0" value="${s.quota??''}"${daReg}></div></div>
     <div class="row"><div class="field"><label>${t('FC media (bpm)')} <span class="muted" style="text-transform:none">${t('per il TRIMP')}</span></label><input id="c-fc" type="number" min="0" value="${s.fcMedia??''}" placeholder="–"${daReg}></div>
       <div class="field"><label>${t('FC max')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="c-fcmax" type="number" min="0" value="${s.fcMax??''}" placeholder="${t('da età')}" title="${t('La tua frequenza cardiaca massima, se la conosci. Vuota = quella del Profilo o stimata dall\'età.')}">${+s.fcPicco>0?`<div class="muted" style="font-size:11px;margin-top:3px">${t('picco in questa seduta:')} ${nf(s.fcPicco,0)} bpm</div>`:''}</div></div>
-    ${grezzo?`<div class="lat-nota" style="margin:-4px 0 8px">${t('Distanza, dislivello e FC media sono calcolati dalla registrazione del telefono: non si scrivono a mano.')}</div>`:''}
+    ${grezzo?`<div class="lat-nota" style="margin:-4px 0 8px">${kmDisplay? t('Dislivello e FC media sono calcolati dalla registrazione del telefono; la distanza è quella letta sul display della macchina.') : t('Distanza, dislivello e FC media sono calcolati dalla registrazione del telefono: non si scrivono a mano.')}</div>`:''}
     <div class="field"><label>${t('Note')}</label><input id="c-note" value="${esc(s.note||'')}"></div>
     ${cardioHaTraccia(s)?`<div class="field"><label>${t('Battito della seduta')} <span class="muted" style="text-transform:none">${esc(s.dispositivo||'')}</span></label>${graficoFcSeduta(s)}</div>`:''}
     ${cardioHaPercorso(s)?`<div class="field"><label>${t('Percorso')} <span class="muted" style="text-transform:none">${t('GPS del telefono')}${s.tempoMov?' · '+t('in movimento')+' '+Math.floor(s.tempoMov/60)+' min':''}</span></label>${graficoPercorso(s)}</div>`:''}
@@ -187,6 +194,8 @@ function cardioModal(idx, preset){
       note:document.getElementById('c-note').value.trim()};
     if(!obj.tipo){ avviso(t('Scegli o indica lo sport.')); return; }
     if(!obj.durata){ avviso(t('Indica la durata in minuti.')); return; }
+    /* i secondi del cronometro restano finché tornano coi minuti */
+    { const ds=Math.round(+s.durataSec); if(ds>0 && Math.max(1, Math.round(ds/60))===obj.durata) obj.durataSec=ds; }
     /* i campi che il modulo non mostra (id, ora e traccia del battito delle sedute dal telefono) restano */
     if(idx>=0){
       /* anche variante, disciplina, parziali, percorso e tempo in movimento delle sedute del telefono (prima si perdevano); col
@@ -194,7 +203,10 @@ function cardioModal(idx, preset){
       ['id','ora','dispositivo','variante','disc','grezzo','inizio'].concat(grezzo? [] : ['fc','fcPasso','tempoMov','parziali','percorso'])
         .forEach(k=>{ if(s[k]!=null && s[k]!=='') obj[k]=s[k]; });
       if(grezzo){ ['distanza','quota','fcMedia','fcPicco'].forEach(k=>{ delete obj[k]; });
-        const v={}; SG_CALCOLATI.forEach(k=>{ if(s[k]!==undefined) v[k]=s[k]; }); sgAttacca(obj, v); }
+        const v={}; SG_CALCOLATI.forEach(k=>{ if(s[k]!==undefined) v[k]=s[k]; });
+        if(kmDisplay){ const km=+document.getElementById('c-dist').value; delete v.distanza;
+          if(inf.dist && km>0 && km<=1000){ obj.distanzaScritta=Math.round(km*1000)/1000; v.distanza=obj.distanzaScritta; } }
+        sgAttacca(obj, v); }
       cardioList()[idx]=obj; }
     else cardioList().push(obj);
     persist('corpo'); closeModal(); renderCardio();
@@ -234,7 +246,7 @@ function parseAttivitaCardio(text){
   if(!hrs.length && !durata) return null;  /* niente di utile: non è un'attività valida */
   const fcMedia= hrs.length? Math.round(hrs.reduce((a,b)=>a+b,0)/hrs.length):'';
   const fcMax= hrs.length? hrs.reduce((a,b)=>Math.max(a,b),0):'';
-  return {data:data, tipo:tipo||'', durata:durata||'', rpe:'', distanza:distanza||'', quota:quota||'', fcMedia:fcMedia, fcMax:'', fcPicco:fcMax, note:t('importata da file')};
+  return {data:data, tipo:tipo||'', durata:durata||'', durataSec:secs? Math.round(secs) : '', rpe:'', distanza:distanza||'', quota:quota||'', fcMedia:fcMedia, fcMax:'', fcPicco:fcMax, note:t('importata da file')};
 }
 /* ── Parser minimale del formato binario .FIT (Garmin), senza dipendenze. Estrae il messaggio
    «session» (durata, distanza, FC media/max, dislivello, sport, data); fallback sui «record».
@@ -290,7 +302,7 @@ function parseFIT(buf){
     if(!fcMedia && !durata) return null;
     let data=new Date().toISOString().slice(0,10);
     if(S.start!=null){ const t=(S.start+631065600)*1000; if(isFinite(t)) data=new Date(t).toISOString().slice(0,10); }
-    return {data:data, tipo:_FIT_SPORT[S.sport]||'', durata:durata||'', rpe:'', distanza:distanza||'', quota:quota||'', fcMedia:fcMedia, fcMax:'', fcPicco:fcMax, note:t('importata da file FIT')};
+    return {data:data, tipo:_FIT_SPORT[S.sport]||'', durata:durata||'', durataSec:secs? Math.round(secs) : '', rpe:'', distanza:distanza||'', quota:quota||'', fcMedia:fcMedia, fcMax:'', fcPicco:fcMax, note:t('importata da file FIT')};
   }catch(e){ logErrore('parseFIT', e); return null; }
 }
 
@@ -360,7 +372,9 @@ function cardioReportBlock(){
       secondi, null dove mancava) per il grafico. I doppioni si riconoscono dall'id (già nel cardio o
       già fra le ricevute del telefono: così una seduta tolta qui a mano non torna).
       Seduta: {id, data 'AAAA-MM-GG', ora 'HH:MM:SS', tipo, durata min, rpe 0–10 | '', fcMedia, fcPicco,
-      fc:[bpm|null], fcPasso s, dispositivo}. Obbligatori id, data e durata. ── */
+      fc:[bpm|null], fcPasso s, dispositivo}. Obbligatori id, data e durata. Dal 05/12/2026 anche durataSec (i secondi del
+      cronometro, tenuti se tornano coi minuti) e distanzaScritta (km letti sul display della macchina, sedute senza GPS: col
+      grezzo resta in distanzaScritta e la distanza la riattacca sgDaGrezzo; senza grezzo diventa la distanza, come scritta qui). ── */
 function cardioHaTraccia(s){ return !!(s && Array.isArray(s.fc) && s.fc.filter(v=>v!=null).length>1); }
 function pulisciCardioTel(x){
   if(!x || typeof x!=='object') return null;
@@ -381,6 +395,8 @@ function pulisciCardioTel(x){
   if(disp) out.dispositivo=disp;
   const vr=String(x.variante||'').trim().slice(0,40); if(vr && vr!==out.tipo) out.variante=vr;
   const tm=Math.round(+x.tempoMov); if(tm>0 && tm<=durata*60+60) out.tempoMov=tm;
+  const ds=Math.round(+x.durataSec); if(ds>0 && Math.max(1, Math.round(ds/60))===durata) out.durataSec=ds;
+  const kd=+x.distanzaScritta, kdOk=(kd>0 && kd<=1000)? Math.round(kd*1000)/1000 : 0;
   const dsc=String(x.disc||'').trim().slice(0,40); if(dsc) out.disc=dsc;
   if(Array.isArray(x.parziali)){ const pz=x.parziali.slice(0,300).map(v=>Math.round(+v)).filter(v=>v>0 && v<=86400); if(pz.length) out.parziali=pz; }
   if(Array.isArray(x.percorso)){
@@ -392,7 +408,9 @@ function pulisciCardioTel(x){
   /* dall'APK 1.10.0 la seduta arriva col GREZZO (06c-sedute-grezze.js): il grezzo è già nel suo file, qui restano grezzo:1 e
      l'inizio; FC media, picco, distanza, dislivello… si calcolano quando si carica, quindi nessun valore calcolato si salva */
   if(x.grezzo && +x.inizio>0){ out.grezzo=1; out.inizio=Math.round(+x.inizio);
-    ['fcMedia','fcPicco','distanza','quota','tempoMov','parziali','percorso','fc','fcPasso'].forEach(k=>{ delete out[k]; }); }
+    ['fcMedia','fcPicco','distanza','quota','tempoMov','parziali','percorso','fc','fcPasso'].forEach(k=>{ delete out[k]; });
+    if(kdOk) out.distanzaScritta=kdOk; }
+  else if(kdOk && !(out.distanza>0)) out.distanza=kdOk;
   return out;
 }
 /* il percorso registrato col GPS del telefono SULLA MAPPA (27/11/2026, Marco: «sì, aggiungi la mappa»): tessere di

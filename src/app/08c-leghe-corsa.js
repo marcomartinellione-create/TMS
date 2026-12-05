@@ -39,7 +39,7 @@ function vogaPesoAl(data){ const P=pesoPunti(DOC); let kg=0; P.forEach(p=>{ if(p
   return kg || +((DOC.dati_utente||{}).peso)||0 || (P.length? +P[0].peso : 0); }
 /* {sec (sui 2000 m), data, id, src:'vseduta'|'vtest', kg} */
 function vogaCandidati(){ const out=[];
-  cardioList().forEach(s=>{ if(!vogaSeduta(s)) return; const m=(+s.distanza||0)*1000, min=+s.durata||0;
+  cardioList().forEach(s=>{ if(!vogaSeduta(s)) return; const m=cardioKm(s)*1000, min=cardioMinuti(s);
     if(m>=2000 && m<=2100 && min>0) out.push({sec:min*60*2000/m, data:s.data, id:String(s.id||''), src:'vseduta', kg:vogaPesoAl(s.data)}); });
   vogaTestList().forEach(x=>{ out.push({sec:x.sec, data:x.data, id:x.id, src:'vtest', kg:vogaPesoAl(x.data)}); });
   return out; }
@@ -72,8 +72,8 @@ function corsaCandidati(){
   const out={}; CORSA_RIGHE.forEach(r=>{ out[r.k]=[]; });
   cardioList().forEach(s=>{ if(!corsaSeduta(s)) return; const id=String(s.id||'');
     if(Array.isArray(s.migliori)){ s.migliori.forEach(([d, sec])=>{ const r=CORSA_RIGHE.find(x=>x.m===+d); if(r && sec>0) out[r.k].push({sec:+sec, data:s.data, id:id, src:'gps'}); }); return; }
-    if(s.grezzo) return;   /* il grezzo non è ancora letto: arriva con sgDopoDisegno */
-    const m=(+s.distanza||0)*1000, min=+s.durata||0; if(!(m>0 && min>0)) return;
+    if(s.grezzo && !(+s.distanzaScritta>0)) return;   /* il grezzo non è ancora letto (arriva con sgDopoDisegno); senza GPS conta la distanza del display */
+    const m=cardioKm(s)*1000, min=cardioMinuti(s); if(!(m>0 && min>0)) return;
     CORSA_RIGHE.forEach(r=>{ if(r.m && m>=r.m && m<=r.m*1.05) out[r.k].push({sec:min*60*r.m/m, data:s.data, id:id, src:'seduta'}); }); });
   cfTestList().forEach(x=>{
     if(x.tipo==='cooper'){ out.cooper.push({m:x.m, sec:720, data:x.data, id:x.id, src:'cooper'}); return; }
@@ -191,7 +191,7 @@ function corsaBox(sport, RIGHE, cand, sesso, V, A, st){
    che entrano in una riga ({id, data, km, min}: distanza e durata scritte). Le corse col grezzo vengono dal telefono, che le ha già. */
 function corsaPerTelefono(){
   const test=cfTestList().map(x=>({id:x.id, data:x.data, tipo:x.tipo, m:x.m, sec:x.sec})), sedute=[];
-  cardioList().forEach(s=>{ if(!corsaSeduta(s) || s.grezzo) return; const km=+s.distanza||0, min=+s.durata||0;
+  cardioList().forEach(s=>{ if(!corsaSeduta(s) || s.grezzo) return; const km=cardioKm(s), min=cardioMinuti(s);
     if(km>0 && min>0 && CORSA_RIGHE.some(r=>r.m && km*1000>=r.m && km*1000<=r.m*1.05)) sedute.push({id:String(s.id||''), data:s.data, km:km, min:min}); });
   return (test.length || sedute.length)? {test:test, sedute:sedute} : null; }
 /* per il telefono (corpo.voga): le prove di 2000 m e le sedute al vogatore senza grezzo lunghe fra 2 e 2,1 km, ognuna col
@@ -199,7 +199,7 @@ function corsaPerTelefono(){
    più vecchie dei punti del peso che riceve) */
 function vogaPerTelefono(){
   const test=vogaTestList().map(x=>({id:x.id, data:x.data, sec:x.sec, kg:vogaPesoAl(x.data)})), sedute=[];
-  cardioList().forEach(s=>{ if(!vogaSeduta(s) || s.grezzo) return; const km=+s.distanza||0, min=+s.durata||0;
+  cardioList().forEach(s=>{ if(!vogaSeduta(s) || s.grezzo) return; const km=cardioKm(s), min=cardioMinuti(s);
     if(km>=2 && km<=2.1 && min>0) sedute.push({id:String(s.id||''), data:s.data, km:km, min:min, kg:vogaPesoAl(s.data)}); });
   return (test.length || sedute.length)? {test:test, sedute:sedute} : null; }
 /* il clic su una riga (renderCardio, 06b-cardio.js): apre o chiude, e sulla lega nuova fa partire il passaggio di lega */

@@ -116,6 +116,7 @@ function sgDaGrezzo(s, g){
   if(g && Array.isArray(g.fix) && g.fix.length){ const tr=sgTraccia(), ini=+((g && g.inizio)||s.inizio)||0, disc=sgDisc(s), D=(v,k)=>v==null? null : v/k;
     g.fix.forEach(f=>{ sgPunto(tr, [ini+f[0], D(f[1],1e6), D(f[2],1e6), D(f[3],10), D(f[4],10), D(f[5],100), D(f[6],100)], disc); });
     Object.assign(out, sgRiassunto(tr, ini)); }
+  if(!(out.distanza>0) && +(s&&s.distanzaScritta)>0) out.distanza=+s.distanzaScritta;   /* senza GPS: quella letta sul display (05/12/2026) */
   return out; }
 function sgAttacca(s, v){ SG_CALCOLATI.forEach(k=>{ if(v && v[k]!==undefined) Object.defineProperty(s, k, {value:v[k], enumerable:false, writable:true, configurable:true}); }); return s; }
 /* ── i file ── */

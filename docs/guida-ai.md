@@ -431,6 +431,14 @@ Due modi per registrare una seduta:
   seduta arrivata due volte non si duplica; una seduta tolta a mano non torna. Modificando a mano una seduta arrivata col
   grezzo (grezzo:1) distanza, dislivello e FC media si vedono ma non si scrivono (vengono dalla registrazione) e restano
   grezzo, inizio, variante e disciplina; nelle sedute senza grezzo restano anche traccia del battito, parziali e percorso.
+  SECONDI E DISTANZA DEL DISPLAY: la seduta del telefono porta anche durataSec (i secondi del cronometro, una misura;
+  pulisciCardioTel li tiene se Math.max(1, round(durataSec/60)) è uguale a durata, e il modulo li tiene finché la durata
+  non cambia) e, senza GPS, distanzaScritta (km letti sul display della macchina, scritti a fine seduta nel campo
+  «Distanza dal display»; per vogatore, piscina e skierg un numero da 100 in su vale in metri). Col grezzo resta
+  distanzaScritta e la distanza la riattacca sgDaGrezzo (sul telefono fcDaGrezzo) quando il GPS non ne dà; nel modulo del
+  PC, col grezzo ma senza distanza dal GPS, la distanza si scrive e va in distanzaScritta. Senza grezzo diventa la distanza.
+  cardioMinuti(s) (fcMinuti sul telefono) dà i minuti precisi dai secondi, cardioKm(s) (fcKm) la distanza GPS o
+  scritta o del display: li usano passo, velocità, leghe della corsa e del vogatore e «Da un'attività registrata».
 - **Forma e andature** (pannello laterale, 06i-forma-cardio.js, C20): il coach scrive con «Test e gare» una gara o una
   prova a tempo corsa a tutta (da 1,5 km alla maratona) o il test di Cooper (metri in 12 minuti); si salvano SOLO in
   dati_utente.cardio_test = [{id, data, tipo gara|cooper, m metri, sec secondi, nota}] e conta la più recente (oltre 120
@@ -1101,8 +1109,8 @@ pesoPunti fino a quel giorno, se no dati_utente.peso, se no il primo punto); sen
 sesso. Popolazione e soglie: le stesse della corsa (corsaQuota, LEGHE_MOD.corsa); le soglie in tempo dipendono
 dal peso (vogaTempoPer). Il record è la prova col VO2max più alto (vogaOrdine), non per forza la più veloce.
 Contano (vogaCandidati, dentro corsaCandidati come voga2000): le sedute del Cardio di tipo «Vogatore» non nella
-variante «Canottaggio», lunghe fra 2 e 2,1 km, col tempo riportato ai 2000 m (src vseduta; la durata delle
-sedute è al minuto), e le prove di Test e gare «Vogatore 2000 m» (dati_utente.voga_test = [{id, data, sec,
+variante «Canottaggio», lunghe fra 2 e 2,1 km, col tempo riportato ai 2000 m (src vseduta; tempo da cardioMinuti,
+quindi al secondo per le sedute del telefono; distanza da cardioKm, anche quella del display), e le prove di Test e gare «Vogatore 2000 m» (dati_utente.voga_test = [{id, data, sec,
 nota}], vogaTestPulito: fra 5:00 e 20:00; lista a parte da cardio_test, così andature e previsioni della corsa
 non le vedono; src vtest). Sul PC il riquadro «Vogatore · record e lega» sotto quello della corsa (corsaPannello
 → corsaBox per sport, CORSA_BOX; classi corsa-lat voga-lat), solo se c'è almeno una seduta al vogatore o una

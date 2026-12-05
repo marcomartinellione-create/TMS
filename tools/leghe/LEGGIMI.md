@@ -251,8 +251,9 @@ Dopo la corsa («corsa poi vogatore»). Una riga, i **2000 m**; stesse leghe, st
   (donna di 62 kg): Bronzo 9:24, Argento 8:54, Oro 8:23, Platino 8:03, Diamante 7:41, Campione 7:12, Titano 6:45.
   Per chi pesa molto le leghe più alte sono fuori portata: il VO2max per chilo premia i leggeri, come nella corsa.
 - **Limiti.** Sotto 10 ml/kg/min la formula è fuori dai suoi dati (lo dice Concept2): niente lega. Hagerman non
-  aveva abbastanza dati sulle età più alte. Chi rema da anni è sottostimato: leghe **prudenti**. La durata delle
-  sedute è al minuto: un record preciso al secondo si scrive come prova in «Test e gare».
+  aveva abbastanza dati sulle età più alte. Chi rema da anni è sottostimato: leghe **prudenti**. Le sedute del
+  telefono tengono i secondi del cronometro (durataSec) e, al chiuso, la distanza letta sul display (distanzaScritta,
+  scritta a fine seduta); quelle scritte a mano sul PC sono al minuto: lì un record preciso si scrive in «Test e gare».
 - **I record**: le sedute del Cardio «Vogatore» (non la variante «Canottaggio», in barca) lunghe fra 2 e 2,1 km,
   col tempo riportato ai 2000 m, e le prove «Vogatore 2000 m» di «Test e gare» (`dati_utente.voga_test`, a parte
   dalle gare: andature e previsioni della corsa non le vedono).

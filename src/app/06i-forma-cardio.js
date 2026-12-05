@@ -140,7 +140,7 @@ function cfPannelloZone(){
 }
 
 /* ── finestra «Test e gare»: l'elenco e il modulo per aggiungerne uno ── */
-function cfAttivitaCorsa(){ return cardioList().filter(s=>s && s.data && sportInfo(s.tipo).ritmo==='passo' && +s.distanza>=1.5 && +s.durata>0)
+function cfAttivitaCorsa(){ return cardioList().filter(s=>s && s.data && sportInfo(s.tipo).ritmo==='passo' && cardioKm(s)>=1.5 && cardioMinuti(s)>0)
   .slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,30); }
 function cfSalvaTest(lista){ const u=DOC.dati_utente=DOC.dati_utente||{}; u.cardio_test=lista; if(!lista.length) delete u.cardio_test;
   persist('corpo'); if(typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } }   /* le gare vanno al telefono anche per le leghe (corpo.corsa) */
@@ -154,8 +154,8 @@ function cfTestModal(){
     <div class="callout callout--info" style="margin:0 0 10px"><div>${t('Scrivi una <b>gara</b> o una prova a tempo corsa a tutta (da 1,5 km alla maratona) o il <b>test di Cooper</b> (metri in 12 minuti). Conta il più recente: da lì vengono VO2max, andature e previsioni. Si salvano solo distanza e tempo.')} ${t('I <b>2000 m al vogatore</b> valgono solo per le leghe del vogatore.')}</div></div>
     ${(lista.length || voga.length)? `<div class="tbl-wrap"><table><thead><tr><th class="l">${t('Data')}</th><th class="l">${t('Prova')}</th><th>VO2max</th><th>VDOT</th><th class="no-print"></th></tr></thead><tbody>${righe}</tbody></table></div>` : ''}
     <h4 style="margin:14px 0 6px">${t('Aggiungi')}</h4>
-    ${att.length? `<div class="field"><label>${t('Da un’attività registrata')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><select id="cft-att"><option value="">—</option>${att.map((s,k)=>`<option value="${k}">${esc(s.data)} · ${esc(t(s.tipo))} · ${nf(s.distanza,2)} km · ${nf(s.durata,0)} min</option>`).join('')}</select>
-      <div class="lat-nota" style="margin-top:4px">${t('Riempie data, distanza e tempo: correggili con quelli ufficiali (il tempo delle attività è al minuto).')}</div></div>` : ''}
+    ${att.length? `<div class="field"><label>${t('Da un’attività registrata')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><select id="cft-att"><option value="">—</option>${att.map((s,k)=>`<option value="${k}">${esc(s.data)} · ${esc(t(s.tipo))} · ${nf(cardioKm(s),2)} km · ${cfDurata(Math.round(cardioMinuti(s)*60))}</option>`).join('')}</select>
+      <div class="lat-nota" style="margin-top:4px">${t('Riempie data, distanza e tempo: correggili con quelli ufficiali (il tempo delle attività scritte a mano è al minuto).')}</div></div>` : ''}
     <div class="row"><div class="field"><label>${t('Data')}</label><input id="cft-data" type="date" value="${oggi}"></div>
       <div class="field"><label>${t('Prova')}</label><select id="cft-tipo"><option value="gara">${t('Gara o prova a tempo')}</option><option value="cooper">${t('Test di Cooper (12 minuti)')}</option><option value="voga">${t('Vogatore 2000 m')}</option></select></div></div>
     <div class="row"><div class="field" id="cft-km-w"><label>${t('Distanza (km)')}</label><input id="cft-km" type="number" min="1.5" max="42.2" step="0.001" placeholder="10"></div>
@@ -167,7 +167,7 @@ function cfTestModal(){
   const campi=()=>{ const c=tipo.value==='cooper', v=tipo.value==='voga'; $i('cft-km-w').style.display=(c || v)? 'none' : ''; $i('cft-tempo-w').style.display=c? 'none' : ''; $i('cft-m-w').style.display=c? '' : 'none'; };
   tipo.onchange=campi; campi();
   { const sa=$i('cft-att'); if(sa) sa.onchange=()=>{ const s=att[+sa.value]; if(sa.value==='' || !s) return;
-      tipo.value='gara'; campi(); $i('cft-data').value=s.data; $i('cft-km').value=Math.round(+s.distanza*1000)/1000; $i('cft-tempo').value=cfDurata(+s.durata*60); }; }
+      tipo.value='gara'; campi(); $i('cft-data').value=s.data; $i('cft-km').value=Math.round(cardioKm(s)*1000)/1000; $i('cft-tempo').value=cfDurata(Math.round(cardioMinuti(s)*60)); }; }
   $i('cft-ok').onclick=()=>{
     const c=tipo.value==='cooper', data=$i('cft-data').value;
     if(tipo.value==='voga'){ const sec=cfLeggiTempo($i('cft-tempo').value);

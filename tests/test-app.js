@@ -3546,12 +3546,15 @@ console.log('--- T12b: fascia cardio nell\'app del telefono (PWA + fascia finta,
        'Fine: durata, FC media (132), picco (144), traccia ogni 5 secondi, disciplina e sottocategoria'); }
   ok(sd.querySelectorAll('#sed-zona [data-fcrpe]').length === 10 && sd.getElementById('fc-salva') !== null && /Fatica \(RPE\)/.test(sd.getElementById('sed-zona').textContent) && /da salvare/.test(sd.getElementById('fc-card').textContent),
      'Fine: come la seduta coi pesi, nella fascia in alto la durata e la fatica (RPE 1–10), poi «Salva la seduta»');
+  ok(sd.getElementById('fc-km') !== null && /Distanza dal display/.test(sd.getElementById('sed-zona').textContent) && !/km o metri/.test(sd.getElementById('sed-zona').textContent) && /Durata 2:0\d/.test(sd.getElementById('sed-zona').textContent.replace(/\s+/g, ' ')),
+     'Fine al chiuso (cyclette, senza GPS): la durata al secondo e il campo facoltativo «Distanza dal display» in km');
   sd.querySelector('#sed-zona [data-fcrpe="6"]').click(); await settle(10);
   sd.getElementById('fc-salva').click(); await settle(30);
   { const s = JSON.parse(sw.eval('(function(s){ return JSON.stringify({tipo:s.tipo, disc:s.disc, variante:s.variante, durata:s.durata, rpe:s.rpe, fcMedia:s.fcMedia, fcPicco:s.fcPicco, fc:s.fc, fcPasso:s.fcPasso, id:s.id, data:s.data, ora:s.ora, distanza:s.distanza, quota:s.quota, tempoMov:s.tempoMov, parziali:s.parziali, percorso:s.percorso, grezzo:s.grezzo, inizio:s.inizio}); })(SEDUTE_FC[0])'));
     const salvata = JSON.parse(sw.localStorage.getItem('tms-fc-sedute-prova') || '[]')[0] || {}, gr = JSON.parse(sw.localStorage.getItem('tms-fc-g-prova|' + s.id) || 'null');
-    ok(salvata.grezzo === 1 && salvata.inizio > 0 && !('fcMedia' in salvata) && !('fcPicco' in salvata) && !('fc' in salvata) && gr && typeof gr.hr === 'string' && gr.hr.length > 100,
-       'Salva (regola dei dati grezzi): nella memoria del telefono il battito al secondo nella sua voce, nessuna FC media, picco o traccia calcolata');
+    ok(salvata.grezzo === 1 && salvata.inizio > 0 && !('fcMedia' in salvata) && !('fcPicco' in salvata) && !('fc' in salvata) && gr && typeof gr.hr === 'string' && gr.hr.length > 100 &&
+       salvata.durataSec >= 125 && salvata.durataSec < 130 && salvata.durata === 2 && !('distanzaScritta' in salvata),
+       'Salva (regola dei dati grezzi): nella memoria del telefono il battito al secondo nella sua voce, nessuna FC media, picco o traccia calcolata; i minuti e i secondi del cronometro, niente distanza se non scritta');
     ok(s && s.tipo === 'Cyclette' && s.disc === 'Bici' && s.variante === 'Cyclette' && s.durata === 2 && s.rpe === 6 && s.fcMedia === 132 && s.fcPicco === 144 && s.fc.length === 25 && s.fcPasso === 5 && s.id === s.data + 'T' + s.ora + '|fc' && s.distanza === undefined,
        'Salva: la seduta resta sul telefono (sport, disciplina, sottocategoria, minuti, RPE, FC media e picco, traccia; al chiuso niente distanza)'); }
   ok(JSON.parse(sw.localStorage.getItem('tms-fc-sedute-prova') || '[]').length === 1 && sw.localStorage.getItem('tms-fc-bozza-prova') === null && sd.querySelectorAll('#fc-lista .bil-row').length === 1,
@@ -8032,6 +8035,31 @@ console.log('--- T26: G34 · leghe della corsa e del vogatore (PC e telefono) --
   ok(E('[CORSA_BOX.voga.tit, CORSA_BOX.voga.vuoto, CORSA_BOX.voga.nota, "VO2max stimato (Concept2)", "Per la lega del vogatore serve il peso del corpo (una pesata o il peso nel profilo).", "Tempo fuori dai dati della formula di Concept2: niente lega.", "vogatore 2000 m in", "Vogatore 2000 m", "I <b>2000 m al vogatore</b> valgono solo per le leghe del vogatore.", "Scrivi il tempo sui 2000 m al vogatore come mm:ss, fra 5:00 e 20:00 (per esempio 7:45)."].every(function(k){ return typeof EN[k]==="string"; })') &&
      E('SPIEG_EN["record-voga"].s.length===SPIEG["record-voga"].s.length && /7:12/.test(SPIEG["record-voga"].s[3][1]) && /7:12/.test(SPIEG_EN["record-voga"].s[3][1]) && /10,7/.test(SPIEG["record-voga"].s[1][1])'),
      'EN e note: le scritte del vogatore tradotte e la nota record-voga in italiano e in inglese con l’esempio e la formula');
+  /* secondi del cronometro e distanza letta sul display (05/12/2026, Marco: «Sì, fallo») */
+  { const p = JSON.parse(E('JSON.stringify([pulisciCardioTel({id:"s1|fc", data:"2026-11-20", tipo:"Vogatore", variante:"Al chiuso", durata:7, durataSec:419, distanzaScritta:2}),' +
+      'pulisciCardioTel({id:"s2|fc", data:"2026-11-20", tipo:"Vogatore", durata:7, durataSec:600}),' +
+      'pulisciCardioTel({id:"s3|fc", data:"2026-11-20", tipo:"Vogatore", variante:"Al chiuso", durata:7, durataSec:419, distanzaScritta:2, grezzo:1, inizio:1795000000000})])'));
+    ok(p[0].durataSec === 419 && p[0].distanza === 2 && !('distanzaScritta' in p[0]) && !('durataSec' in p[1]) && p[2].durataSec === 419 && p[2].distanzaScritta === 2 && !('distanza' in p[2]) && p[2].grezzo === 1 &&
+       Math.abs(E('cardioMinuti({durata:7, durataSec:419})') - 419 / 60) < 1e-9 && E('cardioMinuti({durata:8, durataSec:419})') === 8 && E('cardioKm({distanzaScritta:2})') === 2 &&
+       E('sgDaGrezzo({distanzaScritta:2}, {inizio:1795000000000, hr:""}).distanza') === 2,
+       'PC: dal telefono i secondi del cronometro (se tornano coi minuti) e la distanza del display (senza grezzo diventa la distanza, col grezzo resta a parte e il calcolo la riattacca)'); }
+  { const r = JSON.parse(E('(function(){ var c=cardioList(); c.push(pulisciCardioTel({id:"s1|fc", data:"2026-11-20", tipo:"Vogatore", variante:"Al chiuso", durata:7, durataSec:419, distanzaScritta:2}));' +
+      'c.push(pulisciCardioTel({id:"s3|fc", data:"2026-11-21", tipo:"Vogatore", variante:"Al chiuso", durata:7, durataSec:425, distanzaScritta:2, grezzo:1, inizio:1795000000000}));' +
+      'var v=corsaCandidati().voga2000, a=v.find(function(x){ return x.id==="s1|fc"; }), b=v.find(function(x){ return x.id==="s3|fc"; }), pt=vogaPerTelefono().sedute.find(function(x){ return x.id==="s1|fc"; });' +
+      'return JSON.stringify({a:a&&a.sec, b:b&&b.sec, pt:pt, nGr:vogaPerTelefono().sedute.filter(function(x){ return x.id==="s3|fc"; }).length}); })()'));
+    ok(Math.abs(r.a - 419) < 1e-9 && Math.abs(r.b - 425) < 1e-9 && r.pt && Math.abs(r.pt.min - 419 / 60) < 1e-9 && r.pt.km === 2 && r.nGr === 0,
+       'leghe del vogatore: le sedute del telefono contano al secondo (6:59 e 7:05), anche col battito e senza GPS; al telefono torna solo quella senza grezzo, coi minuti precisi (' + J(r) + ')'); }
+  E('cardioModal(cardioList().length-1)'); await settle(30);
+  { const ci = d.getElementById('c-dist'), mt = d.getElementById('modal').textContent;
+    ok(ci && !ci.disabled && ci.value === '2' && d.getElementById('c-fc').disabled && /la distanza è quella letta sul display della macchina/.test(mt),
+       'PC, modifica di una seduta col battito ma senza GPS: la distanza (del display) si scrive, dislivello e FC media no');
+    ci.value = '2.05'; d.getElementById('c-ok').click(); await settle(30); }
+  { const s = JSON.parse(E('(function(s){ return JSON.stringify({ds:s.distanzaScritta, d:s.distanza, sec:s.durataSec, gr:s.grezzo, chiavi:Object.keys(s)}); })(cardioList()[cardioList().length-1])'));
+    ok(s.ds === 2.05 && s.d === 2.05 && s.sec === 425 && s.gr === 1 && s.chiavi.indexOf('distanza') < 0, 'PC: salvata la nuova distanza del display (2,05 km), i secondi restano con la durata invariata, la distanza calcolata non va nel file (' + J(s) + ')'); }
+  E('cardioModal(cardioList().length-1)'); await settle(30);
+  d.getElementById('c-min').value = '8'; d.getElementById('c-ok').click(); await settle(30);
+  ok(E('cardioList()[cardioList().length-1].durataSec') === undefined && E('cardioList()[cardioList().length-1].durata') === 8, 'PC: cambiata a mano la durata, i secondi del cronometro non valgono più e si tolgono');
+  E('cardioList().splice(-2, 2); renderCardio()'); await settle(30);
   /* il telefono: stesse formule, la scelta Vogatore, la festa */
   T('SCHEDA.corpo.voga=' + J(sj2.corpo.voga) + '; SCHEDA.corpo.pesi=[]; REC_CORSA=""; recVistaScrivi("pesi"); renderRec()'); await settle(30);
   const cmpV = '(function(){ return JSON.stringify([[450,80,"M"],[510,62,"F"],[700,95,"M"],[380,60,"F"],[1100,80,"M"]].map(function(a){ var L=corsaLega(VOGA_RIGA, {sec:a[0], kg:a[1]}, a[2]); return [L.V, L.q, L.i, L.punti, L.base, L.prossima, L.no||""]; })); })()';
@@ -8047,16 +8075,27 @@ console.log('--- T26: G34 · leghe della corsa e del vogatore (PC e telefono) --
     ok(T('REC_CORSA') === 'voga2000' && /VO2max 54,4 · 72,0 kg/.test(tx) && /test di 2000 m del 15\/11\/2026/.test(tx) && /Platino da 7:17 \(mancano 0:15\)/.test(tx) && sd.querySelectorAll('#rec-body .sal-kc-leg b').length === 2,
        'telefono: il dettaglio dei 2000 m col VO2max, il peso, «Platino da 7:17 (mancano 0:15)» e le due prove (' + tx.slice(0, 200) + ')'); }
   T('risali()'); await settle(30);
-  T('FC.chiudi={data:"' + dl(oggi) + '", ora:"08:00", durataSec:420, fcMedia:null, fcPicco:null, fc:[], passo:5, dispositivo:"", tipo:"Vogatore", disc:"Vogatore", variante:"Al chiuso", distanza:2.0}; fcSalvaSeduta()'); await settle(80);
+  T('FC.chiudi={data:"' + dl(oggi) + '", ora:"08:00", durataSec:419, fcMedia:null, fcPicco:null, fc:[], passo:5, dispositivo:"", tipo:"Vogatore", disc:"Vogatore", variante:"Al chiuso"}; FC.km=""; fcApri()'); await settle(60);
+  { const kmIn = sd.getElementById('fc-km'), zt = ((sd.getElementById('sed-zona') || {}).textContent || '').replace(/\s+/g, ' ');
+    ok(kmIn && /Distanza dal display/.test(zt) && /km o metri/.test(zt) && /Durata 6:59/.test(zt),
+       'telefono: a fine seduta al vogatore (senza GPS) la durata al secondo (6:59) e il campo «Distanza dal display» (km o metri)');
+    if (kmIn) { kmIn.value = '2000'; kmIn.dispatchEvent(new sw.Event('input')); }
+    sd.querySelector('#sed-zona [data-fcrpe="9"]').click(); await settle(10);
+    ok(sd.getElementById('fc-km') && sd.getElementById('fc-km').value === '2000', 'telefono: la distanza scritta resta toccando la fatica');
+    sd.getElementById('fc-salva').click(); await settle(80); }
+  { const s = JSON.parse(T('(function(s){ return JSON.stringify({durata:s.durata, durataSec:s.durataSec, distanzaScritta:s.distanzaScritta, km:fcKm(s), d:s.distanza, min:fcMinuti(s), chiavi:Object.keys(s)}); })(SEDUTE_FC[SEDUTE_FC.length-1])'));
+    ok(s.durata === 7 && s.durataSec === 419 && s.distanzaScritta === 2 && s.km === 2 && s.d === 2 && Math.abs(s.min - 419 / 60) < 1e-9 && s.chiavi.indexOf('distanza') < 0 &&
+       T('fcKmLetti("1,5", "Bici")') === 1.5 && T('fcKmLetti("150", "Bici")') === 150 && T('fcKmLetti("750", "Nuoto")') === 0.75 && T('fcKmLetti("", "Vogatore")') === 0,
+       'telefono: salvati minuti, secondi (419) e la distanza del display (2000 m → 2 km, campo suo; vogatore, piscina e skierg in metri da 100 in su) (' + J(s) + ')'); }
   { const fe = sd.getElementById('festa');
-    ok(fe && fe.style.display === 'block' && fe.querySelector('.fe-lega.l4') && /2000 m/.test(fe.querySelector('.fe-titolo').textContent) && /7:00 · 1:45\/500 m/.test(fe.querySelector('.fe-meta').textContent) &&
+    ok(fe && fe.style.display === 'block' && fe.querySelector('.fe-lega.l4') && /2000 m/.test(fe.querySelector('.fe-titolo').textContent) && /6:59 · 1:45\/500 m/.test(fe.querySelector('.fe-meta').textContent) &&
        /Prossima lega: Diamante/.test(fe.textContent) && fe.querySelector('.fe-vecchia img.coppa.l3') && fe.querySelector('.fe-nuova img.coppa.l4'),
-       'telefono: 2000 m al vogatore in 7:00 (75 kg, peso del profilo) → la festa da Oro a Platino, col tempo e il passo ai 500 m');
+       'telefono: 2000 m al vogatore in 6:59 (75 kg, peso del profilo) → la festa da Oro a Platino, col tempo al secondo e il passo ai 500 m');
     if (fe && fe.querySelector('.fe-continua')) { fe.querySelector('.fe-continua').click(); await settle(20); } }
   T('recApri()'); await settle(40);
   { const tv = sd.querySelector('#rec-lista [data-corsa-apri="voga2000"]');
     ok(T('recVista()') === 'voga' && tv && tv.classList.contains('sale') && /nuova lega/.test(tv.textContent), 'telefono: aprendo I miei record si va sul vogatore e la coppa gira da Oro a Platino'); }
-  ok(T('[VOGA_VUOTO, "Vogatore", "2000 m", "vogatore del", "test di 2000 m del", "La lega del vogatore si calcola col peso del corpo, che qui manca.", "Tempo fuori dai dati della formula di Concept2: niente lega.", "Il miglior tempo sui 2000 m al vogatore, con la lega: quanto è raro avere quel fiato fra gli adulti del tuo sesso, col tuo peso.", "Leghe e punteggi come Liftoff; VO2max degli adulti dal registro FRIEND (Kaminsky 2015), tempo trasformato col VO2max della formula di Concept2 (dati di Hagerman)."].every(function(k){ return typeof TT.en[k]==="string"; })') &&
+  ok(T('[VOGA_VUOTO, "Distanza dal display", "km o metri", "Vogatore", "2000 m", "vogatore del", "test di 2000 m del", "La lega del vogatore si calcola col peso del corpo, che qui manca.", "Tempo fuori dai dati della formula di Concept2: niente lega.", "Il miglior tempo sui 2000 m al vogatore, con la lega: quanto è raro avere quel fiato fra gli adulti del tuo sesso, col tuo peso.", "Leghe e punteggi come Liftoff; VO2max degli adulti dal registro FRIEND (Kaminsky 2015), tempo trasformato col VO2max della formula di Concept2 (dati di Hagerman)."].every(function(k){ return typeof TT.en[k]==="string"; })') &&
      T('!!SAL_INFO.it["record-voga"] && !!SAL_INFO.en["record-voga"]'), 'telefono: le scritte del vogatore in inglese e la nota «i» record-voga');
   ok(telErr.length === 0, 'telefono, leghe della corsa: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
   ok(errors.length === 0, 'PC, leghe della corsa: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
