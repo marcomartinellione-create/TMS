@@ -142,7 +142,10 @@ function costruisciSchedaJSON(videoMap, modificabile){
       sonno_bisogno:(+u.sonno_bisogno>=SONNO_MIN && +u.sonno_bisogno<=SONNO_MAX)? +u.sonno_bisogno : 0,
       /* C20: la prova più recente di Forma e andature (gara o Cooper: data, tipo, metri, secondi), solo se il coach ha acceso le
          andature nel Profilo; il telefono calcola VDOT e andature con le stesse formule. null = niente andature */
-      andature:cfPerTelefono()},
+      andature:cfPerTelefono(),
+      /* G34 (05/12/2026): per le leghe della corsa nei record del telefono, i dati SCRITTI che il telefono non ha (gare e test di
+         «Test e gare», corse senza grezzo); le corse col GPS il telefono le ha già col loro grezzo. null = niente */
+      corsa:corsaPerTelefono()},
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(conAlt),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */

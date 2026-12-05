@@ -77,7 +77,7 @@ function cardioEquivSets(code){ return Math.round(((cardioMinByWeek()[code]||0)*
       il carico delle ultime settimane e come si dividono i minuti fra gli sport */
 function pannelloCardio(){
   const list=cardioList().filter(s=>s&&s.data);
-  if(!list.length) return `<div class="lat"><h4>${t('In sintesi')}</h4><div class="empty">${t('Registra la prima attività: qui vedrai la settimana contro le linee guida, il carico nel tempo e gli sport.')}</div></div>`+cfPannelloForma();
+  if(!list.length) return `<div class="lat"><h4>${t('In sintesi')}</h4><div class="empty">${t('Registra la prima attività: qui vedrai la settimana contro le linee guida, il carico nel tempo e gli sport.')}</div></div>`+corsaPannello()+cfPannelloForma();
   const sett={}, sport={};
   list.forEach(s=>{ const w=isoWeek(new Date(s.data+'T12:00:00')), c=schedaCode(w.anno,w.sett);
     (sett[c]=sett[c]||{au:0,min:0}); sett[c].au+=srpeCardio(s); sett[c].min+=(+s.durata||0);
@@ -90,6 +90,7 @@ function pannelloCardio(){
       <div class="lat-num"><span>${t('Minuti')}</span><b>${nf(mOggi,0)}</b></div>
       <div class="lat-barra" style="position:relative"><span style="width:${Math.min(100,mOggi/300*100).toFixed(1)}%;background:${mOggi>=150?'var(--ok)':'var(--orange)'}"></span><span style="position:absolute;left:50%;top:0;width:2px;height:100%;background:var(--ink-3)"></span></div>
       <div class="lat-nota">${esc(stato)} · ${t('la tacca è a 150 minuti')}</div></div>
+    ${corsaPannello()}
     ${cfPannelloForma()}
     <div class="lat"><h4>${t('Carico per settimana')} <span class="muted">sRPE (AU)</span>${spiegaBtn('cardio-carico')}</h4>
       <div class="lat-giorni">${ult.map(c=>`<span class="mono">${esc(schedaLabel(c))}</span><span class="lat-barra" style="margin:0"><span style="width:${((sett[c].au||sett[c].min)/maxA*100).toFixed(1)}%;background:var(--gold-2)"></span></span><span class="mono">${nfk(sett[c].au)} · ${nf(sett[c].min,0)}′</span>`).join('')}</div></div>
@@ -126,6 +127,7 @@ function renderCardio(){
    </div><aside class="pag__side no-print">${pannelloCardio()}</aside></div>`;
   document.getElementById('cardio-add').onclick=()=>cardioModal(-1);
   cfBind();   /* «Test e gare» nel riquadro Forma e andature (C20) */
+  corsaBind();   /* righe di «Corsa · record e lega» (08c-leghe-corsa.js) */
   { const imp=document.getElementById('cardio-imp'); if(imp) imp.onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; e.target.value='';
       let p=null;
       try{

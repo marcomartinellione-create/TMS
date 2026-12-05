@@ -125,7 +125,8 @@ function fxScintille(n, rit){ const P=[[26,30],[70,24],[60,62],[32,66],[50,14]];
    quanti adulti sollevano meno, il massimale stimato con la serie da cui viene, il carico più alto, la barra verso la lega
    dopo. Subito dopo il clic (FOND_ANIMA, una volta sola) la coppa cresce dalla misura della riga (fondVola) con gli effetti
    della sua lega e il punteggio conta; sulla riga con la lega nuova parte invece il passaggio di lega (FOND_ANIMA.svela =
-   la lega di prima). Con «riduci animazioni» niente movimento. In memoria, non si salva. */
+   la lega di prima). Con «riduci animazioni» niente movimento. In memoria, non si salva. Lo stesso per le righe della corsa
+   (08c-leghe-corsa.js) nel pannello del Cardio: fondVola riceve il pannello. */
 let FOND_APERTO='', FOND_ANIMA=null, FOND_NASCOSTE={};
 function fondFermo(){ try{ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
 function fondStelle(n, rit){ let h='';
@@ -161,8 +162,8 @@ function fondVetrina(n, r, L, svela){
   return `<div class="fond-vetrina">${h}</div>`; }
 /* dopo il clic che apre la riga: la coppa (o quella nascosta, nel passaggio di lega) cresce dal punto e dalla misura che aveva
    nella riga, il punteggio conta */
-function fondVola(da){
-  const riga=document.querySelector('#panel-progressi .fond-riga.aperta.anima'), sv=!!(riga && riga.classList.contains('svela')), v=riga && riga.querySelector(sv? '.fv-mistero' : '.fv-volo');
+function fondVola(da, pan){
+  const riga=document.querySelector((pan||'#panel-progressi')+' .fond-riga.aperta.anima'), sv=!!(riga && riga.classList.contains('svela')), v=riga && riga.querySelector(sv? '.fv-mistero' : '.fv-volo');
   if(!v || typeof v.animate!=='function') return;
   const q=v.getBoundingClientRect(), molla={duration:520, easing:'cubic-bezier(.3,1.3,.5,1)'};
   if(da && q.width) v.animate([{transform:`translate(${(da.x-q.left-q.width/2).toFixed(1)}px,${(da.y-q.top-q.height/2).toFixed(1)}px) scale(${(da.w/q.width).toFixed(3)})`}, {transform:'none'}], molla);

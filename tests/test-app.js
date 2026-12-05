@@ -1770,8 +1770,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(w.eval('Object.keys(SPIEG).filter(function(k){ return !(k in SPIEG_BR); }).every(function(k){ var v=SPIEG[k]; return v.t && v.a && v.dove && v.s.length>=5 && v.b.length>=1 && v.s.some(function(x){ return /spf/.test(x[1]); }); })'),
        'Note dei grafici: ognuna ha titolo, sommario, almeno 5 sezioni, una formula e la bibliografia');
     /* spiegazioni dei valori del bracciale e del suggerimento della dieta (28/11/2026): niente formule, ma le stesse parti */
-    ok(w.eval('Object.keys(SPIEG_BR).length')===18 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
-       'Spiegazioni del bracciale: 18 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
+    ok(w.eval('Object.keys(SPIEG_BR).length')===19 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
+       'Spiegazioni del bracciale: 19 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, leghe della corsa, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
     const copertura = {};
     ['allenamento', 'storico', 'progressi', 'corpo', 'cardio', 'alimentazione', 'analisi'].forEach(tab => {
       w.eval('showTab("' + tab + '")');
@@ -3223,11 +3223,11 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature' && c.andature === null &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa' && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), e nient\'altro del corpo'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa (G34), e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -7862,6 +7862,138 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   T('festaChiudi()'); delete sw.matchMedia;
   ok(telErr.length === 0, 'telefono G34: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
   ok(errors.length === 0, 'G34 sul PC: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  sub.window.close(); dom.window.close();
+}
+
+console.log('--- T26: G34 · leghe della corsa (PC e telefono) ---');
+{
+  /* 05/12/2026, Marco: «applichiamo lo stesso sistema di leghe per la parte di cardio», partendo dalla corsa. Tempo → VDOT
+     (Daniels e Gilbert) → quota di adulti dello stesso sesso con un VO2max più basso (FRIEND, LEGHE_MOD.corsa). Autosufficiente. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'rui', nome: 'Rui', creato: '2026-01-01' }], active: 'rui' }));
+  await fsmem.writeFile('TMS_Dati/rui/scheda.json', J({ settimanale: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 100, rest: '3:00' }], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/rui/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/rui/corpo.json', J({ dati_utente: { nome: 'Rui', sesso: 'M', nascita: '1990-01-01', peso: 75, altezza: 178 } }));
+  await fsmem.writeFile('TMS_Dati/rui/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem); await settle(200);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* il modello: l'esempio della nota (uomo, 5 km in 20:00) e le soglie mostrate */
+  const L20 = JSON.parse(E('(function(){ var L=corsaLega(CORSA_RIGHE[0], {sec:1200}, "M"); return JSON.stringify({V:L.V, q:L.q, i:L.i, p:L.punti, oro:corsaSoglia(L, L.prossima)}); })()'));
+  ok(Math.abs(L20.V - 49.8) < 0.05 && Math.abs(L20.q - 0.857) < 0.001 && L20.i === 2 && L20.p === 360 && L20.oro === '19:03',
+     'corsa: l\'esempio della nota (uomo, 5 km in 20:00) = VDOT 49,8, 85,7 %, Argento 360, Oro da 19:03 (' + J(L20) + ')');
+  { let cresce = true, prima = -1; for (let s = 2400; s >= 780; s -= 30) { const p = E('corsaLega(CORSA_RIGHE[0], {sec:' + s + '}, "M").punti'); if (p < prima) cresce = false; prima = p; }
+    ok(cresce && E('corsaQuota("F", 45)') > E('corsaQuota("M", 45)') && E('corsaLega(CORSA_RIGHE[0], {sec:755}, "M").i') === 8 && E('corsaLega(CORSA_RIGHE[0], {sec:1800}, "M").i') === 0 &&
+       E('corsaLega(CORSA_RIGHE[4], {m:2800}, "M").i') === E('corsaLega(CORSA_RIGHE[0], {sec:corsaTempoPer(5000, corsaVdot(2800, 720))}, "M").i'),
+       'corsa: il punteggio cresce col tempo più veloce; a parità di VO2max una donna è più rara; 12:35 sui 5 km è Olimpico, 30:00 Legno; il Cooper usa la stessa scala'); }
+  ok(E('corsaVdot(42195, 6*3600)') > 0 && E('corsaVdot(5000, 100)') === null && E('corsaVdot(5000, 700)') <= 95,
+     'corsa: VDOT anche per le maratone oltre le 5 ore, niente sotto i 3 minuti e mezzo, al massimo 95');
+  /* il tratto più veloce dal GPS: 3 km a 3 m/s, 6 km a 4 m/s, 3 km a 3 m/s (un punto ogni 10 m) */
+  const PTS = []; for (let x = 0; x <= 12000; x += 10) { const t = x <= 3000 ? x / 3 : x <= 9000 ? 1000 + (x - 3000) / 4 : 2500 + (x - 9000) / 3; PTS.push([Math.round(t * 1000), 45 + x / 111195, 11]); }
+  w.__P = PTS; const MG = JSON.parse(E('JSON.stringify(sgMigliori(window.__P))'));
+  ok(MG.length === 2 && MG[0][0] === 5000 && Math.abs(MG[0][1] - 1250) <= 2 && MG[1][0] === 10000 && Math.abs(MG[1][1] - 2833) <= 3,
+     'GPS: il tratto più veloce di 5 km dentro una corsa di 12 km (1250 s nel pezzo a 4 m/s) e di 10 km (2833 s); niente mezza (' + J(MG) + ')');
+  /* le corse del Cardio e Test e gare */
+  E('DOC.dati_utente.cardio_test=[{id:"tA",data:"2026-10-12",tipo:"gara",m:10000,sec:2700},{id:"tB",data:"2026-11-02",tipo:"cooper",m:2800},{id:"tOld",data:"2026-06-01",tipo:"gara",m:5000,sec:1500}]');
+  E('(function(){ var c=cardioList(); c.push({id:"cX",data:"2026-11-20",tipo:"Corsa",variante:"Strada",distanza:5.1,durata:21}); c.push({id:"cT",data:"2026-11-21",tipo:"Corsa",variante:"Trail",distanza:5,durata:17});' +
+    'c.push({id:"cN",data:"2026-11-22",tipo:"Tapis roulant",distanza:5,durata:17}); var s={id:"cY",data:"2026-11-28",tipo:"Corsa",distanza:12,durata:52,grezzo:1}; sgAttacca(s, {migliori:[[5000,1235],[10000,2580]]}); c.push(s); })()');
+  const CA = JSON.parse(E('JSON.stringify(corsaCandidati())'));
+  ok(CA['5000'].length === 3 && CA['5000'].some(x => x.src === 'gps' && x.id === 'cY' && x.sec === 1235) && CA['5000'].some(x => x.src === 'seduta' && x.id === 'cX' && Math.abs(x.sec - 1235.29) < 0.01) &&
+     CA['5000'].some(x => x.src === 'gara' && x.id === 'tOld') && !CA['5000'].some(x => x.id === 'cT' || x.id === 'cN') && CA['10000'].length === 2 && CA.cooper.length === 1 && CA['42195'].length === 0 &&
+     E('Object.keys(cardioList().find(function(s){ return s.id==="cY"; })).indexOf("migliori")') === -1,
+     'corsa: contano il tratto col GPS, la corsa scritta (5,1 km in 21 min → 20:35 sui 5 km), le gare e il Cooper; il trail e il tapis roulant no; i migliori tratti non si salvano');
+  E('showTab("cardio")'); await settle(150);
+  const righe = () => [...d.querySelectorAll('#panel-cardio .corsa-lat [data-corsa-riga]')], rg = k => d.querySelector('#panel-cardio [data-corsa-riga="' + k + '"]');
+  ok(righe().length === 3 && /20:35/.test(rg('5000').textContent) && /4:07\/km/.test(rg('5000').textContent) && rg('5000').querySelector('.coppa.l2') && /Argento\s*340/.test(rg('5000').querySelector('.lega-pc').textContent) &&
+     /Oro\s*19:03\s*·\s*−1:32/.test(rg('5000').querySelector('.fond-pross').textContent) && /43:00/.test(rg('10000').textContent) && /2800/.test(rg('cooper').textContent) && /Argento\s*2840 m\s*·\s*\+40 m/.test(rg('cooper').textContent) &&
+     d.querySelector('#panel-cardio .corsa-lat [data-spieg="record-corsa"]') && !d.querySelector('#panel-cardio .corsa-lat .nascosta'),
+     'PC Cardio: «Corsa · record e lega» con 5 km 20:35 (Argento 340, Oro da 19:03, −1:32), 10 km 43:00 e Cooper 2800 m (Argento da 2840 m, +40 m); la prima volta niente coppe nascoste');
+  rg('5000').click(); await settle(100);
+  { const a = rg('5000'), tx = ((a.querySelector('.fond-vetrina') || {}).textContent || '').replace(/\s+/g, ' ');
+    ok(a.classList.contains('aperta') && a.classList.contains('anima') && /più in forma di 82 adulti su 100 \(uomini\)/.test(tx) && /48,2/.test(tx) && /corsa del 28\/11\/2026 · il tratto più veloce/.test(tx) &&
+       /mancano 1:32/.test(tx) && a.querySelector('.fond-coppa .fv-volo .coppa.l2'),
+       'PC Cardio: il clic apre la riga: coppa grande, «più in forma di 82 adulti su 100», VDOT 48,2, da dove viene il record e quanto manca all\'Oro'); }
+  rg('5000').click(); await settle(80);
+  ok(!rg('5000').classList.contains('aperta'), 'PC Cardio: un altro clic la chiude');
+  /* la lega nuova si scopre con la coppa nascosta, come i fondamentali */
+  E('(function(){ var V=legheViste(); V[activeProfile+"|corsa|5000"]={src:"gara", id:"tOld"}; legheVisteScrivi(V); renderCardio(); })()'); await settle(80);
+  ok(rg('5000').classList.contains('nascosta') && rg('5000').querySelector('.fv-q') && d.querySelector('#panel-cardio .corsa-lat h4 .fond-notif') && !rg('10000').classList.contains('nascosta'),
+     'PC Cardio: il record visto l\'ultima volta (gara di giugno, Bronzo) è sotto quello di adesso → coppa nascosta e «Nuova lega»');
+  rg('5000').click(); await settle(100);
+  ok(rg('5000').classList.contains('aperta') && rg('5000').classList.contains('svela') && /Bronzo\s*→\s*Argento/.test(rg('5000').querySelector('.fv-kicker').textContent) &&
+     J(E('legheViste()[activeProfile+"|corsa|5000"]')) === J({ src: 'gps', id: 'cY' }),
+     'PC Cardio: il clic la svela (Bronzo → Argento) e ricorda il record di adesso');
+  E('CORSA_APERTA=""; DOC.dati_utente.sesso=""; renderCardio()'); await settle(60);
+  ok(/senza lega/.test(rg('5000').textContent) && rg('5000').querySelector('.coppa.vuota'), 'PC Cardio: senza il sesso nel profilo niente lega');
+  E('DOC.dati_utente.sesso="M"; renderCardio()'); await settle(60);
+  /* al telefono solo dati scritti */
+  const PT = JSON.parse(E('JSON.stringify(corsaPerTelefono())')), sj = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, true))'));
+  ok(PT.test.length === 3 && J(PT.test.find(x => x.id === 'tB')) === J({ id: 'tB', data: '2026-11-02', tipo: 'cooper', m: 2800, sec: 720 }) && J(PT.sedute) === J([{ id: 'cX', data: '2026-11-20', km: 5.1, min: 21 }]) &&
+     J(sj.corpo.corsa) === J(PT),
+     'al telefono: corpo.corsa con le gare e i test come sono scritti e la sola corsa scritta che entra in una riga (niente GPS, niente trail né tapis roulant)');
+  { const sorg = fs.readFileSync(path.join(ROOT, 'src', 'app', '08c-leghe-corsa.js'), 'utf8'), chiavi = new Set(['10 km', 'Mezza maratona', 'Maratona', 'Test di Cooper']);
+    for (const m of sorg.matchAll(/\bt\('((?:[^'\\]|\\.)*)'\)/g)) chiavi.add(m[1].replace(/\\'/g, '\''));
+    const senza = [...chiavi].filter(k => typeof E('EN[' + J(k) + ']') !== 'string');
+    ok(senza.length === 0, 'EN: le scritte delle leghe della corsa hanno la traduzione (' + chiavi.size + ')' + (senza.length ? ' -> mancano: ' + senza.join(' | ') : '')); }
+  ok(E('SPIEG_EN["record-corsa"].s.length===SPIEG["record-corsa"].s.length && /19:03/.test(SPIEG["record-corsa"].s[3][1]) && /19:03/.test(SPIEG_EN["record-corsa"].s[3][1])'),
+     'note: record-corsa in italiano e in inglese con le stesse sezioni e le soglie giuste');
+
+  /* ── il telefono: stessi calcoli, I miei record con Pesi | Corsa, la festa ── */
+  const oggi = new Date(), dl = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.19.0', modificabile: true, rpe: false, profilo: { slug: 'rui', nome: 'Rui' }, esportata: dl(oggi),
+    corpo: { altezza: 178, sesso: 'M', peso: 75, corsa: sj.corpo.corsa }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 100, rest: '3:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {}; } });
+  await settle(300);
+  const sw = sub.window, sd = sw.document, T = s => sw.eval(s), telErr = [];
+  sw.addEventListener('error', e => telErr.push(String(e.message)));
+  T('SCHEDA.collegata=true; avvia()'); await settle(80);
+  const cmp = '(function(){ var out=[]; [[0,1200,"M"],[1,2580,"F"],[2,5400,"M"],[3,14400,"F"],[3,23000,"M"]].forEach(function(a){ var L=corsaLega(CORSA_RIGHE[a[0]], {sec:a[1]}, a[2]); out.push([L.V,L.q,L.i,L.punti,L.base,L.prossima]); }); var C=corsaLega(CORSA_RIGHE[4], {m:3100}, "F"); out.push([C.V,C.q,C.i,C.punti,C.base,C.prossima]); return JSON.stringify(out); })()';
+  sw.__P = PTS;
+  ok(T(cmp) === E(cmp) && T('JSON.stringify(gpsMigliori(window.__P))') === J(MG),
+     'telefono: le stesse leghe del PC (VDOT, percentuale, lega, punti, soglie; anche la maratona oltre le 6 ore) e lo stesso tratto più veloce dal GPS');
+  T('SEDUTE_FC=[{id:"p1",data:"2026-11-28",tipo:"Corsa",variante:"All’aperto",durata:52,grezzo:1},{id:"p2",data:"2026-11-29",tipo:"Corsa",variante:"Trail",durata:17,distanza:5}]; fcAttacca(SEDUTE_FC[0], {migliori:[[5000,1235],[10000,2580]]})');
+  T('recApri()'); await settle(60);
+  const vb = v => sd.querySelector('#rec-body [data-rec-vista="' + v + '"]');
+  ok(T('recVista()') === 'pesi' && vb('pesi') && vb('corsa') && vb('pesi').classList.contains('on') && sd.querySelector('#rec-body .rec-modo [data-rec-modo="rm"]'),
+     'telefono: in cima a I miei record la scelta «Pesi | Corsa», di serie i pesi');
+  T('renderRecCard()');
+  ok(/lega migliore Argento/.test(sd.getElementById('meta-rec').textContent), 'telefono: la card dei record guarda anche la lega della corsa (Argento sui 5 km)');
+  vb('corsa').click(); await settle(40);
+  const tr = () => [...sd.querySelectorAll('#rec-lista [data-corsa-apri]')], tk = k => sd.querySelector('#rec-lista [data-corsa-apri="' + k + '"]');
+  ok(T('recVista()') === 'corsa' && sw.localStorage.getItem('tms-rec-vista') === 'corsa' && vb('corsa').classList.contains('on') && !sd.querySelector('#rec-body [data-rec-modo]') && !sd.getElementById('rec-scegli') &&
+     tr().length === 3 && tk('5000').querySelector('.coppa.l2') && /20:35 · 4:07\/km · 28\/11\/2026/.test(tk('5000').textContent) && /43:00/.test(tk('10000').textContent) && /2800 m/.test(tk('cooper').textContent) &&
+     sd.querySelector('#rec-body [data-info="record-corsa"]') && /FRIEND/.test(sd.querySelector('#rec-body .rec-fonte').textContent),
+     'telefono: con «Corsa» una riga per 5 km (20:35, Argento), 10 km e Cooper, dalle corse del telefono e dai dati del PC (il trail no); niente scelta del modo né degli esercizi');
+  tk('5000').click(); await settle(40);
+  { const b = sd.getElementById('rec-body'), vt = sd.querySelector('.rec-testa.rec-vetrina'), tx = b.textContent.replace(/\s+/g, ' ');
+    ok(T('REC_CORSA') === '5000' && vt && vt.classList.contains('anima') && vt.querySelector('.rv-volo .coppa.l2') && /340/.test(vt.querySelector('.rv-punti').textContent) && /20:35/.test(vt.textContent) && /VDOT 48,2/.test(vt.textContent) &&
+       /più in forma di 82 adulti su 100 \(uomini\)/.test(tx) && /Oro da 19:03 \(mancano 1:32\)/.test(tx) && sd.querySelector('.rv-barra .rv-traccia.l2 i') &&
+       sd.querySelectorAll('#rec-body .sal-kc-leg b').length === 3 && /Le migliori prove/.test(tx),
+       'telefono: il dettaglio dei 5 km con la vetrina (coppa che vola, Argento 340), VDOT, «più in forma di 82 adulti su 100», «Oro da 19:03 (mancano 1:32)», la barra e le migliori prove'); }
+  T('risali()'); await settle(30);
+  ok(T('REC_CORSA') === '' && tr().length === 3, 'telefono: indietro torna all\'elenco della corsa');
+  /* una corsa salvata che porta i 5 km all'Oro: la festa */
+  T('FC.chiudi={data:"' + dl(oggi) + '", ora:"07:30", durataSec:1080, fcMedia:null, fcPicco:null, fc:[], passo:5, dispositivo:"", tipo:"Corsa", disc:"Corsa", variante:"Pista", distanza:5.0}; fcSalvaSeduta()'); await settle(80);
+  { const fe = sd.getElementById('festa');
+    ok(fe && fe.style.display === 'block' && fe.querySelector('.fe-lega.l3') && /5 km/.test(fe.querySelector('.fe-titolo').textContent) && /18:00 · 3:36\/km/.test(fe.querySelector('.fe-meta').textContent) &&
+       /più in forma di/.test(fe.textContent) && /Prossima lega: Platino/.test(fe.textContent) && /17:40/.test(fe.textContent) && fe.querySelector('.fe-vecchia img.coppa.l2') && fe.querySelector('.fe-nuova img.coppa.l3'),
+       'telefono: una corsa salvata coi 5 km in 18:00 → la festa a tutto schermo da Argento a Oro, col tempo, il passo e la soglia del Platino (17:40)');
+    if (fe && fe.querySelector('.fe-continua')) { fe.querySelector('.fe-continua').click(); await settle(20); } }
+  T('recApri()'); await settle(40);
+  ok(T('recVista()') === 'corsa' && tk('5000').classList.contains('sale') && tk('5000').querySelector('.lc-n .coppa.l3') && /nuova lega/.test(tk('5000').textContent),
+     'telefono: aprendo I miei record la coppa dei 5 km gira da Argento a Oro');
+  T('SCHEDA.corpo.sesso=""; renderRec()'); await settle(20);
+  ok(tk('5000').querySelector('.coppa.vuota'), 'telefono: senza il sesso niente lega');
+  T('SCHEDA.corpo.sesso="M"');
+  { const pg = fs.readFileSync(PWA, 'utf8'), a = pg.indexOf('LEGHE DELLA CORSA (05/12/2026'), z = pg.indexOf('/* scelta degli esercizi: con la storia');
+    const chiavi = new Set(['Mezza maratona', 'Test di Cooper', 'Pesi', 'Corsa', 'Maratona']); for (const m of pg.slice(a, z).matchAll(/\btt\('((?:[^'\\]|\\.)*)'\)/g)) chiavi.add(m[1]);
+    const senza = [...chiavi].filter(k => T('typeof TT.en[' + J(k) + ']') !== 'string');
+    ok(a > 0 && z > a && senza.length === 0 && T('!!SAL_INFO.it["record-corsa"] && !!SAL_INFO.en["record-corsa"]'), 'telefono: le scritte della corsa in inglese (' + chiavi.size + ') e la nota «i» record-corsa' + (senza.length ? ' -> mancano: ' + senza.join(' | ') : '')); }
+  ok(telErr.length === 0, 'telefono, leghe della corsa: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
+  ok(errors.length === 0, 'PC, leghe della corsa: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();
 }
 

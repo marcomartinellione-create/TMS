@@ -41,6 +41,7 @@
     "app/07-storico.js",
     "app/08-progressi.js",
     "app/08b-leghe.js",
+    "app/08c-leghe-corsa.js",
     "app/09-corpo.js",
     "app/09b-corpo-foto.js",
     "app/09c-pesate.js",

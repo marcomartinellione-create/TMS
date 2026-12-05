@@ -195,3 +195,40 @@ Marco, 03/12/2026: le coppe delle leghe e i manubri della serie di costanza sono
   - `coppaHtml(i)` dà l'immagine della lega `i`. Senza lega dà la coppa vuota tratteggiata, disegnata in SVG coi colori della tavolozza.
   - `serieImg(d)` dà il manubrio della tappa: sotto i 7 giorni il primo (grigio), poi un disegno nuovo a 7, 30, 90 e 180 giorni, e a 365 quello che brilla.
 - **Per cambiare un disegno:** si sostituisce l'originale in `Doc/grafica-leghe/gemini/`, poi si lanciano `immagini.py` e `npm run leghe`.
+
+## 8. La corsa (05/12/2026)
+
+Marco, 05/12/2026: «applichiamo lo stesso sistema di leghe per la parte di cardio», partendo dalla corsa (poi il
+vogatore). Stesse leghe, stesse soglie di rarità, stesse coppe e stessi punteggi dei pesi; cambia la domanda:
+**fra gli adulti dello stesso sesso, di qualsiasi età, quanti hanno un VO2max più basso di quello che serve per
+correre questo tempo?** Peso ed età non entrano (il VO2max è già per chilo; l'età no, come per i pesi).
+
+- **Dal tempo al VO2max.** Ogni tempo diventa un **VDOT** con le formule di Daniels e Gilbert (1979):
+  VO2(v) = −4,60 + 0,182258·v + 0,000104·v² (v in m/min) e %max(t) = 0,8 + 0,1894393·e^(−0,012778·t) +
+  0,2989558·e^(−0,1932605·t) (t in minuti); VDOT = VO2(v) / %max(t). È la formula di Forma e andature; per le
+  leghe vale fino a 10 ore (maratone lente) e si ferma a 95.
+- **La popolazione.** Il registro americano **FRIEND** (Kaminsky e altri 2015, Tabella 3: 7.783 prove da sforzo
+  col consumo d'ossigeno misurato, adulti sani dai 20 ai 79 anni), percentili 5-95 per sesso e decennio, in
+  `dati/friend-vo2max.csv`. Per ogni sesso e decennio una **normale** adattata ai percentili (minimi quadrati);
+  i decenni si mescolano coi pesi per età dell'Unione europea 2024 (`popolazione.json`, `eta_decenni`; 18-19 anni
+  come 20-29, oltre gli 80 come 70-79). La lognormale è stata scartata: dava code impossibili (Olimpico sui 5 km
+  in 10:36). Il risultato è `LEGHE_MOD.corsa[sesso] = [[peso, media, ds]…]`; le tabelle sono in `MODELLO.md`.
+- **Il controllo.** I percentili di 35 milioni di arrivi di gara (RunRepeat, `dati/runrepeat-gare.csv`): il 10 %
+  più veloce di chi gareggia cade fra Bronzo e Argento, l'1 % più veloce in Platino. Chi gareggia è già una
+  minoranza in forma, quindi il modello è **prudente**: un record vale almeno la lega mostrata. Due motivi in più
+  per la prudenza: chi fa le prove da sforzo è più in forma della media, e chi corre poco ha un VDOT più basso
+  del suo VO2max di laboratorio. In `MODELLO.md` anche le prove di sensibilità (lognormale, VO2max −10 %, solo
+  18-49 anni).
+- **I record** (righe 5 km, 10 km, mezza, maratona e test di Cooper): le corse di tipo «Corsa» (non il trail; il
+  tapis roulant è un altro tipo); col GPS del telefono il tratto più veloce lungo esattamente la distanza, ovunque
+  cominci (`sgMigliori` sul PC, `gpsMigliori` sul telefono, stesso codice; calcolato dal grezzo, non si salva);
+  senza GPS le corse scritte lunghe fra la distanza e il 5 % in più, col tempo riportato alla distanza; le gare di
+  «Test e gare» fra il 99,5 % e il 105 % della distanza; il test di Cooper nella sua riga.
+- **Le soglie mostrate** stanno dalla parte sicura: il tempo troncato al secondo («Oro da 19:03» vuol dire 19:03 o
+  meno), i metri del Cooper arrotondati ai 10 in su.
+- **Dove si vede.** PC: Cardio › «Corsa · record e lega» (`src/app/08c-leghe-corsa.js`). Telefono: I miei record ›
+  Corsa (blocco «LEGHE DELLA CORSA» della pagina). Al telefono vanno solo dati scritti (`corpo.corsa`: gare e test
+  come sono scritti, corse senza grezzo); le corse col GPS il telefono le ha già. Nota «?» `record-corsa`.
+- **Riferimenti.** Kaminsky LA, Arena R, Myers J (2015), *Mayo Clin Proc* 90(11):1515-1523; Daniels J, Gilbert J
+  (1979), *Oxygen Power*; Eurostat `demo_pjan`; RunRepeat, *Compare running finish times*.
+- **Raccolta dati aperta**: fonti candidate e controllo automatico mensile in `RACCOLTA_DATI.md`.

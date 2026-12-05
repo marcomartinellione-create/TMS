@@ -879,6 +879,16 @@ tr[data-exrow]{cursor:pointer}
 .fond-riga.aperta>.fond-c{grid-area:c}
 .fond-riga.aperta>.fond-d{grid-area:d; align-self:start}
 .fond-riga.aperta>.fond-vetrina{grid-area:v}
+/* le righe della corsa nel pannello laterale del Cardio (08c-leghe-corsa.js): più strette, aperte su tre righe */
+.corsa-lat .rec-fond{gap:6px; margin:2px 0 6px}
+.corsa-lat .rec-fond .fond-riga{gap:9px; padding:5px 8px 5px 5px}
+.corsa-lat .rec-fond .pr-val{font-size:20px}
+.corsa-lat .rec-fond .fond-riga.aperta{grid-template-columns:84px minmax(0,1fr); grid-template-areas:"coppa c" "coppa d" "v v"; column-gap:10px; padding:8px 9px 9px 8px}
+.corsa-lat .fond-riga.aperta>.fond-coppa{width:84px; height:84px}
+.corsa-lat .fond-riga.aperta>.fond-d{align-items:flex-start; align-self:center}
+.corsa-lat .fv-volo,.corsa-lat .fv-mistero{width:74px; height:74px}
+.corsa-lat .fv-mistero{margin:-37px 0 0 -37px}
+.corsa-lat .fond-riga.aperta .fond-coppa .coppa{width:74px; height:74px}
 .fond-riga.aperta .fond-c>.fond-barra,.fond-riga.aperta .fond-pross{display:none}
 .fv-vetro{position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none}
 .fv-alone{position:absolute; left:50%; top:50%; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; background:radial-gradient(circle, color-mix(in srgb, var(--lc) 34%, transparent), transparent 68%)}

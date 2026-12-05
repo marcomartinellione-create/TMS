@@ -14,7 +14,7 @@
       precisione dm, velocità cm/s, pressione Pa]…] (null = niente)}. Nella seduta (corpo.json) restano grezzo:1 e inizio.
       Stanno nel backup e nel cliente esportato (PK_GREZZI). */
 const SG_DIR='sedute', SG_FORMATO='tms-seduta-grezza', SG_PASSO=5;
-const SG_CALCOLATI=['fcMedia','fcPicco','fc','fcPasso','distanza','quota','discesa','tempoMov','parziali','percorso'];
+const SG_CALCOLATI=['fcMedia','fcPicco','fc','fcPasso','distanza','quota','discesa','tempoMov','parziali','percorso','migliori'];
 const SG_PREC=25, SG_PUNTI=400;
 const SG_VMAX={Corsa:12, Camminata:6, Bici:30, Nuoto:4, Vogatore:8, 'Sci di fondo':15, Altro:30};
 function sgNomeFile(id){ return String(id).replace(/[^\w-]+/g,'_').slice(0,100)+'.json'; }
@@ -78,10 +78,27 @@ function sgSemplifica(pts, max){
       if(im>=0 && m>toll){ tieni[im]=1; pila.push([a, im], [im, b]); } }
     if(tieni.reduce((s,x)=>s+x, 0)<=max) break; toll*=1.6; }
   return pts.filter((p,i)=>tieni[i]); }
+/* i MIGLIORI TEMPI dentro la seduta (leghe della corsa, 05/12/2026): per 5 km, 10 km, mezza e maratona il tratto più veloce
+   lungo esattamente quella distanza, ovunque cominci (come i «best effort» degli orologi). Sui punti tenuti della traccia:
+   distanza cumulata, per ogni punto d'arrivo il punto di partenza interpolato a d metri prima. [[metri, secondi]…]; si
+   calcola dal grezzo come gli altri valori, non si salva. Stessa funzione sul telefono (gpsMigliori). */
+const SG_MIGLIORI=[5000, 10000, 21097.5, 42195];
+function sgMigliori(pts){
+  const out=[]; if(!pts || pts.length<2) return out;
+  const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+sgDist(pts[i-1][1], pts[i-1][2], pts[i][1], pts[i][2]));
+  const tot=cum[cum.length-1];
+  SG_MIGLIORI.forEach(d=>{ if(tot<d) return; let i=0, best=Infinity;
+    for(let j=1;j<pts.length;j++){ if(cum[j]<d) continue; const s=cum[j]-d;
+      while(i+1<j && cum[i+1]<=s) i++;
+      const seg=cum[i+1]-cum[i], ts=pts[i][0]+(seg>0? (pts[i+1][0]-pts[i][0])*(s-cum[i])/seg : 0), t=(pts[j][0]-ts)/1000;
+      if(t<best) best=t; }
+    if(isFinite(best) && best>0) out.push([d, Math.round(best)]); });
+  return out; }
 function sgRiassunto(tr, inizio){
   const o={distanza:Math.round(tr.dist/10)/100, quota:Math.round(tr.salita), discesa:Math.round(tr.discesa), tempoMov:Math.round(tr.mov)};
   const km=[]; let prima=+inizio||((tr.pts[0]||[])[0]||0); tr.km.forEach(t=>{ km.push(Math.max(1, Math.round((t-prima)/1000))); prima=t; });
   if(km.length) o.parziali=km;
+  const mg=sgMigliori(tr.pts); if(mg.length) o.migliori=mg;
   if(tr.pts.length>1) o.percorso=sgSemplifica(tr.pts, SG_PUNTI).map(p=>[Math.round(p[1]*1e5)/1e5, Math.round(p[2]*1e5)/1e5, p[3]==null? null : Math.round(p[3])]);
   return o; }
 /* la disciplina di una seduta per i salti impossibili (come fcDiscDi del telefono) */

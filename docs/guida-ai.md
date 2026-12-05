@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.18.0 (2026-12-03). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.19.0 (2026-12-04). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -1060,6 +1060,35 @@ massimale stimato e, toccandolo, l'andamento settimana per settimana con la sogl
 la pillola «Record» sulla riga di un esercizio che in questa settimana supera la settimana migliore
 di prima e «Oggi N record» nella Fine del giorno. Attribuzione obbligatoria «Powered by FitnessVolt»
 (CC BY 4.0) col collegamento, in fondo alla schermata dei record.
+
+**LEGHE DELLA CORSA (G34, 05/12/2026).** Marco: «applichiamo lo stesso sistema di leghe per la parte di
+cardio», partendo dalla corsa (poi il vogatore). Stesse leghe, soglie, coppe e punteggi dei pesi; cambia la
+misura: ogni tempo diventa un VDOT (Daniels e Gilbert, la formula di cfVdot; corsaVdot la usa fino a 10 ore e
+la ferma a 95) e la lega dice quanti adulti dello stesso sesso, di qualsiasi età, hanno un VO2max più basso.
+Popolazione: registro FRIEND (Kaminsky 2015, tools/leghe/dati/friend-vo2max.csv), una normale per sesso e
+decennio (20-29 … 70-79) mescolate coi pesi per età UE27 2024 (popolazione.json, eta_decenni; 18-19 come 20-29,
+80+ come 70-79); genera.js (sezione 5b) scrive LEGHE_MOD.corsa[sesso] = [[peso, media, ds]…] e in MODELLO.md le
+soglie in tempi e il controllo coi percentili di gara RunRepeat (runrepeat-gare.csv): il 10 % più veloce di chi
+gareggia cade fra Bronzo e Argento, quindi il modello è prudente. Peso del corpo ed età non entrano. Righe
+(CORSA_RIGHE): 5 km, 10 km, mezza (21.097,5 m), maratona (42.195 m), test di Cooper (metri in 12 minuti). Record
+di una riga (corsaCandidati, 08c-leghe-corsa.js): le corse del Cardio di tipo «Corsa», non la variante «Trail»
+(il tapis roulant è un altro tipo): col grezzo GPS il tratto più veloce lungo esattamente la distanza
+(s.migliori, [[metri, secondi]…], sgMigliori in 06c-sedute-grezze.js e gpsMigliori sul telefono, stesso codice:
+distanza cumulata, partenza interpolata; non enumerabile, non si salva); senza grezzo le sedute scritte lunghe fra
+la distanza e il 5 % in più, col tempo riportato alla distanza; le gare di Test e gare (cardio_test) fra il
+99,5 % e il 105 %; il test di Cooper nella sua riga. corsaLega → {V, q, i, f, punti, base, prossima} (base e
+prossima in secondi o metri). Soglie mostrate dalla parte sicura (corsaSogliaNum: tempo troncato al secondo,
+metri arrotondati ai 10 in su; «mancano» è la differenza dei numeri mostrati). Sul PC il riquadro «Corsa · record
+e lega» nel pannello del Cardio (corsaPannello, corsaBind; stesse classi dei fondamentali: fond-riga, vetrina,
+coppa nascosta con segno in tms-leghe-viste «profilo|corsa|riga» → {src, id} del record visto). Al telefono
+(15-scambio.js, corpo.corsa = corsaPerTelefono()) vanno solo dati scritti: test {id, data, tipo, m, sec} e corse
+senza grezzo che entrano in una riga {id, data, km, min}; le corse col GPS il telefono le ha già (SEDUTE_FC col
+grezzo). Sul telefono stesse funzioni (blocco «LEGHE DELLA CORSA»), in I miei record la scelta Pesi | Corsa
+(recVista, localStorage tms-rec-vista, non va al PC): elenco (renderCorsaRec), dettaglio con vetrina, VDOT,
+passo, fonte, barra e le migliori 5 prove (renderCorsaDettaglio, REC_CORSA), festa dopo fcSalvaSeduta se una riga
+sale di lega con quella seduta (corsaLegheOra prima, corsaFesta dopo; festaLegaHtml con x.corsa). Nota «?»
+record-corsa sul PC e sul telefono. Raccolta dati sempre aperta (tools/leghe/RACCOLTA_DATI.md) e controllo
+automatico mensile di paper e campioni nuovi.
 
 **SUL TELEFONO** l'app si apre su un menu: «Allenamento» (palestra e cardio), «Alimentazione» (piano in
 sola lettura, grammi in evidenza; dall'ora dei promemoria, predefinita 21:00, in cima chiede «Oggi hai

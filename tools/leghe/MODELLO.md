@@ -209,3 +209,92 @@ Scarto = differenza fra i percentili pubblicati e il modello, in % del valore, s
 | powerlifter ×2 | 72 | 90 | 108 | 119 | 133 | 152 | 172 | 195 |
 | allenati −25 % | 70 | 87 | 105 | 116 | 130 | 149 | 170 | 192 |
 | allenati +25 % | 74 | 92 | 110 | 121 | 135 | 153 | 173 | 196 |
+
+# Corsa
+
+## VO2max della popolazione: registro FRIEND, una normale per decennio
+
+Scarto = differenza fra i percentili pubblicati (5°–95°) e la normale, in % del valore: massimo su tutti e massimo dal 50° in su.
+
+| sesso | età | persone | peso nella popolazione | media | dev. standard | R² | scarto massimo | massimo da p50 |
+|---|---|---|---|---|---|---|---|---|
+| M | 20-29 | 513 | 17,0 % | 47,5 | 11,4 | 0,999 | 2,4 % | 1,0 % |
+| M | 30-39 | 963 | 16,3 % | 43,0 | 10,0 | 0,998 | 2,4 % | 1,5 % |
+| M | 40-49 | 1327 | 17,4 % | 39,1 | 9,7 | 0,995 | 4,3 % | 3,3 % |
+| M | 50-59 | 1078 | 17,8 % | 34,2 | 9,0 | 0,988 | 7,4 % | 4,9 % |
+| M | 60-69 | 593 | 15,3 % | 29,6 | 7,9 | 0,994 | 4,8 % | 4,8 % |
+| M | 70-79 | 137 | 16,3 % | 26,4 | 7,3 | 0,977 | 11,7 % | 8,3 % |
+| F | 20-29 | 410 | 14,9 % | 38,0 | 10,5 | 0,998 | 4,9 % | 1,3 % |
+| F | 30-39 | 608 | 14,8 % | 31,2 | 8,1 | 0,993 | 5,5 % | 3,5 % |
+| F | 40-49 | 843 | 16,2 % | 28,2 | 7,6 | 0,987 | 7,6 % | 5,5 % |
+| F | 50-59 | 805 | 17,0 % | 24,6 | 5,9 | 0,980 | 7,1 % | 5,1 % |
+| F | 60-69 | 408 | 15,7 % | 20,8 | 4,9 | 0,993 | 4,6 % | 3,9 % |
+| F | 70-79 | 98 | 21,3 % | 18,4 | 3,5 | 0,995 | 3,9 % | 1,0 % |
+
+## Dove cominciano le leghe (VDOT e tempi equivalenti di Daniels)
+
+**Uomini**
+
+| lega | VDOT | 5 km | 10 km | mezza | maratona |
+|---|---|---|---|---|---|
+| bronzo | 35,9 | 26:24 | 54:50 | 2:01:35 | 4:10:53 |
+| argento | 44,6 | 21:58 | 45:34 | 1:41:02 | 3:29:52 |
+| oro | 52,7 | 19:03 | 39:31 | 1:27:27 | 3:02:25 |
+| platino | 57,5 | 17:40 | 36:39 | 1:21:02 | 2:49:19 |
+| diamante | 63,0 | 16:21 | 33:56 | 1:14:57 | 2:36:48 |
+| campione | 69,8 | 14:57 | 31:04 | 1:08:30 | 2:23:29 |
+| titano | 76,6 | 13:48 | 28:45 | 1:03:17 | 2:12:38 |
+| olimpico | 84,6 | 12:40 | 26:25 | 58:05 | 2:01:43 |
+
+**Donne**
+
+| lega | VDOT | 5 km | 10 km | mezza | maratona |
+|---|---|---|---|---|---|
+| bronzo | 24,3 | 36:26 | 1:15:54 | 2:47:27 | 5:41:13 |
+| argento | 31,8 | 29:14 | 1:00:47 | 2:14:40 | 4:36:46 |
+| oro | 39,5 | 24:20 | 50:29 | 1:51:58 | 3:51:46 |
+| platino | 44,5 | 22:01 | 45:39 | 1:41:12 | 3:30:13 |
+| diamante | 50,2 | 19:51 | 41:11 | 1:31:12 | 3:10:01 |
+| campione | 57,3 | 17:43 | 36:45 | 1:21:16 | 2:49:47 |
+| titano | 64,0 | 16:07 | 33:28 | 1:13:53 | 2:34:36 |
+| olimpico | 71,7 | 14:36 | 30:22 | 1:06:57 | 2:20:15 |
+
+## Controllo con le gare (RunRepeat, 35 milioni di arrivi): dove cadono i tempi di chi gareggia
+
+I percentili sono «più veloci di»: il 10 % dei partecipanti chiude sotto quel tempo.
+
+| sesso | distanza | il più veloce | tempo | VDOT | adulti con VO2max più basso | lega |
+|---|---|---|---|---|---|---|
+| M | 5 km | 1 % | 17:30 | 58,2 | 95,5 % | platino |
+| M | 5 km | 10 % | 23:26 | 41,4 | 66,6 % | bronzo |
+| M | 5 km | 50 % | 31:28 | 29,1 | 27,8 % | legno |
+| M | 10 km | 1 % | 34:24 | 62,0 | 97,6 % | platino |
+| M | 10 km | 10 % | 45:11 | 45,0 | 76,1 % | argento |
+| M | 10 km | 50 % | 57:15 | 34,1 | 44,2 % | legno |
+| M | maratona | 1 % | 2:44:18 | 59,6 | 96,4 % | platino |
+| M | maratona | 10 % | 3:22:40 | 46,5 | 79,3 % | argento |
+| M | maratona | 50 % | 4:14:29 | 35,3 | 48,0 % | legno |
+| M | mezza | 1 % | 1:18:37 | 59,6 | 96,4 % | platino |
+| M | mezza | 10 % | 1:40:35 | 44,8 | 75,6 % | argento |
+| M | mezza | 50 % | 1:59:48 | 36,5 | 52,1 % | bronzo |
+| F | 5 km | 1 % | 21:39 | 45,4 | 95,6 % | platino |
+| F | 5 km | 10 % | 28:24 | 32,9 | 77,8 % | argento |
+| F | 5 km | 50 % | 37:28 | 23,5 | 46,4 % | legno |
+| F | 10 km | 1 % | 41:12 | 50,2 | 98,0 % | platino |
+| F | 10 km | 10 % | 53:35 | 36,9 | 86,0 % | argento |
+| F | 10 km | 50 % | 1:06:54 | 28,4 | 64,9 % | bronzo |
+| F | maratona | 1 % | 3:11:35 | 49,7 | 97,8 % | platino |
+| F | maratona | 10 % | 3:49:22 | 40,1 | 90,6 % | oro |
+| F | maratona | 50 % | 4:42:09 | 31,0 | 73,0 % | bronzo |
+| F | mezza | 1 % | 1:35:55 | 47,4 | 96,8 % | platino |
+| F | mezza | 10 % | 1:57:01 | 37,6 | 87,1 % | argento |
+| F | mezza | 50 % | 2:24:03 | 29,3 | 67,9 % | bronzo |
+
+## Sensibilità (uomini, 5 km: tempo dove comincia la lega)
+
+| variante | bronzo | argento | oro | platino | diamante | campione | titano | olimpico |
+|---|---|---|---|---|---|---|---|---|
+| modello (normale) | 26:24 | 21:58 | 19:03 | 17:40 | 16:21 | 14:57 | 13:48 | 12:40 |
+| lognormale per decennio | 27:05 | 22:25 | 19:07 | 17:26 | 15:45 | 13:52 | 12:16 | 10:35 |
+| popolazione meno in forma (VO2max −10 %) | 28:50 | 24:02 | 20:51 | 19:20 | 17:54 | 16:22 | 15:07 | 13:52 |
+| solo adulti dai 18 ai 49 anni | 22:42 | 19:48 | 17:43 | 16:39 | 15:36 | 14:25 | 13:25 | 12:24 |

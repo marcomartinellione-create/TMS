@@ -23,6 +23,12 @@
     "M": { "18-19": 2.74, "20-29": 14.22, "30-39": 16.25, "40-49": 17.38, "50-59": 17.77, "60+": 31.65 },
     "F": { "18-19": 2.40, "20-29": 12.56, "30-39": 14.82, "40-49": 16.22, "50-59": 16.96, "60+": 37.04 }
   },
+  "eta_decenni": {
+    "descrizione": "Ripartizione degli adulti (18+) per decennio d'età e sesso, in %. Serve a mescolare i decenni del registro FRIEND (VO2max, leghe della corsa). FRIEND parte dai 20 anni e arriva ai 79: 18-19 vale come 20-29, 80+ come 70-79 (gli ultraottantenni sono meno in forma: la scelta rende le leghe prudenti).",
+    "fonte": "Eurostat, demo_pjan, UE27 al 1/1/2024, sommando le singole età (letta il 5/12/2026)",
+    "M": { "18-29": 16.96, "30-39": 16.25, "40-49": 17.38, "50-59": 17.77, "60-69": 15.30, "70-79": 10.64, "80+": 5.70 },
+    "F": { "18-29": 14.95, "30-39": 14.82, "40-49": 16.22, "50-59": 16.96, "60-69": 15.71, "70-79": 12.31, "80+": 9.03 }
+  },
   "peso_medio_cooper": {
     "M": 80, "F": 65,
     "nota": "ipotesi: peso corporeo tipico del campione Cooper, serve solo a togliere dal rapporto kg/peso corporeo l'effetto del peso (conta pochissimo)"

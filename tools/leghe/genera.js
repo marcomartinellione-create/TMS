@@ -185,6 +185,41 @@ function punteggio(q){
 }
 function kgPer(alz, sesso, peso, q){ let lo = 1, hi = 1000; for(let k=0; k<60; k++){ const m = Math.sqrt(lo*hi); if(quota(alz, sesso, peso, m) < q) lo = m; else hi = m; } return hi; }
 
+/* ---------- 5b. corsa: VO2max della popolazione (registro FRIEND) e VDOT di Daniels ---------- */
+// Per ogni sesso e decennio d'età una normale del VO2max misurato (retta fra il valore del percentile e il suo z): la normale
+// e non la lognormale perché il VO2max ha un tetto fisiologico (i valori più alti mai misurati stanno intorno a 90-95
+// ml/kg/min); con la lognormale 1 adulto su 10.000 starebbe sopra 100, che non esiste. I decenni si mescolano coi pesi
+// della popolazione UE27 (18-19 come 20-29, 80+ come 70-79). La lega di una corsa è la quota di adulti dello stesso sesso
+// con un VO2max più basso del VDOT di quella corsa (Daniels e Gilbert: il VO2max «efficace» di chi corre).
+const FRIEND = leggiCsv('friend-vo2max.csv'), RUNREP = leggiCsv('runrepeat-gare.csv');
+const DEC_FRIEND = { '18-29':'20-29', '30-39':'30-39', '40-49':'40-49', '50-59':'50-59', '60-69':'60-69', '70-79':'70-79', '80+':'70-79' };
+const DIAG_C = {};
+function friendDecenni(sesso, logn){
+  const per = {}; FRIEND.filter(r => r.sesso===sesso).forEach(r => { (per[r.eta] = per[r.eta] || { eta:r.eta, n:+r.n, p:[] }).p.push([+r.percentile/100, +r.vo2]); });
+  return Object.values(per).map(d => {
+    const f = retta(d.p.map(x => probit(x[0])), d.p.map(x => logn ? Math.log(x[1]) : x[1]));
+    const val = z => logn ? Math.exp(f.a+f.b*z) : f.a+f.b*z, errs = d.p.map(([p,v]) => Math.abs(val(probit(p))/v-1));
+    return Object.assign(d, { mu:f.a, sd:f.b, r2:f.r2, errMax:Math.max(...errs), errAlti:Math.max(...d.p.filter(x => x[0]>=0.5).map(([p,v]) => Math.abs(val(probit(p))/v-1))) });
+  });
+}
+function corsaMix(sesso, logn){
+  const dec = friendDecenni(sesso, logn), E = POP.eta_decenni[sesso], tot = Object.values(E).reduce((a,b) => a+b, 0), per = {};
+  Object.entries(E).forEach(([fascia, w]) => { const k = DEC_FRIEND[fascia]; per[k] = (per[k]||0) + w/tot; });
+  return { dec, mix: dec.map(d => [arr(per[d.eta]||0, 4), arr(d.mu, 3), arr(d.sd, 3)]) };
+}
+MOD.corsa = {};
+['M','F'].forEach(s => { const C = corsaMix(s, false); MOD.corsa[s] = C.mix; DIAG_C[s] = C.dec; });
+// VDOT come nel PC e nel telefono (cfVdot / andVdot), senza il limite delle 5 ore: serve solo per le prove a campione qui
+const cVO2 = v => -4.60+0.182258*v+0.000104*v*v, cPct = tm => 0.8+0.1894393*Math.exp(-0.012778*tm)+0.2989558*Math.exp(-0.1932605*tm);
+const vdot = (m, sec) => { const tm = sec/60; return cVO2(m/tm)/cPct(tm); };
+function quotaCorsa(sesso, V, mix){ let f = 0; (mix || MOD.corsa[sesso]).forEach(([w, m, sd]) => { f += w*Phi((V-m)/sd); }); return f; }
+function quotaCorsaLog(sesso, V, mix){ let f = 0; mix.forEach(([w, m, sd]) => { f += w*Phi((Math.log(V)-m)/sd); }); return f; }
+function vdotPer(sesso, q, fq){ let lo = 5, hi = 120; for(let k=0; k<80; k++){ const m = (lo+hi)/2; if((fq || quotaCorsa)(sesso, m) < q) lo = m; else hi = m; } return hi; }
+function tempoPer(m, V){ let lo = 60, hi = 86400; for(let k=0; k<80; k++){ const t = (lo+hi)/2; if(vdot(m, t) > V) lo = t; else hi = t; } return hi; }
+const secDi = t => String(t).split(':').reduce((a,b) => a*60 + +b, 0);
+/* tempi delle soglie troncati al secondo, come nell'app (corsaSogliaNum): «Oro da 19:04» vuol dire 19:04 o meno */
+const hms = s => { s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), r = s%60; return (h ? h+':'+String(m).padStart(2,'0') : m)+':'+String(r).padStart(2,'0'); };
+
 /* ---------- 6. scrittura ---------- */
 const json = JSON.stringify(MOD);
 // le immagini (Marco, 03/12/2026: coppe e manubri rifatti con Gemini): coppa-0…8 per lega, manubrio-1…6 per tappa della serie
@@ -248,5 +283,26 @@ const orig = JSON.parse(JSON.stringify(MOD.pesi));
   md += `| ${nome} | ` + MOD.soglie.slice(1).map(q => Math.round(kgPer('bench-press', 'M', 80, q))).join(' | ') + ' |\n';
 });
 MOD.pesi = orig;
+
+// ---- corsa ----
+const DIST = [[5000,'5 km'], [10000,'10 km'], [21097.5,'mezza'], [42195,'maratona']];
+md += '\n# Corsa\n\n## VO2max della popolazione: registro FRIEND, una normale per decennio\n\nScarto = differenza fra i percentili pubblicati (5°–95°) e la normale, in % del valore: massimo su tutti e massimo dal 50° in su.\n\n| sesso | età | persone | peso nella popolazione | media | dev. standard | R² | scarto massimo | massimo da p50 |\n|---|---|---|---|---|---|---|---|---|\n';
+['M','F'].forEach(s => DIAG_C[s].forEach((d, k) => { md += `| ${s} | ${d.eta} | ${d.n.toLocaleString('it-IT')} | ${pct(MOD.corsa[s][k][0])} % | ${d.mu.toFixed(1).replace('.', ',')} | ${d.sd.toFixed(1).replace('.', ',')} | ${n3(d.r2)} | ${pct(d.errMax)} % | ${pct(d.errAlti)} % |\n`; }));
+md += '\n## Dove cominciano le leghe (VDOT e tempi equivalenti di Daniels)\n\n';
+['M','F'].forEach(s => {
+  md += `**${s === 'M' ? 'Uomini' : 'Donne'}**\n\n| lega | VDOT | ` + DIST.map(d => d[1]).join(' | ') + ' |\n|---|---|' + DIST.map(() => '---|').join('') + '\n';
+  MOD.soglie.slice(1).forEach((q, i) => { const V = vdotPer(s, q); md += `| ${LEGHE[i+1][0]} | ${V.toFixed(1).replace('.', ',')} | ` + DIST.map(d => hms(tempoPer(d[0], V))).join(' | ') + ' |\n'; });
+  md += '\n';
+});
+md += '## Controllo con le gare (RunRepeat, 35 milioni di arrivi): dove cadono i tempi di chi gareggia\n\nI percentili sono «più veloci di»: il 10 % dei partecipanti chiude sotto quel tempo.\n\n| sesso | distanza | il più veloce | tempo | VDOT | adulti con VO2max più basso | lega |\n|---|---|---|---|---|---|---|\n';
+RUNREP.filter(r => ['1','10','50'].includes(r.percentile_piu_veloci)).forEach(r => { const V = vdot(+r.metri, secDi(r.tempo)), q = quotaCorsa(r.sesso, V);
+  md += `| ${r.sesso} | ${(DIST.find(d => d[0]===+r.metri)||[0,r.metri])[1]} | ${r.percentile_piu_veloci} % | ${r.tempo} | ${V.toFixed(1).replace('.', ',')} | ${pct(q)} % | ${punteggio(q).lega} |\n`; });
+md += '\n## Sensibilità (uomini, 5 km: tempo dove comincia la lega)\n\n| variante | ' + LEGHE.slice(1).map(x => x[0]).join(' | ') + ' |\n|---|' + LEGHE.slice(1).map(() => '---|').join('') + '\n';
+const varC = (nome, fq) => { md += `| ${nome} | ` + MOD.soglie.slice(1).map(q => hms(tempoPer(5000, vdotPer('M', q, fq)))).join(' | ') + ' |\n'; };
+varC('modello (normale)', null);
+const mixLog = corsaMix('M', true).mix; varC('lognormale per decennio', (s, V) => quotaCorsaLog(s, V, mixLog));
+const mixGiu = MOD.corsa.M.map(([w, m, sd]) => [w, m*0.9, sd*0.9]); varC('popolazione meno in forma (VO2max −10 %)', (s, V) => quotaCorsa(s, V, mixGiu));
+const mixGiovani = (() => { const t = MOD.corsa.M.slice(0, 3).reduce((a, x) => a+x[0], 0); return MOD.corsa.M.map((x, k) => k<3 ? [x[0]/t, x[1], x[2]] : [0, x[1], x[2]]); })();
+varC('solo adulti dai 18 ai 49 anni', (s, V) => quotaCorsa(s, V, mixGiovani));
 fs.writeFileSync(path.join(QUI, 'MODELLO.md'), md, 'utf8');
 console.log('leghe: tabella scritta nella pagina del telefono (' + json.length + ' caratteri) e MODELLO.md aggiornato');

@@ -1821,6 +1821,21 @@ const EN={
   "nuove leghe":"new leagues",
   "Apre i dettagli del record e mostra la progressione nel grafico qui sotto":"Opens the record details and shows the progression in the chart below",
   "Apre i dettagli del record (nessuna serie di questo esercizio nei dati scelti)":"Opens the record details (no sets of this exercise in the chosen data)",
+  /* leghe della corsa (08c-leghe-corsa.js) */
+  "Corsa · record e lega":"Running · records and league",
+  "Test di Cooper":"Cooper test",
+  "Passo":"Pace",
+  "corsa del":"run of",
+  "gara del":"race of",
+  "test di Cooper del":"Cooper test of",
+  "il tratto più veloce":"the fastest stretch",
+  "distanza e durata scritte":"written distance and time",
+  "dalla formula di Daniels":"from Daniels’ formula",
+  "più in forma di":"fitter than",
+  "ha più fiato":"is fitter",
+  "Apre i dettagli del record":"Opens the record details",
+  "Corri all’aperto col telefono o scrivi una gara in «Test e gare»: qui vedrai i record di 5 km, 10 km, mezza e maratona, con la lega.":"Run outdoors with the phone or write a race in “Tests and races”: here you will see your 5 km, 10 km, half and marathon records, with the league.",
+  "Leghe come i pesi: quanti adulti del tuo sesso hanno meno fiato, di qualsiasi età.":"Leagues like lifting: how many adults of your sex, of any age, are less fit.",
 };
 const I18N={en:EN};
 /* t(s): traduce una stringa d'interfaccia (chiave = italiano). */
