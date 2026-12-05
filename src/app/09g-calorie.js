@@ -4,9 +4,10 @@
    dai campioni del bracciale (09f-bracciale.js), dalle notti (DOC.recupero.notti), dalle sedute registrate col telefono
    e dalle misure del corpo DI QUEL GIORNO. Cambiando una formula qui, cambia tutto lo storico insieme.
    Stesso modello del telefono (app-android/web/index.html, kcGiorno), minuto per minuto da mezzanotte:
-   · METABOLISMO A RIPOSO: con la massa grassa Cunningham 1980 (500 + 22 × massa magra), una delle cinque equazioni che negli
-     sportivi non sbagliano in media (O'Neill et al., Sports Med 2023); senza, Mifflin-St Jeor 1990 (la più giusta nella
-     popolazione generale: Frankenfield et al., J Am Diet Assoc 2005).
+   · METABOLISMO A RIPOSO: con la massa grassa Cunningham 1980 (500 + 22 × massa magra; ricavata su 223 adulti sani, per il
+     singolo l'autore prevede un errore intorno al 10 %), una delle cinque equazioni che negli sportivi non sbagliano in media
+     (O'Neill et al., Sports Med 2023); senza, Mifflin-St Jeor 1990 (la più affidabile delle quattro confrontate da
+     Frankenfield et al., J Am Diet Assoc 2005: entro il 10 % nell'82 % dei non obesi e nel 70 % degli obesi).
    · VITA QUOTIDIANA: multipli del metabolismo della FAO/WHO/UNU (Human energy requirements, 2004, tab. 5.1): dormire 1,0
      (fasi del bracciale; i minuti «sveglio» della notte no), sveglio senza camminare 1,4 («light leisure»).
    · PASSI al minuto: 100 = 3 MET, 130 = 6 MET (CADENCE-Adults, Tudor-Locke et al., IJBNPA 2019), in linea anche oltre
@@ -15,7 +16,9 @@
      ACSM, Garber et al., MSSE 2011; Keytel l'ha ricavata fra il 57 e il 90 % della FC max) l'equazione di Keytel et al.
      (J Sports Sci 2005, modello senza VO2max, verificata sull'articolo), quando dà più dei passi.
    · SEDUTE del telefono: cardio col battito della fascia minuto per minuto (Keytel), senza battito i MET della disciplina
-     del Compendium 2024 (Herrmann et al.); PESI coi MET del Compendium (02054 3,5 · 02052 5,0 · 02050 6,0) scelti dalla
+     del Compendium 2024 (Herrmann et al.; valori medi di adulti di 19–59 anni, non il consumo preciso della persona;
+     1 MET = 3,5 ml di ossigeno per kg al minuto, circa 1 kcal per kg all'ora; codici ricontrollati su pacompendium.com il
+     06/12/2026, l'elenco è sopra KC_MET del telefono); PESI coi MET del Compendium (02054 3,5 · 02052 5,0 · 02050 6,0) scelti dalla
      fatica RPE della seduta (≤ 5 / 6–7 / ≥ 8; scelta nostra), mai dal battito: coi pesi il battito sale più del consumo e
      gli orologi sbagliano (Mitchell et al., Sports Med 2024; Lee et al., Sensors 2026).
    · DIGESTIONE (28/11/2026, Marco: «sì, dalla dieta»): nei giorni in cui la dieta è NOTA (un periodo alimentare copre quel

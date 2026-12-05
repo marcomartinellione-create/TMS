@@ -871,7 +871,9 @@ Due modi per registrare una seduta:
   d'oliva e avocado 100; nelle ricette personali la media pesata sui grammi. Zuccheri o saturi
   mancanti contano 0 se carboidrati o grassi danno gia' 0 punti; sale mancante 0 per frutta,
   verdura e frutta a guscio semplici non salate; altrimenti niente lettera (circa 1 su 10).
-  (2) NOVA 1-4 stimato da categoria e nome (qnNovaBase); ricetta personale = il gruppo piu'
+  (2) NOVA 1-4 stimato da categoria e nome (qnNovaBase); fiocchi da colazione semplici (corn flakes,
+  fiocchi d'avena, di mais, di cereali) dallo zucchero e dal sodio per 100 g: fino a 2 g e 50 mg gruppo 1,
+  se no 3 (Monteiro 2019); muesli senza zucchero 3; ricetta personale = il gruppo piu'
   alto fra gli ingredienti, ma nel piano la sua energia si divide fra gli ingredienti.
   (3) Allergeni: i 14 del Reg. UE 1169/2011 riconosciuti da nome e categoria; «incerto» (?) per
   i piatti composti della banca dati. Dove: pill nel selettore (lettera, «NOVA 4», allergeni fino
@@ -1189,8 +1191,8 @@ nel TMS si possono usare solo quelli; si salva il nome esatto) e segnare i **tes
 **BILANCIA** (solo nell'APK, serve il Bluetooth): bilance a 8 elettrodi della famiglia
 FitDays/iComon (Healthkeep FG2001B-A, Fitdays FG2202WB…). La bilancia manda solo peso e 10
 impedenze (tronco, braccia, gambe a 20 e 100 kHz); la composizione la calcola l'app con la formula
-WLA25 ricostruita da openScale (riscritta da zero), usando altezza, età e sesso che arrivano dal
-PC. Grasso e muscolo per singolo braccio o gamba NON si calcolano (FitDays usa un algoritmo non
+WLA25 ricostruita da openScale (riscritta da zero), usando l'altezza che arriva dal PC (età e sesso
+servono solo all'età metabolica, non al grasso). Grasso e muscolo per singolo braccio o gamba NON si calcolano (FitDays usa un algoritmo non
 pubblico). Confrontata con un rapporto reale di FitDays, tutti i valori dopo il grasso seguono le
 stesse derivazioni della WLA25, ma il grasso di FitDays era più alto di circa un punto: per quel
 modello FitDays usa un'altra formula del grasso. Sotto l'ultima pesata c'è l'ANDAMENTO DEL PESO, come nei grafici di

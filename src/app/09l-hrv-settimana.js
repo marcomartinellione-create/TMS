@@ -12,7 +12,8 @@
      0,5 o 1 volta la variabilità individuale; scelta 0,5, da confermare con Marco); servono almeno HRV7_BASE_MIN giorni;
    - con la VARIABILITÀ della settimana (CV: deviazione standard dei logaritmi dei 7 giorni / la loro media × 100): quanto
      salta l'HRV dentro la settimana. Si mostra senza giudizio: Buchheit 2014 riporta che oscillazioni grandi in risposta al
-     carico indicano probabilmente un buon adattamento e che un loro calo ha preceduto il superallenamento (Plews 2012),
+     carico indicano probabilmente un buon adattamento e che un loro calo ha preceduto il superallenamento (Plews 2012: due
+     triatleti d'élite seguiti, il calo nell'unico finito in superallenamento non funzionale),
      ma dice che è ancora un'ipotesi.
    Dati grezzi: niente di nuovo, si calcola ogni volta dagli RMSSD della notte (o dalla media del giorno dei campioni). ── */
 const HRV7_GIORNI=7, HRV7_MIN=3, HRV7_BASE=30, HRV7_BASE_MIN=14, HRV7_SWC=0.5;

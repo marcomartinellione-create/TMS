@@ -8,6 +8,10 @@
       alimenti e per «grassi, oli, frutta a guscio e semi» (Scientific Committee of the Nutri-Score, Update report
       2022, «Algorithm modifications – recap», pp. 130–135) e 2023 per le bevande (Second update report 2023,
       pp. 72–75). Non è l'etichetta del prodotto che si compra: niente logo né colori del Nutri-Score (R9).
+      Ricontrollato il 06/12/2026 con la fig. 1 di Merz et al. (Nature Food 2024), il riassunto dell'aggiornamento 2023:
+      soglie, punti massimi, eccezioni (formaggi, carne rossa, acqua, edulcoranti) e lettere sono le stesse. Oli e frutta a
+      guscio non contano più come frutta, verdura e legumi negli alimenti; fra i grassi gli oli della lista degli
+      ingredienti sì (nota b della figura): per questo l'olio d'oliva conta 100 % (qnFvl) e viene B.
         punti A (sfavorevoli) = energia + zuccheri + saturi + sale      (grassi: energia dai saturi e saturi/grassi;
                                                                          bevande: + 4 se c'è un edulcorante)
         punti C (favorevoli)  = proteine + fibre + frutta, verdura e legumi
@@ -155,6 +159,15 @@ function qnNovaBase(fo){
   if(/energy drink|bevanda gassata|limonata|\bcola\b|t[eé] freddo|sciroppo(?! d'acero| di agave| di melassa)|tonica|bevanda al malto|bevanda al cacao|cioccolato in polvere|polvere cacaotata|nettare/.test(n)) return 4;
   /* 3. fatto in casa o «preparato» (le ricette della banca svizzera): ingredienti dei gruppi 1–3 */
   if(/fatt[ao] in casa|\bpreparat[oaie]\b/.test(n)) return 3;
+  /* fiocchi per la colazione SEMPLICI (06/12/2026): per Monteiro et al. 2019 fiocchi d'avena e corn flakes semplici sono del
+     gruppo 1, col zucchero del 3, con aromi o coloranti del 4. Senza la lista degli ingredienti si guardano il nome e quanto
+     zucchero e sodio hanno per 100 g: fino a 2 g di zuccheri e 50 mg di sodio il gruppo 1, se no il 3 (zucchero o sale
+     aggiunti). Glassati, al cioccolato, alla frutta, croccanti, aromatizzati e arricchiti restano col nome qui sotto. */
+  if(/^(cornflakes|corn flakes|fiocchi d(i |')(avena|mais|cereali)|miscela di fiocchi di cereali)/.test(n)
+     && !/glassat|zuccherat|cioccolat|frutt|miele|croccant|aromat|arricchit|\bcon |ripien/.test(n.replace(/senza zuccheri aggiunti|non arricchit\w*( di vitamine e minerali)?/g, ''))){
+    const p=fo.per100||{}; return (+p.zucch<=2 && !(+p.sodio>50))? 1 : 3; }
+  /* muesli senza zucchero aggiunto: 3 (la frutta secca può avere oli o zuccheri) */
+  if(/muesli/.test(n) && /senza zucch/.test(n) && !/croccant|cioccolat/.test(n)) return 3;
   /* 4. dal nome */
   if(/nugget|w[uü]rstel|wienerli|knack|hot dog|surimi|bastoncin\w* di pesce|crocchett|fiocchi di patate|purea istantanea|\bdado|isolato di soia|testurizzat|soia estrusa|vegan|mycoprotein|margarin|grasso spalmabile|grasso vegetale solido|formaggio fuso|fleischk[aä]se|cornflakes|corn flakes|cereali soffiati|chips|patatine|popcorn|flips|cracker|salatini|crema da spalmare|nutella|caramell|gomma da masticare|zuccherini|gelato|ghiacciol|sorbetto|barrett|ketchup|maionese|mousse|budino|crema dessert|dessert|aromatizzat|con aromi|all'aroma|sostituto|confezionat|da fast food|fast food|rillettes|tarama|precotto|in cassetta|surgelat\w*, prefritt|prefritt/.test(n)) {
     if(/confezionat|precotto/.test(n) && /^(tofu|tempeh|seitan|pane\b|legumi|verdur)/.test(n) && !/aromatizzat|con aromi/.test(n)) return 3;
