@@ -45,7 +45,8 @@ viene da una clinica della forma fisica, quindi più forte del vero).
 | Eurostat demo_pjan 2024, per decenni | `dati/popolazione.json` (`eta_decenni`) | pesi dei decenni |
 | RunRepeat, percentili di 35 milioni di arrivi | `dati/runrepeat-gare.csv` | controllo (non entra nel modello) |
 
-Da cercare per affinare: i percentili di FRIEND più recenti (Kaminsky 2017 col cicloergometro, FRIEND 2022 sui 20-89 anni), un campione europeo misurato (HUNT in Norvegia, SHIP in Germania), le norme del Cooper Institute sul test di 12 minuti e sulle 1,5 miglia (monografia a pagamento).
+Letti il 05/12/2026 (esito in `LEGGIMI.md` §8): FRIEND 2022, Peterman 2020, HUNT (Loe 2013, Aspenes 2011), SHIP (Koch 2009), NHANES (Wang 2010): la popolazione resta FRIEND 2015. Kaminsky 2017 (cicloergometro) è in cartella per le leghe della bici, se un giorno si faranno.
+Da cercare: le norme del Cooper Institute sul test di 12 minuti e sulle 1,5 miglia (monografia a pagamento).
 
 ## Vogatore: fonti in uso (dal 05/12/2026)
 
@@ -54,7 +55,7 @@ Da cercare per affinare: i percentili di FRIEND più recenti (Kaminsky 2017 col 
 | Concept2, VO2 Max Calculator (dati di F. Hagerman) | pagina web (formula nelle domande frequenti) | dal tempo sui 2000 m al VO2max |
 | FRIEND registry, Kaminsky 2015 (come la corsa) | `dati/friend-vo2max.csv` | la popolazione delle leghe |
 
-Da procurare per controllare la formula: Hagerman 1978 e 1984, Ingham 2002, Riechman 2002 (DOI in `Documentazione/FONTI.md`).
+Letti il 05/12/2026 (esito in `LEGGIMI.md` §9): Hagerman 1978 e 1984, Ingham 2002, Riechman 2002: la formula scelta non sopravvaluta mai; manca un controllo su persone non allenate.
 Per un controllo come RunRepeat servirebbero le classifiche Concept2 (tempi sui 2000 m per sesso, età e peso): API con chiave.
 
 ## Cardio: altre fonti candidate (nuoto, bici, vogatore)
@@ -77,3 +78,4 @@ Per un controllo come RunRepeat servirebbero le classifiche Concept2 (tempi sui 
 - 05/12/2026: raccolta delle fonti cardio candidate (ricerca sul web); nessun dato nuovo per i pesi.
 - 05/12/2026: leghe della corsa fatte con FRIEND (popolazione) e RunRepeat (controllo); prossimo il vogatore.
 - 05/12/2026: leghe del vogatore fatte con la formula di Concept2 (dati di Hagerman) e la popolazione FRIEND.
+- 05/12/2026: letti gli articoli procurati da Marco (FRIEND 2015 e 2022, Peterman, HUNT, SHIP, NHANES, Hagerman, Ingham, Riechman): nessun cambio alle leghe.

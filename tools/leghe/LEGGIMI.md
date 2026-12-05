@@ -219,6 +219,15 @@ correre questo tempo?** Peso ed età non entrano (il VO2max è già per chilo; l
   per la prudenza: chi fa le prove da sforzo è più in forma della media, e chi corre poco ha un VDOT più basso
   del suo VO2max di laboratorio. In `MODELLO.md` anche le prove di sensibilità (lognormale, VO2max −10 %, solo
   18-49 anni).
+- **Gli altri campioni (letti il 05/12/2026).** I numeri di `dati/friend-vo2max.csv` sono identici alla Tabella 3
+  di Kaminsky 2015 (84 percentili e 12 numerosità). Il FRIEND aggiornato (Kaminsky 2022: prove fino al 2021, anche
+  80-89 anni) ha mediane più basse di 1,5-3,8 ml/kg/min negli uomini e di 0,4-1,9 nelle donne: con quello le leghe
+  sarebbero più facili, quindi si resta al 2015, più prudente. I volontari sani norvegesi (HUNT: Loe 2013, Aspenes
+  2011; la Norvegia in Peterman 2020) stanno 5-10 ml/kg/min sopra FRIEND, ma sono scelti e più attivi della media
+  (14 % di inattivi contro il 21 % della loro regione). Un campione di popolazione tedesco (SHIP, Koch 2009, al
+  cicloergometro: riportato al tapis roulant col 10 % in più che dicono gli autori) e la popolazione americana
+  (NHANES, Wang 2010, 20-49 anni, VO2max stimato) stanno vicini a FRIEND, con mediane fra 4 sotto e 7 sopra. FRIEND
+  è quindi una via di mezzo fra la popolazione generale e gli adulti sani e attivi: le leghe restano come sono.
 - **I record** (righe 5 km, 10 km, mezza, maratona e test di Cooper): le corse di tipo «Corsa» (non il trail; il
   tapis roulant è un altro tipo); col GPS del telefono il tratto più veloce lungo esattamente la distanza, ovunque
   cominci (`sgMigliori` sul PC, `gpsMigliori` sul telefono, stesso codice; calcolato dal grezzo, non si salva);
@@ -251,7 +260,14 @@ Dopo la corsa («corsa poi vogatore»). Una riga, i **2000 m**; stesse leghe, st
   (donna di 62 kg): Bronzo 9:24, Argento 8:54, Oro 8:23, Platino 8:03, Diamante 7:41, Campione 7:12, Titano 6:45.
   Per chi pesa molto le leghe più alte sono fuori portata: il VO2max per chilo premia i leggeri, come nella corsa.
 - **Limiti.** Sotto 10 ml/kg/min la formula è fuori dai suoi dati (lo dice Concept2): niente lega. Hagerman non
-  aveva abbastanza dati sulle età più alte. Chi rema da anni è sottostimato: leghe **prudenti**. Le sedute del
+  aveva abbastanza dati sulle età più alte. Chi rema da anni è sottostimato: leghe **prudenti**. Controllo coi
+  lavori originali (05/12/2026): la formula di Concept2 non è scritta in Hagerman 1978 né in Hagerman 1984 (i dati
+  della regressione restano di Concept2). Dove ci sono sia il tempo sia il VO2max misurato, la versione scelta dà
+  sempre meno del vero: −5 % sulle 12 rematrici di club di Riechman 2002 (2000 m in 7:47, 3,18 L/min misurati, 3,03
+  stimati), −11 % sui 310 vogatori delle nazionali di Hagerman 1978 (5,95 L/min misurati in una gara simulata di 6
+  minuti su un remoergometro d'altro tipo). Negli atleti d'élite di Ingham 2002 il VO2max è molto legato alla
+  velocità sui 2000 m (r = 0,88; la potenza massima ancora di più, 0,95). Nessuno di questi lavori misura persone
+  non allenate: per loro la formula resta da controllare. Le sedute del
   telefono tengono i secondi del cronometro (durataSec) e, al chiuso, la distanza letta sul display (distanzaScritta,
   scritta a fine seduta); quelle scritte a mano sul PC sono al minuto: lì un record preciso si scrive in «Test e gare».
 - **I record**: le sedute del Cardio «Vogatore» (non la variante «Canottaggio», in barca) lunghe fra 2 e 2,1 km,
