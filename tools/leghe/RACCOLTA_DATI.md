@@ -47,7 +47,17 @@ viene da una clinica della forma fisica, quindi più forte del vero).
 
 Da cercare per affinare: i percentili di FRIEND più recenti (Kaminsky 2017 col cicloergometro, FRIEND 2022 sui 20-89 anni), un campione europeo misurato (HUNT in Norvegia, SHIP in Germania), le norme del Cooper Institute sul test di 12 minuti e sulle 1,5 miglia (monografia a pagamento).
 
-## Cardio: altre fonti candidate (vogatore, nuoto, bici)
+## Vogatore: fonti in uso (dal 05/12/2026)
+
+| fonte | file | per cosa |
+|---|---|---|
+| Concept2, VO2 Max Calculator (dati di F. Hagerman) | pagina web (formula nelle domande frequenti) | dal tempo sui 2000 m al VO2max |
+| FRIEND registry, Kaminsky 2015 (come la corsa) | `dati/friend-vo2max.csv` | la popolazione delle leghe |
+
+Da procurare per controllare la formula: Hagerman 1978 e 1984, Ingham 2002, Riechman 2002 (DOI in `Documentazione/FONTI.md`).
+Per un controllo come RunRepeat servirebbero le classifiche Concept2 (tempi sui 2000 m per sesso, età e peso): API con chiave.
+
+## Cardio: altre fonti candidate (nuoto, bici, vogatore)
 
 | fonte | cosa dà | note |
 |---|---|---|
@@ -66,3 +76,4 @@ Da cercare per affinare: i percentili di FRIEND più recenti (Kaminsky 2017 col 
 
 - 05/12/2026: raccolta delle fonti cardio candidate (ricerca sul web); nessun dato nuovo per i pesi.
 - 05/12/2026: leghe della corsa fatte con FRIEND (popolazione) e RunRepeat (controllo); prossimo il vogatore.
+- 05/12/2026: leghe del vogatore fatte con la formula di Concept2 (dati di Hagerman) e la popolazione FRIEND.

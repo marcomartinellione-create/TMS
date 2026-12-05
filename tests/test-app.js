@@ -1770,8 +1770,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(w.eval('Object.keys(SPIEG).filter(function(k){ return !(k in SPIEG_BR); }).every(function(k){ var v=SPIEG[k]; return v.t && v.a && v.dove && v.s.length>=5 && v.b.length>=1 && v.s.some(function(x){ return /spf/.test(x[1]); }); })'),
        'Note dei grafici: ognuna ha titolo, sommario, almeno 5 sezioni, una formula e la bibliografia');
     /* spiegazioni dei valori del bracciale e del suggerimento della dieta (28/11/2026): niente formule, ma le stesse parti */
-    ok(w.eval('Object.keys(SPIEG_BR).length')===19 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
-       'Spiegazioni del bracciale: 19 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, leghe della corsa, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
+    ok(w.eval('Object.keys(SPIEG_BR).length')===20 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
+       'Spiegazioni del bracciale: 20 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, leghe della corsa, leghe del vogatore, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
     const copertura = {};
     ['allenamento', 'storico', 'progressi', 'corpo', 'cardio', 'alimentazione', 'analisi'].forEach(tab => {
       w.eval('showTab("' + tab + '")');
@@ -3223,11 +3223,11 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa' && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga' && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa (G34), e nient\'altro del corpo'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa e prove e sedute del vogatore (G34), e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -7865,7 +7865,7 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   sub.window.close(); dom.window.close();
 }
 
-console.log('--- T26: G34 · leghe della corsa (PC e telefono) ---');
+console.log('--- T26: G34 · leghe della corsa e del vogatore (PC e telefono) ---');
 {
   /* 05/12/2026, Marco: «applichiamo lo stesso sistema di leghe per la parte di cardio», partendo dalla corsa. Tempo → VDOT
      (Daniels e Gilbert) → quota di adulti dello stesso sesso con un VO2max più basso (FRIEND, LEGHE_MOD.corsa). Autosufficiente. */
@@ -7992,6 +7992,72 @@ console.log('--- T26: G34 · leghe della corsa (PC e telefono) ---');
     const chiavi = new Set(['Mezza maratona', 'Test di Cooper', 'Pesi', 'Corsa', 'Maratona']); for (const m of pg.slice(a, z).matchAll(/\btt\('((?:[^'\\]|\\.)*)'\)/g)) chiavi.add(m[1]);
     const senza = [...chiavi].filter(k => T('typeof TT.en[' + J(k) + ']') !== 'string');
     ok(a > 0 && z > a && senza.length === 0 && T('!!SAL_INFO.it["record-corsa"] && !!SAL_INFO.en["record-corsa"]'), 'telefono: le scritte della corsa in inglese (' + chiavi.size + ') e la nota «i» record-corsa' + (senza.length ? ' -> mancano: ' + senza.join(' | ') : '')); }
+  /* ── il vogatore (05/12/2026, «corsa poi vogatore»): 2000 m, VO2max dalla formula di Concept2 col peso del giorno ── */
+  { const Lv = JSON.parse(E('(function(){ var L=corsaLega(VOGA_RIGA, {sec:450, kg:80}, "M"); return JSON.stringify({V:L.V, q:L.q, i:L.i, p:L.punti, oro:corsaSoglia(L, L.prossima), manca:corsaManca(L), passo:corsaPassoTesto(L)}); })()'));
+    ok(Math.abs(Lv.V - 49.375) < 1e-9 && Math.abs(Lv.q - 0.849) < 0.001 && Lv.i === 2 && Lv.p === 355 && Lv.oro === '7:12' && Lv.manca === '−0:18' && Lv.passo === '1:53/500 m' &&
+       Math.abs(E('vogaVO2(510, 62, "F")') - 37.98) < 0.01 && E('corsaLega(VOGA_RIGA, {sec:1100, kg:80}, "M").no') === 'fuori' && E('corsaLega(VOGA_RIGA, {sec:450, kg:0}, "M").no') === 'peso' &&
+       E('corsaLega(VOGA_RIGA, {sec:450, kg:80}, "").no') === 'sesso',
+       'vogatore: l’esempio della nota (uomo di 80 kg, 2000 m in 7:30 → VO2max 49,4, Argento 355, Oro da 7:12, −0:18, 1:53/500 m) e la donna di 62 kg in 8:30 (38,0); fuori dai dati, senza peso e senza sesso niente lega (' + J(Lv) + ')'); }
+  E('DOC.dati_utente.peso=80; DOC.pesate=[{data:"2026-11-10", ora:"07:00", peso:72}]; DOC.dati_utente.voga_test=[{id:"vt1", data:"2026-11-15", sec:452}, {id:"vbad", data:"2026-11-16", sec:200}];' +
+    '(function(){ var c=cardioList(); c.push({id:"vA",data:"2026-11-05",tipo:"Vogatore",variante:"Al chiuso",distanza:2,durata:7.75}); c.push({id:"vB",data:"2026-11-06",tipo:"Vogatore",variante:"Canottaggio",distanza:2,durata:7});' +
+    'c.push({id:"vC",data:"2026-11-07",tipo:"Vogatore",distanza:5,durata:22}); })()');
+  { const CV = JSON.parse(E('JSON.stringify(corsaCandidati().voga2000)'));
+    ok(CV.length === 2 && CV.some(x => x.id === 'vA' && x.src === 'vseduta' && Math.abs(x.sec - 465) < 1e-9 && x.kg === 80) && CV.some(x => x.id === 'vt1' && x.src === 'vtest' && x.sec === 452 && x.kg === 72) &&
+       E('cfTestList().length') === 3 && E('cfTestUsato().id') === 'tB' && E('vogaPesoAl("2026-11-15")') === 72 && E('vogaPesoAl("2026-11-01")') === 80,
+       'vogatore: contano la seduta di 2 km (7:45) e la prova di 2000 m, ognuna col peso del suo giorno (80 kg dal profilo, 72 dalla pesata del 10/11); la barca, i 5 km e il tempo impossibile no; gare e andature della corsa non cambiano'); }
+  const LV = JSON.parse(E('(function(){ var b=corsaMigliore(VOGA_RIGA, corsaCandidati().voga2000), L=corsaLega(VOGA_RIGA, b, "M"); return JSON.stringify({id:b.id, kg:b.kg, V:L.V, i:L.i, p:L.punti, pross:corsaSoglia(L, L.prossima), manca:corsaManca(L)}); })()'));
+  E('CORSA_APERTA=""; renderCardio()'); await settle(60);
+  const rv = () => d.querySelector('#panel-cardio .voga-lat [data-corsa-riga="voga2000"]');
+  ok(LV.id === 'vt1' && Math.abs(LV.V - 54.444) < 0.01 && LV.i === 3 && LV.pross === '7:17' && LV.manca === '−0:15' && rv() && /7:32/.test(rv().textContent) && /1:53\/500 m/.test(rv().textContent) &&
+     rv().querySelector('.coppa.l3') && new RegExp('Oro\\s*' + LV.p).test(rv().querySelector('.lega-pc').textContent) && /Platino\s*7:17\s*·\s*−0:15/.test(rv().querySelector('.fond-pross').textContent) &&
+     d.querySelector('#panel-cardio .voga-lat [data-spieg="record-voga"]') && d.querySelectorAll('#panel-cardio .voga-lat [data-corsa-riga]').length === 1 && d.querySelectorAll('#panel-cardio .corsa-lat:not(.voga-lat) [data-corsa-riga]').length === 3,
+     'PC Cardio: «Vogatore · record e lega» sotto la corsa, col record della prova (7:32 a 72 kg → VO2max 54,4, Oro), il passo ai 500 m e «Platino 7:17 · −0:15» (' + J(LV) + ')');
+  rv().click(); await settle(100);
+  { const tx = ((rv().querySelector('.fond-vetrina') || {}).textContent || '').replace(/\s+/g, ' ');
+    ok(rv().classList.contains('aperta') && /VO2max stimato \(Concept2\)/.test(tx) && /54,4/.test(tx) && /col peso di 72,0 kg/.test(tx) && /test di 2000 m del 15\/11\/2026/.test(tx) && /più in forma di/.test(tx),
+       'PC Cardio: aperta, la riga del vogatore dice VO2max (Concept2), il peso usato e da dove viene il record (' + tx.slice(0, 160) + ')'); }
+  rv().click(); await settle(60);
+  E('cfTestModal()'); await settle(40);
+  { const tp = d.getElementById('cft-tipo'), mt = (d.querySelector('.modal') || d.body).textContent.replace(/\s+/g, ' ');
+    const conVoga = !!tp && [...tp.options].some(o => o.value === 'voga') && /vogatore 2000 m in 7:32/.test(mt) && /54,4/.test(mt) && /valgono solo per le leghe del vogatore/.test(mt);
+    if (tp) { tp.value = 'voga'; tp.dispatchEvent(new w.Event('change')); }
+    const campi = d.getElementById('cft-km-w').style.display === 'none' && d.getElementById('cft-tempo-w').style.display === '' && d.getElementById('cft-m-w').style.display === 'none';
+    d.getElementById('cft-tempo').value = '7:20'; d.getElementById('cft-ok').click(); await settle(40);
+    ok(conVoga && campi && E('vogaTestList().length') === 2 && E('vogaTestList()[0].sec') === 440 && E('DOC.dati_utente.cardio_test.length') === 3 && E('cfTestList().length') === 3,
+       '«Test e gare»: la prova «Vogatore 2000 m» (solo il tempo) si aggiunge alla sua lista; le gare della corsa restano 3'); }
+  E('closeModal(); vogaSalvaTest(vogaTestList().filter(function(x){ return x.id==="vt1"; }))');
+  const sj2 = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, true))'));
+  ok(J(sj2.corpo.voga) === J({ test: [{ id: 'vt1', data: '2026-11-15', sec: 452, kg: 72 }], sedute: [{ id: 'vA', data: '2026-11-05', km: 2, min: 7.75, kg: 80 }] }),
+     'al telefono: corpo.voga con la prova e la seduta di 2 km come sono scritte, col peso del loro giorno (' + J(sj2.corpo.voga) + ')');
+  ok(E('[CORSA_BOX.voga.tit, CORSA_BOX.voga.vuoto, CORSA_BOX.voga.nota, "VO2max stimato (Concept2)", "Per la lega del vogatore serve il peso del corpo (una pesata o il peso nel profilo).", "Tempo fuori dai dati della formula di Concept2: niente lega.", "vogatore 2000 m in", "Vogatore 2000 m", "I <b>2000 m al vogatore</b> valgono solo per le leghe del vogatore.", "Scrivi il tempo sui 2000 m al vogatore come mm:ss, fra 5:00 e 20:00 (per esempio 7:45)."].every(function(k){ return typeof EN[k]==="string"; })') &&
+     E('SPIEG_EN["record-voga"].s.length===SPIEG["record-voga"].s.length && /7:12/.test(SPIEG["record-voga"].s[3][1]) && /7:12/.test(SPIEG_EN["record-voga"].s[3][1]) && /10,7/.test(SPIEG["record-voga"].s[1][1])'),
+     'EN e note: le scritte del vogatore tradotte e la nota record-voga in italiano e in inglese con l’esempio e la formula');
+  /* il telefono: stesse formule, la scelta Vogatore, la festa */
+  T('SCHEDA.corpo.voga=' + J(sj2.corpo.voga) + '; SCHEDA.corpo.pesi=[]; REC_CORSA=""; recVistaScrivi("pesi"); renderRec()'); await settle(30);
+  const cmpV = '(function(){ return JSON.stringify([[450,80,"M"],[510,62,"F"],[700,95,"M"],[380,60,"F"],[1100,80,"M"]].map(function(a){ var L=corsaLega(VOGA_RIGA, {sec:a[0], kg:a[1]}, a[2]); return [L.V, L.q, L.i, L.punti, L.base, L.prossima, L.no||""]; })); })()';
+  ok(T(cmpV) === E(cmpV), 'telefono: le stesse leghe del vogatore del PC (VO2max, percentuale, lega, punti, soglie, fuori dai dati)');
+  ok(vb('voga') && /Vogatore/.test(vb('voga').textContent), 'telefono: in cima a I miei record la scelta «Pesi | Corsa | Vogatore»');
+  vb('voga').click(); await settle(40);
+  { const tv = sd.querySelector('#rec-lista [data-corsa-apri="voga2000"]');
+    ok(T('recVista()') === 'voga' && vb('voga').classList.contains('on') && tv && tv.querySelector('.coppa.l3') && /7:32 · 1:53\/500 m · 15\/11\/2026/.test(tv.textContent) &&
+       sd.querySelectorAll('#rec-lista [data-corsa-apri]').length === 1 && sd.querySelector('#rec-body [data-info="record-voga"]') && /Concept2/.test(sd.querySelector('#rec-body .rec-fonte').textContent),
+       'telefono: con «Vogatore» la riga dei 2000 m (7:32, Oro) dai dati del PC, con la nota «i» e la fonte');
+    if (tv) tv.click(); await settle(40); }
+  { const tx = sd.getElementById('rec-body').textContent.replace(/\s+/g, ' ');
+    ok(T('REC_CORSA') === 'voga2000' && /VO2max 54,4 · 72,0 kg/.test(tx) && /test di 2000 m del 15\/11\/2026/.test(tx) && /Platino da 7:17 \(mancano 0:15\)/.test(tx) && sd.querySelectorAll('#rec-body .sal-kc-leg b').length === 2,
+       'telefono: il dettaglio dei 2000 m col VO2max, il peso, «Platino da 7:17 (mancano 0:15)» e le due prove (' + tx.slice(0, 200) + ')'); }
+  T('risali()'); await settle(30);
+  T('FC.chiudi={data:"' + dl(oggi) + '", ora:"08:00", durataSec:420, fcMedia:null, fcPicco:null, fc:[], passo:5, dispositivo:"", tipo:"Vogatore", disc:"Vogatore", variante:"Al chiuso", distanza:2.0}; fcSalvaSeduta()'); await settle(80);
+  { const fe = sd.getElementById('festa');
+    ok(fe && fe.style.display === 'block' && fe.querySelector('.fe-lega.l4') && /2000 m/.test(fe.querySelector('.fe-titolo').textContent) && /7:00 · 1:45\/500 m/.test(fe.querySelector('.fe-meta').textContent) &&
+       /Prossima lega: Diamante/.test(fe.textContent) && fe.querySelector('.fe-vecchia img.coppa.l3') && fe.querySelector('.fe-nuova img.coppa.l4'),
+       'telefono: 2000 m al vogatore in 7:00 (75 kg, peso del profilo) → la festa da Oro a Platino, col tempo e il passo ai 500 m');
+    if (fe && fe.querySelector('.fe-continua')) { fe.querySelector('.fe-continua').click(); await settle(20); } }
+  T('recApri()'); await settle(40);
+  { const tv = sd.querySelector('#rec-lista [data-corsa-apri="voga2000"]');
+    ok(T('recVista()') === 'voga' && tv && tv.classList.contains('sale') && /nuova lega/.test(tv.textContent), 'telefono: aprendo I miei record si va sul vogatore e la coppa gira da Oro a Platino'); }
+  ok(T('[VOGA_VUOTO, "Vogatore", "2000 m", "vogatore del", "test di 2000 m del", "La lega del vogatore si calcola col peso del corpo, che qui manca.", "Tempo fuori dai dati della formula di Concept2: niente lega.", "Il miglior tempo sui 2000 m al vogatore, con la lega: quanto è raro avere quel fiato fra gli adulti del tuo sesso, col tuo peso.", "Leghe e punteggi come Liftoff; VO2max degli adulti dal registro FRIEND (Kaminsky 2015), tempo trasformato col VO2max della formula di Concept2 (dati di Hagerman)."].every(function(k){ return typeof TT.en[k]==="string"; })') &&
+     T('!!SAL_INFO.it["record-voga"] && !!SAL_INFO.en["record-voga"]'), 'telefono: le scritte del vogatore in inglese e la nota «i» record-voga');
   ok(telErr.length === 0, 'telefono, leghe della corsa: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
   ok(errors.length === 0, 'PC, leghe della corsa: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();

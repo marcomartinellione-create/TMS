@@ -3,6 +3,7 @@
    ── COSA SI SALVA ── solo ciò che scrive il coach, in dati_utente (corpo.json):
       · cardio_test = [{id, data, tipo:'gara'|'cooper', m (metri), sec (secondi), nota}] — una gara o una prova a tempo
         corsa a tutta, o il test di Cooper (metri in 12 minuti: sec = 720);
+      · voga_test = [{id, data, sec, nota}] — i 2000 m al vogatore, solo per le leghe del vogatore (G34, 08c-leghe-corsa.js);
       · andature_tel = true → il test più recente va al telefono con la scheda (corpo.andature) e il cliente vede le sue
         andature nella pagina Cardio, quando sceglie la corsa.
       VO2max, VDOT, andature, previsioni e tempo nelle zone NON si salvano: si ricalcolano a ogni vista (regola dei dati
@@ -70,6 +71,20 @@ function cfTestList(){ const u=DOC.dati_utente||{}; return (Array.isArray(u.card
   .sort((a,b)=>b.data.localeCompare(a.data)); }
 /* il test che conta: il più recente */
 function cfTestUsato(){ return cfTestList()[0]||null; }
+/* ── prove al vogatore (G34, 05/12/2026): dati_utente.voga_test = [{id, data, sec (secondi sui 2000 m), nota}]. Stanno a parte
+   perché valgono solo per le leghe del vogatore (08c-leghe-corsa.js): VO2max, andature e previsioni della corsa non le vedono. ── */
+function vogaTestPulito(x){
+  if(!x || typeof x!=='object') return null;
+  const data=String(x.data||'').slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(data) || isNaN(new Date(data+'T12:00:00').getTime())) return null;
+  const sec=Math.round(+x.sec); if(!(sec>=300 && sec<=1200)) return null;
+  const out={id:String(x.id||'').slice(0,40)||('v'+data.replace(/-/g,'')+sec), data:data, sec:sec};
+  const nota=String(x.nota||'').trim().slice(0,80); if(nota) out.nota=nota;
+  return out; }
+function vogaTestList(){ const u=DOC.dati_utente||{}; return (Array.isArray(u.voga_test)? u.voga_test : []).map(vogaTestPulito).filter(Boolean)
+  .sort((a,b)=>b.data.localeCompare(a.data)); }
+function vogaNomeTest(x){ return t('vogatore 2000 m in')+' '+cfDurata(x.sec); }
+function vogaSalvaTest(lista){ const u=DOC.dati_utente=DOC.dati_utente||{}; u.voga_test=lista; if(!lista.length) delete u.voga_test;
+  persist('corpo'); if(typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } }
 /* tutto quello che si mostra da un test (oggi: per l'età del test) */
 function cfForma(x, oggi){ x=cfTestPulito(x); if(!x) return null;
   const V=cfVdot(x.m, x.sec), coop=x.tipo==='cooper'? cfCooper(x.m) : null;
@@ -128,31 +143,38 @@ function cfPannelloZone(){
 function cfAttivitaCorsa(){ return cardioList().filter(s=>s && s.data && sportInfo(s.tipo).ritmo==='passo' && +s.distanza>=1.5 && +s.durata>0)
   .slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,30); }
 function cfSalvaTest(lista){ const u=DOC.dati_utente=DOC.dati_utente||{}; u.cardio_test=lista; if(!lista.length) delete u.cardio_test;
-  persist('corpo'); if(u.andature_tel && typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } }
+  persist('corpo'); if(typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } }   /* le gare vanno al telefono anche per le leghe (corpo.corsa) */
 function cfTestModal(){
-  const lista=cfTestList(), att=cfAttivitaCorsa(), oggi=recYmd(new Date());
-  const righe=lista.map(x=>{ const f=cfForma(x); return `<tr><td class="l mono" style="font-size:12px">${esc(cfData(x.data))}</td><td class="l">${esc(cfNomeTest(x))}${x.nota? ` <span class="muted" style="font-size:11px">· ${esc(x.nota)}</span>` : ''}</td>
+  const lista=cfTestList(), voga=vogaTestList(), att=cfAttivitaCorsa(), oggi=recYmd(new Date());
+  const rigaVoga=x=>{ const V=vogaVO2(x.sec, vogaPesoAl(x.data), corsaSesso()); return `<tr><td class="l mono" style="font-size:12px">${esc(cfData(x.data))}</td><td class="l">${esc(vogaNomeTest(x))}${x.nota? ` <span class="muted" style="font-size:11px">· ${esc(x.nota)}</span>` : ''}</td>
+    <td class="num" title="${esc(t('VO2max stimato (Concept2)'))}">${V!=null? nf(V,1) : '—'}</td><td class="num">—</td><td class="no-print"><button class="btn btn--sm btn--danger" data-cftdel="${esc(x.id)}" title="${t('elimina')}">${ico('x','p')}</button></td></tr>`; };
+  const righe=lista.map(x=>({x:x, voga:false})).concat(voga.map(x=>({x:x, voga:true}))).sort((a,b)=>b.x.data.localeCompare(a.x.data)).map(({x, voga})=>{ if(voga) return rigaVoga(x); const f=cfForma(x); return `<tr><td class="l mono" style="font-size:12px">${esc(cfData(x.data))}</td><td class="l">${esc(cfNomeTest(x))}${x.nota? ` <span class="muted" style="font-size:11px">· ${esc(x.nota)}</span>` : ''}</td>
     <td class="num">${nf(f.vo2max,1)}</td><td class="num">${nf(f.vdot,1)}</td><td class="no-print"><button class="btn btn--sm btn--danger" data-cftdel="${esc(x.id)}" title="${t('elimina')}">${ico('x','p')}</button></td></tr>`; }).join('');
   modal(`<h3>${t('Test e gare')}</h3>
-    <div class="callout callout--info" style="margin:0 0 10px"><div>${t('Scrivi una <b>gara</b> o una prova a tempo corsa a tutta (da 1,5 km alla maratona) o il <b>test di Cooper</b> (metri in 12 minuti). Conta il più recente: da lì vengono VO2max, andature e previsioni. Si salvano solo distanza e tempo.')}</div></div>
-    ${lista.length? `<div class="tbl-wrap"><table><thead><tr><th class="l">${t('Data')}</th><th class="l">${t('Prova')}</th><th>VO2max</th><th>VDOT</th><th class="no-print"></th></tr></thead><tbody>${righe}</tbody></table></div>` : ''}
+    <div class="callout callout--info" style="margin:0 0 10px"><div>${t('Scrivi una <b>gara</b> o una prova a tempo corsa a tutta (da 1,5 km alla maratona) o il <b>test di Cooper</b> (metri in 12 minuti). Conta il più recente: da lì vengono VO2max, andature e previsioni. Si salvano solo distanza e tempo.')} ${t('I <b>2000 m al vogatore</b> valgono solo per le leghe del vogatore.')}</div></div>
+    ${(lista.length || voga.length)? `<div class="tbl-wrap"><table><thead><tr><th class="l">${t('Data')}</th><th class="l">${t('Prova')}</th><th>VO2max</th><th>VDOT</th><th class="no-print"></th></tr></thead><tbody>${righe}</tbody></table></div>` : ''}
     <h4 style="margin:14px 0 6px">${t('Aggiungi')}</h4>
     ${att.length? `<div class="field"><label>${t('Da un’attività registrata')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><select id="cft-att"><option value="">—</option>${att.map((s,k)=>`<option value="${k}">${esc(s.data)} · ${esc(t(s.tipo))} · ${nf(s.distanza,2)} km · ${nf(s.durata,0)} min</option>`).join('')}</select>
       <div class="lat-nota" style="margin-top:4px">${t('Riempie data, distanza e tempo: correggili con quelli ufficiali (il tempo delle attività è al minuto).')}</div></div>` : ''}
     <div class="row"><div class="field"><label>${t('Data')}</label><input id="cft-data" type="date" value="${oggi}"></div>
-      <div class="field"><label>${t('Prova')}</label><select id="cft-tipo"><option value="gara">${t('Gara o prova a tempo')}</option><option value="cooper">${t('Test di Cooper (12 minuti)')}</option></select></div></div>
+      <div class="field"><label>${t('Prova')}</label><select id="cft-tipo"><option value="gara">${t('Gara o prova a tempo')}</option><option value="cooper">${t('Test di Cooper (12 minuti)')}</option><option value="voga">${t('Vogatore 2000 m')}</option></select></div></div>
     <div class="row"><div class="field" id="cft-km-w"><label>${t('Distanza (km)')}</label><input id="cft-km" type="number" min="1.5" max="42.2" step="0.001" placeholder="10"></div>
       <div class="field" id="cft-tempo-w"><label>${t('Tempo')} <span class="muted" style="text-transform:none">${t('h:mm:ss o mm:ss')}</span></label><input id="cft-tempo" placeholder="45:12"></div>
       <div class="field" id="cft-m-w" style="display:none"><label>${t('Metri in 12 minuti')}</label><input id="cft-m" type="number" min="1000" max="5000" step="1" placeholder="2800"></div></div>
     <div class="field"><label>${t('Note')} <span class="muted" style="text-transform:none">${t('facolt.')}</span></label><input id="cft-nota" maxlength="80"></div>
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Chiudi')}</button><button class="btn btn--ember" id="cft-ok">${t('Aggiungi')}</button></div>`);
   const $i=id=>document.getElementById(id), tipo=$i('cft-tipo');
-  const campi=()=>{ const c=tipo.value==='cooper'; $i('cft-km-w').style.display=c? 'none' : ''; $i('cft-tempo-w').style.display=c? 'none' : ''; $i('cft-m-w').style.display=c? '' : 'none'; };
+  const campi=()=>{ const c=tipo.value==='cooper', v=tipo.value==='voga'; $i('cft-km-w').style.display=(c || v)? 'none' : ''; $i('cft-tempo-w').style.display=c? 'none' : ''; $i('cft-m-w').style.display=c? '' : 'none'; };
   tipo.onchange=campi; campi();
   { const sa=$i('cft-att'); if(sa) sa.onchange=()=>{ const s=att[+sa.value]; if(sa.value==='' || !s) return;
       tipo.value='gara'; campi(); $i('cft-data').value=s.data; $i('cft-km').value=Math.round(+s.distanza*1000)/1000; $i('cft-tempo').value=cfDurata(+s.durata*60); }; }
   $i('cft-ok').onclick=()=>{
     const c=tipo.value==='cooper', data=$i('cft-data').value;
+    if(tipo.value==='voga'){ const sec=cfLeggiTempo($i('cft-tempo').value);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(data)){ avviso(t('Indica la data della prova.')); return; }
+      const p=vogaTestPulito({id:'v'+Date.now().toString(36), data:data, sec:sec, nota:$i('cft-nota').value});
+      if(!p){ avviso(t('Scrivi il tempo sui 2000 m al vogatore come mm:ss, fra 5:00 e 20:00 (per esempio 7:45).')); return; }
+      vogaSalvaTest(vogaTestList().concat([p])); renderCardio(); cfTestModal(); return; }
     const x={data:data, tipo:tipo.value, m:c? +$i('cft-m').value : Math.round(+$i('cft-km').value*1000), sec:c? 720 : cfLeggiTempo($i('cft-tempo').value), nota:$i('cft-nota').value};
     if(!/^\d{4}-\d{2}-\d{2}$/.test(data)){ avviso(t('Indica la data della prova.')); return; }
     if(c && cfCooper(x.m)==null){ avviso(t('Il test di Cooper vuole i metri corsi in 12 minuti, fra 1000 e 5000.')); return; }
@@ -161,9 +183,9 @@ function cfTestModal(){
     x.id='t'+Date.now().toString(36);
     const p=cfTestPulito(x); if(!p){ avviso(t('Questa prova è fuori dal campo delle formule (fra 3,5 e 300 minuti, VDOT fra 15 e 90): controlla distanza e tempo.')); return; }
     cfSalvaTest(cfTestList().concat([p])); renderCardio(); cfTestModal(); };
-  document.querySelectorAll('[data-cftdel]').forEach(b=>b.onclick=async()=>{ const x=lista.find(y=>y.id===b.dataset.cftdel); if(!x) return;
-    if(!await conferma(t('Eliminare la prova')+' «'+cfNomeTest(x)+'» '+t('del')+' '+cfData(x.data)+'?')) return;
-    cfSalvaTest(cfTestList().filter(y=>y.id!==x.id)); renderCardio(); cfTestModal(); });
+  document.querySelectorAll('[data-cftdel]').forEach(b=>b.onclick=async()=>{ const x=lista.find(y=>y.id===b.dataset.cftdel), xv=x? null : voga.find(y=>y.id===b.dataset.cftdel); if(!x && !xv) return;
+    if(!await conferma(t('Eliminare la prova')+' «'+(x? cfNomeTest(x) : vogaNomeTest(xv))+'» '+t('del')+' '+cfData((x||xv).data)+'?')) return;
+    if(x) cfSalvaTest(cfTestList().filter(y=>y.id!==x.id)); else vogaSalvaTest(vogaTestList().filter(y=>y.id!==xv.id)); renderCardio(); cfTestModal(); });
 }
 function cfBind(){ const b=document.getElementById('cardio-test'); if(b) b.onclick=()=>cfTestModal(); }
 /* per il telefono, con la scheda: il test che conta, solo se il coach ha acceso le andature */

@@ -145,7 +145,7 @@ function costruisciSchedaJSON(videoMap, modificabile){
       andature:cfPerTelefono(),
       /* G34 (05/12/2026): per le leghe della corsa nei record del telefono, i dati SCRITTI che il telefono non ha (gare e test di
          «Test e gare», corse senza grezzo); le corse col GPS il telefono le ha già col loro grezzo. null = niente */
-      corsa:corsaPerTelefono()},
+      corsa:corsaPerTelefono(), voga:vogaPerTelefono()},   /* G34: record del vogatore (08c-leghe-corsa.js) */
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(conAlt),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */

@@ -232,3 +232,33 @@ correre questo tempo?** Peso ed età non entrano (il VO2max è già per chilo; l
 - **Riferimenti.** Kaminsky LA, Arena R, Myers J (2015), *Mayo Clin Proc* 90(11):1515-1523; Daniels J, Gilbert J
   (1979), *Oxygen Power*; Eurostat `demo_pjan`; RunRepeat, *Compare running finish times*.
 - **Raccolta dati aperta**: fonti candidate e controllo automatico mensile in `RACCOLTA_DATI.md`.
+
+## 9. Il vogatore (05/12/2026)
+
+Dopo la corsa («corsa poi vogatore»). Una riga, i **2000 m**; stesse leghe, stessa popolazione FRIEND della corsa.
+
+- **Dal tempo al VO2max.** La formula di **Concept2** (VO2 Max Calculator, ricavata dai dati di F. Hagerman, Ohio
+  University: VO2max misurato e 2000 m al vogatore sugli stessi atleti). Prima i litri al minuto, poi il VO2max per
+  chilo: Y = 10,7 − 0,9·t (uomini), Y = 10,26 − 0,93·t (donne), t = tempo sui 2000 m in minuti; VO2max = Y·1000 ÷
+  peso (kg). È la versione per chi «non è molto allenato», usata **per tutti**: quella per i molto allenati
+  (15,7 − 1,5·t sopra i 75 kg e 15,1 − 1,5·t sotto per gli uomini; 14,9 − 1,5·t sopra i 61,36 kg e 14,6 − 1,5·t sotto
+  per le donne) dà VO2max più alti e sopravvaluterebbe i clienti normali (uomo di 80 kg in 7:00: 65 contro 55
+  ml/kg/min). La versione scelta torna anche coi pesi leggeri d'élite: 72 kg in 6:05 → 72,6 ml/kg/min.
+- **Il peso** è quello del giorno della prova: l'ultimo punto del peso fino a quel giorno (pesate e misure, come la
+  tendenza del peso), se no il peso del profilo. Per questo il record è la prova col VO2max più alto, non per forza
+  la più veloce, e le soglie in tempo cambiano col peso.
+- **Soglie** (uomo di 80 kg): Bronzo 8:41, Argento 7:55, Oro 7:12, Platino 6:46, Diamante 6:17, Campione 5:40;
+  (donna di 62 kg): Bronzo 9:24, Argento 8:54, Oro 8:23, Platino 8:03, Diamante 7:41, Campione 7:12, Titano 6:45.
+  Per chi pesa molto le leghe più alte sono fuori portata: il VO2max per chilo premia i leggeri, come nella corsa.
+- **Limiti.** Sotto 10 ml/kg/min la formula è fuori dai suoi dati (lo dice Concept2): niente lega. Hagerman non
+  aveva abbastanza dati sulle età più alte. Chi rema da anni è sottostimato: leghe **prudenti**. La durata delle
+  sedute è al minuto: un record preciso al secondo si scrive come prova in «Test e gare».
+- **I record**: le sedute del Cardio «Vogatore» (non la variante «Canottaggio», in barca) lunghe fra 2 e 2,1 km,
+  col tempo riportato ai 2000 m, e le prove «Vogatore 2000 m» di «Test e gare» (`dati_utente.voga_test`, a parte
+  dalle gare: andature e previsioni della corsa non le vedono).
+- **Dove si vede.** PC: Cardio › «Vogatore · record e lega», sotto la corsa, per chi ha almeno una seduta al
+  vogatore o una prova (`src/app/08c-leghe-corsa.js`). Telefono: I miei record › Vogatore. Al telefono
+  `corpo.voga` con prove e sedute scritte, ognuna col suo peso. Nota «?» `record-voga`.
+- **Riferimenti.** Concept2, *VO2 Max Calculator* (concept2.com/training/vo2max-calculator); Hagerman FC e altri
+  (1978) *J Appl Physiol* 45(1):87-93 e Hagerman FC (1984) *Sports Med* 1(4):303-326 (da procurare, elenco in
+  `Documentazione/DA_CONTROLLARE.md`).

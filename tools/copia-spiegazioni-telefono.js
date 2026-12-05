@@ -18,8 +18,8 @@ function leggiSpiegazioni() {
   for (const f of ['05d-spiegazioni-bracciale.js', '05e-spiegazioni-bracciale-en.js'])
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'app', f), 'utf8'), ctx, { filename: f });
   /* le note del bracciale (br-…) e quelle che il telefono mostra anche lui: suggerimento della dieta, tendenza del peso (E23),
-     consumo dal peso e dalla dieta (E21), andature di corsa (C20), leghe dei record e della corsa e serie di costanza (G34) */
-  const ANCHE = ['dieta-suggerita', 'peso-tendenza', 'consumo-dal-peso', 'cardio-forma', 'record-leghe', 'record-corsa', 'costanza'];
+     consumo dal peso e dalla dieta (E21), andature di corsa (C20), leghe dei record, della corsa e del vogatore e serie di costanza (G34) */
+  const ANCHE = ['dieta-suggerita', 'peso-tendenza', 'consumo-dal-peso', 'cardio-forma', 'record-leghe', 'record-corsa', 'record-voga', 'costanza'];
   const scegli = o => { const out = {}; Object.keys(o).forEach(k => { if (/^br-/.test(k) || ANCHE.includes(k)) out[k] = o[k]; }); return out; };
   return { it: scegli(ctx.SPIEG), en: scegli(ctx.SPIEG_EN) };
 }

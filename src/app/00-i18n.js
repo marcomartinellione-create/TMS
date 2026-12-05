@@ -1836,6 +1836,21 @@ const EN={
   "Apre i dettagli del record":"Opens the record details",
   "Corri all’aperto col telefono o scrivi una gara in «Test e gare»: qui vedrai i record di 5 km, 10 km, mezza e maratona, con la lega.":"Run outdoors with the phone or write a race in “Tests and races”: here you will see your 5 km, 10 km, half and marathon records, with the league.",
   "Leghe come i pesi: quanti adulti del tuo sesso hanno meno fiato, di qualsiasi età.":"Leagues like lifting: how many adults of your sex, of any age, are less fit.",
+  /* leghe del vogatore (08c-leghe-corsa.js) e prove di 2000 m (06i-forma-cardio.js) */
+  "Vogatore · record e lega":"Rowing · records and league",
+  "2000 m":"2000 m",
+  "VO2max stimato (Concept2)":"Estimated VO2max (Concept2)",
+  "formula di Concept2 col peso di":"Concept2 formula with a body weight of",
+  "vogatore del":"rowing of",
+  "test di 2000 m del":"2000 m test of",
+  "Per la lega del vogatore serve il peso del corpo (una pesata o il peso nel profilo).":"The rowing league needs your body weight (a weigh-in or the weight in the profile).",
+  "Tempo fuori dai dati della formula di Concept2: niente lega.":"Time outside the data of the Concept2 formula: no league.",
+  "Fai 2000 m a tutta al vogatore e scrivili nel Cardio (2 km) o in «Test e gare»: qui vedrai il record con la lega.":"Row 2000 m flat out and log them in Cardio (2 km) or in “Tests and races”: here you will see the record with the league.",
+  "Leghe come la corsa: il VO2max dalla formula di Concept2 col tuo peso, fra gli adulti del tuo sesso.":"Leagues like running: VO2max from the Concept2 formula with your weight, among adults of your sex.",
+  "vogatore 2000 m in":"rowing 2000 m in",
+  "Vogatore 2000 m":"Rowing 2000 m",
+  "I <b>2000 m al vogatore</b> valgono solo per le leghe del vogatore.":"The <b>2000 m on the rower</b> count only for the rowing leagues.",
+  "Scrivi il tempo sui 2000 m al vogatore come mm:ss, fra 5:00 e 20:00 (per esempio 7:45).":"Write the 2000 m rowing time as mm:ss, between 5:00 and 20:00 (for example 7:45).",
 };
 const I18N={en:EN};
 /* t(s): traduce una stringa d'interfaccia (chiave = italiano). */

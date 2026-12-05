@@ -1062,7 +1062,7 @@ di prima e «Oggi N record» nella Fine del giorno. Attribuzione obbligatoria «
 (CC BY 4.0) col collegamento, in fondo alla schermata dei record.
 
 **LEGHE DELLA CORSA (G34, 05/12/2026).** Marco: «applichiamo lo stesso sistema di leghe per la parte di
-cardio», partendo dalla corsa (poi il vogatore). Stesse leghe, soglie, coppe e punteggi dei pesi; cambia la
+cardio», partendo dalla corsa (poi il vogatore, paragrafo dopo). Stesse leghe, soglie, coppe e punteggi dei pesi; cambia la
 misura: ogni tempo diventa un VDOT (Daniels e Gilbert, la formula di cfVdot; corsaVdot la usa fino a 10 ore e
 la ferma a 95) e la lega dice quanti adulti dello stesso sesso, di qualsiasi età, hanno un VO2max più basso.
 Popolazione: registro FRIEND (Kaminsky 2015, tools/leghe/dati/friend-vo2max.csv), una normale per sesso e
@@ -1083,12 +1083,35 @@ e lega» nel pannello del Cardio (corsaPannello, corsaBind; stesse classi dei fo
 coppa nascosta con segno in tms-leghe-viste «profilo|corsa|riga» → {src, id} del record visto). Al telefono
 (15-scambio.js, corpo.corsa = corsaPerTelefono()) vanno solo dati scritti: test {id, data, tipo, m, sec} e corse
 senza grezzo che entrano in una riga {id, data, km, min}; le corse col GPS il telefono le ha già (SEDUTE_FC col
-grezzo). Sul telefono stesse funzioni (blocco «LEGHE DELLA CORSA»), in I miei record la scelta Pesi | Corsa
+grezzo). Sul telefono stesse funzioni (blocco «LEGHE DELLA CORSA»), in I miei record la scelta Pesi | Corsa | Vogatore
 (recVista, localStorage tms-rec-vista, non va al PC): elenco (renderCorsaRec), dettaglio con vetrina, VDOT,
 passo, fonte, barra e le migliori 5 prove (renderCorsaDettaglio, REC_CORSA), festa dopo fcSalvaSeduta se una riga
 sale di lega con quella seduta (corsaLegheOra prima, corsaFesta dopo; festaLegaHtml con x.corsa). Nota «?»
 record-corsa sul PC e sul telefono. Raccolta dati sempre aperta (tools/leghe/RACCOLTA_DATI.md) e controllo
 automatico mensile di paper e campioni nuovi.
+
+**LEGHE DEL VOGATORE (G34, 05/12/2026).** Una riga, i 2000 m (VOGA_RIGA, k voga2000, nello stesso modulo
+08c-leghe-corsa.js: corsaLega, corsaMigliore, i testi e la vetrina passano a vogaLega e soci quando r.s è voga).
+Misura: il VO2max della formula di Concept2 (VO2 Max Calculator, dati di F. Hagerman, Ohio University) nella
+versione per chi non è molto allenato, per tutti: Y litri al minuto = 10,7 − 0,9·t (uomini) o 10,26 − 0,93·t
+(donne), t = tempo sui 2000 m in minuti; VO2max = Y·1000 ÷ peso (vogaVO2, VOGA_K; sotto 10 ml/kg/min fuori dai
+dati della formula → no fuori; tetto 95). La versione molto allenati (15,7/15,1 − 1,5·t, 14,9/14,6 − 1,5·t)
+non si usa: darebbe valori più alti. Peso: quello del giorno della prova (vogaPesoAl: l'ultimo punto di
+pesoPunti fino a quel giorno, se no dati_utente.peso, se no il primo punto); senza peso no peso, senza sesso no
+sesso. Popolazione e soglie: le stesse della corsa (corsaQuota, LEGHE_MOD.corsa); le soglie in tempo dipendono
+dal peso (vogaTempoPer). Il record è la prova col VO2max più alto (vogaOrdine), non per forza la più veloce.
+Contano (vogaCandidati, dentro corsaCandidati come voga2000): le sedute del Cardio di tipo «Vogatore» non nella
+variante «Canottaggio», lunghe fra 2 e 2,1 km, col tempo riportato ai 2000 m (src vseduta; la durata delle
+sedute è al minuto), e le prove di Test e gare «Vogatore 2000 m» (dati_utente.voga_test = [{id, data, sec,
+nota}], vogaTestPulito: fra 5:00 e 20:00; lista a parte da cardio_test, così andature e previsioni della corsa
+non le vedono; src vtest). Sul PC il riquadro «Vogatore · record e lega» sotto quello della corsa (corsaPannello
+→ corsaBox per sport, CORSA_BOX; classi corsa-lat voga-lat), solo se c'è almeno una seduta al vogatore o una
+prova. Al telefono corpo.voga = vogaPerTelefono(): prove {id, data, sec, kg} e sedute senza grezzo che entrano
+{id, data, km, min, kg}, kg = peso scelto da vogaPesoAl (una misura, non un calcolo). Sul telefono stesse
+funzioni (vogaVO2, vogaPesoAl coi punti pesPuntiTendenza o il peso del profilo; le sedute del PC con lo stesso id
+di una seduta del telefono non si contano due volte, anche per la corsa), la scelta Vogatore in I miei record
+(renderCorsaRec con la vista voga), dettaglio con VO2max e peso, festa dopo fcSalvaSeduta. Nota «?» record-voga
+sul PC e sul telefono.
 
 **SUL TELEFONO** l'app si apre su un menu: «Allenamento» (palestra e cardio), «Alimentazione» (piano in
 sola lettura, grammi in evidenza; dall'ora dei promemoria, predefinita 21:00, in cima chiede «Oggi hai
