@@ -437,7 +437,7 @@ function telSettimanaSalvata(code){
 /* i file arrivati dal telefono (pesate, foto, giorni della dieta, sedute della fascia cardio), decifrati;
    quelli illeggibili restano sull'hub */
 async function telEventi(p, lista){
-  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], allen=[], fatti=[];
+  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], allen=[], pisolini=[], fatti=[];
   const arrivati=(lista||[]).filter(x=>/^eventi\//.test(x.nome) && typeof x.testo==='string');
   for(const f of arrivati.slice().sort((a,b)=>a.nome<b.nome?-1:1)){
     let ev; try{ ev=await telDecifra(f.testo, p.codice); }catch(e){ continue; }   /* illeggibile: si lascia */
@@ -450,6 +450,8 @@ async function telEventi(p, lista){
     /* sonno e dati del giorno dal bracciale (27/11/2026): vanno nel Recupero del tab Corpo (09e-recupero.js) */
     else if(ev && ev.tipo==='tms-sonno' && ev.id && pulisciNotte(ev.notte)){ notti.push(ev.notte); fatti.push({nome:f.nome, id:String(ev.id)}); }
     else if(ev && ev.tipo==='tms-giorno' && ev.id && pulisciGiorno(ev.giorno)){ giorni.push(ev.giorno); fatti.push({nome:f.nome, id:String(ev.id)}); }
+    /* S1: i pisolini scritti dal cliente sul telefono, la lista intera di un giorno (09m-pisolini.js) */
+    else if(ev && ev.tipo==='tms-pisolini' && ev.id && /^\d{4}-\d\d-\d\d$/.test(String(ev.data||'')) && Array.isArray(ev.pisolini)){ pisolini.push(ev); fatti.push({nome:f.nome, id:String(ev.id)}); }
     /* i CAMPIONI di un giorno del bracciale (APK 1.10.0, regola dei dati grezzi): vanno nei file del mese (09f-bracciale.js) */
     else if(ev && ev.tipo==='tms-bracciale' && ev.id && pulisciBracciale(ev.giorno)){ brac.push(ev.giorno); fatti.push({nome:f.nome, id:String(ev.id), brData:String(ev.giorno.data)}); }
     /* la palestra scritta dal cliente sul telefono (B6, fino alla 1.13.0): vale solo se il coach non ne ha scelta una */
@@ -457,7 +459,7 @@ async function telEventi(p, lista){
     /* G34: un giorno della scheda segnato fatto (o tolto) sul telefono: va nella scheda del profilo, quindi solo col profilo aperto */
     else if(ev && ev.tipo==='tms-allenamento' && ev.id && pulisciFatto(ev)){ allen.push(ev); fatti.push({nome:f.nome, id:String(ev.id), soloAperto:true}); }
   }
-  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, fatti};
+  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, fatti};
 }
 /* arrivati e salvati: il telefono li vede «al PC» e dall'hub se ne vanno */
 async function telConfermaEventi(slug, p, fatti){
@@ -466,7 +468,7 @@ async function telConfermaEventi(slug, p, fatti){
   for(const f of fatti){ try{ await telTogli(p, 'dal-telefono/'+f.nome); }catch(e){ logErrore('telefono/togli', e); } }
 }
 async function telLeggiEventi(slug, p, lista){
-  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, fatti:arrivati}=await telEventi(p, lista);
+  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, fatti:arrivati}=await telEventi(p, lista);
   let fatti=arrivati;
   if(!fatti.length || activeProfile!==slug) return null;
   const pd=profileDir;
@@ -483,6 +485,7 @@ async function telLeggiEventi(slug, p, lista){
   if(cardio.length) nCardio=importaCardioTel(cardio, new Set(p.ricevute||[]));   /* già ricevuta = non torna */
   if(sedFc.length){ nSedFc=sedutaFcUnisci(DOC, sedFc, p, new Set(p.ricevute||[])); if(nSedFc){ persist('scheda'); persist('corpo'); } }
   if(notti.length || giorni.length){ const r=recuperoUnisci(DOC, {notti:notti, giorni:giorni}); nRec+=r.notti+r.giorni; if(r.notti+r.giorni) persist('corpo'); }
+  if(pisolini.length){ const k=pisoliniUnisci(DOC, pisolini); nRec+=k; if(k) persist('corpo'); }   /* S1 */
   if(palestre.length){ if(!DOC.dati_utente || typeof DOC.dati_utente!=='object') DOC.dati_utente={}; if(palestraUnisci(DOC.dati_utente, palestre)) persist('corpo'); }
   if(allen.length){ nAllen=telFattiUnisci(DOC, allen); if(nAllen){ _telInterno=true; try{ persist('scheda'); } finally{ _telInterno=false; } } }   /* G34 */
   /* salvataggio VERO su disco prima di togliere qualcosa dall'hub */
@@ -555,7 +558,7 @@ async function telGiroAltri(){
     const pan=TEL_PANORAMICA[slug]=TEL_PANORAMICA[slug]||{};
     pan.controllato=new Date().toISOString();
     const ore=lista.map(x=>+x.ora||0).filter(Boolean); if(ore.length) pan.ultimo=new Date(Math.max(...ore)).toISOString();
-    const ev=await telEventi(p, lista), {pesate, foto, dieta, cardio, notti, giorni, brac, palestre}=ev;
+    const ev=await telEventi(p, lista), {pesate, foto, dieta, cardio, notti, giorni, brac, palestre, pisolini}=ev;
     /* il battito delle sedute coi pesi resta sull'hub finché non si apre il profilo (va nella sua scheda) */
     let fatti=ev.fatti.filter(f=>!f.soloAperto);
     if(!fatti.length) return;
@@ -576,10 +579,11 @@ async function telGiroAltri(){
     const rRec=(notti.length || giorni.length)? recuperoUnisci(co, {notti:notti, giorni:giorni}) : {notti:0, giorni:0};
     if(palestre.length && (!co.dati_utente || typeof co.dati_utente!=='object')) co.dati_utente={};
     const nPal=palestre.length? palestraUnisci(co.dati_utente, palestre) : 0;   /* B6: la palestra del cliente */
-    let nRec=rRec.notti+rRec.giorni;
+    const nPis=pisolini.length? pisoliniUnisci(co, pisolini) : 0;   /* S1 */
+    let nRec=rRec.notti+rRec.giorni+nPis;
     if(profiloCambi!==cambi || activeProfile===slug) return;         /* aperto nel frattempo: ci pensa il suo giro */
     if(brac.length){ const r=await braccialeUnisci(pd, brac); nRec+=r.giorni; if(r.falliti.size) fatti=fatti.filter(f=>!(f.brData && r.falliti.has(f.brData))); }
-    if(rp.nuove || nFoto || nCardio || rRec.notti+rRec.giorni || nPal) await writeJson(pd, FILES.corpo, co);
+    if(rp.nuove || nFoto || nCardio || rRec.notti+rRec.giorni || nPis || nPal) await writeJson(pd, FILES.corpo, co);
     if(nDieta) await writeJson(pd, FILES.alimentazione, al);
     if(profiloCambi!==cambi || activeProfile===slug) return;         /* aperto mentre scrivevo: si rifà dopo */
     await telConfermaEventi(slug, p, fatti);

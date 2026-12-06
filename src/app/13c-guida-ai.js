@@ -716,12 +716,18 @@ Due modi per registrare una seduta:
 - **Recupero** (tab Corpo, interruttore «Misure | Recupero» in cima alla colonna di destra; la
   scelta si ricorda per profilo, e il titolo della colonna diventa «Sonno e recupero»): sonno e
   dati del giorno che il bracciale del cliente calcola da sé e manda attraverso l'app del telefono
-  collegata. Salvati in corpo.json come DOC.recupero = {notti, giorni}: una notte per giorno del
+  collegata. Salvati in corpo.json come DOC.recupero = {notti, giorni, pisolini}: una notte per giorno del
   risveglio (inizio, fine, fasi in minuti dall'inizio: leggero, profondo, REM, sveglio; punteggio
   0-100 del bracciale; facoltativi sonnellini, SpO2, respirazione, HRV della notte) e un riassunto
   per giorno (passi, battito a riposo, HRV RMSSD e SDNN, SpO2 media e minima, stress medio e
   massimo 0-100 di Zepp, temperatura della pelle in gradi, respirazione, PAI, batteria); se arriva
-  di nuovo lo stesso giorno, la voce nuova prende il posto della vecchia. Senza dati c'è una riga
+  di nuovo lo stesso giorno, la voce nuova prende il posto della vecchia. PISOLINI (S1, 06/12/2026, 09m-pisolini.js,
+  nota br-pisolini; decisioni di Marco in Doc/coordinamento/PISOLINI.md): i sonnellini delle notti, le «notti» che
+  cominciano e finiscono lo stesso giorno fra le 9 e le 20 e durano meno di 3 ore (notteEPisolino: per ogni fonte, nei
+  calcoli; la notte salvata resta com'è) e quelli SCRITTI dal cliente sul telefono (evento tms-pisolini = {id, data,
+  pisolini:[{inizio, fine}], ora}, la lista intera del giorno; in DOC.recupero.pisolini = {data: {l, t}}, vince il cambio
+  più recente). Uno scritto e uno del dispositivo che si toccano: in elenco quello scritto, nei minuti l'unione. Si
+  salvano solo inizio e fine. Senza dati c'è una riga
   sola. AVVISO DI POSSIBILE MALATTIA (C14, 09j-malattia.js, nota br-malattia; valori del 02/12/2026 da
   confermare con Marco): nella striscia degli avvisi in cima (sopra i riquadri, priorità 1 della regola
   degli avvisi) quando battito a riposo, temperatura della pelle e respirazione sono SOPRA il suo solito
@@ -734,26 +740,30 @@ Due modi per registrare una seduta:
   a Salute, una riga nel menu e il pallino rosso accanto a «Salute». PALLINI DELLE NOTIFICHE del telefono (N1): accanto
   alle voci del menu e dentro le pagine sul punto che li causa; rosso importante (possibile malattia), blu da fare
   (seduta o giorno da chiudere, cardio da salvare, dieta da segnare, pesata solo coi promemoria accesi, foto dei progressi che mancano nella settimana da lunedì a domenica anche coi promemoria spenti, collegamenti
-  da sistemare nelle Impostazioni), giallo da sapere (ultima notte più corta del bisogno di sonno); su una voce solo il più
-  importante; si spengono quando la cosa è fatta, il giallo anche dopo aver visto la Salute (stato «visto» solo sul
-  telefono); niente notifiche di Android. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
+  da sistemare nelle Impostazioni), giallo da sapere (ultima notte più corta del bisogno di sonno, contati i pisolini dello
+  stesso giorno; per 30 minuti dopo la fine di un pisolino di più di 30 minuti, sulle voci dell'allenamento: aspettare prima
+  di allenarsi, Lastella 2021); su una voce solo il più importante; si spengono quando la cosa è fatta, il giallo anche dopo
+  aver visto la pagina che lo mostra (stato «visto» solo sul telefono); niente notifiche di Android. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,
   temperatura della pelle come scarto dal solito (SOLO dalla finestra della notte che finisce quel giorno: un giorno senza notte non ha la pelle; una media vecchia di un telefono ≤ 1.9.0 conta solo se c'è quella notte e mai in un giorno coi campioni), respirazione, stress, passi con la media di 7
   giorni), l'ultima notte (orari, ore dormite = profondo + leggero + REM, punteggio, ipnogramma
-  con le quattro fasi nel tempo, minuti e % per fase, sonnellini, e la riga «bisogno 8 h (per l'età) ·
+  con le quattro fasi nel tempo, minuti e % per fase, i pisolini del giorno col sonno delle 24 ore = notte + pisolini, e la
+  riga «bisogno 8 h (per l'età) ·
   debito degli ultimi 7 giorni 3 h 20»: BISOGNO DI SONNO di serie al centro della fascia NSF per età
   (Hirshkowitz 2015: 10 h sotto i 14 anni, 9 h 14-17, 8 h 18-64, 7 h 30 dai 65; senza età 8 h) o
   quello scritto dal coach in Profilo › Modifica parametri (dati_utente.sonno_bisogno, 4-12 ore,
   l'unico dato salvato, va al telefono come corpo.sonno_bisogno); DEBITO = somma di (bisogno −
-  dormito) delle notti dei 7 giorni fino all'ultima, mai sotto zero, notti senza dati e sonnellini
-  esclusi (09i-sonno-bisogno.js; nota br-sonno-bisogno; valori del 02/12/2026 da confermare con
-  Marco)), il sonno per fase a barre (con la linea verde fitta del bisogno),
+  dormito) delle notti dei 7 giorni fino all'ultima, mai sotto zero, notti senza dati escluse; i pisolini dello stesso
+  giorno contano per intero (scelta A di Marco; la riga aggiunge «, pisolini compresi (1 h 05)»), un giorno coi soli
+  pisolini no (09i-sonno-bisogno.js; nota br-sonno-bisogno; valori del 02/12/2026 da confermare con
+  Marco)), il sonno per fase a barre (con la linea verde fitta del bisogno e i pisolini in arancio in cima),
   l'andamento di HRV e battito a riposo con la fascia «il suo solito» (nell'HRV anche la linea scura della MEDIA DI 7 GIORNI,
-  C13, 09l-hrv-settimana.js: media dei logaritmi dell'RMSSD dei 7 giorni fino a quel giorno, riportata in ms = media
+  C13, 09l-hrv-settimana.js: media dei logaritmi dell'RMSSD DELLA NOTTE (recHrvNotte: i campioni dentro la notte che finisce
+  quel giorno; la media del giorno solo se la notte manca) dei 7 giorni fino a quel giorno, riportata in ms = media
   geometrica, almeno 3 notti; nella tessera HRV la riga «media 7 giorni 52 ms, nel suo solito (48-56) · variabilità 6,1 %»:
   solito = media ± 0,5 DS dei logaritmi dei 30 giorni PRIMA della settimana, almeno 14, fuori fascia in arancio; variabilità =
   CV dei logaritmi dei 7 giorni, senza colore; Plews 2013, Buchheit 2014: SWC 0,5 o 1 volta la variabilità individuale,
   scelto 0,5, da confermare con Marco; niente si salva) e la media della settimana
-  (ISO) accanto a peso e massa grassa dello Storico misure. Periodo dei grafici: ultimi 30 giorni
+  (ISO, con la colonna Pisolini: quanti e quanto in tutto) accanto a peso e massa grassa dello Storico misure. Periodo dei grafici: ultimi 30 giorni
   (predefinito) o 7. «Il suo solito» = media ± 1,5 deviazioni standard dei valori dei 30 giorni
   PRIMA dell'ultimo dato (quel giorno escluso; almeno 7 valori, altrimenti non si dice); un valore
   fuori fascia si scrive in arancio con lo scarto. Ore dormite, medie, fasce e scarti si
@@ -1315,15 +1325,19 @@ apre il pannello col grafico grande (salHtmlZoom, pagina 5.14): valore e stato d
 l'ora (nel battito a riposo anche il battito adesso, in diretta ogni secondo), il grafico delle ultime 24 ore coi campioni del
 bracciale (nel battito a riposo il battito del giorno con la linea del riposo) e quello dei 14 giorni con la fascia del tuo
 solito (media ± deviazione standard dei 14 giorni prima; nell'HRV anche la linea viola della media di 7 giorni e sotto la riga
-«media 7 giorni … · variabilità …», C13, stesso calcolo del PC: hrvSettimana, hrv7Val); si rifà da solo quando arrivano dati nuovi e ogni minuto; HRV, SpO2,
+«media 7 giorni … · variabilità …», C13, stesso calcolo del PC dall'HRV della notte: hrvSettimana, hrv7Val, hrvNotteTel); si rifà da solo quando arrivano dati nuovi e ogni minuto; HRV, SpO2,
 pelle, respirazione e stress il bracciale li misura a intervalli e arrivano quando scarica; la «i» del riquadro apre la nota; l'ULTIMO RIPOSO (la
-notte appena passata, o il sonnellino più recente se è più nuovo) col punteggio nell'anello, l'ipnogramma a livelli
+notte appena passata; le «notti» che sono pisolini non contano) col punteggio nell'anello, l'ipnogramma a livelli
 (sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo, e sotto la
-riga del bisogno e del debito di sonno degli ultimi 7 giorni (stessi calcoli del PC, nota br-sonno-bisogno); il battito di
+riga del bisogno e del debito di sonno degli ultimi 7 giorni (stessi calcoli del PC, nota br-sonno-bisogno); i PISOLINI (S1)
+di oggi e di ieri, dai dispositivi e scritti a mano con «＋ Pisolino» (Dalle/Alle, Oggi o Ieri, da 5 minuti a 3 ore, non
+nel futuro, non sopra un altro scritto; la matita li modifica o li toglie con conferma; salvati sul telefono per profilo come
+i giorni della dieta e mandati al PC come tms-pisolini), col sonno delle 24 ore e, per 30 minuti dopo un pisolino di più di
+30 minuti, il consiglio di aspettare prima di allenarsi; il battito di
 oggi minuto per minuto (dalle registrazioni del bracciale) e lo stress di oggi a mezz'ore coi colori dei livelli. «Aggiorna»
 sincronizza subito. Senza la chiave il battito c'è lo stesso e la parte del sonno porta a Impostazioni › Sensori ›
 Bracciale. Legge i dati già sul telefono; al PC vanno gli eventi tms-sonno e tms-bracciale (lo storico è in Corpo ›
-Recupero). REGOLA DEI DATI GREZZI anche sul telefono: le sedute registrate salvano il battito al secondo e i punti GPS
+Recupero), e tms-pisolini. REGOLA DEI DATI GREZZI anche sul telefono: le sedute registrate salvano il battito al secondo e i punti GPS
 così come arrivano (voce a parte per seduta); FC media e picco, distanza, dislivello, parziali e percorso si calcolano
 quando la seduta si carica, e al PC va il grezzo (che il PC conserva in TMS_Dati/<profilo>/sedute/ e ricalcola con lo
 stesso codice, 06c-sedute-grezze.js). Le pesate salvano peso, impedenze e contesto; la composizione si calcola.

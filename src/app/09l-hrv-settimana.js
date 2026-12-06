@@ -15,7 +15,11 @@
      carico indicano probabilmente un buon adattamento e che un loro calo ha preceduto il superallenamento (Plews 2012: due
      triatleti d'élite seguiti, il calo nell'unico finito in superallenamento non funzionale),
      ma dice che è ancora un'ipotesi.
-   Dati grezzi: niente di nuovo, si calcola ogni volta dagli RMSSD della notte (o dalla media del giorno dei campioni). ── */
+   QUALE HRV (S1, 06/12/2026, decisione di Marco): quella della NOTTE che finisce quel giorno, cioè la media dei campioni dentro
+   la notte (PC: recHrvNotte in 09e-recupero.js; telefono: hrvNotteTel), come negli studi; la media del giorno di calendario
+   mescolava pezzi di due notti, il giorno e i pisolini. La media del giorno resta solo come ripiego, se la notte non c'è o
+   non ha campioni. Le «notti» che sono pisolini (notteEPisolino, 09m-pisolini.js) non contano.
+   Dati grezzi: niente di nuovo, si calcola ogni volta dai campioni. ── */
 const HRV7_GIORNI=7, HRV7_MIN=3, HRV7_BASE=30, HRV7_BASE_MIN=14, HRV7_SWC=0.5;
 /* media e deviazione standard (campionaria) di un elenco di numeri */
 function hrv7Stat(v){ const n=v.length; if(!n) return null; const m=v.reduce((a,b)=>a+b,0)/n;

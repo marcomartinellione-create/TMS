@@ -1770,8 +1770,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(w.eval('Object.keys(SPIEG).filter(function(k){ return !(k in SPIEG_BR); }).every(function(k){ var v=SPIEG[k]; return v.t && v.a && v.dove && v.s.length>=5 && v.b.length>=1 && v.s.some(function(x){ return /spf/.test(x[1]); }); })'),
        'Note dei grafici: ognuna ha titolo, sommario, almeno 5 sezioni, una formula e la bibliografia');
     /* spiegazioni dei valori del bracciale e del suggerimento della dieta (28/11/2026): niente formule, ma le stesse parti */
-    ok(w.eval('Object.keys(SPIEG_BR).length')===20 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
-       'Spiegazioni del bracciale: 20 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, leghe della corsa, leghe del vogatore, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
+    ok(w.eval('Object.keys(SPIEG_BR).length')===21 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
+       'Spiegazioni del bracciale: 21 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, pisolini, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, leghe della corsa, leghe del vogatore, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
     const copertura = {};
     ['allenamento', 'storico', 'progressi', 'corpo', 'cardio', 'alimentazione', 'analisi'].forEach(tab => {
       w.eval('showTab("' + tab + '")');
@@ -4284,9 +4284,11 @@ console.log('--- T12d: bracciale Zepp OS con la chiave (canale cifrato; braccial
       await settle(150);
       ok(/5\.012/.test(T('sal-tre')) && /in diretta/.test(T('sal-tre')) && /3,51 km/.test(T('sal-tre')) && /211 kcal/.test(T('sal-tre')) && b.F.passiOn === 1 && b.F.ricevuti.some(r => r.ep === 0x16 && r.p && r.p[0] === 3 && !r.cif),
          'passi in diretta: «03» e poi gli aggiornamenti «07» sull’endpoint 0x0016 (in chiaro), con metri e kcal');
-      /* un sonnellino più recente della notte prende il suo posto */
+      /* S1: un sonnellino del bracciale va nel riquadro «Pisolini»; l'ultimo riposo resta la notte */
       sw.eval('(function(){ var n=ZPD.notti[' + J(ymd(Y)) + ']; n.sonnellini=[{inizio:' + J(ymd(Y) + 'T14:10') + ', fine:' + J(ymd(Y) + 'T14:40') + '}]; })()'); sw.eval('renderSal()');
-      ok(/Sonnellino/.test(T('sal-sonno')) && /14:10 → 14:40/.test(T('sal-sonno')) && /0 h 30 min/.test(T('sal-sonno')), 'Salute: se il sonnellino è più recente della notte, l\'ultimo riposo è il sonnellino');
+      ok(/Notte/.test(T('sal-sonno')) && !/Sonnellino/.test(T('sal-sonno')) && /Ieri/.test(T('sal-pis')) && /14:10 → 14:40/.test(T('sal-pis')) && /30 min/.test(T('sal-pis')) &&
+         /dal dispositivo/.test(T('sal-pis')) && /sonno delle 24 ore 7 h 52/.test(T('sal-pis')) && !sd.querySelector('#sal-pis [data-pismod]'),
+         'Salute: il sonnellino del bracciale (ieri 14:10 → 14:40) sta nel riquadro «Pisolini», «dal dispositivo» (non si modifica), col sonno delle 24 ore 7 h 22 + 30 min; l\'ultimo riposo resta la notte → ' + T('sal-pis'));
       /* «Aggiorna» = sincronizzazione subito (prima spegne i passi in diretta) */
       const s0 = b.F.starts.length;
       ok(sd.getElementById('sal-aggiorna').hidden === false, 'Salute: con la chiave c\'è «Aggiorna»');
@@ -5807,7 +5809,7 @@ console.log('--- T17: Corpo › Recupero (sonno e dati del giorno dal bracciale)
     ok(b.querySelectorAll('svg.recu-barre g.recu-barra').length === 30 && b.querySelectorAll('svg.graf-lin').length === 2 && b.querySelectorAll('svg.graf-lin rect[fill="rgba(47,125,79,.12)"]').length === 2,
        'sezione: 30 giorni → 30 barre del sonno per fase; HRV e FC a riposo con lineChart e la fascia del suo solito');
     const righe = [...b.querySelectorAll('table.recu-sett tbody tr')];
-    ok(righe.length === 6 && /23\/11\/26/.test(righe[0].cells[0].textContent) && righe[0].cells[1].textContent === '3' && /16\/11\/26/.test(righe[1].cells[0].textContent) && righe[1].cells[7].textContent === '61,4' && righe[0].cells[7].textContent === '—',
+    ok(righe.length === 6 && /23\/11\/26/.test(righe[0].cells[0].textContent) && righe[0].cells[1].textContent === '3' && /16\/11\/26/.test(righe[1].cells[0].textContent) && righe[1].cells[8].textContent === '61,4' && righe[0].cells[8].textContent === '—',
        'sezione: media della settimana (le ultime 6, la più recente in cima) affiancata alle misure del Corpo di quella settimana');
     const sel = d.getElementById('recu-per'); sel.value = '7'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await settle(100);
     ok(E('recuperoPer') === 7 && box().querySelectorAll('svg.recu-barre g.recu-barra').length === 7 && [...box().querySelectorAll('svg.recu-barre text.lbl')].filter(x => x.getAttribute('text-anchor') === 'middle' && / h/.test(x.textContent)).length === 7,
@@ -6025,7 +6027,7 @@ console.log('--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi c
        'debito: le notti lunghe ripagano (mai sotto zero) e la riga dice quante notti ha contato'); }
   /* Corpo › Recupero */
   E('recuperoUnisci(DOC,' + J(finti) + '); corpoVistaImposta("recupero"); recuperoPer=30; showTab("corpo")'); await settle(300);
-  const atteso = (() => { const nt = finti.notti.filter(n => n.id >= '2026-11-19'); let s = 0; nt.forEach(n => { s += 7.5 * 60 - n.fasi.filter(f => f[2] !== 'sveglio').reduce((a, f) => a + f[1] - f[0], 0); }); return Math.max(0, Math.round(s)); })();
+  const atteso = (() => { const nt = finti.notti.filter(n => n.id >= '2026-11-19'); let s = 0; nt.forEach(n => { s += 7.5 * 60 - n.fasi.filter(f => f[2] !== 'sveglio').reduce((a, f) => a + f[1] - f[0], 0) - (n.sonnellini || []).reduce((a, z) => a + (new Date(z.fine) - new Date(z.inizio)) / 60000, 0); });   /* S1: coi sonnellini del giorno */ return Math.max(0, Math.round(s)); })();
   const riga = d.querySelector('#recupero-box .recu-notte .recu-bisogno'), testo = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
   ok(testo === E('sonnoProfilo(recuperoNorm(DOC.recupero).notti).riga') && testo.startsWith('bisogno 7 h 30 (per l’età) · ') && (atteso ? testo.includes(E('sonnoDurata(' + atteso + ')')) : /nessun debito/.test(testo)),
      'Recupero › Ultima notte: «bisogno 7 h 30 (per l’età)» (71 anni) e il debito dei 7 giorni → ' + testo);
@@ -6062,6 +6064,181 @@ console.log('--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi c
   sw.eval('SCHEDA.corpo.sonno_bisogno=0');
   ok(sw.eval('sonRigaTel()').startsWith('bisogno 7 h 30 (per l’età)'), 'telefono: senza bisogno del coach quello per l\'età (dall\'età della scheda)');
   sub.window.close();
+}
+
+console.log('--- T17c2: S1 · pisolini (telefono: scritti, conti, pallini, invio; PC: arrivo, debito, Recupero, calorie; HRV della settimana dalla notte) ---');
+{
+  /* 06/12/2026, S1 (decisioni di Marco in Doc/coordinamento/PISOLINI.md): pisolini scritti sul telefono, regola del pisolino da solo
+     (fra le 9 e le 20, sotto le 3 ore) per ogni fonte, pisolini per intero nel debito, pallino giallo prima di allenarsi, HRV della
+     settimana dalla notte. Date relative a oggi. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const z2 = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
+  const fa = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d); };
+  const OGGI = fa(0), IERI = fa(1);
+  /* sei notti vere da 7 h (HRV della notte 50 ms, RMSSD del giorno 80), un sonnellino del bracciale e una «notte» che è un pisolino */
+  const notte = i => ({ id: fa(i), inizio: fa(i + 1) + 'T23:00', fine: fa(i) + 'T06:00', fasi: [[0, 420, 'leggero']], hrv: 50 });
+  const NOTTI = [7, 6, 5, 4, 3, 2].map(notte);
+  NOTTI.find(n => n.id === fa(3)).sonnellini = [{ inizio: fa(3) + 'T15:00', fine: fa(3) + 'T15:40' }];
+  const PISN = { id: IERI, inizio: IERI + 'T14:00', fine: IERI + 'T15:00', fasi: [[0, 60, 'leggero']] };
+  const GIORNI = [7, 6, 5, 4, 3, 2].map(i => ({ data: fa(i), rmssd: 80, fcRiposo: 55 })).concat([{ data: IERI, passi: 5000 }]);   /* ieri: niente RMSSD */
+  const CASI = [PISN, NOTTI[0], { inizio: OGGI + 'T08:30', fine: OGGI + 'T09:30' }, { inizio: OGGI + 'T12:00', fine: OGGI + 'T15:00' }, { inizio: OGGI + 'T12:00', fine: OGGI + 'T14:59' },
+    { inizio: OGGI + 'T19:00', fine: OGGI + 'T20:30' }, { inizio: OGGI + 'T09:00', fine: OGGI + 'T20:00' }];
+  const RISP = [true, false, false, false, true, false, false];
+  const ATTESA = 'bisogno 8 h (per l’età) · debito degli ultimi 7 giorni 4 h 40 (6 notti), pisolini compresi (1 h 20)';
+
+  /* ── il telefono ── */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'pia', nome: 'Pia' }, esportata: OGGI,
+    corpo: { altezza: 170, sesso: 'F', eta: 36 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 40, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {}; } });
+  await settle(300);
+  const sw = sub.window, sd = sw.document, Tp = id => ((sd.getElementById(id) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  const terrori = []; sw.addEventListener('error', e => terrori.push(String(e.message)));
+  sw.eval('ZPD=zpdVuoto(); ' + J(NOTTI.concat([PISN])) + '.forEach(function(n){ n._da=new Date(n.inizio).getTime(); n._a=new Date(n.fine).getTime(); ZPD.notti[n.id]=n; })');
+  ok(J(CASI.map(c => sw.eval('sonEPisolino(' + J(c) + ')'))) === J(RISP),
+     'telefono, regola del pisolino da solo: fra le 9 e le 20, lo stesso giorno, sotto le 3 ore (14–15 sì; la notte, 8:30–9:30, 3 h, 19–20:30, 9–20 no; 2 h 59 sì)');
+  ok(sw.eval('salUltimoRiposo().notte.id') === fa(2) && J(sw.eval('sonNottiVere().map(function(n){ return n.id; }).sort()')) === J(NOTTI.map(n => n.id).sort()),
+     'telefono: la «notte» di ieri 14–15 è un pisolino, non l\'ultima notte (che resta quella di ' + fa(2) + ')');
+  /* il riquadro: il pisolino del dispositivo di ieri, «＋ Pisolino», il modulo */
+  sw.eval('SAL.pis=null; salRenderPis(true)');
+  ok(/Ieri/.test(Tp('sal-pis')) && /14:00 → 15:00/.test(Tp('sal-pis')) && /dal dispositivo/.test(Tp('sal-pis')) && !!sd.getElementById('sal-pis-nuovo') && !/sonno delle 24 ore/.test(Tp('sal-pis')),
+     'Salute › Pisolini: il pisolino del dispositivo di ieri (senza la notte di ieri niente «sonno delle 24 ore») e il tasto «＋ Pisolino» → ' + Tp('sal-pis'));
+  sd.getElementById('sal-pis-nuovo').click();
+  ok(!!sd.getElementById('sal-pis-mod') && /^\d\d:\d\d$/.test(sd.getElementById('sal-pis-da').value) && /^\d\d:\d\d$/.test(sd.getElementById('sal-pis-a').value) && !sd.getElementById('sal-pis-via') &&
+     sd.querySelector('#sal-pis [data-pisd="' + OGGI + '"]').classList.contains('on'),
+     'il modulo: Oggi scelto, «Dalle» e «Alle» già compilati (mezz\'ora fa → adesso), niente «Togli» per un pisolino nuovo');
+  sd.querySelector('#sal-pis [data-pisd="' + IERI + '"]').click();
+  sd.getElementById('sal-pis-da').value = '16:00'; sd.getElementById('sal-pis-a').value = '16:20'; sd.getElementById('sal-pis-ok').click(); await settle(5);
+  { const o = JSON.parse(sw.eval('JSON.stringify(pisLeggi())'));
+    ok(J(o.giorni[IERI]) === J([{ inizio: IERI + 'T16:00', fine: IERI + 'T16:20' }]) && !!o.mod[IERI] && !o.ev[IERI] && !sd.getElementById('sal-pis-mod') && /16:00 → 16:20/.test(Tp('sal-pis')),
+       'salvato: solo inizio e fine (dato scritto), il giorno segnato da mandare al PC; il modulo si chiude e il pisolino è in elenco');
+    ok(!/"min"|durata|dormito/.test(sw.localStorage.getItem('tms-pisolini-pia') || ''), 'nella memoria del telefono niente durate né totali (regola dei dati grezzi)'); }
+  /* modifica, sovrapposizione, togli */
+  sd.querySelector('#sal-pis [data-pismod]').click();
+  ok(sd.getElementById('sal-pis-da').value === '16:00' && sd.getElementById('sal-pis-a').value === '16:20' && !!sd.getElementById('sal-pis-via'), 'la matita riapre il pisolino scritto, con «Togli il pisolino»');
+  sd.getElementById('sal-pis-a').value = '16:25'; sd.getElementById('sal-pis-ok').click(); await settle(5);
+  ok(J(JSON.parse(sw.eval('JSON.stringify(pisLeggi().giorni)'))[IERI]) === J([{ inizio: IERI + 'T16:00', fine: IERI + 'T16:25' }]), 'modificato: 16:00 → 16:25 al posto del vecchio (niente doppioni)');
+  sd.getElementById('sal-pis-nuovo').click(); sd.querySelector('#sal-pis [data-pisd="' + IERI + '"]').click();
+  sd.getElementById('sal-pis-da').value = '16:10'; sd.getElementById('sal-pis-a').value = '16:40'; sd.getElementById('sal-pis-ok').click(); await settle(5);
+  ok(/Si sovrappone a un altro pisolino scritto/.test(Tp('sal-pis')) && !!sd.getElementById('sal-pis-mod') && sw.eval('pisLeggi().giorni[' + J(IERI) + '].length') === 1,
+     'un pisolino sopra un altro scritto non si salva: il modulo resta aperto col motivo');
+  const PC = (d, da, a, altri, adesso) => sw.eval('pisControlla(' + J(d) + ',' + J(da) + ',' + J(a) + ',' + J(altri || []) + ',' + (adesso || 'Date.now()') + ')');
+  ok(PC(IERI, '15:00', '14:00') === 'La fine deve venire dopo l’inizio.' && PC(IERI, '15:00', '15:03') === 'Un pisolino dura da 5 minuti a 3 ore.' && PC(IERI, '12:00', '15:20') === 'Un pisolino dura da 5 minuti a 3 ore.' &&
+     PC(OGGI, '23:00', '23:30', [], new Date(OGGI + 'T22:00:00').getTime()) === 'Non può finire più tardi di adesso.' && PC(IERI, '', '15:00') === 'Scrivi l’ora d’inizio e quella di fine.' &&
+     PC(IERI, '12:00', '15:00') === null && PC(IERI, '13:00', '13:05') === null,
+     'i controlli: fine dopo l\'inizio, da 5 minuti a 3 ore, non nel futuro, orari scritti');
+  sw.eval('SAL.pis=null; salRenderPis(true)');
+  sd.querySelector('#sal-pis [data-pismod]').click(); sw.confirm = () => false; sd.getElementById('sal-pis-via').click(); await settle(5);
+  ok(sw.eval('pisLeggi().giorni[' + J(IERI) + '].length') === 1, '«Togli il pisolino» chiede conferma: con «annulla» resta');
+  sw.confirm = () => true; sd.getElementById('sal-pis-via').click(); await settle(5);
+  { const o = JSON.parse(sw.eval('JSON.stringify(pisLeggi())'));
+    ok(!(IERI in o.giorni) && !!o.mod[IERI] && !sd.getElementById('sal-pis-mod') && !/16:00 → 16:25/.test(Tp('sal-pis')), 'confermato: tolto; il giorno resta segnato, così al PC arriva la lista vuota'); }
+  /* gli stessi conti del PC: scritti del 2° e 3° giorno fa (quello del 3° si sovrappone al sonnellino del bracciale) */
+  sw.eval('pisSalvaGiorno(' + J(fa(2)) + ', [{inizio:' + J(fa(2) + 'T13:30') + ', fine:' + J(fa(2) + 'T14:00') + '}]); pisSalvaGiorno(' + J(fa(3)) + ', [{inizio:' + J(fa(3) + 'T15:10') + ', fine:' + J(fa(3) + 'T15:50') + '}])');
+  const Gt = JSON.parse(sw.eval('JSON.stringify(pisGiorniTel())'));
+  ok(Gt[fa(3)].min === 50 && Gt[fa(3)].lista.length === 1 && Gt[fa(3)].lista[0].scritto && Gt[fa(3)].lista[0].inizio === fa(3) + 'T15:10' && Gt[fa(2)].min === 30 && Gt[IERI].min === 60 && !Gt[IERI].lista[0].scritto,
+     'pisolini del giorno: scritto e sonnellino del bracciale sovrapposti → in elenco quello scritto, nei minuti l\'unione (15:00–15:50 = 50); la «notte» di ieri conta 60 minuti');
+  const rigaTel = sw.eval('sonRigaTel()');
+  ok(rigaTel === ATTESA, 'telefono, debito: 6 notti da 7 h col bisogno di 8 h (6 h), meno i pisolini dei giorni con la notte (30 + 50 min); il pisolino di ieri senza la notte non conta → ' + rigaTel);
+  /* pallini: il giallo del sonno guarda notte + pisolini del giorno; quello dopo un pisolino lungo sulle voci dell'allenamento */
+  sw.eval('window.tmsBLE=window.tmsBLE||{}; ZPD.notti[' + J(OGGI) + ']={id:' + J(OGGI) + ', inizio:' + J(IERI + 'T23:00') + ', fine:' + J(OGGI + 'T06:00') + ', fasi:[[0,420,"leggero"]]}');
+  const pallini = ora => JSON.parse(sw.eval('JSON.stringify(notifSegnali(new Date(' + J(ora) + '), true).filter(function(s){ return s.colore==="giallo"; }).map(function(s){ return [s.dove, s.chiave]; }))'));
+  ok(pallini(OGGI + 'T09:00:00').some(s => s[0] === 'sal' && s[1] === 'sonno|' + OGGI), 'pallino giallo del sonno: la notte di oggi (7 h) è sotto il bisogno (8 h)');
+  sw.eval('pisSalvaGiorno(' + J(OGGI) + ', [{inizio:' + J(OGGI + 'T13:00') + ', fine:' + J(OGGI + 'T13:45') + '}, {inizio:' + J(OGGI + 'T17:00') + ', fine:' + J(OGGI + 'T17:20') + '}])');
+  const p1 = pallini(OGGI + 'T13:50:00'), p2 = pallini(OGGI + 'T14:20:00'), p3 = pallini(OGGI + 'T17:25:00');
+  ok(!p1.some(s => s[0] === 'sal') && p1.some(s => s[0] === 'scheda' && s[1] === 'pisolino|' + OGGI + 'T13:45') && !p2.some(s => s[0] === 'scheda') && !p3.some(s => s[0] === 'scheda'),
+     'con 45 + 20 min di pisolini oggi notte + pisolini arrivano al bisogno (niente giallo del sonno); il giallo «aspetta prima di allenarti» c\'è 5 minuti dopo il pisolino di 45 minuti, non dopo 35 minuti né dopo quello di 20');
+  ok(sw.eval('TT.en["Da sapere: dopo un pisolino lungo aspetta mezz’ora prima di allenarti"]') === 'Good to know: after a long nap wait half an hour before training', 'il motivo del pallino ha la traduzione');
+  sw.eval('pisSalvaGiorno(' + J(OGGI) + ', []); delete ZPD.notti[' + J(OGGI) + ']');
+  /* HRV della settimana dalla notte; la pelle solo nella notte vera */
+  sw.eval('(function(){ var s73=[], s46=[]; ' + J(NOTTI) + '.forEach(function(n){ var a=new Date(n.inizio).getTime(); s73.push([a+3*3600000, 50]); s73.push([new Date(n.id+"T12:00:00").getTime(), 110]); });' +
+    ' s73.push([new Date(' + J(IERI + 'T14:30:00') + ').getTime(), 90]); s46.push([new Date(' + J(IERI + 'T14:30:00') + ').getTime(), 34]); ZPD.s[73]=s73; ZPD.s[46]=s46; SAL.h7=null; })()');
+  ok(sw.eval('hrvNotteTel(' + J(fa(3)) + ')') === 50 && sw.eval('hrvNotteTel(' + J(IERI) + ')') === 90 && sw.eval('zpGiornoValori(' + J(fa(3)) + ').rmssd') === 80 &&
+     sw.eval('zpGiornoValori(' + J(IERI) + ').tempPelle') === undefined,
+     'telefono: l\'HRV per la media di 7 giorni è quella della notte (50; la media del giorno sarebbe 80); senza notte vera la media del giorno; nella «notte» che è un pisolino niente pelle');
+  { const H = JSON.parse(sw.eval('JSON.stringify(hrvSettimana(hrv7Val(), hrv7Piu, ' + J(fa(2)) + '))'));
+    ok(H && Math.abs(H.ms - 50) < 1e-9 && H.n === 6, 'telefono, C13: la media di 7 giorni dalle notti = 50 ms'); }
+  ok(['Pisolini', 'Pisolino', 'Ieri', 'sonno delle 24 ore', 'dal dispositivo', 'Nessun pisolino oggi o ieri.', 'Nuovo pisolino', 'Modifica il pisolino', 'Dalle', 'Alle', 'Togli il pisolino',
+      'Vuoi togliere questo pisolino?', 'pisolini compresi', 'Si sovrappone a un altro pisolino scritto.', 'Pisolino finito da poco: prima di allenarti aspetta almeno mezz’ora.'].every(k => typeof sw.eval('TT.en[' + J(k) + ']') === 'string') &&
+     sw.eval('"br-pisolini" in SAL_INFO.it && "br-pisolini" in SAL_INFO.en') && !!sd.querySelector('#sal-pis-tit[data-i18n] + [data-info="br-pisolini"]'),
+     'telefono EN: le scritte dei pisolini hanno la traduzione; il riquadro ha la «i» della nota br-pisolini');
+  /* verso il PC: un file per giorno cambiato, la lista intera (vuota per ieri) con l'ora del cambio */
+  sw.eval('window.__ev=[]; colScrivi=async function(n, c){ window.__ev.push([n, c]); }; colCifra=async function(x){ return x; }');
+  await sw.eval('colEventi()'); await settle(5);
+  const EV = JSON.parse(sw.eval('JSON.stringify(window.__ev.filter(function(x){ return x[1] && x[1].tipo==="tms-pisolini"; }))'));
+  const evDi = d => (EV.find(x => x[1].data === d) || [])[1];
+  ok(EV.length === 4 && J(evDi(IERI).pisolini) === '[]' && J(evDi(fa(2)).pisolini) === J([{ inizio: fa(2) + 'T13:30', fine: fa(2) + 'T14:00' }]) &&
+     EV.every(x => /^dal-telefono\/eventi\/pisolini-/.test(x[0]) && /^pisolini\|\d{4}-\d\d-\d\d\|/.test(x[1].id) && x[1].ora && !('min' in x[1])) &&
+     sw.eval('!!pisLeggi().ev[' + J(fa(2)) + ']'),
+     'verso il PC: «tms-pisolini» per ognuno dei 4 giorni cambiati (ieri con la lista vuota, oggi anche), solo inizio e fine, con l\'ora del cambio; segnati come partiti');
+  await sw.eval('colRicevute({ricevute:' + J(EV.map(x => x[1].id)) + '})');
+  ok(sw.eval('(function(){ var o=pisLeggi(); return Object.keys(o.mod).every(function(d){ return o.pc[d]===o.mod[d]; }); })()'), 'il PC conferma: i giorni risultano arrivati');
+  ok(terrori.length === 0, 'telefono, pisolini: nessun errore' + (terrori.length ? ' -> ' + terrori.join(' | ') : ''));
+  sub.window.close();
+
+  /* ── il PC ── */
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'pia', nome: 'Pia' }, { slug: 'ugo', nome: 'Ugo' }].map(x => Object.assign(x, { creato: '2026-01-01' })), active: 'pia' }));
+  for (const s of ['pia', 'ugo']) {
+    await fsmem.writeFile('TMS_Dati/' + s + '/scheda.json', J({ settimanale: [], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + s + '/storico.json', '[]');
+    await fsmem.writeFile('TMS_Dati/' + s + '/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+    await fsmem.writeFile('TMS_Dati/' + s + '/corpo.json', J({ dati_utente: { nome: s, sesso: 'F', altezza: 170, nascita: '1990-01-01', peso: 60 }, storico_io: [], recupero: { notti: NOTTI.concat([PISN]), giorni: GIORNI } })); }
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  ok(J(CASI.map(c => E('notteEPisolino(' + J(c) + ')'))) === J(RISP), 'PC: la stessa regola del pisolino da solo del telefono');
+  { const a = JSON.parse(E('JSON.stringify(pisoliniGiorni(' + J(NOTTI.concat([PISN])) + ', ' + J([{ inizio: fa(3) + 'T15:10', fine: fa(3) + 'T15:50' }]) + '))'));
+    const pulito = G => J(Object.keys(G).sort().map(k => [k, G[k].min, G[k].lista.map(x => [x.inizio, x.fine, x.min, x.scritto])]));
+    ok(a[fa(3)].min === 50 && a[fa(3)].lista.length === 1 && a[IERI].min === 60 && pulito(a) === pulito({ [fa(3)]: Gt[fa(3)], [IERI]: Gt[IERI] }),
+       'PC: pisoliniGiorni dà gli stessi pisolini e minuti del telefono'); }
+  /* gli eventi del telefono arrivano (percorso vero di telLeggiEventi, con la cifratura e l'hub finti) */
+  E('telDecifra=async function(t){ return JSON.parse(t); }; telConfermaEventi=async function(){}');
+  const lista = EV.map((x, i) => ({ nome: x[0].replace(/^dal-telefono\//, ''), testo: J(x[1]), ora: Date.now() + i }));
+  const r = await w.eval('telLeggiEventi(activeProfile, {codice:"x", ricevute:[]}, ' + J(lista) + ')'); await settle(500);
+  { const co = JSON.parse(await fsmem.readFile('TMS_Dati/pia/corpo.json')), P = co.recupero.pisolini || {};
+    ok(r && r.recupero === 4 && J(P[fa(2)].l) === J([{ inizio: fa(2) + 'T13:30', fine: fa(2) + 'T14:00' }]) && J(P[IERI].l) === '[]' && P[fa(3)].t === evDi(fa(3)).ora &&
+       co.recupero.notti.length === 7 && !/"min"|dormito|debito/.test(J(co.recupero.pisolini)),
+       'PC: arrivati e salvati in corpo.json (recupero.pisolini, un giorno per data con l\'ora del cambio; ieri vuoto); le notti restano come sono arrivate'); }
+  { const vecchio = { data: fa(2), pisolini: [], ora: '2000-01-01T00:00:00.000Z' };
+    ok(E('pisoliniUnisci(DOC, [' + J(vecchio) + '])') === 0 && E('DOC.recupero.pisolini[' + J(fa(2)) + '].l.length') === 1,
+       'PC: un cambio più vecchio arrivato dopo non torna indietro'); }
+  ok(E('sonnoProfilo(recuperoNorm(DOC.recupero).notti.map(pulisciNotte).filter(Boolean)).riga') === ATTESA && E('sonnoProfilo(recuperoNorm(DOC.recupero).notti.map(pulisciNotte).filter(Boolean)).riga') === rigaTel,
+     'PC: la stessa riga del debito del telefono, coi pisolini → ' + E('sonnoProfilo(recuperoNorm(DOC.recupero).notti.map(pulisciNotte).filter(Boolean)).riga'));
+  ok(E('LANG="en"; var x=sonnoProfilo(recuperoNorm(DOC.recupero).notti.map(pulisciNotte).filter(Boolean)).riga; LANG="it"; x').endsWith(', naps included (1 h 20)'), 'EN: «…, naps included (1 h 20)»');
+  /* Corpo › Recupero */
+  E('corpoVistaImposta("recupero"); recuperoPer=30; showTab("corpo")'); await settle(300);
+  { const box = d.getElementById('recupero-box'), pn = box.querySelector('.recu-notte .recu-pisolini'), txt = pn ? pn.textContent.replace(/\s+/g, ' ') : '';
+    ok(/13:30–14:00 \(30 min, scritto sul telefono\)/.test(txt) && /sonno delle 24 ore 7 h 30/.test(txt) && !!pn.querySelector('[data-spieg="br-pisolini"]') &&
+       box.querySelector('.recu-notte h4').textContent.indexOf(E('giornoPesata(' + J(fa(2)) + ')')) >= 0,
+       'Recupero › Ultima notte: è quella di ' + fa(2) + ' (non la «notte» di ieri 14–15); sotto i pisolini del giorno e il sonno delle 24 ore (7 h + 30 min), col «?» → ' + txt);
+    const barre = box.querySelector('svg.recu-barre'), arancio = barre ? barre.querySelectorAll('rect[fill="var(--c-arancio)"]').length : 0;
+    ok(arancio === 3 && /Pisolini/.test(barre.parentNode.querySelector('.lat-leg').textContent) && [...barre.querySelectorAll('g.recu-barra title')].some(t => /Pisolini 1 h/.test(t.textContent)),
+       'Sonno per fase: i pisolini in arancio in cima alle barre (3 giorni, anche ieri che non ha la notte), in legenda e nel suggerimento');
+    const ths = [...box.querySelectorAll('table.recu-sett thead tr:last-child th')].map(t => t.textContent), celle = [...box.querySelectorAll('table.recu-sett tbody tr')].map(tr => tr.children[2].textContent);
+    const somma = celle.reduce((a, c) => { const m = /^(\d+) · /.exec(c); return a + (m ? +m[1] : 0); }, 0);
+    ok(ths[1] === 'Pisolini' && somma === 3, 'Media della settimana: la colonna «Pisolini» (quanti e quanto in tutto) → ' + celle.join(' | '));
+    const t7 = (box.querySelector('.recu-hrv7') || {}).textContent || '';
+    const MV = JSON.parse(E('(function(){ var R0=recuperoNorm(DOC.recupero), M=recMappa({notti:R0.notti.map(pulisciNotte).filter(Boolean), giorni:R0.giorni.map(pulisciGiorno).filter(Boolean)});' +
+      ' return JSON.stringify([recValore(M[' + J(fa(2)) + '],"rmssd"), recHrvNotte(M[' + J(fa(2)) + ']), M[' + J(IERI) + '].n]); })()'));
+    ok(/^media 7 giorni 50 ms/.test(t7) && J(MV) === '[80,50,null]',
+       'C13 sul PC: la media di 7 giorni dall\'HRV della notte (50 ms; la media del giorno è 80); la «notte» di ieri non è la notte del giorno → ' + t7 + ' · ' + J(MV));
+    pn.querySelector('[data-spieg="br-pisolini"]').click(); await settle(30);
+    ok(/Pisolini/.test(d.getElementById('modal').textContent) && /Walsh/.test(d.getElementById('modal').textContent) && /Romyn/.test(d.getElementById('modal').textContent), 'la nota «Pisolini» con le fonti');
+    E('closeModal()'); }
+  ok(E('recHrvNotte({g:{rmssd:70}, n:null})') === 70 && E('recHrvNotte({g:{rmssd:70}, n:{hrv:44}})') === 44 && E('recHrvNotte(null)') === null, 'recHrvNotte: la notte, se no la media del giorno');
+  /* calorie: i pisolini scritti sono sonno (il giorno di ' + fa(2) + ': 00:00–06:00 della notte + 13:30–14:00) */
+  ok(E('(function(){ var d0=new Date(' + J(fa(2) + 'T00:00:00') + ').getTime(), m=kcSonno(d0, 1440), s=0; for(var i=0;i<m.length;i++) s+=m[i]; return s; })()') === 390,
+     'calorie: nel giorno ' + fa(2) + ' dormiti 360 minuti di notte + 30 di pisolino scritto');
+  /* un profilo non aperto: i pisolini arrivano nel suo corpo.json */
+  { const co = { dati_utente: {}, recupero: { notti: [], giorni: [] } };
+    ok(w.pisoliniUnisci(co, [{ data: fa(2), pisolini: [{ inizio: fa(2) + 'T13:30', fine: fa(2) + 'T14:00' }, { inizio: fa(2) + 'T13:30', fine: 'x' }, { inizio: fa(3) + 'T10:00', fine: fa(3) + 'T10:30' }], ora: '2026-01-01T00:00:00.000Z' }]) === 1 &&
+       J(co.recupero.pisolini[fa(2)].l) === J([{ inizio: fa(2) + 'T13:30', fine: fa(2) + 'T14:00' }]),
+       'pisoliniUnisci su un profilo qualsiasi: gli orari rovinati e i pisolini di un altro giorno si scartano'); }
+  ok(E('t("Pisolini del giorno")') === 'Pisolini del giorno' && E('LANG="en"; var x=[t("Pisolini"), t("sonno delle 24 ore"), t("scritto sul telefono")].join("|"); LANG="it"; x') === 'Naps|24-hour sleep|entered on the phone', 'PC EN: le scritte dei pisolini');
+  ok(errors.length === 0, 'S1 sul PC: nessun errore' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
 }
 
 console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo del Profilo, telefono) ---');

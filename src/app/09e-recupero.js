@@ -26,6 +26,8 @@
        {data:'AAAA-MM-GG', passi, fcRiposo (bpm), rmssd, sdnn (ms), spo2Min, spo2Med (%), stressMed,
         stressMax (0–100, indice di Zepp), tempPelle (°C della pelle, valore ASSOLUTO: lo scarto lo calcola
         il PC), resp (atti al minuto), pai, batteria (%)}. Solo data è obbligatoria.
+   - pisolini scritti sul telefono (evento tms-pisolini, S1 del 06/12/2026): pisoliniUnisci in 09m-pisolini.js, che li
+     mette in T.recupero.pisolini = {data: {l:[{inizio, fine}], t:ora del cambio}}.
    Esempio: {notti:[{id:'2026-11-25', inizio:'2026-11-24T23:18', fine:'2026-11-25T06:52',
      fasi:[[0,12,'sveglio'],[12,40,'leggero'],[40,85,'profondo']…], punteggio:82}],
      giorni:[{data:'2026-11-25', passi:8421, fcRiposo:54, rmssd:48, spo2Med:96, tempPelle:33.62}]}
@@ -66,7 +68,9 @@ function recNumeri(src,regole,out){
 function recuperoNorm(r){
   r=(r&&typeof r==='object'&&!Array.isArray(r))? r : {};
   const L=x=>Array.isArray(x)? x.filter(e=>e&&typeof e==='object'&&!Array.isArray(e)) : [];
-  return Object.assign({}, r, {notti:L(r.notti), giorni:L(r.giorni)});
+  const o=Object.assign({}, r, {notti:L(r.notti), giorni:L(r.giorni)});
+  if(r.pisolini!==undefined) o.pisolini=pisoliniNorm(r.pisolini);   /* S1: i pisolini scritti (09m-pisolini.js) */
+  return o;
 }
 function pulisciNotte(n){
   if(!n||typeof n!=='object') return null;
@@ -119,7 +123,8 @@ function notteDormito(n){ const m=notteMinuti(n), f=m.profondo+m.leggero+m.rem; 
 function recMappa(R){
   const M={}, voce=d=>M[d]||(M[d]={data:d, g:null, n:null});
   R.giorni.forEach(g=>{ const d=recDataOk(g.data); if(d) voce(d).g=g; });
-  R.notti.forEach(n=>{ const d=recDataOk(n.id)||recDataOk(String(n.fine||'').slice(0,10)); if(d) voce(d).n=n; });
+  /* una «notte» che è un pisolino (S1, notteEPisolino in 09m-pisolini.js) non è la notte del giorno */
+  R.notti.forEach(n=>{ if(notteEPisolino(n)) return; const d=recDataOk(n.id)||recDataOk(String(n.fine||'').slice(0,10)); if(d) voce(d).n=n; });
   /* i giorni coi CAMPIONI del bracciale (APK 1.10.0, 09f-bracciale.js): i valori del giorno e SpO2, respirazione e HRV
      della notte si calcolano qui dai campioni e prendono il posto delle medie arrivate dai telefoni di prima */
   /* la temperatura della pelle conta solo nel sonno (02/12/2026, approvato da Marco; brGiornoValori): in un giorno coi campioni
@@ -145,6 +150,13 @@ function recValore(x,k){
   const g=x.g||{}, n=x.n, P=(a,b)=>(a!=null&&a!=='')? a : b;
   const v= k==='rmssd'? P(g.rmssd, n&&n.hrv) : k==='spo2Med'? P(g.spo2Med, n&&n.spo2) : k==='resp'? P(g.resp, n&&n.resp)
     : k==='dormito'? (n? notteDormito(n)/60 : null) : k==='punteggio'? (n? n.punteggio : null) : g[k];
+  return (v==null||v===''||!isFinite(+v))? null : +v;
+}
+/* C13 (S1, 06/12/2026, decisione di Marco): per la media di 7 giorni l'HRV della NOTTE (i campioni dentro la notte, come negli
+   studi: Plews, Buchheit), non la media del giorno di calendario, che mescola pezzi di due notti, il giorno e i pisolini; la
+   media del giorno solo se la notte non c'è o non ha campioni (telefoni di prima, dispositivi senza sonno). Come il telefono */
+function recHrvNotte(x){
+  if(!x) return null; const n=x.n, g=x.g||{}, v=(n && n.hrv!=null && n.hrv!=='')? n.hrv : g.rmssd;
   return (v==null||v===''||!isFinite(+v))? null : +v;
 }
 /* «il suo solito»: media ± REC_FASCIA deviazioni standard dei valori dei 30 giorni PRIMA di `data` (quel
@@ -194,11 +206,12 @@ function recIpnogramma(n){
     g+=`<line x1="${x.toFixed(1)}" y1="${H-P.b}" x2="${x.toFixed(1)}" y2="${H-P.b+3}" stroke="var(--border)"/><text class="lbl" x="${x.toFixed(1)}" y="${H-8}" text-anchor="middle">${recOraPiu(n.inizio,m)}</text>`; }
   return `<svg class="recu-ipno" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
 }
-/* ore di sonno per notte, a barre divise per fase (dal basso: profondo, leggero, REM, sveglio) */
-function recBarreSonno(date,M,bisogno){
+/* ore di sonno per notte, a barre divise per fase (dal basso: profondo, leggero, REM, sveglio); S1: in cima i pisolini del
+   giorno (pis = pisoliniGiorni, 09m-pisolini.js), anche nei giorni senza la notte */
+function recBarreSonno(date,M,bisogno,pis){
   const W=560, H=214, FS=9, P={l:34,r:12,t:12,b:24}, n=date.length;
-  const righe=date.map(d=>{ const nt=M[d]&&M[d].n; return {d:d, n:nt, m:nt? notteMinuti(nt) : null}; });
-  const tot=righe.map(r=>r.m? REC_FASI.reduce((a,k)=>a+r.m[k],0) : 0);
+  const righe=date.map(d=>{ const nt=M[d]&&M[d].n, p=(pis&&pis[d])? pis[d].min : 0; return {d:d, n:nt, m:nt? notteMinuti(nt) : null, p:p}; });
+  const tot=righe.map(r=>(r.m? REC_FASI.reduce((a,k)=>a+r.m[k],0) : 0)+r.p);
   if(!tot.some(v=>v>0)) return `<div class="empty">${t('Nessuna notte in questo periodo.')}</div>`;
   const mxH=Math.max(8, Math.ceil(Math.max(...tot)/60), Math.ceil(+bisogno||0)), Y=h=>P.t+(H-P.t-P.b)*(1-h/mxH);
   const gap=(W-P.l-P.r)/n, bw=Math.min(gap*0.68, 38), cx=i=>P.l+gap*i+gap/2;
@@ -213,16 +226,19 @@ function recBarreSonno(date,M,bisogno){
   /* C17: il bisogno di sonno, tratteggiato fitto e verde, SOPRA le barre (sotto si perdeva fra le notti lunghe e si
      confondeva con la media); si aggiunge dopo le barre, qui sotto */
   const lineaBisogno=(+bisogno>0)? `<line class="recu-bisogno-l" x1="${P.l}" y1="${Y(+bisogno).toFixed(1)}" x2="${W-P.r}" y2="${Y(+bisogno).toFixed(1)}" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="2 3"><title>${esc(t('bisogno')+' '+recDurata(bisogno*60))}</title></line>` : '';
-  righe.forEach((r,i)=>{ if(!r.m) return; let acc=0, s='';
-    REC_FASI.forEach(k=>{ const v=r.m[k]/60; if(v<=0) return; const y1=Y(acc+v), y0=Y(acc);
-      s+=`<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,y0-y1).toFixed(1)}" fill="${REC_FASE[k].col}"/>`; acc+=v; });
-    const tip=giornoPesata(r.d)+' · '+t('dormito')+' '+recDurata(notteDormito(r.n))+REC_FASI.map(k=>' · '+t(REC_FASE[k].nome)+' '+recDurata(r.m[k])).join('')+(r.n.punteggio!=null? ' · '+t('punteggio')+' '+r.n.punteggio : '');
+  righe.forEach((r,i)=>{ if(!r.m && !r.p) return; let acc=0, s='';
+    const pezzo=(v,col)=>{ const y1=Y(acc+v), y0=Y(acc);
+      s+=`<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,y0-y1).toFixed(1)}" fill="${col}"/>`; acc+=v; };
+    if(r.m) REC_FASI.forEach(k=>{ const v=r.m[k]/60; if(v>0) pezzo(v, REC_FASE[k].col); });
+    if(r.p>0) pezzo(r.p/60, PISOLINO_COL);
+    const tip=giornoPesata(r.d)+(r.n? ' · '+t('dormito')+' '+recDurata(notteDormito(r.n))+REC_FASI.map(k=>' · '+t(REC_FASE[k].nome)+' '+recDurata(r.m[k])).join('')+(r.n.punteggio!=null? ' · '+t('punteggio')+' '+r.n.punteggio : '') : '')+
+      (r.p? ' · '+t('Pisolini')+' '+recDurata(r.p) : '');
     g+=`<g class="recu-barra"><title>${esc(tip)}</title>${s}</g>`;
     /* le ore sopra la barra (solo con poche barre), con un alone del colore del fondo: la linea della media non le taglia */
-    if(n<=10) g+=`<text class="lbl" x="${cx(i).toFixed(1)}" y="${(Y(acc)-4).toFixed(1)}" text-anchor="middle" style="paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round">${esc(recDurata(notteDormito(r.n)))}</text>`; });
+    if(n<=10) g+=`<text class="lbl" x="${cx(i).toFixed(1)}" y="${(Y(acc)-4).toFixed(1)}" text-anchor="middle" style="paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round">${esc(recDurata((r.n? notteDormito(r.n) : 0)+r.p))}</text>`; });
   g+=lineaBisogno;
   g+=grafEtichX(date.map(recEtich), cx, W, FS, Math.ceil(n/8), H-8);
-  const leg=`<div class="lat-leg">${REC_FASI.map(k=>`<span><i style="background:${REC_FASE[k].col}"></i>${esc(t(REC_FASE[k].nome))}</span>`).join('')}</div>`;
+  const leg=`<div class="lat-leg">${REC_FASI.map(k=>`<span><i style="background:${REC_FASE[k].col}"></i>${esc(t(REC_FASE[k].nome))}</span>`).join('')}${righe.some(r=>r.p>0)? `<span><i style="background:${PISOLINO_COL}"></i>${esc(t('Pisolini'))}</span>` : ''}</div>`;
   return `<svg class="recu-barre" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet"><line class="axis" x1="${P.l}" y1="${Y(0).toFixed(1)}" x2="${W-P.r}" y2="${Y(0).toFixed(1)}"/>${g}</svg>${leg}`;
 }
 /* un valore del giorno nel tempo, con la fascia del suo solito (lineChart dei grafici dell'app) */
@@ -257,8 +273,8 @@ function htmlRecupero(){
   const oggi=recYmd(new Date()), fa=Math.round((new Date(oggi+'T12:00:00')-new Date(ultimo+'T12:00:00'))/86400000);
   const quando= fa<=0? t('oggi') : fa===1? t('ieri') : fa+' '+t('giorni fa');
   const X=M[ultimo], V=k=>recValore(X,k), S=k=>recSolito(M,k,ultimo);
-  /* C13: l'HRV della settimana (09l-hrv-settimana.js) */
-  const hrvDi=d=>recValore(M[d],'rmssd'), H7=hrvSettimana(hrvDi, recPiuGiorni, ultimo);
+  /* C13: l'HRV della settimana (09l-hrv-settimana.js), dall'HRV della notte (S1, recHrvNotte) */
+  const hrvDi=d=>recHrvNotte(M[d]), H7=hrvSettimana(hrvDi, recPiuGiorni, ultimo);
 
   /* riquadri dell'ultimo giorno */
   const hrv=V('rmssd'), fc=V('fcRiposo'), spo=V('spo2Med'), spoMin=V('spo2Min'), tp=V('tempPelle'), rsp=V('resp'), stM=V('stressMed'), stX=V('stressMax'), pas=V('passi');
@@ -278,11 +294,12 @@ function htmlRecupero(){
     tess('k--ok', t('Passi')+spiegaBtn('br-passi','',true), nf(pas,0), '', passi7!=null? `${t('media 7 giorni')} ${nf(passi7,0)}` : '')];
 
   /* ultima notte; C17: bisogno e debito di sonno degli ultimi 7 giorni (09i-sonno-bisogno.js) */
-  const notti=R.notti.filter(n=>recDataOk(n.id)).slice().sort((a,b)=>a.id.localeCompare(b.id)), nt=notti[notti.length-1];
-  const sp=sonnoProfilo(notti);
+  /* S1: le «notti» che sono pisolini non sono l'ultima notte; i pisolini del giorno contano nel debito (09m-pisolini.js) */
+  const notti=nottiVere(R.notti).filter(n=>recDataOk(n.id)).slice().sort((a,b)=>a.id.localeCompare(b.id)), nt=notti[notti.length-1];
+  const PG=pisoliniGiorni(R.notti, pisoliniScritti(R0)), sp=sonnoProfilo(notti, PG);
   let notteHtml='';
   if(nt){
-    const m=notteMinuti(nt), dorm=notteDormito(nt), conFasi=(nt.fasi||[]).length>0;
+    const m=notteMinuti(nt), dorm=notteDormito(nt), conFasi=(nt.fasi||[]).length>0, pgN=(PG[nt.id] && PG[nt.id].lista.length)? PG[nt.id] : null;
     const sotto=REC_FASI.filter(k=>k!=='sveglio').reduce((a,k)=>a+m[k],0)||1;
     notteHtml=`<div class="lat recu-notte"><h4>${t('Ultima notte')} <span class="muted">${esc(giornoPesata(nt.inizio.slice(0,10)))} → ${esc(giornoPesata(nt.id))}</span>${spiegaBtn('br-sonno')}</h4>
       <div class="recu-notte__num">
@@ -293,7 +310,7 @@ function htmlRecupero(){
       <div class="lat-nota recu-bisogno">${esc(sp.riga)}${spiegaBtn('br-sonno-bisogno','',true)}</div>
       ${recIpnogramma(nt)}
       ${conFasi? `<div class="recu-fasi">${REC_FASI.map(k=>`<div><i style="background:${REC_FASE[k].col}"></i><span>${esc(t(REC_FASE[k].nome))}</span><b>${esc(recDurata(m[k]))}${k==='sveglio'? '' : ` <small>${nf(100*m[k]/sotto,0)} %</small>`}</b></div>`).join('')}</div>` : ''}
-      ${(nt.sonnellini||[]).length? `<div class="lat-nota">${t('Sonnellino')}: ${nt.sonnellini.map(s=>esc(s.inizio.slice(11,16)+'–'+s.fine.slice(11,16))+' ('+esc(recDurata(recMinuti(s.inizio,s.fine)))+')').join(', ')}</div>` : ''}
+      ${pgN? `<div class="lat-nota recu-pisolini">${t('Pisolini del giorno')}: ${pgN.lista.map(s=>esc(s.inizio.slice(11,16)+'–'+s.fine.slice(11,16))+' ('+esc(recDurata(s.min))+(s.scritto? ', '+t('scritto sul telefono') : '')+')').join(', ')} · ${t('sonno delle 24 ore')} <b>${esc(recDurata(dorm+pgN.min))}</b>${spiegaBtn('br-pisolini','',true)}</div>` : ''}
     </div>`;
   }
 
@@ -301,22 +318,24 @@ function htmlRecupero(){
   const solH=S('rmssd'), solF=S('fcRiposo');
   const dormPer=recMedia(date.map(d=>recValore(M[d],'dormito')));
   const sonno=`<div class="chart-box"><h4>${t('Sonno per fase')} <span class="muted">${t('ore per notte')}${dormPer!=null? ' · '+t('media')+' '+esc(recDurata(dormPer*60))+' <span class="recu-tratto"></span>' : ''}`+
-    ` · ${t('bisogno')} ${esc(recDurata(sp.bisogno.ore*60))} <span class="recu-tratto" style="border-top:2px dotted var(--ok)"></span></span>${spiegaBtn('br-sonno')}</h4>${recBarreSonno(date,M,sp.bisogno.ore)}</div>`;
+    ` · ${t('bisogno')} ${esc(recDurata(sp.bisogno.ore*60))} <span class="recu-tratto" style="border-top:2px dotted var(--ok)"></span></span>${spiegaBtn('br-sonno')}</h4>${recBarreSonno(date,M,sp.bisogno.ore,PG)}</div>`;
   const grHrv=`<div class="chart-box"><h4>${t('HRV (RMSSD)')} <span class="muted">ms</span>${spiegaBtn('br-hrv')}</h4>${recAndamento(date,M,'rmssd','RMSSD','var(--violet)','ms',0,solH,[{name:t('media 7 giorni'), color:'var(--ink-2)', spess:2, punti:false, data:hrv7Serie(date, hrvDi, recPiuGiorni)}])}</div>`;
   const grFc=`<div class="chart-box"><h4>${t('FC a riposo')} <span class="muted">bpm</span>${spiegaBtn('br-fc-riposo')}</h4>${recAndamento(date,M,'fcRiposo',t('FC a riposo'),'var(--danger-b)','bpm',0,solF)}</div>`;
 
   /* media della settimana, accanto alle misure del Corpo (che ragionano a settimane) */
-  const perSett={}; tutte.forEach(d=>{ const w=isoWeek(new Date(d+'T12:00:00')), c=schedaCode(w.anno,w.sett); (perSett[c]=perSett[c]||[]).push(d); });
+  /* S1: anche i giorni coi soli pisolini; la colonna «Pisolini» = quanti e quanto in tutto nella settimana */
+  const perSett={}; [...new Set(tutte.concat(Object.keys(PG)))].sort().forEach(d=>{ const w=isoWeek(new Date(d+'T12:00:00')), c=schedaCode(w.anno,w.sett); (perSett[c]=perSett[c]||[]).push(d); });
   const io=DOC.storico_io||[];
   const settimane=Object.keys(perSett).map(Number).sort((a,b)=>b-a).slice(0,6).map(c=>{
     const ds=perSett[c], media=k=>recMedia(ds.map(d=>recValore(M[d],k))), r=io.find(x=>(+x.scheda)===c);
-    return `<tr><td>${esc(schedaLabel(c))}</td><td class="num">${ds.filter(d=>M[d].n).length}</td>
+    const pg=ds.map(d=>PG[d]).filter(Boolean), pk=pg.reduce((a,x)=>a+x.lista.length,0), pm=pg.reduce((a,x)=>a+x.min,0);
+    return `<tr><td>${esc(schedaLabel(c))}</td><td class="num">${ds.filter(d=>M[d]&&M[d].n).length}</td><td class="num">${pk? pk+' · '+esc(recDurata(pm)) : '—'}</td>
       <td class="num">${media('dormito')!=null? esc(recDurata(media('dormito')*60)) : '—'}</td><td class="num">${nf(media('punteggio'),0)}</td>
       <td class="num">${nf(media('rmssd'),0)}</td><td class="num">${nf(media('fcRiposo'),0)}</td><td class="num">${nf(media('passi'),0)}</td>
       <td class="num recu-col-corpo">${r? nf(r.peso,1) : '—'}</td><td class="num">${r&&+r.massa_grassa? nf(r.massa_grassa*100,1) : '—'}</td></tr>`; }).join('');
   const tabella=`<div class="tbl-wrap"><table class="recu-sett"><thead>
-      <tr><th rowspan="2">${t('Settimana del')}</th><th colspan="6" class="recu-gruppo">${t('Recupero · media dei giorni')}</th><th colspan="2" class="recu-gruppo recu-col-corpo">${t('Misure del Corpo')}</th></tr>
-      <tr><th>${t('Notti')}</th><th>${t('Sonno')}</th><th>${t('Punteggio')}</th><th>${t('HRV ms')}</th><th>${t('FC a riposo')}</th><th>${t('Passi')}</th><th class="recu-col-corpo">${t('Peso')}</th><th>${t('M.grassa%')}</th></tr>
+      <tr><th rowspan="2">${t('Settimana del')}</th><th colspan="7" class="recu-gruppo">${t('Recupero · media dei giorni')}</th><th colspan="2" class="recu-gruppo recu-col-corpo">${t('Misure del Corpo')}</th></tr>
+      <tr><th>${t('Notti')}</th><th>${t('Pisolini')}</th><th>${t('Sonno')}</th><th>${t('Punteggio')}</th><th>${t('HRV ms')}</th><th>${t('FC a riposo')}</th><th>${t('Passi')}</th><th class="recu-col-corpo">${t('Peso')}</th><th>${t('M.grassa%')}</th></tr>
     </thead><tbody>${settimane}</tbody></table></div>`;
 
   return `<div class="recu-testa"><span class="pill">${t('dal bracciale')}</span>
@@ -329,7 +348,7 @@ function htmlRecupero(){
     ${htmlCalorie(date)}
     <h4 class="recu-tit">${t('Media della settimana')}</h4>
     ${tabella}
-    <div class="lat-nota">${t('Sonno, fasi, punteggio e battito a riposo sono quelli del bracciale; le medie del giorno (HRV, SpO2, stress, pelle, respirazione) il TMS le calcola dai campioni del bracciale ogni volta che le mostra. Il TMS non dà un voto al recupero. «Il suo solito» è la media ± 1,5 deviazioni standard dei 30 giorni prima dell’ultimo dato (la fascia verde nei grafici); servono almeno 7 giorni. La temperatura della pelle si legge come scarto dal suo solito.')} ${t('L’HRV si legge anche come media di 7 giorni (media dei logaritmi, riportata in ms; almeno 3 notti), col suo solito: la media ± 0,5 deviazioni standard dei 30 giorni prima della settimana; la variabilità è quanto salta nei 7 giorni.')}</div>`;
+    <div class="lat-nota">${t('Sonno, fasi, punteggio e battito a riposo sono quelli del bracciale; le medie del giorno (HRV, SpO2, stress, pelle, respirazione) il TMS le calcola dai campioni del bracciale ogni volta che le mostra. Il TMS non dà un voto al recupero. «Il suo solito» è la media ± 1,5 deviazioni standard dei 30 giorni prima dell’ultimo dato (la fascia verde nei grafici); servono almeno 7 giorni. La temperatura della pelle si legge come scarto dal suo solito.')} ${t('I pisolini (dei dispositivi o scritti dal cliente sul telefono) sono in arancio in cima alle barre e contano per intero nel debito di sonno; la notte resta la notte.')} ${t('L’HRV si legge anche come media di 7 giorni (dall’HRV della notte; media dei logaritmi, riportata in ms; almeno 3 notti), col suo solito: la media ± 0,5 deviazioni standard dei 30 giorni prima della settimana; la variabilità è quanto salta nei 7 giorni.')}</div>`;
 }
 function legaRecupero(){
   const s=document.getElementById('recu-per');

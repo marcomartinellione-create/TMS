@@ -129,7 +129,7 @@ function brMin(v){ let m=Infinity; for(const x of v) if(x<m) m=x; return m; }
 function brMax(v){ let m=-Infinity; for(const x of v) if(x>m) m=x; return m; }
 /* la finestra della notte che finisce in `data` (per pelle e respirazione), in ms; null se non c'è */
 function brFinestraNotte(data, notti){
-  const n=(notti||[]).find(x=>x && (recDataOk(x.id)||String(x.fine||'').slice(0,10))===data && x.inizio && x.fine);
+  const n=(notti||[]).find(x=>x && !notteEPisolino(x) && (recDataOk(x.id)||String(x.fine||'').slice(0,10))===data && x.inizio && x.fine);   /* S1: un pisolino non è la notte */
   return n? [new Date(n.inizio).getTime(), new Date(n.fine).getTime()] : null; }
 /* ── i valori del giorno DAI CAMPIONI (gli stessi che prima calcolava il telefono; ora si calcolano qui, ogni volta) ── */
 function brGiornoValori(data, notti){

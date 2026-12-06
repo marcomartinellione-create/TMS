@@ -106,7 +106,7 @@ function kcSedute(data){
   Object.keys(fs).forEach(k=>{ const v=fs[k]; if(Array.isArray(v)) v.forEach(x=>fcs.push(x)); else if(v && typeof v==='object') fcs.push(v); });
   const visti=new Set(); fcs.forEach(s=>{ if(!s || visti.has(s.id)) return; visti.add(s.id); usa(s, true); });
   return out; }
-/* minuti dormiti di quel giorno: 1 = sonno (notti e sonnellini, meno le fasi «sveglio») */
+/* minuti dormiti di quel giorno: 1 = sonno (notti e sonnellini, meno le fasi «sveglio»; S1: e i pisolini scritti sul telefono) */
 function kcSonno(d0, n){
   const dorme=new Uint8Array(n), M=t=>Math.floor((t-d0)/60000);
   const segna=(a, b, v)=>{ for(let k=Math.max(0, M(a));k<Math.min(n, M(b-1)+1);k++) dorme[k]=v; };
@@ -114,6 +114,7 @@ function kcSonno(d0, n){
     const a=new Date(x.inizio).getTime(), b=new Date(x.fine).getTime(); if(!(b>d0) || !(a<d0+n*60000)) return;
     segna(a, b, 1); (x.fasi||[]).forEach(f=>{ if(f[2]==='sveglio') segna(a+f[0]*60000, a+f[1]*60000, 0); });
     (x.sonnellini||[]).forEach(z=>{ const za=new Date(z.inizio).getTime(), zb=new Date(z.fine).getTime(); if(za<zb) segna(za, zb, 1); }); });
+  pisoliniScritti(recuperoNorm(DOC.recupero)).forEach(z=>{ const za=new Date(z.inizio).getTime(), zb=new Date(z.fine).getTime(); if(za<zb && zb>d0 && za<d0+n*60000) segna(za, zb, 1); });
   return dorme; }
 /* un giorno (fino ad adesso, se è oggi): kcal divise in metabolismo, vita quotidiana, movimento e digestione */
 function kcGiorno(data){
