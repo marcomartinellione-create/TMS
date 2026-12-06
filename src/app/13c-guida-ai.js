@@ -1312,7 +1312,8 @@ dell'obiettivo; le CALORIE DI OGGI (APK 1.10.0, kcalGiorno: una STIMA da mezzano
 parti): metabolismo a riposo con Cunningham 1980 (500 + 22 × massa magra, dalla pesata del telefono o dalla massa grassa
 del PC) o, senza grasso, Mifflin-St Jeor 1990; vita quotidiana coi multipli del metabolismo della FAO/WHO/UNU 2004 (dormire
 1,0 secondo le fasi del bracciale, sveglio senza camminare 1,4); movimento dai passi al minuto (100 passi/min = 3 MET,
-130 = 6 MET, CADENCE-Adults 2019; kcal/min = MET × 3,5 × kg / 200), dal battito oltre il 40 % della riserva cardiaca con
+130 = 6 MET, CADENCE-Adults 2019; kcal/min = MET × metabolismo a riposo / 1440, i «MET corretti» di Kozey 2010,
+anche per sedute e pesi), dal battito oltre il 40 % della riserva cardiaca con
 l'equazione di Keytel 2005 e dalle sedute registrate col telefono (cardio col battito della fascia o coi MET del
 Compendium 2024, pesi coi MET del Compendium secondo la fatica RPE) più la digestione (10 % del totale); il PC fa lo
 stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); in cima, se c'è, l'AVVISO DI POSSIBILE MALATTIA (stessi
@@ -1331,7 +1332,8 @@ notte appena passata; le «notti» che sono pisolini non contano) col punteggio 
 (sveglio, REM, leggero, profondo), tempo e percentuale di ogni fase, HRV della notte e battito a riposo, e sotto la
 riga del bisogno e del debito di sonno degli ultimi 7 giorni (stessi calcoli del PC, nota br-sonno-bisogno); i PISOLINI (S1)
 di oggi e di ieri, dai dispositivi e scritti a mano con «＋ Pisolino» (Dalle/Alle, Oggi o Ieri, da 5 minuti a 3 ore, non
-nel futuro, non sopra un altro scritto; la matita li modifica o li toglie con conferma; salvati sul telefono per profilo come
+nel futuro, non sopra un altro scritto; la matita li modifica o li toglie con conferma; il riquadro c'è solo con un dispositivo
+che registra il sonno, pisSensore: il bracciale con la chiave, o Health Connect con almeno una notte arrivata; salvati sul telefono per profilo come
 i giorni della dieta e mandati al PC come tms-pisolini), col sonno delle 24 ore e, per 30 minuti dopo un pisolino di più di
 30 minuti, il consiglio di aspettare prima di allenarsi; il battito di
 oggi minuto per minuto (dalle registrazioni del bracciale) e lo stress di oggi a mezz'ore coi colori dei livelli. «Aggiorna»

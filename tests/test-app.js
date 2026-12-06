@@ -4953,6 +4953,10 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     const kc = JSON.parse(w.eval('JSON.stringify(kcGiorno(' + J(Yd) + '))'));
     ok(kc && kc.completo && kc.tot === kc.bas + kc.vit + kc.mov + kc.dig && kc.mov > 300 && Math.abs(kc.dig - kc.tot * 0.1) <= 1 && kc.pal > 1.3 && kc.pal < 2.2,
        'PC: le calorie di ieri si calcolano dai campioni (metabolismo ' + (kc && kc.bas) + ' + vita quotidiana ' + (kc && kc.vit) + ' + movimento ' + (kc && kc.mov) + ' + digestione ' + (kc && kc.dig) + ' = ' + (kc && kc.tot) + ', livello ' + (kc && kc.pal.toFixed(2)) + ')');
+    /* MET corretti (Marco, 06/12/2026: «ok correggiamo il metabolismo»): MET × il metabolismo a riposo della persona */
+    ok(Math.abs(w.eval('kcDaMet(8, {peso:100, rmr:2040})*60') - 680) < 1e-9 && Math.abs(sw.eval('kcDaMet(8, {peso:100, rmr:2040})*60') - 680) < 1e-9 &&
+       Math.abs(w.eval('kcDaMet(3, {peso:75, rmr:1902.5})') - 3 * 1902.5 / 1440) < 1e-12 && w.eval('kcDaMet(6, {peso:80, rmr:1800})') === sw.eval('kcDaMet(6, {peso:80, rmr:1800})'),
+       'MET corretti (Kozey 2010) su PC e telefono: MET × metabolismo a riposo / 1440 (100 kg col 30 % di grasso, metabolismo 2040: un’ora di corsa 680 kcal, non 840)');
     /* digestione dalla dieta del periodo (28/11/2026, Marco: «sì, dalla dieta») */
     { const cibo = w.eval('FOOD.find(function(f){ return f.per100 && f.per100.proteine>5 && f.per100.zuccheri>5 && f.per100.grassi>1; }).nome');
       w.eval('window.__perPrima=JSON.stringify(DOC.alimentazione.periodi||[]); window.__adPrima=JSON.stringify(DOC.alimentazione.aderenza||{});');
@@ -6101,7 +6105,16 @@ console.log('--- T17c2: S1 · pisolini (telefono: scritti, conti, pallini, invio
   ok(sw.eval('salUltimoRiposo().notte.id') === fa(2) && J(sw.eval('sonNottiVere().map(function(n){ return n.id; }).sort()')) === J(NOTTI.map(n => n.id).sort()),
      'telefono: la «notte» di ieri 14–15 è un pisolino, non l\'ultima notte (che resta quella di ' + fa(2) + ')');
   /* il riquadro: il pisolino del dispositivo di ieri, «＋ Pisolino», il modulo */
+  /* senza un dispositivo che registra il sonno niente riquadro né «＋ Pisolino» (Marco, 06/12/2026) */
+  sw.eval('ZP.chiave=null; SAL.pis=null; salRenderPis(true)');
+  ok(sd.getElementById('sal-pis').closest('.box').hidden && !sd.getElementById('sal-pis-nuovo') && sw.eval('pisSensore()') === false,
+     'senza un dispositivo che registra il sonno: niente riquadro dei pisolini né «＋ Pisolino»');
+  sw.eval('var __sf=salFonte; salFonte=function(){ return "hc"; }');
+  const hcSi = sw.eval('pisSensore()'); sw.eval('var __n=ZPD.notti; ZPD.notti={}'); const hcNo = sw.eval('pisSensore()'); sw.eval('ZPD.notti=__n; salFonte=__sf');
+  ok(hcSi === true && hcNo === false, 'Health Connect: i pisolini si scrivono solo se arriva il sonno (almeno una notte)');
+  sw.eval('ZP.chiave=new Uint8Array(16)');   /* il bracciale con la chiave */
   sw.eval('SAL.pis=null; salRenderPis(true)');
+  ok(!sd.getElementById('sal-pis').closest('.box').hidden, 'col bracciale il riquadro dei pisolini c’è');
   ok(/Ieri/.test(Tp('sal-pis')) && /14:00 → 15:00/.test(Tp('sal-pis')) && /dal dispositivo/.test(Tp('sal-pis')) && !!sd.getElementById('sal-pis-nuovo') && !/sonno delle 24 ore/.test(Tp('sal-pis')),
      'Salute › Pisolini: il pisolino del dispositivo di ieri (senza la notte di ieri niente «sonno delle 24 ore») e il tasto «＋ Pisolino» → ' + Tp('sal-pis'));
   sd.getElementById('sal-pis-nuovo').click();
@@ -6149,6 +6162,8 @@ console.log('--- T17c2: S1 · pisolini (telefono: scritti, conti, pallini, invio
   const p1 = pallini(OGGI + 'T13:50:00'), p2 = pallini(OGGI + 'T14:20:00'), p3 = pallini(OGGI + 'T17:25:00');
   ok(!p1.some(s => s[0] === 'sal') && p1.some(s => s[0] === 'scheda' && s[1] === 'pisolino|' + OGGI + 'T13:45') && !p2.some(s => s[0] === 'scheda') && !p3.some(s => s[0] === 'scheda'),
      'con 45 + 20 min di pisolini oggi notte + pisolini arrivano al bisogno (niente giallo del sonno); il giallo «aspetta prima di allenarti» c\'è 5 minuti dopo il pisolino di 45 minuti, non dopo 35 minuti né dopo quello di 20');
+  sw.eval('ZP.chiave=null'); const p4 = pallini(OGGI + 'T13:50:00'); sw.eval('ZP.chiave=new Uint8Array(16)');
+  ok(!p4.some(s => s[0] === 'scheda' && /^pisolino\|/.test(s[1])), 'senza un dispositivo del sonno niente pallino del pisolino');
   ok(sw.eval('TT.en["Da sapere: dopo un pisolino lungo aspetta mezz’ora prima di allenarti"]') === 'Good to know: after a long nap wait half an hour before training', 'il motivo del pallino ha la traduzione');
   sw.eval('pisSalvaGiorno(' + J(OGGI) + ', []); delete ZPD.notti[' + J(OGGI) + ']');
   /* HRV della settimana dalla notte; la pelle solo nella notte vera */

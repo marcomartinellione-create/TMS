@@ -11,13 +11,22 @@
    · VITA QUOTIDIANA: multipli del metabolismo della FAO/WHO/UNU (Human energy requirements, 2004, tab. 5.1): dormire 1,0
      (fasi del bracciale; i minuti «sveglio» della notte no), sveglio senza camminare 1,4 («light leisure»).
    · PASSI al minuto: 100 = 3 MET, 130 = 6 MET (CADENCE-Adults, Tudor-Locke et al., IJBNPA 2019), in linea anche oltre
-     (fino a 12); sotto i 100, la parte del minuto passata a camminare (passi/100) a 3 MET. kcal/min = MET × 3,5 × kg / 200.
+     (fino a 12); sotto i 100, la parte del minuto passata a camminare (passi/100) a 3 MET.
+   · MET CORRETTI (Marco, 06/12/2026: «ok correggiamo il metabolismo»): kcal/min = MET × metabolismo a riposo della persona
+     / 1440, per passi, sedute senza battito e pesi. I MET del Compendium sono multipli di un metabolismo «standard» di
+     3,5 ml di ossigeno per kg al minuto (~1 kcal per kg all'ora), giusto per l'adulto medio: chi ha più massa grassa, molte
+     donne e chi è più avanti con l'età consumano meno per kg, e col metabolismo standard il loro movimento si gonfiava
+     (uomo di 100 kg col 30 % di grasso: un'ora di corsa 840 kcal invece di 680). Sono i «corrected MET» di Kozey et al.
+     (J Phys Act Health 2010, che usano Harris-Benedict; qui il metabolismo che il TMS calcola già), citati dal Compendium
+     2024 (§ 4.3) per le stime della singola persona. Limite: camminando chi ha obesità consuma un po' di più per kg
+     (Browning, citato dallo stesso Compendium: +8–15 % nelle donne con obesità), quindi per loro la correzione può togliere
+     un po' troppo; il controllo fra un anno col bilancio vero dirà quanto.
    · BATTITO: dalla soglia dell'attività moderata (40 % della riserva cardiaca; 64 % della FC max senza il battito a riposo:
      ACSM, Garber et al., MSSE 2011; Keytel l'ha ricavata fra il 57 e il 90 % della FC max) l'equazione di Keytel et al.
      (J Sports Sci 2005, modello senza VO2max, verificata sull'articolo), quando dà più dei passi.
    · SEDUTE del telefono: cardio col battito della fascia minuto per minuto (Keytel), senza battito i MET della disciplina
      del Compendium 2024 (Herrmann et al.; valori medi di adulti di 19–59 anni, non il consumo preciso della persona;
-     1 MET = 3,5 ml di ossigeno per kg al minuto, circa 1 kcal per kg all'ora; codici ricontrollati su pacompendium.com il
+     MET corretti, vedi sopra; codici ricontrollati su pacompendium.com il
      06/12/2026, l'elenco è sopra KC_MET del telefono); PESI coi MET del Compendium (02054 3,5 · 02052 5,0 · 02050 6,0) scelti dalla
      fatica RPE della seduta (≤ 5 / 6–7 / ≥ 8; scelta nostra), mai dal battito: coi pesi il battito sale più del consumo e
      gli orologi sbagliano (Mitchell et al., Sports Med 2024; Lee et al., Sensors 2026).
@@ -58,7 +67,7 @@ function dietePerTelefono(){
     .map(p=>{ const m=kcMacroPeriodo(p);
       return {dal:String(p.dal), al:String(p.al||''), kcal:Math.round(m.kcal), proteine:+m.proteine.toFixed(1), carboidrati:+m.carboidrati.toFixed(1), grassi:+m.grassi.toFixed(1)}; })
     .filter(x=>x.kcal>0); }
-const kcDaMet=(met, P)=>met*3.5*P.peso/200;
+const kcDaMet=(met, P)=>met*P.rmr/1440;   /* MET corretti: MET × il metabolismo a riposo della persona (Kozey 2010) */
 function kcMetCadenza(p){ return p>=100? Math.min(12, 3+0.1*(p-100)) : 3; }
 function kcMetPesi(rpe){ return !(rpe>=0 && rpe!=='' && rpe!=null)? 3.5 : rpe<=5? 3.5 : rpe<=7? 5 : 6; }
 function kcMetCardio(s){ if(s && s.variante==='Mountain bike') return 8.5; return (s && KC_MET[s.tipo]) || null; }
@@ -179,7 +188,7 @@ function htmlCalorie(date){
       ${tess(t('Ultimo giorno'), nf(ultimo.tot,0), 'kcal', esc(giornoPesata(ur.d))+(ultimo.completo? '' : ' · '+t('fino ad adesso')))}
     </div>
     ${kcBarre(righe)}
-    <div class="lat-nota">${t('Stima calcolata dal TMS dai campioni del bracciale, dal sonno, dalle sedute e dalle misure di ogni giorno: metabolismo a riposo (Cunningham con la massa magra, se no Mifflin-St Jeor), vita quotidiana coi fattori della FAO, passi al minuto (CADENCE-Adults), battito oltre l’attività moderata (Keytel), pesi coi MET del Compendium secondo la fatica, digestione dai macronutrienti della dieta del periodo nei giorni in cui è nota, se no 10 %. Il livello di attività misurato è il totale diviso il metabolismo a riposo, sui giorni interi col bracciale portato. Le barre chiare sono giorni col bracciale portato poco.')}</div>
+    <div class="lat-nota">${t('Stima calcolata dal TMS dai campioni del bracciale, dal sonno, dalle sedute e dalle misure di ogni giorno: metabolismo a riposo (Cunningham con la massa magra, se no Mifflin-St Jeor), vita quotidiana coi fattori della FAO, passi al minuto (CADENCE-Adults), battito oltre l’attività moderata (Keytel), pesi coi MET del Compendium secondo la fatica (i MET moltiplicati per il metabolismo a riposo della persona), digestione dai macronutrienti della dieta del periodo nei giorni in cui è nota, se no 10 %. Il livello di attività misurato è il totale diviso il metabolismo a riposo, sui giorni interi col bracciale portato. Le barre chiare sono giorni col bracciale portato poco.')}</div>
   </div>`; }
 function legaCalorie(){
   const b=document.getElementById('kc-usa-pal'); if(!b) return;
