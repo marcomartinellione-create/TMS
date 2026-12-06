@@ -3242,11 +3242,11 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga' && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga,consenso' && (c.consenso === null || typeof c.consenso === 'object') && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa e prove e sedute del vogatore (G34), e nient\'altro del corpo'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa e prove e sedute del vogatore (G34), lo stato del consenso privacy, e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -4630,16 +4630,19 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   { w.eval('closeModal(); showTab("profilo")'); await settle(150); await w.eval('aggiornaSemafori(true)'); await settle(100);
     const sum = () => (d.getElementById('cr-sum-prova') || {}).textContent || '';
     ok(/consenso privacy mancante/.test(sum()), 'semaforo: per un cliente collegato senza il giorno del consenso c\'è «consenso privacy mancante»');
+    const consTel = () => JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}, true).corpo)'));
+    ok(('consenso' in consTel()) && consTel().consenso === null, 'consenso: al telefono va «non ancora» (null), così il cliente ha il promemoria di firmare');
     w.eval('anagraficaModal()');
     ok(d.getElementById('m-consenso') && d.getElementById('m-consenso-mio'), 'Modifica parametri: il giorno del consenso privacy, oppure «non serve: è il mio profilo»');
     d.getElementById('m-consenso').value = '2026-12-06'; d.getElementById('m-ok').click(); await settle(600);
     ok(J(JSON.parse(w.eval('JSON.stringify(DOC.dati_utente.consenso)'))) === J({ data: '2026-12-06', versione: w.eval('KIT_VERSIONE') }),
        'consenso: si salvano solo il giorno scritto e la versione del testo firmato (dati scritti)');
-    ok(!w.eval('JSON.stringify(costruisciSchedaJSON({}, true))').includes('consenso'), 'consenso: non va al telefono');
+    ok(J(consTel().consenso) === J({ data: '2026-12-06', versione: w.eval('KIT_VERSIONE') }), 'consenso: al telefono vanno solo il giorno della firma e la versione (il promemoria si spegne)');
     await w.eval('aggiornaSemafori(true)'); await settle(100);
     ok(!/consenso privacy mancante/.test(sum()), 'semaforo: col giorno del consenso il promemoria sparisce');
     w.eval('anagraficaModal()'); d.getElementById('m-consenso-mio').click(); d.getElementById('m-ok').click(); await settle(100);
     ok(J(JSON.parse(w.eval('JSON.stringify(DOC.dati_utente.consenso)'))) === J({ mio: true }), 'consenso: per il profilo del personal «non serve»');
+    ok(J(consTel().consenso) === J({ mio: true }), 'consenso: per il profilo del personal il telefono non ricorda niente');
     w.eval('anagraficaModal()'); d.getElementById('m-consenso-mio').click(); d.getElementById('m-consenso').value = '2026-12-06'; d.getElementById('m-ok').click(); await settle(100);
     w.eval('closeModal(); showTab("allenamento")'); }
   /* Profilo › Modifica parametri a gruppi e foglio del consenso (06/12/2026): scaricare quello da firmare, caricare quello
@@ -4688,7 +4691,8 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     d.getElementById('m-consenso').value = '2026-12-05'; d.getElementById('m-ok').click(); await settle(600);
     ok(J(cons()) === J({ data: '2026-12-05', versione: w.eval('KIT_VERSIONE'), file: FOGLIO }) && w.eval('DOC.dati_utente.nome') === 'Cliente Prova',
        'Modifica parametri › Salva: il giorno corretto e il foglio firmato restano insieme');
-    ok(!w.eval('JSON.stringify(costruisciSchedaJSON({}, true))').includes('consenso'), 'foglio firmato: non va al telefono');
+    { const sj = w.eval('JSON.stringify(costruisciSchedaJSON({}, true))');
+      ok(!sj.includes(FOGLIO) && J(JSON.parse(sj).corpo.consenso) === J({ data: '2026-12-05', versione: w.eval('KIT_VERSIONE') }), 'foglio firmato: al telefono va solo il giorno della firma, il foglio resta sul PC'); }
     w.eval('showTab("profilo"); profOpen="prova"; renderProfilo();'); await settle(150);
     w.__aperto = null; d.querySelector('[data-pcons="prova"]').click(); await settle(60);
     ok(w.__aperto === DOCF, 'scheda del profilo: «apri il foglio» apre quello firmato');
@@ -8782,6 +8786,46 @@ console.log("--- T27: numeri onesti (stime a 50 kcal, forbici, «stimato») e co
        'telefono: le calorie stimate arrotondate come sul PC (' + pc + ' / ' + tel + ')'); }
   ok(errors.length === 0, 'numeri onesti e condizioni all\'avvio: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();
+}
+
+console.log("--- T28: promemoria dell'informativa privacy da firmare sul telefono ---");
+{
+  const PWA = path.join(ROOT, 'app-android', 'web', 'index.html'), J = o => JSON.stringify(o);
+  const scheda = cons => ({ tipo: 'tms-scheda', versione: 1, app: '1.22.0', modificabile: false, rpe: false, profilo: { slug: 'cli', nome: 'Cli' }, esportata: '2026-12-06',
+    corpo: Object.assign({ altezza: 178, sesso: 'M', eta: 30 }, cons === undefined ? {} : { consenso: cons }), riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] });
+  const apri = async (cons, lang) => { const s = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', lang || 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda(cons))); win.scrollTo = () => {}; } });
+    await settle(250); return s; };
+  const riga = s => s.window.document.getElementById('privacy-avviso').textContent;
+  const pallino = s => s.window.document.querySelector('#privacy-riga [data-notif]');
+  /* il PC dice «non ancora» (null): la riga in cima al menu e il pallino blu «Da fare» */
+  let s = await apri(null);
+  ok(/Firma l.informativa privacy e il consenso/.test(riga(s)) && /finché non li registra/.test(riga(s)) && !s.window.document.getElementById('menu').hidden,
+     'telefono: col consenso non ancora registrato sul PC, in cima al menu la riga «Firma l\'informativa privacy e il consenso… resta finché non li registra»');
+  ok(pallino(s) && pallino(s).classList.contains('blu') && /firma l.informativa privacy/i.test(pallino(s).getAttribute('aria-label')),
+     'telefono: sulla riga il pallino blu «Da fare: firma l\'informativa privacy del tuo personal»');
+  const altriBlu = [...s.window.document.querySelectorAll('.macro-card [data-notif]')].filter(p => /informativa/i.test(p.getAttribute('aria-label') || ''));
+  ok(altriBlu.length === 0, 'telefono: il promemoria sta solo sulla riga del menu, non sulle voci');
+  /* il personal registra la firma: la scheda nuova porta la data, la riga e il pallino se ne vanno */
+  s.window.eval('SCHEDA.corpo.consenso={data:"2026-12-06", versione:1}; colRidisegna(); salAggiornaMenu();'); await settle(20);
+  ok(riga(s) === '' && !pallino(s) && !s.window.eval('notifSegnali(new Date(), true)').some(x => x.chiave === 'privacy'),
+     'telefono: quando il personal registra il consenso (arriva la data con la scheda) la riga e il pallino si spengono');
+  s.window.eval('SCHEDA.corpo.consenso=null; salAggiornaMenu();'); await settle(20);
+  ok(/Firma l.informativa/.test(riga(s)), 'telefono: tolto il consenso sul PC, il promemoria torna');
+  s.window.close();
+  /* il profilo del personal e le schede dei TMS più vecchi (senza la chiave): niente promemoria */
+  s = await apri({ mio: true });
+  ok(riga(s) === '' && !pallino(s), 'telefono: per il profilo del personal nessun promemoria');
+  s.window.close();
+  s = await apri(undefined);
+  ok(riga(s) === '' && !pallino(s), 'telefono: con la scheda di un TMS più vecchio (senza la voce del consenso) nessun promemoria');
+  s.window.close();
+  /* in inglese */
+  s = await apri(null, 'en');
+  ok(/Sign the privacy notice and the consent/.test(riga(s)) && /To do: sign your personal trainer.s privacy notice/.test(pallino(s) ? pallino(s).getAttribute('aria-label') : ''),
+     'telefono EN: riga e pallino tradotti');
+  s.window.close();
 }
 
 console.log('');

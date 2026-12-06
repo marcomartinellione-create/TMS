@@ -1301,6 +1301,7 @@
   <div id="col-avvisi"></div>
   <div id="sed-avviso"></div>
   <div id="sal-avviso-menu"></div>
+  <div id="privacy-avviso"></div>
   <div class="info-riga" id="scheda-info"></div>
   <div class="days">
     <button type="button" class="macro-card eroe" id="vai-scheda">
@@ -2173,6 +2174,8 @@ const TT={en:{
   'Le sedute restano su <b>questo telefono</b> e arrivano da sole sul PC, nel tab Cardio. Il battito c’è se colleghi una <b>fascia cardio</b> (Impostazioni); il percorso c’è nelle attività <b>all’aperto</b>, col GPS del telefono, sulla mappa di OpenStreetMap (serve internet).':'Sessions stay on <b>this phone</b> and reach the PC by themselves, in the Cardio tab. Heart rate is there if you link a <b>heart rate strap</b> (Settings); the route is there for <b>outdoor</b> activities, with the phone’s GPS, on the OpenStreetMap map (needs internet).',
   /* salute professionale, passi e obiettivo (1.9.0) */
   'stima della bilancia, non un esame clinico':'scale estimate, not a clinical test',
+  'Firma l\'informativa privacy e il consenso che ti ha dato il tuo personal e riportaglieli: questo promemoria resta finché non li registra nel suo TMS.':'Sign the privacy notice and the consent your personal trainer gave you and bring them back: this reminder stays until they record them in their TMS.',
+  'Da fare: firma l\'informativa privacy del tuo personal':'To do: sign your personal trainer’s privacy notice',
   'Calorie di oggi':'Today’s calories', 'stima':'estimate', 'stima fino alle':'estimate up to', 'Metabolismo a riposo':'Resting metabolism',
   'Vita quotidiana':'Daily living', 'Movimento (passi, battito, sedute)':'Movement (steps, heart rate, sessions)', 'kcal al giorno':'kcal a day', 'Digestione':'Digestion',
   'Metabolismo dalla massa magra (Cunningham), ':'Metabolism from lean mass (Cunningham), ',
@@ -6125,6 +6128,7 @@ function salAggiornaMenu(){
   notifAggiorna();
   const v=$('vai-sal'); if(v) v.hidden=!((window.tmsBLE || apPuo()) && SCHEDA);
   try{ malMenu(); }catch(e){}   /* C14: la riga nello spazio avvisi del menu */
+  try{ privMenu(); }catch(e){}   /* l'informativa privacy da firmare */
   const m=$('meta-sal'); if(!m) return;
   const b=salBpm(), p=salPassiOggi();
   m.textContent=(b || p.v!=null)? [b? '♥ '+b+' bpm' : '', p.v!=null? salNum(p.v)+' '+tt('passi') : ''].filter(Boolean).join(' · ') : tt('battito, passi e ultimo riposo'); }
@@ -6409,6 +6413,17 @@ function malMenu(){
   if(!r || !r.acceso || !r.recente){ box.innerHTML=''; return; }
   box.innerHTML='<div class="avviso col-avviso">'+ico('attenzione')+'<span>'+esc(tt('Possibile inizio di malattia: i dati del bracciale di'))+' '+esc(r.giorni.map(malDataBreve).join(' – '))+'</span><button type="button" data-salmal="1">'+esc(tt('Salute'))+'</button></div>';
   const b=box.querySelector('[data-salmal]'); if(b) b.onclick=()=>{ salApri(); }; }
+/* ── INFORMATIVA PRIVACY DA FIRMARE (06/12/2026). Il PC manda in SCHEDA.corpo.consenso l'informativa e il consenso del
+      cliente come li ha registrati il personal nel profilo (data della firma, scritta o messa caricando il foglio firmato;
+      {mio:true} per il profilo del personal); null = non ancora. Finché è null una riga in cima al menu, col pallino blu
+      «Da fare», ricorda al cliente di firmarli e riportarli al personal: si spegne da sola quando il personal li registra
+      (il PC manda la scheda nuova). Senza la chiave (scheda di un TMS più vecchio) non si dice niente. ── */
+function privDaFirmare(){ const c=SCHEDA && SCHEDA.corpo; return !!(c && typeof c==='object' && ('consenso' in c) && !c.consenso); }
+function privMenu(){
+  const box=$('privacy-avviso'); if(!box) return;
+  const h=privDaFirmare()? '<div class="avviso col-avviso" id="privacy-riga">'+ico('lucchetto')+'<span>'+esc(tt('Firma l\'informativa privacy e il consenso che ti ha dato il tuo personal e riportaglieli: questo promemoria resta finché non li registra nel suo TMS.'))+'</span></div>' : '';
+  if(box.getAttribute('data-h')===h) return;   /* uguale: non si tocca (il pallino resta dov'è) */
+  box.innerHTML=h; box.setAttribute('data-h', h); notifAggiorna(); }
 /* ── E21 · CONSUMO REALE DAL PESO E DALLA DIETA (02/12/2026; valori da confermare con Marco). STESSI CALCOLI DEL PC
       (src/app/09k-consumo-peso.js: consumoDalPeso, consumoRiga, consumoKcalKg, consumoLambertW; le prove controllano che
       diano lo stesso testo e gli stessi numeri):
@@ -8180,6 +8195,7 @@ function colRidisegna(){
   GIORNI=giorniDi(SCHEDA.righe); BK='tms-bozza-'+(((SCHEDA.profilo||{}).slug)||'cliente')+'-'+(SCHEDA.esportata||'');
   buildWrows(); WROWS.forEach(r=>{ if(r.giorno && GIORNI.indexOf(r.giorno)<0) GIORNI.push(r.giorno); });
   colIntestazione(); renderAlim(); renderScheda();
+  try{ privMenu(); }catch(e){}   /* il consenso registrato sul PC arriva con la scheda: la riga del menu si spegne */
   if(giorno!=null && GIORNI.indexOf(giorno)>=0){ const gi=GIORNI.indexOf(giorno); mostra('day-'+gi); if(fase) mostraFase(gi, fase); }
 }
 function colIntestazione(){
@@ -8719,6 +8735,8 @@ function notifSegnali(adesso, tutti){
   /* ROSSO · C14: possibile inizio di malattia (lo stesso segnale della riga in cima a Salute e nel menu) */
   prova(()=>{ const r=tel? malTel() : null;
     if(r && r.acceso && r.recente) metti('sal', 'rosso', 'Importante: possibile inizio di malattia', ['#sal-avviso .sal-malattia b'], 'mal'); });
+  /* BLU · l'informativa privacy da firmare e riportare al personal (la stessa riga in cima al menu) */
+  prova(()=>{ if(privDaFirmare()) metti('menu', 'blu', 'Da fare: firma l\'informativa privacy del tuo personal', ['#privacy-riga > span'], 'privacy'); });
   /* BLU · la seduta coi pesi avviata e non chiusa */
   prova(()=>{ if(!SED.s) return; const gi=sedGi();
     metti('scheda', 'blu', SED.dimenticata? 'Da fare: la seduta è aperta da molte ore, chiudila' : 'Da fare: chiudi la seduta in corso',

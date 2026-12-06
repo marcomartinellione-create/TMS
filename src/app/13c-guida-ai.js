@@ -102,7 +102,8 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   carico acuto alto; giallo se ACWR 1.3–1.5 (o < 0.8), scheda ferma da 2 settimane, o
   monotonia > 2. Serve al coach per vedere a colpo d'occhio chi richiede attenzione senza
   aprire i profili uno per uno. Per un profilo col telefono collegato senza il giorno del consenso privacy la riga
-  aggiunge «consenso privacy mancante» (il colore non cambia). NON modifica alcun dato.
+  aggiunge «consenso privacy mancante» (il colore non cambia); finché manca, anche l'app del cliente lo ricorda (vedi
+  Privacy in Modifica parametri). NON modifica alcun dato.
 - «＋ Nuovo profilo» crea un profilo. Cliccando una riga della lista si apre la
   tendina con i parametri: sesso, data di nascita, altezza, «RIR nei calcoli» (sì/no),
   «Session-RPE» (sì/no), formula 1RM preferita, consenso privacy (il giorno della firma con la versione; «apri il
@@ -111,7 +112,11 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   sesso, altezza, data di nascita, esperienza), Pesi e calcoli (formula 1RM, RIR, Session-RPE), Cardio (FC a riposo e
   massima, andature nel telefono), Obiettivi e recupero (peso obiettivo, bisogno di sonno), Palestra e Privacy. Nella
   Privacy: il giorno in cui il cliente ha firmato il consenso (dati_utente.consenso = {data, versione}; oppure «Non serve:
-  è il mio profilo», {mio:true}; non va al telefono); «Scarica il PDF» fa il foglio da firmare (informativa e consenso
+  è il mio profilo», {mio:true}). Al telefono va solo lo stato, nella scheda (corpo.consenso = {data, versione}, {mio:true}
+  o null se manca): con null l'app del cliente mostra in cima al menu una riga, col pallino blu «Da fare», che gli
+  ricorda di firmare l'informativa e il consenso del personal e di riportarglieli; si spegne da sola quando il personal
+  scrive il giorno o carica il foglio firmato (la stessa condizione di «consenso privacy mancante» nel semaforo).
+  «Scarica il PDF» fa il foglio da firmare (informativa e consenso
   del kit, 2 pagine A4, italiano o inglese, col nome del cliente scritto nella finestra e i dati del titolare, che si
   scrivono lì sotto una volta per tutti i clienti, impostazione tms-titolare); «Carica il foglio firmato» conserva
   quello firmato (PDF, JPG o PNG fino a 15 MB) nella cartella del profilo, documenti/consenso_<giorno del
@@ -760,7 +765,7 @@ Due modi per registrare una seduta:
   a Salute, una riga nel menu e il pallino rosso accanto a «Salute». PALLINI DELLE NOTIFICHE del telefono (N1): accanto
   alle voci del menu e dentro le pagine sul punto che li causa; rosso importante (possibile malattia), blu da fare
   (seduta o giorno da chiudere, cardio da salvare, dieta da segnare, pesata solo coi promemoria accesi, foto dei progressi che mancano nella settimana da lunedì a domenica anche coi promemoria spenti, collegamenti
-  da sistemare nelle Impostazioni), giallo da sapere (ultima notte più corta del bisogno di sonno, contati i pisolini dello
+  da sistemare nelle Impostazioni, informativa privacy da firmare sulla riga in cima al menu), giallo da sapere (ultima notte più corta del bisogno di sonno, contati i pisolini dello
   stesso giorno; per 30 minuti dopo la fine di un pisolino di più di 30 minuti, sulle voci dell'allenamento: aspettare prima
   di allenarsi, Lastella 2021); su una voce solo il più importante; si spengono quando la cosa è fatta, il giallo anche dopo
   aver visto la pagina che lo mostra (stato «visto» solo sul telefono); niente notifiche di Android. Niente si salva. Con i dati: sette riquadri dell'ultimo giorno (HRV, battito a riposo, SpO2 della notte,

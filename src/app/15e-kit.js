@@ -57,6 +57,13 @@ function kitConsensoTesto(u){
   if(kitConsensoOk(u)) return t('firmato il')+' '+kitData(c.data)+' · '+t('versione')+' '+(+c.versione||1);
   return '';
 }
+/* per la scheda del telefono (corpo.consenso): null finché il personal non ha registrato l'informativa firmata, e il
+   telefono lo ricorda al cliente; la stessa condizione del promemoria del semaforo, così si spengono insieme */
+function consensoPerTelefono(u){
+  if(!kitConsensoOk(u)) return null;
+  const c=u.consenso;
+  return c.mio? {mio:true} : {data:String(c.data), versione:+c.versione||1};
+}
 /* minorenne o età sconosciuta: nel consenso c'è anche la firma di un genitore */
 function kitMinore(u){ if(!(u && u.nascita)) return true; const e=etaOf(u); return !(e>=18); }
 

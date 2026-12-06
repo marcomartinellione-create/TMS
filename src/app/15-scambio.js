@@ -145,7 +145,11 @@ function costruisciSchedaJSON(videoMap, modificabile){
       andature:cfPerTelefono(),
       /* G34 (05/12/2026): per le leghe della corsa nei record del telefono, i dati SCRITTI che il telefono non ha (gare e test di
          «Test e gare», corse senza grezzo); le corse col GPS il telefono le ha già col loro grezzo. null = niente */
-      corsa:corsaPerTelefono(), voga:vogaPerTelefono()},   /* G34: record del vogatore (08c-leghe-corsa.js) */
+      corsa:corsaPerTelefono(), voga:vogaPerTelefono(),   /* G34: record del vogatore (08c-leghe-corsa.js) */
+      /* 06/12/2026: l'informativa privacy firmata e registrata dal personal nel profilo (data scritta o messa caricando il foglio
+         firmato; {mio:true} per il profilo del personal). null = non ancora: il telefono ricorda al cliente di firmarla e
+         riportarla. Dati scritti; il nome del foglio resta sul PC */
+      consenso:consensoPerTelefono(u)},
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(conAlt),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */
