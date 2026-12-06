@@ -734,11 +734,13 @@ const EN={
   'Massa grassa':'Fat mass',
   'Massa musc.':'Muscle mass',
   'basale·PAL':'BMR·PAL',
+  /* numeri onesti (06/12/2026): le stime dette stime, con la loro forbice */
+  'stima':'estimate', 'stima della bilancia':'scale estimate',
   'Salva misure nello Storico':'Save measurements to History',
   /* calorie bruciate (09g-calorie.js) e campioni del bracciale (09f-bracciale.js), 27/11/2026 */
   'Calorie bruciate':'Calories burned', 'stima, kcal al giorno':'estimate, kcal per day', 'Media al giorno':'Daily average',
   'giorni col bracciale portato':'days with the band worn', 'giorno col bracciale portato':'day with the band worn', 'servono giorni interi col bracciale':'needs whole days with the band',
-  'Livello di attività misurato':'Measured activity level', 'nel profilo':'in the profile', 'Usa':'Use', 'Dieta del periodo':'Diet of the period',
+  'Livello di attività stimato':'Estimated activity level', 'nel profilo':'in the profile', 'Usa':'Use', 'Dieta del periodo':'Diet of the period',
   'bilancio medio':'average balance', 'nessun periodo alimentare in corso':'no diet period running', 'Ultimo giorno':'Last day', 'fino ad adesso':'so far',
   'Nessun giorno con i dati del bracciale in questo periodo.':'No day with band data in this period.',
   'bracciale portato poco: stima più bassa del vero':'band worn little: the estimate is lower than the truth',
@@ -751,8 +753,8 @@ const EN={
   'sopra':'above', 'sotto':'below', '2,3–3,1 g per kg di massa magra':'2.3–3.1 g per kg of lean mass', '1,6–2,2 g per kg di peso':'1.6–2.2 g per kg of body weight',
   'Sotto il metabolismo a riposo: meglio un ritmo più lento.':'Below resting metabolism: a slower pace is better.',
   'Servono il peso e le calorie bruciate dal bracciale (almeno 4 giorni interi) o, nel tab Corpo, metabolismo basale e livello di attività.':'It needs the weight and the calories burned from the band (at least 4 whole days) or, in the Body tab, basal metabolism and activity level.',
-  'Stima calcolata dal TMS dai campioni del bracciale, dal sonno, dalle sedute e dalle misure di ogni giorno: metabolismo a riposo (Cunningham con la massa magra, se no Mifflin-St Jeor), vita quotidiana coi fattori della FAO, passi al minuto (CADENCE-Adults), battito oltre l’attività moderata (Keytel), pesi coi MET del Compendium secondo la fatica (i MET moltiplicati per il metabolismo a riposo della persona), digestione dai macronutrienti della dieta del periodo nei giorni in cui è nota, se no 10 %. Il livello di attività misurato è il totale diviso il metabolismo a riposo, sui giorni interi col bracciale portato. Le barre chiare sono giorni col bracciale portato poco.':
-    'Estimate computed by TMS from the band samples, sleep, sessions and each day’s body measurements: resting metabolism (Cunningham with lean mass, otherwise Mifflin-St Jeor), daily living with the FAO factors, steps per minute (CADENCE-Adults), heart rate above moderate activity (Keytel), weights with Compendium METs by effort, digestion from the macronutrients of the period’s diet on days when it is known, otherwise 10 %. The measured activity level is the total divided by resting metabolism, over whole days with the band worn. Light bars are days with the band worn little.',
+  'Stima calcolata dal TMS dai campioni del bracciale, dal sonno, dalle sedute e dalle misure di ogni giorno: metabolismo a riposo (Cunningham con la massa magra, se no Mifflin-St Jeor), vita quotidiana coi fattori della FAO, passi al minuto (CADENCE-Adults), battito oltre l’attività moderata (Keytel), pesi coi MET del Compendium secondo la fatica (i MET moltiplicati per il metabolismo a riposo della persona), digestione dai macronutrienti della dieta del periodo nei giorni in cui è nota, se no 10 %. Il livello di attività stimato è il totale diviso il metabolismo a riposo, sui giorni interi col bracciale portato. Come ogni stima delle calorie può sbagliare di circa il 15 %, in più o in meno. Le barre chiare sono giorni col bracciale portato poco.':
+    'Estimate computed by TMS from the band samples, sleep, sessions and each day’s body measurements: resting metabolism (Cunningham with lean mass, otherwise Mifflin-St Jeor), daily living with the FAO factors, steps per minute (CADENCE-Adults), heart rate above moderate activity (Keytel), weights with Compendium METs by effort, digestion from the macronutrients of the period’s diet on days when it is known, otherwise 10 %. The estimated activity level is the total divided by resting metabolism, over whole days with the band worn. Like any calorie estimate it can be off by about 15 %, either way. Light bars are days with the band worn little.',
   'Sonno, fasi, punteggio e battito a riposo sono quelli del bracciale; le medie del giorno (HRV, SpO2, stress, pelle, respirazione) il TMS le calcola dai campioni del bracciale ogni volta che le mostra. Il TMS non dà un voto al recupero. «Il suo solito» è la media ± 1,5 deviazioni standard dei 30 giorni prima dell’ultimo dato (la fascia verde nei grafici); servono almeno 7 giorni. La temperatura della pelle si legge come scarto dal suo solito.':
     'Sleep, stages, score and resting heart rate are the band’s own; the daily averages (HRV, SpO2, stress, skin, breathing) TMS computes from the band samples every time it shows them. TMS gives no recovery grade. “Their usual” is the mean ± 1.5 standard deviations of the 30 days before the latest data (the green band in the charts); it needs at least 7 days. Skin temperature reads as the gap from their usual.',
   'Arriva dalla bilancia':'Comes from the scale',
@@ -1176,7 +1178,7 @@ const EN={
   'Profilo & composizione corporea':'Profile & body composition',
   'Età':'Age',
   'Andamento peso':'Weight trend',
-  'Il <b>BMI</b> mette in rapporto peso e altezza; <b>massa magra/grassa</b> e <b>fabbisogno calorico</b> orientano l\'alimentazione.':'The <b>BMI</b> relates weight and height; <b>lean/fat mass</b> and <b>calorie needs</b> guide nutrition.',
+  'Il <b>BMI</b> mette in rapporto peso e altezza; <b>massa magra/grassa</b> e <b>fabbisogno calorico</b> sono stime che orientano l\'alimentazione, non esami clinici.':'The <b>BMI</b> relates weight and height; <b>lean/fat mass</b> and <b>calorie needs</b> are estimates that guide nutrition, not clinical tests.',
   '(caricamento foto…)':'(loading photo…)',
   'Foto progressi — prima / dopo':'Progress photos — before / after',
   'Carico (TL) ultima scheda':'Load (TL) last program',
@@ -1477,7 +1479,7 @@ const EN={
   'battito a riposo':'resting heart rate', 'temperatura della pelle':'skin temperature', 'respirazione':'breathing', 'sul suo solito':'from their usual',
   'Senza':'Without', 'il bracciale non l’ha mandato o manca la storia di 7 giorni.':'the band did not send it or the 7-day history is missing.',
   'Possibile inizio di malattia':'Possible start of an illness', 'possibile malattia':'possible illness',
-  'Non è una diagnosi: sono segnali del bracciale fuori dal suo solito tutti insieme. Meglio sentire il cliente prima di un allenamento duro.':'It is not a diagnosis: these are band signals all outside their usual at once. Better check with the client before a hard session.',
+  'Non è una diagnosi e il TMS non è un dispositivo medico: sono segnali del bracciale fuori dal suo solito tutti insieme. Meglio sentire il cliente prima di un allenamento duro; se sta male, che senta il medico.':'It is not a diagnosis and TMS is not a medical device: these are band signals all outside their usual at once. Better check with the client before a hard session; if they feel ill, they should see a doctor.',
   /* ── C17: bisogno e debito di sonno (09i-sonno-bisogno.js) e bisogno personale nei parametri ── */
   'bisogno':'need', 'scritto dal coach':'written by the coach', 'per l’età':'for the age', 'adulti, senza data di nascita':'adults, no date of birth',
   'debito degli ultimi 7 giorni':'debt over the last 7 days', 'nessun debito negli ultimi 7 giorni':'no debt over the last 7 days', 'notte':'night', 'notti':'nights',
@@ -1581,7 +1583,7 @@ const EN={
   "Rapporto dell’ultima":"Latest report",
   "1–4: braccia e gambe, nell'ordine in cui le manda la bilancia.":"1–4: arms and legs, in the order the scale sends them.",
   "In questa pesata la bilancia ha misurato solo il peso (maniglie non tenute o scheda senza altezza ed età): la composizione non c'è.":"In this weigh-in the scale measured only the weight (handles not held, or a program without height and age): there is no body composition.",
-  "Stima per bioimpedenza con bilancia a 8 elettrodi, formula WLA25 come ricostruita dal progetto openScale: utile per l'andamento più che come misura assoluta, cambia con l'acqua bevuta, i pasti e l'ora. Fasce: BMI dell'OMS; grasso di Gallagher e coll., Am J Clin Nutr 2000;72:694–701.":"Bioimpedance estimate with an 8-electrode scale, WLA25 formula as reconstructed by the openScale project: useful for the trend rather than as an absolute measure, it changes with water intake, meals and time of day. Ranges: BMI from the WHO; fat from Gallagher et al., Am J Clin Nutr 2000;72:694–701.",
+  "Stima per bioimpedenza con bilancia a 8 elettrodi, formula WLA25 come ricostruita dal progetto openScale: non è un esame clinico; utile per l'andamento più che come misura assoluta (il grasso può scostarsi di circa 4 punti dal vero), cambia con l'acqua bevuta, i pasti e l'ora. Fasce: BMI dell'OMS; grasso di Gallagher e coll., Am J Clin Nutr 2000;72:694–701.":"Bioimpedance estimate with an 8-electrode scale, WLA25 formula as reconstructed by the openScale project: not a clinical test; useful for the trend rather than as an absolute measure (fat can be about 4 points off the true value), it changes with water intake, meals and time of day. Ranges: BMI from the WHO; fat from Gallagher et al., Am J Clin Nutr 2000;72:694–701.",
   /* ── 🔗 telefono collegato (15c-telefono.js) ── */
   "manca il codice di collegamento":"the pairing code is missing",
   "foto nel tab Corpo":"photos in the Body tab",
@@ -1967,6 +1969,7 @@ const EN={
   "firmato il":"signed on",
   "versione":"version",
   "Accetto":"I accept",
+  "Fai scorrere il testo fino in fondo per poter accettare.":"Scroll the text to the end to be able to accept.", "Esci":"Exit",
   "Accetto e attivo":"I accept and activate",
   "Kit di benvenuto":"Welcome kit",
   "Kit di benvenuto per":"Welcome kit for",

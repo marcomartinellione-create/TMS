@@ -162,13 +162,15 @@ function kcBarre(righe){
   righe.forEach((r,i)=>{ if(!r.k) return; let acc=0, s='';
     KC_PARTI.forEach(([k,,col])=>{ const v=r.k[k]; if(!(v>0)) return; const y1=Y(acc+v), y0=Y(acc);
       s+=`<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,y0-y1).toFixed(1)}" fill="${col}"${r.k.copertura<KC_COPERTURA? ' opacity=".45"' : ''}/>`; acc+=v; });
-    const tip=giornoPesata(r.d)+' · '+nf(r.k.tot,0)+' kcal'+KC_PARTI.map(([k,nome])=>' · '+t(nome)+' '+nf(r.k[k],0)+(k==='dig'? ' ('+t(r.k.digDa==='dieta'? 'dalla dieta' : '10 %')+')' : '')).join('')+
+    const tip=giornoPesata(r.d)+' · '+nfKcal(r.k.tot)+' kcal'+KC_PARTI.map(([k,nome])=>' · '+t(nome)+' '+nf(Math.round(r.k[k]/10)*10,0)+(k==='dig'? ' ('+t(r.k.digDa==='dieta'? 'dalla dieta' : '10 %')+')' : '')).join('')+
       (r.k.completo? '' : ' · '+t('fino ad adesso'))+(r.k.copertura<KC_COPERTURA? ' · '+t('bracciale portato poco: stima più bassa del vero') : '');
     g+=`<g class="recu-barra"><title>${esc(tip)}</title>${s}</g>`; });
   g+=grafEtichX(righe.map(r=>recEtich(r.d)), cx, W, FS, Math.ceil(n/8), H-8);
   const leg=`<div class="lat-leg">${KC_PARTI.map(([,nome,col])=>`<span><i style="background:${col}"></i>${esc(t(nome))}</span>`).join('')}</div>`;
   return `<svg class="recu-barre" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet"><line class="axis" x1="${P.l}" y1="${Y(0).toFixed(1)}" x2="${W-P.r}" y2="${Y(0).toFixed(1)}"/>${g}</svg>${leg}`; }
-/* il riquadro: barre del periodo, media, livello di attività misurato contro quello del profilo, confronto con la dieta */
+/* il riquadro: barre del periodo, media, livello di attività stimato contro quello del profilo, confronto con la dieta.
+   Numeri onesti (06/12/2026): kcal a 50 e la forbice sotto la media, livello di attività a un decimale («Usa» mette nel
+   profilo lo stesso numero che si vede); la dieta del periodo è un piano, non una stima, e resta com'è */
 function htmlCalorie(date){
   const righe=date.map(d=>({d:d, k:brMinuti(d)? kcGiorno(d) : null}));
   if(!righe.some(r=>r.k)) return '';
@@ -179,16 +181,16 @@ function htmlCalorie(date){
   const per=periodiPerSettimana(), w=isoWeek(new Date()), dieta=(per[schedaCode(w.anno,w.sett)]||{}).kcal||0;
   const ur=righe.filter(r=>r.k).pop(), ultimo=ur.k;
   const tess=(nome,val,unita,sub)=>`<div class="card"><div class="card__k">${nome}</div><div class="card__v">${val}${unita&&val!=='—'?`<small> ${unita}</small>`:''}</div><div class="card__sub">${sub||''}</div></div>`;
-  const usaPal=(pal!=null && Math.abs(pal-palProf)>=0.05)? ` <button class="btn btn--sm no-print" id="kc-usa-pal" data-pal="${pal.toFixed(2)}">${t('Usa')} ${nf(pal,2)}</button>` : '';
+  const pal1=pal!=null? Math.round(pal*10)/10 : null, usaPal=(pal1!=null && Math.abs(pal1-palProf)>=0.05)? ` <button class="btn btn--sm no-print" id="kc-usa-pal" data-pal="${pal1.toFixed(1)}">${t('Usa')} ${nf(pal1,1)}</button>` : '';
   return `<div class="chart-box recu-kcal"><h4>${t('Calorie bruciate')} <span class="muted">${t('stima, kcal al giorno')}</span>${spiegaBtn('br-calorie')}</h4>
     <div class="cards recu-cards">
-      ${tess(t('Media al giorno'), media!=null? nf(media,0) : '—', 'kcal', pieni.length? `${pieni.length} ${t(pieni.length===1? 'giorno col bracciale portato' : 'giorni col bracciale portato')}` : t('servono giorni interi col bracciale'))}
-      ${tess(t('Livello di attività misurato'), pal!=null? nf(pal,2) : '—', '', `${t('nel profilo')} ${palProf? nf(palProf,2) : '—'}${usaPal}`)}
-      ${tess(t('Dieta del periodo'), dieta? nf(dieta,0) : '—', dieta? 'kcal' : '', (dieta && media!=null)? `${t('bilancio medio')} ${dieta-media>=0?'+':'−'}${nf(Math.abs(dieta-media),0)} kcal` : t('nessun periodo alimentare in corso'))}
-      ${tess(t('Ultimo giorno'), nf(ultimo.tot,0), 'kcal', esc(giornoPesata(ur.d))+(ultimo.completo? '' : ' · '+t('fino ad adesso')))}
+      ${tess(t('Media al giorno'), nfKcal(media), 'kcal', pieni.length? `${forbiceKcal(media)} · ${pieni.length} ${t(pieni.length===1? 'giorno col bracciale portato' : 'giorni col bracciale portato')}` : t('servono giorni interi col bracciale'))}
+      ${tess(t('Livello di attività stimato'), pal1!=null? nf(pal1,1) : '—', '', `${t('nel profilo')} ${nfPalProf(palProf)}${usaPal}`)}
+      ${tess(t('Dieta del periodo'), dieta? nf(dieta,0) : '—', dieta? 'kcal' : '', (dieta && media!=null)? `${t('bilancio medio')} ${nfKcalDiff(dieta-media)} kcal` : t('nessun periodo alimentare in corso'))}
+      ${tess(t('Ultimo giorno'), nfKcal(ultimo.tot), 'kcal', esc(giornoPesata(ur.d))+(ultimo.completo? '' : ' · '+t('fino ad adesso')))}
     </div>
     ${kcBarre(righe)}
-    <div class="lat-nota">${t('Stima calcolata dal TMS dai campioni del bracciale, dal sonno, dalle sedute e dalle misure di ogni giorno: metabolismo a riposo (Cunningham con la massa magra, se no Mifflin-St Jeor), vita quotidiana coi fattori della FAO, passi al minuto (CADENCE-Adults), battito oltre l’attività moderata (Keytel), pesi coi MET del Compendium secondo la fatica (i MET moltiplicati per il metabolismo a riposo della persona), digestione dai macronutrienti della dieta del periodo nei giorni in cui è nota, se no 10 %. Il livello di attività misurato è il totale diviso il metabolismo a riposo, sui giorni interi col bracciale portato. Le barre chiare sono giorni col bracciale portato poco.')}</div>
+    <div class="lat-nota">${t('Stima calcolata dal TMS dai campioni del bracciale, dal sonno, dalle sedute e dalle misure di ogni giorno: metabolismo a riposo (Cunningham con la massa magra, se no Mifflin-St Jeor), vita quotidiana coi fattori della FAO, passi al minuto (CADENCE-Adults), battito oltre l’attività moderata (Keytel), pesi coi MET del Compendium secondo la fatica (i MET moltiplicati per il metabolismo a riposo della persona), digestione dai macronutrienti della dieta del periodo nei giorni in cui è nota, se no 10 %. Il livello di attività stimato è il totale diviso il metabolismo a riposo, sui giorni interi col bracciale portato. Come ogni stima delle calorie può sbagliare di circa il 15 %, in più o in meno. Le barre chiare sono giorni col bracciale portato poco.')}</div>
   </div>`; }
 function legaCalorie(){
   const b=document.getElementById('kc-usa-pal'); if(!b) return;

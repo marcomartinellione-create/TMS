@@ -79,5 +79,29 @@ function isoWeekMonday(anno,sett){ const jan4=new Date(Date.UTC(anno,0,4)); cons
 function schedaLabel(code){ code=+code||0; const anno=Math.floor(code/100), sett=code%100; if(!anno||sett<1||sett>53) return String(code).slice(2); const d=isoWeekMonday(anno,sett), p=n=>String(n).padStart(2,'0'); return p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+'/'+String(d.getUTCFullYear()).slice(2); }
 function nf(v,dec){ if(v===''||v==null||isNaN(v))return'—'; return (+v).toLocaleString('it-IT',{minimumFractionDigits:dec||0,maximumFractionDigits:dec||0}); }
 function nfk(v){ if(v===''||v==null||isNaN(v))return'—'; v=+v; if(Math.abs(v)>=1000) return (v/1000).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1})+'k'; return nf(v,0); }
+/* ════ NUMERI ONESTI (06/12/2026, soluzione B scelta da Marco) ════
+   Le stime si mostrano con la precisione che hanno, e sul PC con la loro forbice; tabelle e grafici restano puliti
+   (Marco: «fagli rimanere puliti e asciutti»). Si arrotonda SOLO quando si mostra: i calcoli restano a piena precisione
+   e non si salva niente (regola dei dati grezzi). Margini e fonti in Doc/coordinamento/NUMERI_ONESTI.md:
+   · metabolismo a riposo ±10 % (Frankenfield 2005: Mifflin-St Jeor entro il 10 % del misurato nell'82 % degli adulti);
+   · calorie bruciate e fabbisogno ±15 % (il metabolismo più l'attività, dove anche i dispositivi sbagliano di più:
+     O'Driscoll 2020); è una scelta prudente del TMS, non la cifra di un solo studio;
+   · grasso dalle impedenze ±4 punti (Sun 2003: 2,9–3,9 kg di errore sulla massa magra; Kyle 2001: 1,7 kg con apparecchi
+     da laboratorio; una bilancia di casa non fa meglio).
+   Calorie a 50, livello di attività a un decimale, grasso e masse dalla bilancia in numeri interi.
+   STESSE REGOLE sul telefono (stimaKcal in app-android/web/index.html, le prove lo controllano). */
+const STIMA_KCAL_PASSO=50, STIMA_ERR_KCAL=0.15, STIMA_ERR_GRASSO=4;   /* il ±10 % del metabolismo: forbiceKcal(v, 0.10) */
+function stimaKcal(v){ return (v===''||v==null||isNaN(v))? null : Math.round(Math.abs(+v)/STIMA_KCAL_PASSO)*STIMA_KCAL_PASSO*(+v<0? -1 : 1) || 0; }
+function nfKcal(v){ const r=stimaKcal(v); return r==null? '—' : nf(r,0); }
+/* forbice di una stima in kcal (err 0,15 di serie): «1.850–2.450» */
+function forbiceKcal(v,err){ if(!(+v>0)) return ''; const e=err==null? STIMA_ERR_KCAL : err; return nf(stimaKcal(v*(1-e)),0)+'–'+nf(stimaKcal(v*(1+e)),0); }
+/* grasso in punti interi (pct già in percento), ripulito dai decimali del calcolo: 0,145 × 100 = 14,4999… → 15 */
+function grassoIntero(pct){ return Math.round(Math.round(+pct*100)/100); }
+/* forbice del grasso attorno al numero intero che si mostra: «12–20 %» */
+function forbiceGrasso(pct){ if(!(+pct>0)) return ''; const c=grassoIntero(pct); return nf(Math.max(0,c-STIMA_ERR_GRASSO),0)+'–'+nf(c+STIMA_ERR_GRASSO,0)+' %'; }
+/* differenza fra due energie con una stima dentro (bilancio, surplus): segno e kcal a 50, «±0» sotto i 25 */
+function nfKcalDiff(d){ const r=stimaKcal(Math.abs(+d||0)); return (r===0? '±' : (+d>0? '+' : '−'))+nf(r,0); }
+/* livello di attività scritto nel profilo: come l'ha scritto il personal (1,55 resta 1,55) */
+function nfPalProf(v){ if(v===''||v==null||isNaN(v)||!+v) return '—'; return (+v).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:2}); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 

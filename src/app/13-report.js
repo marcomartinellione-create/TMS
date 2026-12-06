@@ -98,12 +98,12 @@ function renderReport(){
        <div class="card"><div class="card__k">${t('Altezza')}</div><div class="card__v">${nf(u.altezza,0)}<small> cm</small></div></div>
        <div class="card k--ember"><div class="card__k">${t('Peso')}</div><div class="card__v">${io.length?nf(io[io.length-1].peso,1):nf(u.peso,1)}<small> kg</small></div></div>
        <div class="card"><div class="card__k">BMI</div><div class="card__v">${nf(c.bmi,1)}</div><div class="card__sub">${c.bmi<18.5?t('sottopeso'):c.bmi<25?t('normopeso'):c.bmi<30?t('sovrappeso'):t('obesità')}</div></div>
-       <div class="card k--ok"><div class="card__k">${t('Massa magra')}</div><div class="card__v">${nf(c.magraKg,1)}<small> kg</small></div></div>
-       <div class="card k--danger"><div class="card__k">${t('Massa grassa')}</div><div class="card__v">${nf(c.grassaKg,1)}<small> kg</small></div><div class="card__sub">${nf((u.massa_grassa||0)*100,1)}%</div></div>
-       <div class="card k--violet"><div class="card__k">${t('Fabbisogno')}</div><div class="card__v">${nf(c.metab,0)}<small> kcal</small></div></div>
+       <div class="card k--ok"><div class="card__k">${t('Massa magra')}</div><div class="card__v">${nf(c.magraKg,0)}<small> kg</small></div><div class="card__sub">${u.massa_grassa>0? t('stima della bilancia') : ''}</div></div>
+       <div class="card k--danger"><div class="card__k">${t('Massa grassa')}</div><div class="card__v">${nf(c.grassaKg,0)}<small> kg</small></div><div class="card__sub">${nf(grassoIntero((u.massa_grassa||0)*100),0)} %${u.massa_grassa>0? ' · '+t('stima')+' '+forbiceGrasso(u.massa_grassa*100) : ''}</div></div>
+       <div class="card k--violet"><div class="card__k">${t('Fabbisogno')}</div><div class="card__v">${nfKcal(c.metab)}<small> kcal</small></div><div class="card__sub">${c.metab>0? t('stima')+' '+forbiceKcal(c.metab) : ''}</div></div>
      </div>
      ${io.length>1?`<div class="chart-box" style="margin-top:10px"><h4>${t('Andamento peso')}</h4>${lineChart([{name:t('Peso'),color:'var(--orange-b)',data:io.map(r=>({x:schedaLabel(r.scheda),y:+r.peso}))}],{h:105})}</div>`:''}
-     <p class="muted" style="font-size:12px">${t('Il <b>BMI</b> mette in rapporto peso e altezza; <b>massa magra/grassa</b> e <b>fabbisogno calorico</b> orientano l\'alimentazione.')}</p></div>`; }
+     <p class="muted" style="font-size:12px">${t('Il <b>BMI</b> mette in rapporto peso e altezza; <b>massa magra/grassa</b> e <b>fabbisogno calorico</b> sono stime che orientano l\'alimentazione, non esami clinici.')}</p></div>`; }
   if(R.foto){ const fp=(DOC.foto||[]).find(x=>x.file===R.fotoPrima), fd=(DOC.foto||[]).find(x=>x.file===R.fotoDopo);
     if(fp||fd){ const cell=(f,lab)=>{ if(!f) return `<div style="flex:1;text-align:center"><div style="font-weight:700;color:var(--ember-2)">${lab}</div><div class="muted" style="padding:16px">—</div></div>`;
         const du=fotoReportUri[f.file], pz=fotoPeso(f.data);

@@ -45,9 +45,9 @@ function renderCorpo(){
    <div class="cards">
      <div class="card k--ember"><div class="card__k">${t('Peso')}</div><div class="card__v">${nf(u.peso,1)}<small> kg</small></div></div>
      <div class="card"><div class="card__k">BMI</div><div class="card__v">${nf(c.bmi,1)}</div><div class="card__sub">${!c.bmi?'':c.bmi<18.5?t('sottopeso'):c.bmi<25?t('normopeso'):c.bmi<30?t('sovrappeso'):t('obesità')}</div></div>
-     <div class="card k--ok"><div class="card__k">${t('Massa magra')}</div><div class="card__v">${nf(c.magraKg,1)}<small> kg</small></div></div>
-     <div class="card k--danger"><div class="card__k">${t('Massa grassa')}</div><div class="card__v">${nf(c.grassaKg,1)}<small> kg</small></div><div class="card__sub">${nf((u.massa_grassa||0)*100,1)}%</div></div>
-     <div class="card k--violet"><div class="card__k">${t('Fabbisogno')}</div><div class="card__v">${nf(c.metab,0)}<small> kcal</small></div><div class="card__sub">${t('basale·PAL')}</div></div>
+     <div class="card k--ok"><div class="card__k">${t('Massa magra')}</div><div class="card__v">${nf(c.magraKg,0)}<small> kg</small></div><div class="card__sub">${u.massa_grassa>0? t('stima della bilancia') : ''}</div></div>
+     <div class="card k--danger"><div class="card__k">${t('Massa grassa')}</div><div class="card__v">${nf(c.grassaKg,0)}<small> kg</small></div><div class="card__sub">${nf(grassoIntero((u.massa_grassa||0)*100),0)} %${u.massa_grassa>0? ' · '+t('stima')+' '+forbiceGrasso(u.massa_grassa*100) : ''}</div></div>
+     <div class="card k--violet"><div class="card__k">${t('Fabbisogno')}</div><div class="card__v">${nfKcal(c.metab)}<small> kcal</small></div><div class="card__sub">${c.metab>0? t('stima')+' '+forbiceKcal(c.metab) : t('basale·PAL')}</div></div>
    </div>
    <div class="pag pag--corpo"><div class="pag__main">
        <div class="sec">${t('Dati corporei')}${bil?(blocco?`<button class="btn btn--sm no-print corpo-bil-btn" id="btn-sblocca-io">${ico('matita')}${t('Modifica a mano')}</button>`

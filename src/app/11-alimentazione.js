@@ -193,9 +193,9 @@ function pannelloPiano(fase){
   return `<div class="lat"><h4>${t('Energia')} <span class="muted">${t('piano contro fabbisogno')}</span>${spiegaBtn('energia')}</h4>
       <div class="lat-num"><span>${t('Piano')}</span><b>${nf(tot.kcal,0)} kcal</b></div>
       <div class="lat-barra"><span style="width:${(tot.kcal/scala*100).toFixed(1)}%;background:var(--orange)"></span></div>
-      ${fabb?`<div class="lat-num"><span>${t('Fabbisogno')}</span><b>${nf(fabb,0)} kcal</b></div>
+      ${fabb?`<div class="lat-num" title="${esc(t('stima')+' '+forbiceKcal(fabb)+' kcal')}"><span>${t('Fabbisogno')} <span class="muted">${t('stima')}</span></span><b>${nfKcal(fabb)} kcal</b></div>
       <div class="lat-barra"><span style="width:${(fabb/scala*100).toFixed(1)}%;background:var(--ink-4)"></span></div>
-      <div class="lat-num" style="margin-top:4px"><span>${d>=0?t('Surplus'):t('Deficit')}</span><b style="color:${Math.abs(d)<50?'var(--ok)':(d>0?'var(--orange)':'var(--violet)')}">${d>=0?'+':'−'}${nf(Math.abs(d),0)} kcal/${t('giorno')}</b></div>`
+      <div class="lat-num" style="margin-top:4px"><span>${d>=0?t('Surplus'):t('Deficit')}</span><b style="color:${Math.abs(d)<50?'var(--ok)':(d>0?'var(--orange)':'var(--violet)')}">${nfKcalDiff(d)} kcal/${t('giorno')}</b></div>`
       :`<div class="lat-nota">${t('Per il confronto col fabbisogno inserisci metabolismo basale e livello di attività nel tab Corpo.')}</div>`}</div>
     ${pannelloSuggerimento(fase, tot.kcal)}
     <div class="lat"><h4>${t('Macronutrienti')} <span class="muted">${t('quota dell’energia')}</span>${spiegaBtn('macro')}</h4>

@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.21.0 (2026-12-06). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.22.0 (2026-12-06). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -702,8 +702,8 @@ Due modi per registrare una seduta:
   ogni settimana ISO con le pesate lo Storico misure ha una riga {scheda, pesate:1} e i suoi
   valori sono la MEDIA della settimana calcolata quando si mostra: una pesata al giorno, la
   prima (la prima completa, se quel giorno ce n'è una con la composizione). In ogni riga BMI
-  (altezza del profilo), massa magra e fabbisogno (basale × livello di attività) si calcolano,
-  non si salvano. Se la settimana ha già una misura scritta a mano il TMS chiede una volta
+  (altezza del profilo), massa magra e fabbisogno (basale × livello di attività; nella tabella il
+  fabbisogno è a 50 kcal, senza forbice) si calcolano, non si salvano. Se la settimana ha già una misura scritta a mano il TMS chiede una volta
   sola («Sostituisci» / «Tienili»). I campi
   del tab Corpo prendono i valori dell'ultima pesata, se è la più recente. Con una pesata negli
   ultimi 60 giorni i campi che la bilancia misura (peso, grasso, muscolo, ossa, basale,
@@ -721,8 +721,8 @@ Due modi per registrare una seduta:
   BMI, grasso, viscerale, acqua, massa muscolare, muscolo scheletrico, ossa), tabella della
   composizione in kg e % del peso con la differenza dalla pesata precedente, BMI e grasso su
   fasce (BMI dell'OMS; grasso di Gallagher e coll. 2000 per sesso ed età), tipo di corpo (BMI ×
-  grasso), altri indicatori (viscerale, metabolismo basale, fabbisogno = basale × livello di
-  attività, sottocutaneo, età metabolica, battito), andamento di peso e grasso, misure grezze
+  grasso), altri indicatori (viscerale, metabolismo basale e fabbisogno = basale × livello di
+  attività, entrambi a 50 kcal, sottocutaneo, età metabolica, battito), andamento di peso e grasso, misure grezze
   della bilancia (tronco + 4 arti a 20 e 100 kHz) e le ultime medie settimanali dello Storico
   misure. Massa magra, acqua, proteine, muscolo scheletrico e sottocutaneo si ricavano dal
   grasso come fa FitDays. NON ci sono (calcoli interni di FitDays non pubblici): punteggio,
@@ -749,7 +749,9 @@ Due modi per registrare una seduta:
   dati o su quello prima; un valore che manca (non mandato o meno di 7 giorni di storia) non conta e
   l'avviso lo dice; con meno di due valori niente; solo se l'ultimo dato è di oggi, ieri o l'altro ieri.
   Mai una diagnosi («possibile», con le ragioni: «battito a riposo +7 bpm sul suo solito, …»); niente
-  notifiche. La ragione entra nel semaforo del Profilo (anche per i clienti non aperti, leggendo recupero e
+  notifiche. Sotto l'avviso c'è sempre scritto che non è una diagnosi e che il TMS non è un
+  dispositivo medico: meglio sentire il cliente prima di un allenamento duro, e se sta male il
+  medico. La ragione entra nel semaforo del Profilo (anche per i clienti non aperti, leggendo recupero e
   campioni del bracciale dell'ultimo mese) senza cambiarne il colore; sul telefono stesso avviso in cima
   a Salute, una riga nel menu e il pallino rosso accanto a «Salute». PALLINI DELLE NOTIFICHE del telefono (N1): accanto
   alle voci del menu e dentro le pagine sul punto che li causa; rosso importante (possibile malattia), blu da fare
@@ -797,9 +799,28 @@ Due modi per registrare una seduta:
   CADENCE-Adults 2019; battito oltre il 40 % della riserva cardiaca con Keytel 2005; sedute
   cardio col battito o coi MET del Compendium 2024, pesi coi MET del Compendium 3,5 / 5 / 6
   secondo la fatica RPE ≤ 5 / 6–7 / ≥ 8; digestione dalla dieta o 10 %, vedi sotto), la media, il LIVELLO DI
-  ATTIVITÀ MISURATO (totale / metabolismo a riposo sui giorni interi col bracciale portato,
-  pulsante «Usa» per metterlo nel profilo) e il bilancio con la dieta del periodo. È una
-  stima, non salvata. SPIEGAZIONI: ogni riquadro e grafico del Recupero ha il «?» (note
+  ATTIVITÀ STIMATO (totale / metabolismo a riposo sui giorni interi col bracciale portato,
+  con un decimale; il pulsante «Usa» mette nel profilo lo stesso numero che si vede; il valore
+  del profilo si mostra come è stato scritto, per esempio 1,55) e il bilancio con la dieta del
+  periodo. Media e ultimo giorno a 50 kcal, con sotto la media la forbice ±15 %; nel
+  suggerimento al passaggio sulle barre il totale è a 50 e le parti a 10. È una
+  stima, non salvata.
+  NUMERI ONESTI (06/12/2026): le stime si mostrano come stime, con la precisione che hanno. Tessere
+  del Corpo e del Report: massa magra e massa grassa in kg interi con sotto «stima della bilancia»;
+  sotto la massa grassa «16 % · stima 12–20 %» (forbice ±4 punti di grasso); fabbisogno a 50 kcal
+  con sotto «stima» e la forbice ±15 % (per esempio «stima 2.350–3.200»). Alimentazione › Energia:
+  fabbisogno a 50 kcal, forbice ±15 % passando sopra col mouse, surplus e deficit a 50 kcal («±0»
+  sotto le 25); suggerimento per la fase e riga «consumo dal peso» a 50 kcal. Rapporto della
+  composizione: metabolismo basale e fabbisogno a 50 kcal, nota in fondo (stima per bioimpedenza,
+  non un esame clinico, grasso fino a circa 4 punti dal vero); la tabella della composizione non
+  cambia. Telefono: calorie di oggi a 50 kcal (le quattro parti a 10), anche nel widget e nel
+  suggerimento della dieta; a fine pesata e in «Ultima pesata» il grasso in punti interi con «stima
+  della bilancia, non un esame clinico»; metabolismo basale a 50 kcal. MARGINI: metabolismo a
+  riposo ±10 % (Frankenfield 2005: Mifflin-St Jeor entro il 10 % del misurato nell'82 % degli
+  adulti); calorie bruciate e fabbisogno ±15 % (scelta prudente del TMS: metabolismo ±10 % più
+  l'attività, dove anche i dispositivi sbagliano di più, O'Driscoll 2020); grasso dalle impedenze
+  ±4 punti (Sun 2003, Kyle 2001). Si arrotonda solo quando si mostra: i calcoli restano a piena
+  precisione e non si salva niente. Grafici e tabelle restano puliti, senza forbici. SPIEGAZIONI: ogni riquadro e grafico del Recupero ha il «?» (note
   br-battito, br-fc-riposo, br-hrv, br-spo2, br-pelle, br-resp, br-stress, br-passi, br-sonno,
   br-calorie in 05d-spiegazioni-bracciale.js, inglese in 05e): cosa misura il bracciale, come
   si confronta col solito (le soglie del codice), come leggerlo, limiti e fonti verificate. Gli
@@ -828,7 +849,7 @@ Due modi per registrare una seduta:
   «Energia»): quante calorie mangiare per la fase del piano mostrato. Consumo di partenza:
   media delle calorie bruciate (kcGiorno) nei giorni interi col bracciale portato almeno
   l'80 % del tempo fra gli ultimi 14 (almeno 4), se no il fabbisogno del profilo (metabolismo
-  basale × livello di attività). CUT: −0,7 % del peso a settimana (intervallo 0,5-1 %, Helms
+  basale × livello di attività); consumo («Consumo stima») e calorie da mangiare si mostrano a 50 kcal. CUT: −0,7 % del peso a settimana (intervallo 0,5-1 %, Helms
   2014; 0,7 % conserva la massa magra meglio dell'1,4 %, Garthe 2011), deficit = peso × ritmo ×
   energia per kg / 7, con l'energia di un kg perso dal modello di Hall (la stessa del consumo dal
   peso, qui sotto: massa grassa di adesso, calo di una settimana; Marco 02/12: «Sì, anche lì»),
@@ -1029,8 +1050,14 @@ cancellate appena ricevute o dopo 30 giorni, database in Europa) e che l'autore 
 gestisce gli hub dei personal e non vede né riceve i dati dei clienti. Chi usa l'hub di un'altra persona (col suo
 codice d'invito) la ha come responsabile del trattamento per suo conto e serve un accordo scritto (art. 28 GDPR). Si salvano sul PC il giorno e la versione accettati (stato del
 collegamento, personal.condizioni); tornando indietro non si attiva niente. Chi era già personal le trova in
-Impostazioni › Telefono collegato con «Leggi e accetta» (non bloccano niente); accettate, la riga dice il giorno e la
+Impostazioni › Telefono collegato con «Leggi e accetta»; accettate, la riga dice il giorno e la
 versione e «Leggi» le riapre.
+CONDIZIONI ALL'AVVIO (solo TMS per PC, 06/12/2026, 15e-kit.js): al primo avvio, e quando esce una versione nuova delle
+condizioni, il TMS si apre con le condizioni d'uso a tutto schermo, sopra a tutto; la casella «Ho letto e accetto…» si
+accende solo dopo aver fatto scorrere il testo fino in fondo, poi si tocca «Accetto»; «Esci» chiude il programma; un tasto
+passa da italiano a inglese. Il giorno e la versione accettati restano su questo PC (localStorage tms-condizioni, nei
+backup con le altre impostazioni) e, se c'è già un personal attivo, vanno anche in personal.condizioni. Creare l'hub o
+attivarsi le fa accettare ancora una volta, con la casella dell'hub.
 KIT DI BENVENUTO: accanto al codice di un cliente collegato, «Kit di benvenuto» apre l'anteprima e «Scarica il PDF» fa
 Kit_benvenuto_<cliente>.pdf, cinque fogli A4 coi colori del giorno: (1) come si installa l'app, col QR di una pagina
 fissa del sito (https://marcomartinellione-create.github.io/TMS/APP/: su Android scarica l'ultimo APK letto da
@@ -1392,7 +1419,7 @@ del PC) o, senza grasso, Mifflin-St Jeor 1990; vita quotidiana coi multipli del 
 anche per sedute e pesi), dal battito oltre il 40 % della riserva cardiaca con
 l'equazione di Keytel 2005 e dalle sedute registrate col telefono (cardio col battito della fascia o coi MET del
 Compendium 2024, pesi coi MET del Compendium secondo la fatica RPE) più la digestione (10 % del totale); il PC fa lo
-stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); in cima, se c'è, l'AVVISO DI POSSIBILE MALATTIA (stessi
+stesso calcolo dai campioni (Corpo › Recupero, «Calorie bruciate»); calorie di oggi a 50 kcal (le quattro parti a 10), anche nel widget e nel suggerimento della dieta; a fine pesata e in «Ultima pesata» il grasso in punti interi con «stima della bilancia, non un esame clinico» e il metabolismo basale a 50 kcal; in cima, se c'è, l'AVVISO DI POSSIBILE MALATTIA, con «l'app non è un dispositivo medico … se stai male, senti il medico» (stessi
 calcoli del PC, malSegnale; la temperatura della pelle si tiene 32 giorni per il solito dei 30 giorni) e una riga nello spazio
 avvisi del menu che porta a Salute; lo STATO (si chiamava Recupero sul telefono; sul PC resta Corpo › Recupero) in sei riquadri (HRV, battito a riposo, SpO2, temperatura della pelle come scarto dal solito,
 respirazione, stress) col colore dello stato rispetto al SOLITO della persona (media e deviazione standard dei 14 giorni

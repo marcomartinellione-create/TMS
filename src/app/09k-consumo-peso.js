@@ -56,7 +56,7 @@ function consumoRiga(c){
   const a=t('consumo dal peso')+': ';
   if(c.manca==='pesate') return a+t('servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni');
   if(c.manca==='dieta') return a+t('servono')+' '+c.servono+' '+t('giorni su')+' '+c.giorni+' '+t('con la dieta segnata «seguita»')+' ('+t('finora')+' '+c.segnati+')';
-  return a+nf(c.kcal,0)+' kcal ('+c.segnati+' '+t('giorni segnati su')+' '+c.giorni+'; '+nf(Math.round(c.kcalKg/10)*10,0)+' '+t('kcal per kg')+(c.hall? '' : ', '+t('senza la massa grassa'))+')'; }
+  return a+nfKcal(c.kcal)+' kcal ('+c.segnati+' '+t('giorni segnati su')+' '+c.giorni+'; '+nf(Math.round(c.kcalKg/10)*10,0)+' '+t('kcal per kg')+(c.hall? '' : ', '+t('senza la massa grassa'))+')'; }
 /* il piano del periodo alimentare che copre un giorno (l'ultimo, come kcDietaDi), kcal arrotondate come quelle mandate al telefono */
 function consumoPianoDi(data){
   let p=null; (((DOC.alimentazione||{}).periodi)||[]).forEach(x=>{ if(x && x.dal && String(x.dal)<=data && data<=periodoFine(x) && (x.righe||[]).length) p=x; });

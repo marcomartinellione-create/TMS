@@ -4,7 +4,8 @@
    responsabile dei dati dei nuovi clienti e di notificarli, quindi ha un documento a parte dove si prende la
    responsabilità di informare i suoi nuovi clienti».
    Tre pezzi:
-   · CONDIZIONI D'USO del TMS, fra l'autore del programma e il personal: si accettano prima di creare l'hub o di attivarsi
+   · CONDIZIONI D'USO del TMS, fra l'autore del programma e il personal: si accettano al primo avvio (CONDIZIONI ALL'AVVIO,
+     più sotto: senza, il TMS non si usa), di nuovo prima di creare l'hub o di attivarsi
      (o dopo, da Impostazioni › Telefono collegato) e si salvano data e versione nello stato del collegamento
      (personal.condizioni = {versione, data}). Il personal è il TITOLARE dei dati dei suoi clienti e li informa lui.
      Versione 2 (06/12/2026, soluzione B, 15f-hub.js): l'hub sta sull'account Cloudflare del personal, Cloudflare è il SUO
@@ -62,7 +63,7 @@ function kitMinore(u){ if(!(u && u.nascita)) return true; const e=etaOf(u); retu
 /* ══ CONDIZIONI D'USO (personal ↔ autore del programma) ══ */
 const COND_TESTI={
   it:{titolo:'Condizioni d\'uso del TMS', versione:'Versione {v} del {data}',
-    intro:'Valgono fra te, il personal che usa questo TMS, e l\'autore del programma{autore}. Leggile prima di creare il tuo hub o di attivarti.',
+    intro:'Valgono fra te, il personal che usa questo TMS, e l\'autore del programma{autore}. Leggile e accettale prima di usare il TMS.',
     autoreVuoto:', cioè chi ti ha dato il TMS',
     sez:[
       {h:'Che cosa ricevi', p:'Il TMS per il PC e l\'app TMS Scheda per i tuoi clienti, così come sono, da usare per il tuo lavoro. L\'hub è il piccolo programma su internet che passa scheda, dieta, pesate, foto e gli altri dati fra il tuo PC e i telefoni dei tuoi clienti: gira sul TUO account Cloudflare, e lo crea e lo aggiorna il TMS.'},
@@ -88,7 +89,7 @@ const COND_TESTI={
     nota:'Accettando, il TMS salva su questo PC il giorno e la versione di queste condizioni.',
     check:'Ho letto e accetto le condizioni: l\'hub è sul mio account, e per i dati dei miei clienti il titolare sono io e li informo io.'},
   en:{titolo:'Terms of use of the TMS', versione:'Version {v} of {data}',
-    intro:'They apply between you, the trainer using this TMS, and the author of the software{autore}. Read them before creating your hub or activating.',
+    intro:'They apply between you, the trainer using this TMS, and the author of the software{autore}. Read and accept them before using the TMS.',
     autoreVuoto:', that is whoever gave you the TMS',
     sez:[
       {h:'What you get', p:'The TMS for the PC and the TMS Scheda app for your clients, as they are, to use for your work. The hub is the small internet program that passes program, diet, weigh-ins, photos and the other data between your PC and your clients\' phones: it runs on YOUR Cloudflare account, and the TMS creates and updates it.'},
@@ -144,6 +145,49 @@ function condModal(opz){
 }
 /* un personal già attivo (prima delle condizioni, o con una versione vecchia) le accetta dalle Impostazioni */
 function condSalva(c){ const p=telStato().personal; if(!p) return; p.condizioni=c||condNuove(); telSalva(); }
+
+/* ══ CONDIZIONI ALL'AVVIO (06/12/2026, Marco: «le condizioni d'uso devono essere lette e accettate per forza prima di
+   utilizzare l'app») ══
+   Al primo avvio, e quando esce una versione nuova delle condizioni, il TMS per PC si apre con le condizioni a tutto
+   schermo, sopra a tutto: «Accetto» si accende solo dopo aver fatto scorrere il testo fino in fondo e spuntato la casella;
+   l'altra strada è «Esci». È un riquadro suo (#cond-avvio, come il disclaimer), non il modal generico: un altro riquadro
+   aperto all'avvio (aggiornamento, avvisi) non lo può sostituire. L'accettazione si salva su questo PC in localStorage
+   'tms-condizioni' ({versione, data}, nei backup con le altre impostazioni) e, se c'è già un personal attivo senza le
+   condizioni in regola, anche in personal.condizioni come all'«Attiva». Creare l'hub o attivarsi le fa accettare ancora
+   una volta, con la casella dell'hub (15f-hub.js). */
+const COND_AVVIO_KEY='tms-condizioni';
+function condAvvioSalvate(){ try{ const c=JSON.parse(localStorage.getItem(COND_AVVIO_KEY)||'null'); return (c && +c.versione>0)? c : null; }catch(e){ return null; } }
+function condAvvioOk(){ const c=condAvvioSalvate(); return condInRegola() || !!(c && +c.versione>=COND_VERSIONE); }
+/* → true se il riquadro si è aperto; forza: lo apre anche con le condizioni già accettate (prove) */
+function condAvvio(forza){
+  if(!forza && condAvvioOk()) return false;
+  const T=COND_TESTI[kitL()], altra=LANG==='en'? 'it' : 'en', vecchio=document.getElementById('cond-avvio'); if(vecchio) vecchio.remove();
+  const ov=document.createElement('div'); ov.className='overlay cond-avvio'; ov.id='cond-avvio';
+  ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label', T.titolo);
+  ov.innerHTML=`<div class="overlay__logo"><span class="mk">${ico('sigillo')}</span><span class="br">Training Monitor System</span></div>
+    <div class="overlay__card cond-avvio__card">
+      <h2>${esc(T.titolo)}</h2>
+      ${condHtml()}
+      <div class="lat-nota" id="cond-avvio-scorri">${t('Fai scorrere il testo fino in fondo per poter accettare.')}</div>
+      <label class="optchk cond-check"><input type="checkbox" id="cond-avvio-ok" disabled> <span>${esc(T.check)}</span></label>
+      <div class="modal__actions"><button class="btn" id="cond-avvio-lingua">${altra==='en'? 'English' : 'Italiano'}</button>
+        <button class="btn" id="cond-avvio-esci">${t('Esci')}</button>
+        <button class="btn btn--gold" id="cond-avvio-accetta" disabled>${t('Accetto')}</button></div></div>`;
+  document.body.appendChild(ov);
+  const box=ov.querySelector('.cond-testo'), ck=ov.querySelector('#cond-avvio-ok'), b=ov.querySelector('#cond-avvio-accetta'), hint=ov.querySelector('#cond-avvio-scorri');
+  /* letto: il testo è arrivato in fondo (o ci sta tutto senza scorrere); una volta letto resta letto */
+  const letto=()=>{ if(!ck.disabled || !box) return; if(box.scrollTop+box.clientHeight>=box.scrollHeight-8){ ck.disabled=false; hint.hidden=true; } };
+  if(box) box.addEventListener('scroll', letto);
+  window.addEventListener('resize', letto); letto();
+  ck.onchange=()=>{ b.disabled=!ck.checked; };
+  b.onclick=()=>{ if(!ck.checked) return; const c=condNuove();
+    try{ localStorage.setItem(COND_AVVIO_KEY, JSON.stringify(c)); }catch(e){ logErrore('condizioni/avvio', e); }
+    try{ if(typeof telStato==='function' && telStato().personal && !condInRegola()) condSalva(c); }catch(e){ logErrore('condizioni/avvio', e); }
+    window.removeEventListener('resize', letto); ov.remove(); };
+  ov.querySelector('#cond-avvio-esci').onclick=()=>{ try{ window.close(); }catch(e){} };
+  ov.querySelector('#cond-avvio-lingua').onclick=()=>setLang(altra);
+  return true;
+}
 
 /* ══ KIT DI BENVENUTO DEL CLIENTE ══ */
 const KIT_TESTI={

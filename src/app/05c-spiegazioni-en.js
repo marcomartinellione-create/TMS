@@ -437,9 +437,10 @@ const SPIEG_EN={
      <div class="spf">Requirement = basal metabolic rate × PAL · Balance = Plan − Requirement<span class="spn">(2)</span></div>`],
    ['Worked example',`Basal 1,800 kcal × PAL 1.55 = 2,790 kcal; plan 2,500 kcal → <b>−290 kcal/day</b> (deficit).`],
    ['How to read it',`Bulk: moderate surplus (about +200/+400); cut: deficit (about −300/−500); maintenance: close to zero.`],
-   ['Limitations',`The requirement is an estimate (typical error ±10%); PAL is approximate. The real balance is verified with the weight trend (Analysis tab).`]],
+   ['Limitations',`The requirement is an estimate: the basal metabolism of the equations is within 10 % of the true value in about 8 people out of 10 (Frankenfield et al., 2005) and PAL is approximate. This is why TMS shows it rounded to 50 kcal, with the range of 15 % above and below in the Body card and when hovering with the mouse. The real balance is verified with the weight trend (Analysis tab).`]],
   b:['FAO/WHO/UNU (2004). <i>Human energy requirements</i>. FAO Food and Nutrition Technical Report Series 1. Rome: FAO.',
-     'Mifflin MD et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. <i>Am J Clin Nutr</i> 51(2):241–247.']},
+     'Mifflin MD et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. <i>Am J Clin Nutr</i> 51(2):241–247.',
+     'Frankenfield D, Roth-Yousey L, Compher C (2005). Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review. <i>J Am Diet Assoc</i> 105(5):775–789.']},
 
 'macro':{t:'Energy breakdown across macronutrients',
   dove:'Nutrition (side panel)',

@@ -142,6 +142,8 @@ function load(opts){
     virtualConsole: vc,
     beforeParse(window){
       if(opts.lang) window.localStorage.setItem('tms-lang', opts.lang);
+      /* condizioni d'uso già accettate all'avvio (15e-kit.js), se lo scenario non le sta provando */
+      if(!opts.condizioniDaAccettare) window.localStorage.setItem('tms-condizioni', JSON.stringify({ versione: 99, data: '2026-12-06T08:00:00.000Z' }));
       window.fetch = opts.fetch || (() => Promise.reject(new Error('offline')));
       if(opts.hub) window.TMS_HUB = opts.hub;   /* l'hub del TMS (finto, vedi makeHub) */
       if(!window.matchMedia) window.matchMedia = ()=>({matches:false,addListener(){},removeListener(){}});
@@ -1412,8 +1414,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
       ok(sw.eval('SCAN.prog') >= p1 && sw.eval('SCAN.fase') === 2, 'bilancia/analisi: la percentuale non torna mai indietro'); }
     sw.eval('BIL.ultima={peso:80.4, grasso:16.6, muscolo:62.1}; bilStato("fatto"); for(let i=0;i<30;i++) scanPasso();');
     ok(sw.eval('SCAN.fine') === true && sw.eval('SCAN.prog') === 100 && sd.getElementById('scan').classList.contains('fine') && /Analisi completata/.test(sd.getElementById('scan-tit').textContent)
-       && /16,6 %/.test(sd.getElementById('scan-ris').textContent) && sw.__suona === '' && !sw.eval('SCAN.audio') && !sw.eval('SCAN.synth'),
-       'bilancia/analisi: al risultato «Analisi completata», i valori, la musica si ferma');
+       && /17 %/.test(sd.getElementById('scan-ris').textContent) && !/16,6/.test(sd.getElementById('scan-ris').textContent) && /stima della bilancia, non un esame clinico/.test(sd.getElementById('scan-ris').textContent) && sw.__suona === '' && !sw.eval('SCAN.audio') && !sw.eval('SCAN.synth'),
+       'bilancia/analisi: al risultato «Analisi completata», i valori (grasso in punti interi, «stima della bilancia»), la musica si ferma');
     sd.getElementById('scan').click();
     ok(sd.getElementById('scan').hidden === true && sw.eval('SCAN.on') === false, 'bilancia/analisi: un tocco la chiude');
     sw.eval('BIL.liveStato=1; bilStato("misura"); bilStato("errore","spento");');
@@ -3419,8 +3421,8 @@ console.log('--- T12: bilancia nell\'app del telefono (PWA + trasporto finto) --
     ok(p && p.muscolo > 40 && p.acqua > 40 && p.bmr > 1000 && p.ossa > 2 && p.proteine > 10 && p.bmi > 20, 'risultato: anche muscolo, acqua, metabolismo, ossa, proteine e BMI'); }
   { const ack = B.scritti.find(x => x[1][3] === 0xB0 && x[1][4] === 0x05);
     ok(!!ack && ack[1][0] === 1, 'risultato confermato alla bilancia (B0 col suo numero di messaggio, il nostro contatore va avanti)'); }
-  ok(/Pesata salvata/.test(sd.getElementById('bil-stato').textContent) && sd.querySelectorAll('#bil-lista .bil-row').length === 1 && /15,8/.test(sd.getElementById('bil-ris').textContent),
-     'pagina: «Pesata salvata», ultima pesata coi valori e l\'elenco');
+  ok(/Pesata salvata/.test(sd.getElementById('bil-stato').textContent) && sd.querySelectorAll('#bil-lista .bil-row').length === 1 && /16 %/.test(sd.getElementById('bil-ris').textContent) && /stima della bilancia/.test(sd.getElementById('bil-ris').textContent),
+     'pagina: «Pesata salvata», ultima pesata coi valori (grasso in punti interi, «stima della bilancia») e l\'elenco');
   dati('ffb3', P1); dati('ffb3', P2); dati('ffb2', A2(5, 3, 72400)); await settle(40);
   ok(sw.eval('PESATE.length') === 1 && /Pesata salvata/.test(sd.getElementById('bil-stato').textContent), 'la bilancia che ripete il risultato non crea doppioni (e il messaggio resta)');
   ok(JSON.parse(sw.localStorage.getItem('tms-pesate-prova') || '[]').length === 1, 'pesata salvata sul telefono, nella memoria del profilo');
@@ -5187,8 +5189,10 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     const rb2 = d.getElementById('recupero-box');
     ok(rb2 && !rb2.hidden && rb2.querySelector('.recu-notte') && /23:18/.test(rb2.textContent) && /06:52/.test(rb2.textContent) && /82/.test(rb2.textContent) && /6\.?120/.test(rb2.textContent),
        'PC: Corpo › Recupero mostra l\'ultima notte (23:18 → 06:52, punteggio 82) e i passi calcolati dai campioni');
-    ok(rb2.querySelector('.recu-kcal') && /Calorie bruciate/.test(rb2.textContent) && rb2.querySelectorAll('.recu-kcal svg rect').length > 3 && /Livello di attività misurato/.test(rb2.textContent),
-       'PC: nel Recupero il riquadro «Calorie bruciate» (barre per giorno, media, livello di attività misurato, dieta)');
+    ok(rb2.querySelector('.recu-kcal') && /Calorie bruciate/.test(rb2.textContent) && rb2.querySelectorAll('.recu-kcal svg rect').length > 3 && /Livello di attività stimato/.test(rb2.textContent) && !/misurato/.test(rb2.querySelector('.recu-kcal').textContent) &&
+       [...rb2.querySelectorAll('.recu-kcal .card')].every(c => !/^Livello di attività/.test(c.querySelector('.card__k').textContent) || /^(\d,\d|—)$/.test(c.querySelector('.card__v').textContent.trim())) &&
+       [...rb2.querySelectorAll('.recu-kcal .card')].every(c => !/^(Media al giorno|Ultimo giorno)/.test(c.querySelector('.card__k').textContent) || /^(\d+\.)?\d*[05]0 kcal$|^— *$/.test(c.querySelector('.card__v').textContent.trim())),
+       'PC: nel Recupero il riquadro «Calorie bruciate» (barre per giorno, media e ultimo giorno a 50 kcal, livello di attività «stimato» a un decimale, dieta)');
     /* spiegazioni dei valori del bracciale (28/11/2026): un «?» per ogni valore, la nota si apre con le fonti */
     ok(rb2.querySelectorAll('.spieg-btn[data-spieg^="br-"]').length >= 11, 'PC: nel Recupero un «?» per ogni valore del bracciale (riquadri, notte, grafici, calorie): ' + rb2.querySelectorAll('.spieg-btn[data-spieg^="br-"]').length);
     rb2.querySelector('[data-spieg="br-hrv"]').click(); await settle(30);
@@ -6611,7 +6615,7 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
   E('corpoVistaImposta("recupero"); showTab("corpo")'); await settle(300);
   { const av = d.getElementById('malattia-avviso'), box = d.getElementById('recupero-box');
     ok(!!av && box.firstElementChild && box.querySelector('.recu-testa').nextElementSibling === av && /Possibile inizio di malattia/.test(av.textContent) &&
-       /battito a riposo \+7 bpm sul suo solito/.test(av.textContent) && /HRV −\d+ ms sul suo solito/.test(av.textContent) && /Non è una diagnosi/.test(av.textContent),
+       /battito a riposo \+7 bpm sul suo solito/.test(av.textContent) && /HRV −\d+ ms sul suo solito/.test(av.textContent) && /Non è una diagnosi/.test(av.textContent) && /non è un dispositivo medico/.test(av.textContent) && /senta il medico/.test(av.textContent),
        'Recupero: l\'avviso in cima (sopra le tessere) con le ragioni e «non è una diagnosi» → ' + (av ? av.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : '—'));
     av.querySelector('[data-spieg="br-malattia"]').click(); await settle(30);
     ok(/Avviso di possibile malattia/.test(d.getElementById('modal').textContent) && /Mishra/.test(d.getElementById('modal').textContent), 'l\'avviso ha il suo «?» con la nota e le fonti');
@@ -6741,10 +6745,10 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   /* il calcolo puro: l'esempio della nota */
   { const G = n => Array.from({ length: 28 }, (_, i) => ({ data: 'g' + i, kcal: 2200, v: i < n ? 'si' : '' }));
     const r = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(25)) + '))'));
-    ok(r.kcal === 2640 && r.hall === false && E('consumoRiga(' + J(r) + ')') === 'consumo dal peso: ' + E('nf(2640,0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(7700,0)') + ' kcal per kg, senza la massa grassa)',
-       'calcolo senza la massa grassa: piano da 2.200 kcal seguito 25 giorni su 28, peso −0,4 kg a settimana → 2.640 kcal (7.700 kcal per kg, e la riga lo dice)');
+    ok(r.kcal === 2640 && r.hall === false && E('consumoRiga(' + J(r) + ')') === 'consumo dal peso: ' + E('nf(2650,0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(7700,0)') + ' kcal per kg, senza la massa grassa)',
+       'calcolo senza la massa grassa: piano da 2.200 kcal seguito 25 giorni su 28, peso −0,4 kg a settimana → 2.640 kcal, mostrate a 50 (2.650; 7.700 kcal per kg, e la riga lo dice)');
     const h = JSON.parse(E('JSON.stringify(consumoDalPeso(-0.4,' + J(G(25)) + ',{peso:80, grasso:20}))'));
-    ok(h.hall === true && Math.abs(h.kcalKg - 6491.5) < 1 && h.kcal === 2570 && E('consumoRiga(' + J(h) + ')') === 'consumo dal peso: ' + E('nf(2570,0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(6490,0)') + ' kcal per kg)',
+    ok(h.hall === true && Math.abs(h.kcalKg - 6491.5) < 1 && h.kcal === 2570 && E('consumoRiga(' + J(h) + ')') === 'consumo dal peso: ' + E('nf(2550,0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(6490,0)') + ' kcal per kg)',
        'esempio della nota: 80 kg col 20 % di grasso, −0,4 kg a settimana → ' + (h.kcalKg && h.kcalKg.toFixed(0)) + ' kcal per kg (Hall 2008) e 2.570 kcal al giorno');
     ok(E('consumoDalPeso(-0.4,' + J(G(25)) + ',{peso:80, grasso:85}).hall') === false && E('consumoDalPeso(-0.4,' + J(G(25)) + ',{peso:80, grasso:null}).kcalKg') === 7700,
        'con un grasso fuori misura o assente niente modello di Hall: 7.700 kcal per kg'); }
@@ -6771,13 +6775,13 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   const pesoUlt = E('kcCorpoAl(pesoTendenzaCorpo().ritmo.ultima).peso'), kk = E('consumoKcalKg(' + pesoUlt + '*0.2,' + (-ritmo * 4) + ')');
   const atteso = Math.round((kPiano - ritmo / 7 * kk) / 10) * 10;
   const riga = d.querySelector('#panel-alimentazione .ds-peso'), testo = riga ? riga.textContent.replace(/\?\s*$/, '').trim() : '';
-  ok(kPiano > 1000 && kk > 6000 && kk < 7000 && testo === 'consumo dal peso: ' + E('nf(' + atteso + ',0)') + ' kcal (25 giorni segnati su 28; ' + E('nf(' + Math.round(kk / 10) * 10 + ',0)') + ' kcal per kg)',
+  ok(kPiano > 1000 && kk > 6000 && kk < 7000 && testo === 'consumo dal peso: ' + E('nfKcal(' + atteso + ')') + ' kcal (25 giorni segnati su 28; ' + E('nf(' + Math.round(kk / 10) * 10 + ',0)') + ' kcal per kg)',
      'Alimentazione › Suggerimento: «consumo dal peso: … kcal (25 giorni segnati su 28; … kcal per kg)», col grasso del profilo (20 % di ' + pesoUlt + ' kg; piano ' + kPiano + ' kcal, ritmo ' + (ritmo && ritmo.toFixed(2)) + ') → ' + testo);
   ok(!!riga.querySelector('[data-spieg="consumo-dal-peso"]') && d.querySelectorAll('#panel-alimentazione [data-ds-base]').length === 2 && d.querySelector('#panel-alimentazione [data-ds-base="stima"]').classList.contains('is-on'),
      'la riga ha il suo «?» e sotto la scelta «stimato / dal peso» (di serie lo stimato)');
   const consumoStimato = d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent;
   d.querySelector('#panel-alimentazione [data-ds-base="peso"]').click(); await settle(100);
-  ok(d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent === E('nf(' + atteso + ',0)') + ' kcal' && /dal peso e dalla dieta segnata/.test(d.querySelector('#panel-alimentazione .ds-box').textContent) &&
+  ok(d.querySelector('#panel-alimentazione .ds-box .lat-num b').textContent === E('nfKcal(' + atteso + ')') + ' kcal' && /dal peso e dalla dieta segnata/.test(d.querySelector('#panel-alimentazione .ds-box').textContent) &&
      d.querySelector('#panel-alimentazione [data-ds-base="peso"]').classList.contains('is-on'),
      'scelto «dal peso»: il suggerimento parte da quel consumo (prima ' + consumoStimato + ')');
   { const co = J(JSON.parse(await fsmem.readFile('TMS_Dati/rino/corpo.json'))) + (fsmem._files.get('TMS_Dati/rino/alimentazione.json') || '');
@@ -8697,6 +8701,86 @@ console.log('--- T26: G34 · leghe della corsa e del vogatore (PC e telefono) --
      T('!!SAL_INFO.it["record-voga"] && !!SAL_INFO.en["record-voga"]'), 'telefono: le scritte del vogatore in inglese e la nota «i» record-voga');
   ok(telErr.length === 0, 'telefono, leghe della corsa: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
   ok(errors.length === 0, 'PC, leghe della corsa: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  sub.window.close(); dom.window.close();
+}
+
+console.log("--- T27: numeri onesti (stime a 50 kcal, forbici, «stimato») e condizioni d'uso da accettare all'avvio ---");
+{
+  /* 06/12/2026, Marco: soluzione B dei «numeri onesti» («non rendere troppo confusionari grafici e tabelle») e «le condizioni
+     d'uso devono essere lette e accettate per forza prima di utilizzare l'app». Autosufficiente. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'eva', nome: 'Eva', creato: '2026-01-01' }], active: 'eva' }));
+  await fsmem.writeFile('TMS_Dati/eva/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/eva/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/eva/corpo.json', J({ dati_utente: { nome: 'Eva', sesso: 'F', nascita: '1990-01-01', peso: 80, altezza: 180, massa_grassa: 0.163, metab_basale: 1800, livello_attivita: 1.55, faseAlim: 'mant' } }));
+  await fsmem.writeFile('TMS_Dati/eva/alimentazione.json', J({ bulk: [], mant: [{ pasto: 'Pranzo', alimento: 'Fiocchi di avena', grammi: 300 }], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true, condizioniDaAccettare: true });
+  await settleConnect(dom, fsmem); await settle(200);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* ── condizioni all'avvio ── */
+  { const ov = d.getElementById('cond-avvio'), tx = ov ? ov.textContent : '';
+    ok(ov && ov.classList.contains('overlay') && !ov.classList.contains('hidden') && /Condizioni d'uso del TMS/.test(tx) && /il titolare del trattamento sei tu/.test(tx) &&
+       /prima di usare il TMS/.test(tx) && d.getElementById('cond-avvio-accetta').disabled && E('condAvvioSalvate()') === null,
+       'condizioni all\'avvio: al primo avvio il TMS si apre con le condizioni a tutto schermo, «Accetto» spento'); }
+  E('modal("<p id=\'sopra\'>x</p>")'); await settle(20);
+  ok(d.getElementById('cond-avvio') && d.getElementById('sopra'), 'condizioni all\'avvio: un altro riquadro aperto all\'avvio non le toglie (riquadro suo, non il modal generico)');
+  E('closeModal()');
+  /* bisogna far scorrere il testo fino in fondo: qui il testo è più alto della sua finestra */
+  E('Object.defineProperty(HTMLElement.prototype,"scrollHeight",{configurable:true,get:function(){ return this.classList.contains("cond-testo")? 1000 : 0; }});' +
+    'Object.defineProperty(HTMLElement.prototype,"clientHeight",{configurable:true,get:function(){ return this.classList.contains("cond-testo")? 300 : 0; }}); condAvvio(true)');
+  { const ck = d.getElementById('cond-avvio-ok'), box = d.querySelector('#cond-avvio .cond-testo');
+    ok(d.querySelectorAll('#cond-avvio').length === 1 && ck.disabled && !d.getElementById('cond-avvio-scorri').hidden && /fino in fondo/.test(d.getElementById('cond-avvio-scorri').textContent),
+       'condizioni all\'avvio: finché il testo non è arrivato in fondo la casella è spenta, con l\'invito a scorrere');
+    Object.defineProperty(box, 'scrollTop', { configurable: true, writable: true, value: 400 }); box.dispatchEvent(new w.Event('scroll'));
+    const aMeta = ck.disabled;
+    box.scrollTop = 700; box.dispatchEvent(new w.Event('scroll'));
+    ok(aMeta && !ck.disabled && d.getElementById('cond-avvio-scorri').hidden && d.getElementById('cond-avvio-accetta').disabled,
+       'condizioni all\'avvio: a metà testo ancora spenta, in fondo la casella si accende («Accetto» ancora spento)'); }
+  E('delete HTMLElement.prototype.scrollHeight; delete HTMLElement.prototype.clientHeight');
+  w.close = () => { w.__chiuso = true; }; d.getElementById('cond-avvio-esci').click(); await settle(10);
+  ok(w.__chiuso === true && d.getElementById('cond-avvio') && E('condAvvioSalvate()') === null, 'condizioni all\'avvio: «Esci» chiude il programma senza accettare');
+  d.getElementById('cond-avvio-ok').click(); await settle(10);
+  ok(!d.getElementById('cond-avvio-accetta').disabled, 'condizioni all\'avvio: spuntata la casella, «Accetto» si accende');
+  d.getElementById('cond-avvio-accetta').click(); await settle(20);
+  { const c = JSON.parse(E('JSON.stringify(condAvvioSalvate())'));
+    ok(!d.getElementById('cond-avvio') && c && c.versione === E('COND_VERSIONE') && /^\d{4}-\d{2}-\d{2}T/.test(c.data) && E('condAvvio()') === false && E('BK_IMPOSTAZIONI.includes("tms-condizioni")'),
+       'condizioni all\'avvio: accettate, il riquadro sparisce; giorno e versione restano su questo PC (e nei backup) e al prossimo avvio non si ripresentano'); }
+  E('localStorage.setItem("tms-condizioni", JSON.stringify({versione:COND_VERSIONE-1, data:"2026-01-01T00:00:00.000Z"}))');
+  ok(E('condAvvio()') === true && d.getElementById('cond-avvio'), 'condizioni all\'avvio: con una versione nuova delle condizioni si ripresentano');
+  E('telStato().personal={codice:""}'); d.getElementById('cond-avvio-ok').click(); d.getElementById('cond-avvio-accetta').click(); await settle(20);
+  ok(!d.getElementById('cond-avvio') && E('condInRegola()') && E('telStato().personal.condizioni.versione') === E('COND_VERSIONE'),
+     'condizioni all\'avvio: con un personal già attivo l\'accettazione va anche nelle sue condizioni, come all\'«Attiva»');
+  E('localStorage.removeItem("tms-condizioni")');
+  ok(E('condAvvio()') === false, 'condizioni all\'avvio: chi le ha già accettate all\'«Attiva» (versione in regola) non le rivede');
+  E('delete telStato().personal; telSalva()');
+  /* ── numeri onesti: la regola ── */
+  ok(E('stimaKcal(2143)') === 2150 && E('stimaKcal(2124)') === 2100 && E('stimaKcal(-37)') === -50 && E('stimaKcal(24)') === 0 && E('stimaKcal(null)') === null &&
+     E('nfKcal(2143)') === E('nf(2150,0)') && E('nfKcalDiff(20)') === '±0' && E('nfKcalDiff(-310)') === '−300' && E('nfKcalDiff(130)') === '+150' &&
+     E('forbiceKcal(2790)') === E('nf(2350,0)') + '–' + E('nf(3200,0)') && E('forbiceKcal(1712, 0.10)') === E('nf(1550,0)') + '–' + E('nf(1900,0)') && E('forbiceGrasso(16.3)') === '12–20 %' && E('forbiceGrasso(2)') === '0–6 %' && E('grassoIntero(0.145*100)') === 15 && E('forbiceGrasso(0.145*100)') === '11–19 %' &&
+     E('nfPalProf(1.55)') === '1,55' && E('nfPalProf(1.6)') === '1,6' && E('nfPalProf(0)') === '—',
+     'numeri onesti: kcal a 50, differenze col segno («±0» sotto i 25), forbici del 15 % (calorie) e del 10 % (metabolismo), grasso ±4 punti, livello di attività del profilo come scritto');
+  /* ── Corpo: tessere con la precisione giusta e la forbice, una riga piccola sola ── */
+  E('corpoVistaImposta("misure"); showTab("corpo")'); await settle(300);
+  { const cards = [...d.querySelectorAll('#panel-corpo > .cards .card')].map(c => [...c.children].map(x => x.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+    const f = k => cards.find(x => x.startsWith(k)) || '';
+    ok(f('Massa magra') === 'Massa magra | 67 kg | stima della bilancia' && f('Massa grassa') === 'Massa grassa | 13 kg | 16 % · stima 12–20 %' &&
+       f('Fabbisogno') === 'Fabbisogno | ' + E('nf(2800,0)') + ' kcal | stima ' + E('forbiceKcal(2790)'),
+       'Corpo: masse in kg interi («stima della bilancia»), grasso 16 % con la forbice 12–20 %, fabbisogno 2.800 kcal (non 2.790) con la forbice → ' + J(cards.slice(2))); }
+  /* ── Alimentazione: fabbisogno «stima» a 50 kcal, la forbice passandoci sopra ── */
+  E('showTab("alimentazione")'); await settle(300);
+  { const r = [...d.querySelectorAll('.lat-num')].find(x => /^Fabbisogno/.test(x.textContent.trim()));
+    ok(r && /Fabbisogno stima/.test(r.textContent.replace(/\s+/g, ' ')) && r.querySelector('b').textContent === E('nf(2800,0)') + ' kcal' && (r.getAttribute('title') || '') === 'stima ' + E('forbiceKcal(2790)') + ' kcal',
+       'Alimentazione: «Fabbisogno stima 2.800 kcal», la forbice nel suggerimento al passaggio del mouse → ' + (r ? r.textContent.replace(/\s+/g, ' ').trim() + ' | ' + r.getAttribute('title') : '—')); }
+  /* ── telefono: la stessa regola ── */
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.scrollTo = () => {}; } });
+  await settle(200);
+  { const vals = [0, 24, 25, 1712, 2143, 2124, 2790.4, 3208.5, -37, 8000];
+    const pc = J(vals.map(v => E('stimaKcal(' + v + ')'))), tel = J(vals.map(v => sub.window.eval('stimaKcal(' + v + ')')));
+    ok(pc === tel && sub.window.eval('salKcal(2143)') === '2.150' && sub.window.eval('salK10(1712.4)') === '1.710',
+       'telefono: le calorie stimate arrotondate come sul PC (' + pc + ' / ' + tel + ')'); }
+  ok(errors.length === 0, 'numeri onesti e condizioni all\'avvio: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   sub.window.close(); dom.window.close();
 }
 

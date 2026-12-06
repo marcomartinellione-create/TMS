@@ -162,7 +162,7 @@ function htmlRapportoCorpo(p){
   const imp=c.imp, okImp=imp&&imp.length===10;
   /* le ultime 6 settimane dello Storico misure fino a quella della pesata (medie fatte dal TMS) */
   const codeP=settimanaPesata(p), sett=(DOC.storico_io||[]).filter(r=>r&&(+r.scheda)<=codeP).slice(-3).reverse();
-  const ind=[['Grasso viscerale',N(c.visc,0),t('indice')],['Metabolismo basale',N(c.bmr,0),'kcal'],['Fabbisogno (basale × attività)',N(c.fabbisogno,0),'kcal'],
+  const ind=[['Grasso viscerale',N(c.visc,0),t('indice')],['Metabolismo basale',nfKcal(c.bmr),'kcal'],['Fabbisogno (basale × attività)',nfKcal(c.fabbisogno),'kcal'],
     ['Grasso sottocutaneo',N(c.sottocutaneo,1),'%'],['Età metabolica',N(c.etaMet,0),eta?t('anni')+' ('+t('anagrafica')+' '+eta+')':t('anni')],['Battito',N(c.bpm,0),'bpm']]
     .filter(x=>x[1]!=='—');
   const dataStr=(()=>{ try{ return new Date(p.data+'T12:00:00').toLocaleDateString(LANG==='en'?'en-GB':'it-IT',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(e){ return p.data; } })();
@@ -199,7 +199,7 @@ function htmlRapportoCorpo(p){
   <table class="comp-tab comp-sett"><thead><tr><th>${t('Settimana del')}</th><th>${t('Peso')} kg</th><th>${t('Grasso')} %</th><th>${t('Massa muscolare')} kg</th><th>${t('Acqua')} %</th><th>${t('Metabolismo basale')}</th><th>${t('N. pesate')}</th></tr></thead>
     <tbody>${sett.map(r=>`<tr${(+r.scheda)===codeP?' class="comp-qui"':''}><td>${esc(schedaLabel(r.scheda))}</td><td class="num">${N(+r.peso||null,1)}</td><td class="num">${(+r.massa_grassa)?nf(r.massa_grassa*100,1):'—'}</td><td class="num">${N(+r.massa_muscolare||null,1)}</td><td class="num">${r.acqua!==''&&r.acqua!=null?nf(r.acqua,1):'—'}</td><td class="num">${N(+r.metab_basale||null,0)}</td><td class="num">${+r.n_pesate>0?r.n_pesate:t('a mano')}</td></tr>`).join('')}</tbody></table>`:''}
   ${c.grasso==null?`<div class="callout callout--info" style="margin-top:3mm"><div>${t('In questa pesata la bilancia ha misurato solo il peso (maniglie non tenute o scheda senza altezza ed età): la composizione non c\'è.')}</div></div>`:''}
-  <div class="comp-nota">${t('Stima per bioimpedenza con bilancia a 8 elettrodi, formula WLA25 come ricostruita dal progetto openScale: utile per l\'andamento più che come misura assoluta, cambia con l\'acqua bevuta, i pasti e l\'ora. Fasce: BMI dell\'OMS; grasso di Gallagher e coll., Am J Clin Nutr 2000;72:694–701.')} · TMS ${esc(APP_VERSION)}</div>
+  <div class="comp-nota">${t('Stima per bioimpedenza con bilancia a 8 elettrodi, formula WLA25 come ricostruita dal progetto openScale: non è un esame clinico; utile per l\'andamento più che come misura assoluta (il grasso può scostarsi di circa 4 punti dal vero), cambia con l\'acqua bevuta, i pasti e l\'ora. Fasce: BMI dell\'OMS; grasso di Gallagher e coll., Am J Clin Nutr 2000;72:694–701.')} · TMS ${esc(APP_VERSION)}</div>
 </div>`;
 }
 /* anteprima in un riquadro, con «Scarica PDF» */

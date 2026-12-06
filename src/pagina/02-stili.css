@@ -545,6 +545,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar{display:none}
 .cond-testo ol{padding-left:18px; margin:6px 0} .cond-testo ol > li{margin:0 0 7px} .cond-testo ul{margin:3px 0 0; padding-left:16px}
 .cond-check{display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin:10px 0 2px; font-size:13px; color:var(--ink)}
 .cond-check input{width:auto; flex:0 0 auto; margin-top:2px}
+/* condizioni all'avvio (15e-kit.js): lo stesso riquadro del disclaimer, più largo per il testo, sopra a tutto */
+.overlay.cond-avvio{z-index:10002}
+.overlay__card.cond-avvio__card{max-width:720px; text-align:left; padding:24px 28px}
+.overlay__card.cond-avvio__card h2{text-align:center}
+.overlay__card.cond-avvio__card .cond-testo p{margin:0 0 8px; text-align:left}
 /* Profilo › Modifica parametri (06/12/2026): le voci a gruppi coi titoli delle Impostazioni, su due colonne quando c'è posto */
 .modal:has(.anag){max-width:880px}
 .modal h3 .anag-chi{font-family:var(--font-body); font-size:14px; font-weight:400; color:var(--ink-3); margin-left:4px}

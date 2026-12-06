@@ -91,6 +91,7 @@ async function init(){
     const disc=document.getElementById('disclaimer');
     if(disc){ if(!read) disc.classList.remove('hidden');
       const ok=document.getElementById('disc-ok'); if(ok) ok.onclick=()=>{ if(document.getElementById('disc-read').checked){ try{localStorage.setItem('tms-disc-read','1');}catch(e){} } disc.classList.add('hidden'); }; } }
+  condAvvio();   /* condizioni d'uso da leggere e accettare prima di usare il TMS (15e-kit.js), sopra al disclaimer */
   /* 📕 Guida e 🐞 Segnala stanno in ⚙ Impostazioni (13e-impostazioni.js) */
   { const dc=document.getElementById('dieta-ov-chiudi'); if(dc) dc.onclick=chiudiStampaDieta; }
   aggiornaTabProfilo();

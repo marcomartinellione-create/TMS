@@ -62,7 +62,8 @@ function dsCarica(){
     if(curTab==='alimentazione') renderAlimentazione(); })
     .catch(e=>logErrore('dieta/campioni', e)); }
 const dsKg=x=>(x>0? '+' : x<0? '−' : '±')+nf(Math.abs(x), 1);
-/* il riquadro accanto al piano: da mangiare, ritmo, proteine e grassi, e quanto si scosta il piano */
+/* il riquadro accanto al piano: da mangiare, ritmo, proteine e grassi, e quanto si scosta il piano.
+   Numeri onesti (06/12/2026): consumo e calorie da mangiare si mostrano a 50 kcal (nfKcal), come sul telefono */
 function pannelloSuggerimento(fase, kcPiano){
   const cp=consumoProfilo(), s=dsPerProfilo(fase, cp), tit=`${t('Suggerimento per la fase')} <span class="muted">${esc(t(FASE_LAB[fase]||fase))}</span>${spiegaBtn('dieta-suggerita')}`;
   /* E21: la riga del consumo dal peso e, quando c'è, la scelta di quale consumo usare */
@@ -75,13 +76,13 @@ function pannelloSuggerimento(fase, kcPiano){
       (s.fase==='cut'? ` (${nf(Math.round(s.kcalKg/10)*10,0)} ${t('kcal per kg')}${s.hall? '' : ', '+t('senza la massa grassa')})` : '');
   let conf='';
   if(kcPiano>0){ const d=kcPiano-s.kcal, dentro=kcPiano>=s.min-25 && kcPiano<=s.max+25;
-    conf=`<div class="lat-num ds-piano"><span>${t('Il piano')}</span><b style="color:${dentro? 'var(--ok)' : (d>0? 'var(--orange)' : 'var(--violet)')}">${dentro? t('dentro il suggerimento') : `${nf(Math.abs(d),0)} kcal ${d>0? t('sopra') : t('sotto')}`}</b></div>`; }
+    conf=`<div class="lat-num ds-piano"><span>${t('Il piano')}</span><b style="color:${dentro? 'var(--ok)' : (d>0? 'var(--orange)' : 'var(--violet)')}">${dentro? t('dentro il suggerimento') : `${nfKcal(Math.abs(d))} kcal ${d>0? t('sopra') : t('sotto')}`}</b></div>`; }
   return `<div class="lat ds-box"><h4>${tit}</h4>
-    <div class="lat-num"><span>${t('Consumo')}</span><b>${nf(s.consumo,0)} kcal</b></div>
+    <div class="lat-num"><span>${t('Consumo')} <span class="muted">${t('stima')}</span></span><b>${nfKcal(s.consumo)} kcal</b></div>
     <div class="lat-nota">${s.fonte==='bracciale'? `${t('media di')} ${s.giorni} ${t('giorni interi col bracciale')}` : s.fonte==='peso'? t('dal peso e dalla dieta segnata «seguita» (scelto qui sotto)') : t('dal fabbisogno del profilo (metabolismo basale × livello di attività)')}</div>
     ${rigaPeso}
-    <div class="lat-num ds-kcal"><span>${t('Da mangiare')}</span><b>≈ ${nf(s.kcal,0)} kcal</b></div>
-    <div class="lat-nota">${s.min!==s.max? `${nf(s.min,0)}–${nf(s.max,0)} kcal · ` : ''}${ritmo}</div>
+    <div class="lat-num ds-kcal"><span>${t('Da mangiare')}</span><b>≈ ${nfKcal(s.kcal)} kcal</b></div>
+    <div class="lat-nota">${s.min!==s.max? `${nfKcal(s.min)}–${nfKcal(s.max)} kcal · ` : ''}${ritmo}</div>
     <div class="lat-num"><span>${t('Proteine')}</span><b>${nf(s.prot[0],0)}–${nf(s.prot[1],0)} g</b></div>
     <div class="lat-nota">${s.fase==='cut' && s.protMagra? t('2,3–3,1 g per kg di massa magra') : t('1,6–2,2 g per kg di peso')}</div>
     <div class="lat-num"><span>${t('Grassi')}</span><b>${nf(s.grassi[0],0)}–${nf(s.grassi[1],0)} g</b></div>

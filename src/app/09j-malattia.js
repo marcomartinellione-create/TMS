@@ -54,4 +54,4 @@ function malattiaDOC(){
 function malattiaAvviso(r){
   if(!r || !r.acceso || !r.recente) return '';
   return `<div class="callout callout--warn no-print" id="malattia-avviso">${ico('attenzione','avv')}<div><b>${t('Possibile inizio di malattia')}</b> · ${esc(malattiaRagioni(r))}${spiegaBtn('br-malattia','',true)}
-    <div class="lat-nota" style="margin-top:4px">${t('Non è una diagnosi: sono segnali del bracciale fuori dal suo solito tutti insieme. Meglio sentire il cliente prima di un allenamento duro.')}${malattiaMancano(r)? ' '+esc(malattiaMancano(r)) : ''}</div></div></div>`; }
+    <div class="lat-nota" style="margin-top:4px">${t('Non è una diagnosi e il TMS non è un dispositivo medico: sono segnali del bracciale fuori dal suo solito tutti insieme. Meglio sentire il cliente prima di un allenamento duro; se sta male, che senta il medico.')}${malattiaMancano(r)? ' '+esc(malattiaMancano(r)) : ''}</div></div></div>`; }
