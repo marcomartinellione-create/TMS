@@ -24,11 +24,11 @@ function renderProfilo(){
     let body='';
     if(open){
       if(u){
-        /* il pallino di ogni tessera dice lo stato (07/12/2026, Marco: «mi compaiono tutti come gialli»): verde = dato scritto
-           o opzione accesa, rosso = manca un dato che serve ai calcoli (o il consenso di un cliente col telefono collegato),
-           grigio = opzione spenta o consenso che non serve ancora (cliente senza telefono) */
-        const kSt=v=>v? 'k--ok' : 'k--danger', kOpz=v=>v? 'k--ok' : 'k--neutro';
-        const kCons=(u.consenso && u.consenso.mio) || kitConsensoOk(u)? 'k--ok' : kitConsensoManca(p.slug, u)? 'k--danger' : 'k--neutro';
+        /* il pallino delle tessere c'è solo se qualcosa non va (07/12/2026, Marco: «i pallini segnano solo se c'è qualcosa che
+           non va, verde equivale a nessun pallino»): rosso = manca un dato che serve ai calcoli, o il consenso di un cliente
+           col telefono collegato; altrimenti niente pallino */
+        const kSt=v=>v? 'k--niente' : 'k--danger', kOpz=()=>'k--niente';
+        const kCons=kitConsensoManca(p.slug, u)? 'k--danger' : 'k--niente';
         body=`<div class="cards" style="margin-top:8px">
           <div class="card ${kSt(u.sesso==='M' || u.sesso==='F')}"><div class="card__k">${t('Sesso')}</div><div class="card__v">${esc(u.sesso||'—')}</div></div>
           <div class="card ${kSt(!!u.nascita)}"><div class="card__k">${t('Data di nascita')}</div><div class="card__v" style="font-size:17px">${u.nascita?new Date(u.nascita).toLocaleDateString(LANG==='en'?'en-GB':'it-IT'):'—'}</div><div class="card__sub">${etaOf(u)?etaOf(u)+' '+t('anni'):''}</div></div>
@@ -36,7 +36,7 @@ function renderProfilo(){
           <div class="card ${kSt(ESPERIENZE.includes(u.esperienza))}"><div class="card__k">${t('Esperienza')}</div><div class="card__v" style="font-size:17px">${ESPERIENZE.includes(u.esperienza)?esc(t(ESP_NOME[u.esperienza])):'—'}</div></div>
           <div class="card ${kOpz(u.useRir)}"><div class="card__k">${t('RIR nei calcoli')}</div><div class="card__v" style="font-size:18px">${u.useRir?t('Sì'):t('No')}</div></div>
           <div class="card ${kOpz(u.useRpe)}"><div class="card__k">Session-RPE</div><div class="card__v" style="font-size:18px">${u.useRpe?t('Sì'):t('No')}</div></div>
-          <div class="card k--ok"><div class="card__k">${t('Formula 1RM')}</div><div class="card__v" style="font-size:17px">${FL[u.e1rm||'epley']}</div></div>
+          <div class="card k--niente"><div class="card__k">${t('Formula 1RM')}</div><div class="card__v" style="font-size:17px">${FL[u.e1rm||'epley']}</div></div>
           <div class="card ${kCons}" id="prof-consenso-${esc(p.slug)}"><div class="card__k">${t('Consenso privacy')}</div><div class="card__v" style="font-size:15px">${u.consenso&&u.consenso.mio? t('non serve') : kitConsensoOk(u)? esc(kitData(u.consenso.data)) : '—'}</div><div class="card__sub">${u.consenso&&u.consenso.mio? t('profilo del personal') : kitConsensoOk(u)? t('versione')+' '+(+u.consenso.versione||1) : (kitConsensoManca(p.slug,u)? `<span style="color:var(--warn)">${t('mancante')}</span>` : '')}${kitDocFile(u)? ` · <a href="#" data-pcons="${esc(p.slug)}">${t('apri il foglio')}</a>` : ''}</div></div>
         </div>
         <div class="bar no-print" style="margin-top:8px">

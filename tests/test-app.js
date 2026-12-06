@@ -8892,14 +8892,14 @@ console.log("--- T29: clienti che tacciono (il semaforo guarda il cliente, non i
   /* i pallini delle tessere del profilo dicono lo stato (07/12/2026, Marco: «mi compaiono tutti come gialli») */
   { E('profOpen="leo"; renderProfilo();'); await settle(150);
     const k = nome => { const c = [...d.querySelectorAll('#panel-profilo .cards .card')].find(x => x.querySelector('.card__k') && x.querySelector('.card__k').textContent.trim() === nome);
-      return c ? ['k--ok', 'k--danger', 'k--neutro', 'k--ember'].find(x => c.classList.contains(x)) || 'oro' : null; };
-    ok(k('Sesso') === 'k--ok' && k('Data di nascita') === 'k--ok' && k('Altezza') === 'k--ok' && k('Esperienza') === 'k--danger' &&
-       k('RIR nei calcoli') === 'k--neutro' && k('Session-RPE') === 'k--neutro' && k('Formula 1RM') === 'k--ok' && k('Consenso privacy') === 'k--danger',
-       'profilo: pallini delle tessere verdi coi dati scritti, rossi per l\'esperienza che manca e per il consenso di un cliente collegato, grigi per le opzioni spente → ' +
+      return c ? ['k--niente', 'k--danger', 'k--ok', 'k--neutro', 'k--ember'].find(x => c.classList.contains(x)) || 'oro' : null; };
+    ok(k('Sesso') === 'k--niente' && k('Data di nascita') === 'k--niente' && k('Altezza') === 'k--niente' && k('Esperienza') === 'k--danger' &&
+       k('RIR nei calcoli') === 'k--niente' && k('Session-RPE') === 'k--niente' && k('Formula 1RM') === 'k--niente' && k('Consenso privacy') === 'k--danger',
+       'profilo: pallino rosso solo per l\'esperienza che manca e per il consenso di un cliente collegato, le altre tessere senza pallino → ' +
        J(['Sesso', 'Data di nascita', 'Altezza', 'Esperienza', 'RIR nei calcoli', 'Session-RPE', 'Formula 1RM', 'Consenso privacy'].map(k)));
     E('DOC.dati_utente.useRir=true; DOC.dati_utente.esperienza="intermedio"; DOC.dati_utente.consenso={mio:true}; profParamCache.leo=DOC.dati_utente; renderProfilo();'); await settle(150);
-    ok(k('RIR nei calcoli') === 'k--ok' && k('Esperienza') === 'k--ok' && k('Consenso privacy') === 'k--ok', 'profilo: opzione accesa, esperienza scritta e consenso «non serve» → verdi');
-    ok(/\.card\.k--neutro::before\{background:var\(--ink-4\)\}/.test(fs.readFileSync(path.join(ROOT, 'src', 'pagina', '02-stili.css'), 'utf8')), 'profilo: il grigio è quello dei pallini senza stato (--ink-4)'); }
+    ok(k('RIR nei calcoli') === 'k--niente' && k('Esperienza') === 'k--niente' && k('Consenso privacy') === 'k--niente', 'profilo: esperienza scritta e consenso «non serve» → niente pallino');
+    ok(/\.panel \.card\.k--niente \.card__k::before\{display:none\}/.test(fs.readFileSync(path.join(ROOT, 'src', 'pagina', '02-stili.css'), 'utf8')), 'profilo: «tutto a posto» = nessun pallino (regola dello stile)'); }
   ok(errors.length === 0, 'clienti che tacciono sul PC: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
   /* ── il telefono: l'ultima cosa fatta e la scheda che non si riscrive uguale ── */

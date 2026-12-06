@@ -103,10 +103,9 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
 - «＋ Nuovo profilo» crea un profilo. Cliccando una riga della lista si apre la
   tendina con i parametri: sesso, data di nascita, altezza, «RIR nei calcoli» (sì/no),
   «Session-RPE» (sì/no), formula 1RM preferita, consenso privacy (il giorno della firma con la versione; «apri il
-  foglio» apre quello firmato, se c'è). Il pallino di ogni tessera dice lo stato: verde = dato scritto o opzione
-  accesa (anche la formula 1RM), rosso = manca un dato che serve ai calcoli (sesso, data di nascita, altezza,
-  esperienza) o il consenso di un cliente col telefono collegato, grigio = opzione spenta o consenso che non serve
-  ancora. (La fase del piano alimentare NON è più qui: si sceglie direttamente nel tab
+  foglio» apre quello firmato, se c'è). Le tessere hanno il pallino rosso solo se manca qualcosa: un dato che
+  serve ai calcoli (sesso, data di nascita, altezza, esperienza) o il consenso di un cliente col telefono collegato;
+  quando è tutto a posto nessun pallino. (La fase del piano alimentare NON è più qui: si sceglie direttamente nel tab
   Alimentazione.) «Modifica parametri» apre una finestra a gruppi, su due colonne quando c'è posto: Anagrafica (nome,
   sesso, altezza, data di nascita, esperienza), Pesi e calcoli (formula 1RM, RIR, Session-RPE), Cardio (FC a riposo e
   massima, andature nel telefono), Obiettivi e recupero (peso obiettivo, bisogno di sonno), Palestra e Privacy. Nella
