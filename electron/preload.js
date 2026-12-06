@@ -12,7 +12,8 @@ contextBridge.exposeInMainWorld('tmsFS', {
   remove:    (rel)       => ipcRenderer.invoke('tmsfs:remove', rel),
   cestina:   (rel)       => ipcRenderer.invoke('tmsfs:cestina', rel),
   dataRoot:  ()          => ipcRenderer.invoke('tmsfs:dataRoot'),
-  elenca:    (rel)       => ipcRenderer.invoke('tmsfs:elenca', rel)
+  elenca:    (rel)       => ipcRenderer.invoke('tmsfs:elenca', rel),
+  apri:      (rel)       => ipcRenderer.invoke('tmsfs:apri', rel)   // un documento del cliente col programma del PC
 });
 
 // Cartella condivisa col telefono (2026-11-17): percorsi RELATIVI alla cartella scelta dall'utente

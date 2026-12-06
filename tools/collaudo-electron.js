@@ -162,6 +162,11 @@ app.whenReady().then(async () => {
          'ponte dati: elenco di una cartella (file e sottocartelle)');
       ok(el.some(x => x.seme) && !el.some(x => x.nome === 'profili.json' && x.seme), 'ponte dati: nell\'elenco ci sono anche le voci dei soli dati iniziali, segnate (lì non si scrive)');
       ok(JSON.stringify(await js('window.tmsFS.elenca("TMS_Dati/non-esiste")')) === '[]' && await rifiutato('window.tmsFS.elenca("../..")'), 'ponte dati: cartella assente = elenco vuoto; niente uscite dalla cartella dei dati'); }
+    /* documenti dei clienti col programma del PC: qui solo i rifiuti (aprire davvero un file aprirebbe un programma) */
+    ok(await js('typeof window.tmsFS.apri==="function"') && await rifiutato('window.tmsFS.apri("TMS_Dati/prova-collaudo/storico.json")') &&
+       await rifiutato('window.tmsFS.apri("TMS_Dati/../../documenti/x.pdf")') && await rifiutato('window.tmsFS.apri("TMS_Dati/prova-collaudo/documenti/x.exe")') &&
+       await rifiutato('window.tmsFS.apri("TMS_Dati/prova-collaudo/documenti/assente.pdf")'),
+       'ponte dati: «apri» solo un PDF o una foto che c\'è, nella cartella documenti/ di un profilo');
     { const r = await js('backupCostruisci(null).then(function(x){ window.__bkC=x.bytes; return {n:x.bytes.length, c:x.man.conta, p:profili.length}; })');
       ok(r && r.c.profili === r.p && r.c.foto >= 1 && r.c.video === 1, 'backup completo: tutti i profili (' + (r ? r.c.profili : 0) + '), le foto (' + (r ? r.c.foto : 0) + ') e il video personale, ' + (r ? Math.round(r.n / 1024) : 0) + ' kB'); }
     await js('DOC.storico.push({scheda:202602,esercizio:"Squat con bilanciere",seduta:1,test:false,macro:"Gambe",serie:1,rip:1,peso:777}); persistAll()');

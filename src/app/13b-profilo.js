@@ -32,7 +32,7 @@ function renderProfilo(){
           <div class="card ${u.useRir?'k--ember':''}"><div class="card__k">${t('RIR nei calcoli')}</div><div class="card__v" style="font-size:18px">${u.useRir?t('Sì'):t('No')}</div></div>
           <div class="card ${u.useRpe?'k--ember':''}"><div class="card__k">Session-RPE</div><div class="card__v" style="font-size:18px">${u.useRpe?t('Sì'):t('No')}</div></div>
           <div class="card"><div class="card__k">${t('Formula 1RM')}</div><div class="card__v" style="font-size:17px">${FL[u.e1rm||'epley']}</div></div>
-          <div class="card" id="prof-consenso-${esc(p.slug)}"><div class="card__k">${t('Consenso privacy')}</div><div class="card__v" style="font-size:15px">${u.consenso&&u.consenso.mio? t('non serve') : kitConsensoOk(u)? esc(kitData(u.consenso.data)) : '—'}</div><div class="card__sub">${u.consenso&&u.consenso.mio? t('profilo del personal') : kitConsensoOk(u)? t('versione')+' '+(+u.consenso.versione||1) : (kitConsensoManca(p.slug,u)? `<span style="color:var(--warn)">${t('mancante')}</span>` : '')}</div></div>
+          <div class="card" id="prof-consenso-${esc(p.slug)}"><div class="card__k">${t('Consenso privacy')}</div><div class="card__v" style="font-size:15px">${u.consenso&&u.consenso.mio? t('non serve') : kitConsensoOk(u)? esc(kitData(u.consenso.data)) : '—'}</div><div class="card__sub">${u.consenso&&u.consenso.mio? t('profilo del personal') : kitConsensoOk(u)? t('versione')+' '+(+u.consenso.versione||1) : (kitConsensoManca(p.slug,u)? `<span style="color:var(--warn)">${t('mancante')}</span>` : '')}${kitDocFile(u)? ` · <a href="#" data-pcons="${esc(p.slug)}">${t('apri il foglio')}</a>` : ''}</div></div>
         </div>
         <div class="bar no-print" style="margin-top:8px">
           ${isAct?`<span class="muted" style="align-self:center">${t('profilo attivo')}</span>`:`<button class="btn btn--ember" data-pact="${esc(p.slug)}">${t('Attiva')}</button>`}
@@ -119,40 +119,56 @@ function renderProfilo(){
     try{ localStorage.setItem(F27_ORDINE_KEY, b.dataset.profOrdine==='priorita'? 'priorita' : 'nome'); }catch(e){} renderProfilo(); });
   document.querySelectorAll('#panel-profilo [data-pedit]').forEach(b=>b.onclick=async()=>{ const slug=b.dataset.pedit; if(slug!==activeProfile){ await switchProfile(slug); } anagraficaModal(); });
   document.querySelectorAll('#panel-profilo [data-pren]').forEach(b=>b.onclick=()=>renameProfile(b.dataset.pren));
+  document.querySelectorAll('#panel-profilo [data-pcons]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kitConsensoApri(a.dataset.pcons); });
   document.querySelectorAll('#panel-profilo [data-pdel]').forEach(b=>b.onclick=()=>deleteProfile(b.dataset.pdel));
   aggiornaSemafori();  /* dipinge il semaforo di rischio su ogni riga profilo (async, sola lettura) */
 }
 
+/* Profilo › Modifica parametri. 06/12/2026 (Marco: «ora è un po' grezzo»): le stesse voci a gruppi, come nelle
+   Impostazioni (titoli .imp-sez h4), su due colonne quando c'è posto; in fondo la Privacy col foglio del consenso (15e-kit.js) */
 function anagraficaModal(){
   const u=DOC.dati_utente; const act=profili.find(p=>p.slug===activeProfile)||{};
-  modal(`<h3>${t('Modifica anagrafica')}</h3>
-    <div class="field"><label>${t('Nome')}</label><input id="m-nome" value="${esc(u.nome||act.nome||'')}"></div>
-    <div class="row"><div class="field"><label>${t('Sesso')}</label><select id="m-sesso"><option value="M"${(u.sesso||'')==='M'?' selected':''}>M</option><option value="F"${(u.sesso||'')==='F'?' selected':''}>F</option></select></div>
-      <div class="field"><label>${t('Altezza (cm)')}</label><input id="m-altezza" type="number" value="${u.altezza??''}"></div></div>
-    <div class="field"><label>${t('Data di nascita')}</label><input id="m-nascita" type="date" value="${esc(u.nascita||'')}"></div>
-    <div class="field"><label>${t('Esperienza di allenamento')}</label><select id="m-esperienza"><option value="">—</option>${ESPERIENZE.map(e=>`<option value="${e}"${u.esperienza===e?' selected':''}>${esc(t(ESP_NOME[e]))}</option>`).join('')}</select>
-      <div class="lat-nota" style="margin-top:4px">${t('Sceglie il riferimento della ragnatela «distribuzione fra i gruppi», insieme al tipo di allenamento del Training Set (barra Pesi).')}</div></div>
-    <div class="field"><label>${t('Calcoli')}</label>
-    <label class="optchk" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="m-userir" style="width:auto;flex:0 0 auto;margin-top:2px" ${u.useRir?'checked':''}> <span>${t('Considera il <b>RIR</b> nei calcoli (1RM / %1RM / TL effort-aware)')}</span></label>
-    <label class="optchk" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-top:7px"><input type="checkbox" id="m-userpe" style="width:auto;flex:0 0 auto;margin-top:2px" ${u.useRpe?'checked':''}> <span>${t('Abilita il <b>Session-RPE</b> / carico interno (RPE × durata per giorno · Foster)')}</span></label></div>
-    <div class="field"><label>${t('Formula 1RM stimato')}</label><select id="m-e1rm"><option value="epley"${(u.e1rm||'epley')==='epley'?' selected':''}>${t('Epley (default)')}</option><option value="brzycki"${u.e1rm==='brzycki'?' selected':''}>Brzycki</option><option value="lombardi"${u.e1rm==='lombardi'?' selected':''}>Lombardi</option><option value="media"${u.e1rm==='media'?' selected':''}>${t('Media delle 3')}</option></select></div>
-    <div class="field"><label>${t('Cardio · frequenza cardiaca')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— migliorano il TRIMP delle attività cardio')}</span></label>
-      <div class="row" style="margin-top:4px"><div class="field"><label>${t('FC a riposo (bpm)')}</label><input id="m-fcrip" type="number" min="0" value="${u.fcRiposo??''}" placeholder="60"></div>
-        <div class="field"><label>${t('FC max (bpm)')} <span class="muted" style="text-transform:none">${t('vuota = stimata')}</span></label><input id="m-fcmax" type="number" min="0" value="${u.fcMax??''}" placeholder="${(()=>{const e=etaOf(u);return e?Math.round(208-0.7*e):'';})()}"></div></div>
-      <label class="optchk" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-top:7px"><input type="checkbox" id="m-andtel" style="width:auto;flex:0 0 auto;margin-top:2px" ${u.andature_tel?'checked':''}> <span>${t('Mostra le <b>andature di corsa</b> nell’app del telefono (dalla prova più recente di Cardio › Forma e andature)')}</span></label></div>
-    <div class="field"><label>${t('Palestra')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— decide i kg che si caricano e gli esercizi che si vedono')}</span></label>
+  const nota=(x,id)=>`<div class="lat-nota"${id? ` id="${id}"` : ''}>${x}</div>`;
+  const chk=(id,on,x)=>`<label class="optchk"><input type="checkbox" id="${id}"${on? ' checked' : ''}> <span>${x}</span></label>`;
+  const fcStimata=(()=>{ const e=etaOf(u); return e? Math.round(208-0.7*e) : ''; })();
+  modal(`<h3>${t('Modifica parametri')} <span class="anag-chi">${esc(u.nome||act.nome||'')}</span></h3>
+  <div class="anag">
+    <section class="imp-sez"><h4>${t('Anagrafica')}</h4>
+      <div class="field"><label for="m-nome">${t('Nome')}</label><input id="m-nome" value="${esc(u.nome||act.nome||'')}"></div>
+      <div class="row">
+        <div class="field anag-corto"><label for="m-sesso">${t('Sesso')}</label><select id="m-sesso"><option value="M"${(u.sesso||'')==='M'?' selected':''}>M</option><option value="F"${(u.sesso||'')==='F'?' selected':''}>F</option></select></div>
+        <div class="field anag-corto"><label for="m-altezza">${t('Altezza (cm)')}</label><input id="m-altezza" type="number" value="${u.altezza??''}"></div>
+        <div class="field"><label for="m-nascita">${t('Data di nascita')}</label><input id="m-nascita" type="date" value="${esc(u.nascita||'')}"></div></div>
+      <div class="field"><label for="m-esperienza">${t('Esperienza di allenamento')}</label><select id="m-esperienza"><option value="">—</option>${ESPERIENZE.map(e=>`<option value="${e}"${u.esperienza===e?' selected':''}>${esc(t(ESP_NOME[e]))}</option>`).join('')}</select>
+        ${nota(t('Sceglie il riferimento della ragnatela «distribuzione fra i gruppi», insieme al tipo di allenamento del Training Set (barra Pesi).'))}</div>
+    </section>
+    <section class="imp-sez"><h4>${t('Pesi e calcoli')}</h4>
+      <div class="field"><label for="m-e1rm">${t('Formula 1RM stimato')}</label><select id="m-e1rm"><option value="epley"${(u.e1rm||'epley')==='epley'?' selected':''}>${t('Epley (default)')}</option><option value="brzycki"${u.e1rm==='brzycki'?' selected':''}>Brzycki</option><option value="lombardi"${u.e1rm==='lombardi'?' selected':''}>Lombardi</option><option value="media"${u.e1rm==='media'?' selected':''}>${t('Media delle 3')}</option></select></div>
+      ${chk('m-userir', u.useRir, t('Considera il <b>RIR</b> nei calcoli (1RM / %1RM / TL effort-aware)'))}
+      ${chk('m-userpe', u.useRpe, t('Abilita il <b>Session-RPE</b> / carico interno (RPE × durata per giorno · Foster)'))}
+    </section>
+    <section class="imp-sez"><h4>${t('Cardio · frequenza cardiaca')}</h4>
+      <div class="row"><div class="field"><label for="m-fcrip">${t('FC a riposo (bpm)')}</label><input id="m-fcrip" type="number" min="0" value="${u.fcRiposo??''}" placeholder="60"></div>
+        <div class="field"><label for="m-fcmax">${t('FC max (bpm)')}</label><input id="m-fcmax" type="number" min="0" value="${u.fcMax??''}" placeholder="${fcStimata}"></div></div>
+      ${nota(t('Migliorano il TRIMP delle attività cardio. FC max vuota = stimata dall’età.'))}
+      ${chk('m-andtel', u.andature_tel, t('Mostra le <b>andature di corsa</b> nell’app del telefono (dalla prova più recente di Cardio › Forma e andature)'))}
+    </section>
+    <section class="imp-sez"><h4>${t('Obiettivi e recupero')}</h4>
+      <div class="row"><div class="field"><label for="m-pesobj">${t('Peso obiettivo (kg)')}</label><input id="m-pesobj" type="number" step="0.1" min="30" max="300" value="${(+u.peso_obiettivo>0)? u.peso_obiettivo : ''}"></div>
+        <div class="field"><label for="m-sonno">${t('Bisogno di sonno (ore)')}</label><input id="m-sonno" type="number" step="0.25" min="4" max="12" value="${(+u.sonno_bisogno>0)? u.sonno_bisogno : ''}" placeholder="${sonnoBisogno(etaOf(u), '').ore}"></div></div>
+      ${nota(t('Peso obiettivo vuoto = nessuno; nel grafico del peso il Corpo dice quando ci si arriva.'))}
+      ${nota(t('Sonno vuoto = quello per l’età; il Recupero dice il debito degli ultimi 7 giorni.'))}
+    </section>
+    <section class="imp-sez anag-largo"><h4>${t('Palestra')}</h4>
+      <div class="field"><label for="m-palestra-id">${t('Decide i kg che si caricano e gli esercizi che si vedono')}</label>
       <select id="m-palestra-id">${palestraOpzioni(palestraCliente(u)? u.palestraId : '', (u.palestra && Array.isArray(u.palestra.dischi) && u.palestra.dischi.length)? t('Nessuna: quella scritta dal cliente sul telefono') : t('Nessuna: valori di serie'))}</select>
-      <div class="lat-nota" id="m-palestra" style="margin-top:4px">${palestraTesto(u)}</div></div>
-    <div class="field"><label>${t('Peso obiettivo (kg)')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— vuoto = nessuno; nel grafico del peso il Corpo dice quando ci si arriva')}</span></label>
-      <input id="m-pesobj" type="number" step="0.1" min="30" max="300" value="${(+u.peso_obiettivo>0)? u.peso_obiettivo : ''}"></div>
-    <div class="field"><label>${t('Bisogno di sonno (ore)')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— vuoto = quello per l’età; il Recupero dice il debito degli ultimi 7 giorni')}</span></label>
-      <input id="m-sonno" type="number" step="0.25" min="4" max="12" value="${(+u.sonno_bisogno>0)? u.sonno_bisogno : ''}" placeholder="${sonnoBisogno(etaOf(u), '').ore}"></div>
-    <div class="field"><label>${t('Consenso privacy')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— il giorno in cui il cliente ha firmato il consenso del kit di benvenuto; il foglio lo conservi tu')}</span></label>
-      <input id="m-consenso" type="date" value="${esc((u.consenso&&!u.consenso.mio&&u.consenso.data)||'')}"${u.consenso&&u.consenso.mio?' disabled':''}>
-      <label class="optchk" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-top:7px"><input type="checkbox" id="m-consenso-mio" style="width:auto;flex:0 0 auto;margin-top:2px" ${u.consenso&&u.consenso.mio?'checked':''}> <span>${t('Non serve: è il mio profilo (sono io il personal)')}</span></label></div>
-    <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
+      ${nota(palestraTesto(u), 'm-palestra')}</div>
+    </section>
+    ${kitPrivacySezione(u)}
+  </div>
+  <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
   { const ps=document.getElementById('m-palestra-id'), pn=document.getElementById('m-palestra'); if(ps && pn) ps.onchange=()=>{ pn.innerHTML=palestraTesto(u, ps.value); }; }
-  { const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'); if(mio && dt) mio.onchange=()=>{ dt.disabled=mio.checked; }; }
+  kitPrivacyAggancia(()=>({cliente:document.getElementById('m-nome').value.trim()||u.nome||act.nome||'', nascita:document.getElementById('m-nascita').value}));
   document.getElementById('m-ok').onclick=()=>{ const nome=document.getElementById('m-nome').value.trim();
     u.nome=nome; u.sesso=document.getElementById('m-sesso').value;
     u.altezza=document.getElementById('m-altezza').value===''?'':+document.getElementById('m-altezza').value;
@@ -179,11 +195,13 @@ function anagraficaModal(){
       if(v!=='' && n>=SONNO_MIN && n<=SONNO_MAX) u.sonno_bisogno=Math.round(n*4)/4; else delete u.sonno_bisogno;
       if((+u.sonno_bisogno||0)!==prima) perTelefono=true; }
     /* il consenso privacy del kit di benvenuto (15e-kit.js): il giorno scritto dal personal e la versione del testo firmato.
-       Non va al telefono. La versione si prende quando il giorno cambia: un giorno già segnato tiene la sua */
-    { const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'), v=dt? dt.value : '', prima=u.consenso||null;
+       Non va al telefono. La versione si prende quando il giorno cambia: un giorno già segnato tiene la sua. Il nome del
+       foglio firmato (caricato subito, non con «Salva») resta */
+    { const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'), v=dt? dt.value : '', prima=u.consenso||null, foglio=kitDocFile(u);
       if(mio && mio.checked) u.consenso={mio:true};
       else if(/^\d{4}-\d{2}-\d{2}$/.test(v)) u.consenso={data:v, versione:(prima && prima.data===v && +prima.versione>0)? +prima.versione : KIT_VERSIONE};
       else delete u.consenso;
+      if(foglio) u.consenso=Object.assign(u.consenso||{}, {file:foglio});
       if(typeof cruscottoInvalida==='function') cruscottoInvalida(); }
     const p=profili.find(x=>x.slug===activeProfile); if(p&&nome)p.nome=nome;
     persist('corpo'); persist('profili'); closeModal(); renderProfilo();

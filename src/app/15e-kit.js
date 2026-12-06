@@ -15,6 +15,10 @@
    · CONSENSO nel profilo: il giorno in cui il cliente ha firmato e la versione del testo (dati_utente.consenso =
      {data, versione}, oppure {mio:true} per il profilo del personal). Dati SCRITTI: rispettano la regola dei dati grezzi.
      Nel semaforo del Profilo «consenso privacy mancante» per i profili collegati senza: un promemoria per il personal.
+   · FOGLIO DEL CONSENSO in Profilo › Modifica parametri › Privacy (06/12/2026, Marco: «un download del consenso privacy ed un
+     upload di quello firmato in modo che io ci possa accedere direttamente e che venga salvato nel bk»): si scarica il
+     foglio da firmare (informativa e consenso, 2 pagine) e si carica quello firmato (PDF o foto), che resta nella cartella
+     del profilo così com'è, in documenti/ (nei backup e nel cliente esportato: PK_GREZZI), e si apre col programma del PC.
    I testi sono una base da far controllare a un consulente privacy: se cambiano, si alza la loro versione. */
 
 const COND_VERSIONE=1, COND_DATA='2026-12-06';   /* condizioni d'uso per i personal */
@@ -350,7 +354,7 @@ function kitModal(indietro){
     <div class="row">${campo('kit-cons','Per quanto tieni i dati dopo la fine del rapporto',ti.conservazione, KIT_TESTI[L].conservazioneDef)}
       <div class="field"><label for="kit-lingua">${t('Lingua del kit')}</label><select id="kit-lingua"><option value="it"${L==='it'?' selected':''}>Italiano</option><option value="en"${L==='en'?' selected':''}>English</option></select></div></div>
     <div class="lat-nota">${t('Per i dati dei tuoi clienti il titolare sei tu. Informativa e consenso sono un testo base (versione')} ${KIT_VERSIONE}${t('): controllali, se serve con un consulente privacy, e usali sotto la tua responsabilità.')}</div>
-    <div class="lat-nota" id="kit-stato-cons">${t('Consenso di questo cliente:')} <b>${cons? esc(cons) : t('non ancora segnato')}</b>${cons? '' : ' · '+t('quando ti riporta il foglio firmato, segna il giorno in Profilo › Modifica parametri.')}</div>
+    <div class="lat-nota" id="kit-stato-cons">${t('Consenso di questo cliente:')} <b>${cons? esc(cons) : t('non ancora segnato')}</b>${cons? '' : ' · '+t('quando ti riporta il foglio firmato, caricalo in Profilo › Modifica parametri › Privacy.')}</div>
     <div class="kit-anteprima" id="kit-anteprima">${kitPagine(L, kitDati()).join('')}</div>
     <div class="modal__actions"><button class="btn" id="kit-indietro">${ico('indietro','p')}${t('Torna alle Impostazioni')}</button><button class="btn btn--ember" id="kit-pdf">${ico('documento')}${t('Scarica il PDF')}</button></div>`);
   const m=document.getElementById('modal'); if(m) m.style.maxWidth='880px';
@@ -364,12 +368,22 @@ function kitModal(indietro){
   modalChiudibile();
 }
 async function kitPDF(L){
-  if(typeof html2canvas!=='function'){ avviso(t('Generatore PDF non disponibile in questa copia.')); return; }
   const d=kitDati(); if(!d.codice){ avviso(t('Collega prima il telefono di questo cliente.')); return; }
-  const btn=document.getElementById('kit-pdf'), lab=btn? btn.innerHTML : ''; if(btn){ btn.innerHTML=t('Genero PDF…'); btn.disabled=true; }
+  return kitFogliPDF(kitPagine(L, d), (kitL(L)==='en'? 'Welcome_kit_' : 'Kit_benvenuto_')+kitNomeFile(d.cliente)+'.pdf', 'kit-pdf');
+}
+function kitNomeFile(n){ return String(n||'TMS').replace(/[^\w-]+/g,'_')||'TMS'; }
+/* il foglio da firmare (informativa e consenso) del profilo aperto; o = valori della finestra non ancora salvati {cliente, nascita} */
+async function kitConsensoPDF(L, o){
+  const d=Object.assign(kitDati(), o||{}); d.minore=kitMinore({nascita:d.nascita});
+  return kitFogliPDF(kitPagine(L, d).slice(1,3), (kitL(L)==='en'? 'Privacy_consent_' : 'Consenso_privacy_')+kitNomeFile(d.cliente)+'.pdf', 'm-cons-scarica');
+}
+/* fogli A4 (HTML .comp-pg) → PDF scaricato col nome dato; btnId = il pulsante che intanto aspetta */
+async function kitFogliPDF(pagine, nomeFile, btnId){
+  if(typeof html2canvas!=='function'){ avviso(t('Generatore PDF non disponibile in questa copia.')); return; }
+  const btn=document.getElementById(btnId), lab=btn? btn.innerHTML : ''; if(btn){ btn.innerHTML=t('Genero PDF…'); btn.disabled=true; }
   const stage=document.createElement('div'); stage.id='pdf-stage';
   try{
-    stage.innerHTML=kitPagine(L, d).join(''); document.body.appendChild(stage);
+    stage.innerHTML=pagine.join(''); document.body.appendChild(stage);
     const fotogramma=()=>new Promise(r=>(typeof requestAnimationFrame==='function'? requestAnimationFrame : setTimeout)(()=>r()));
     await fotogramma(); await fotogramma();
     const images=[];
@@ -379,10 +393,115 @@ async function kitPDF(L){
       images.push({bytes:dataUrlToBytes(canvas.toDataURL('image/jpeg',0.92)), w:canvas.width, h:canvas.height});
     }
     const pdf=imagesToPdf(images);
-    const nome=String(d.cliente||'TMS').replace(/[^\w-]+/g,'_')||'TMS';
     const blob=new Blob([pdf],{type:'application/pdf'}), u=URL.createObjectURL(blob), a=document.createElement('a');
-    a.href=u; a.download=(kitL(L)==='en'? 'Welcome_kit_' : 'Kit_benvenuto_')+nome+'.pdf'; document.body.appendChild(a); a.click();
+    a.href=u; a.download=nomeFile; document.body.appendChild(a); a.click();
     setTimeout(()=>{ try{ URL.revokeObjectURL(u); }catch(e){} a.remove(); }, 1500);
-  }catch(e){ logErrore('kitPDF', e); avviso(t('Errore nella generazione del PDF:')+' '+e.message); }
+  }catch(e){ logErrore('kitPDF:'+nomeFile, e); avviso(t('Errore nella generazione del PDF:')+' '+e.message); }
   finally{ try{ if(stage.parentNode) stage.parentNode.removeChild(stage); }catch(e){} if(btn){ btn.innerHTML=lab; btn.disabled=false; } }
+}
+
+/* ── IL FOGLIO DEL CONSENSO nel profilo (06/12/2026) ──
+   Il foglio firmato (PDF o foto) sta nella cartella del profilo: documenti/consenso_<giorno del caricamento>.<pdf|jpg|png>,
+   così com'è (un documento scritto: regola dei dati grezzi). Nel profilo c'è solo il nome del file (dati_utente.consenso.file).
+   documenti/ è fra le sottocartelle che vanno nei backup e nel cliente esportato (PK_GREZZI, 14b-pacchetto.js); non va mai
+   al telefono né all'hub. Si apre col programma del PC (ponte tmsFS.apri, electron/main.js); nel browser in una scheda. */
+const KIT_DOC_DIR='documenti', KIT_DOC_MAX=15*1024*1024, KIT_DOC_EST={'application/pdf':'pdf', 'image/jpeg':'jpg', 'image/png':'png'};
+function kitDocFile(u){ const f=String((u && u.consenso && u.consenso.file)||''); return /^consenso_[\w-]+\.(pdf|jpg|png)$/.test(f)? f : ''; }
+function kitDocEst(file){
+  const tipo=String((file && file.type)||'').toLowerCase(); if(KIT_DOC_EST[tipo]) return KIT_DOC_EST[tipo];
+  if(tipo && !/octet-stream/.test(tipo)) return '';
+  const m=String((file && file.name)||'').toLowerCase().match(/\.(pdf|jpe?g|png)$/); return m? (m[1]==='jpeg'? 'jpg' : m[1]) : ''; }
+async function kitDocCartella(slug, crea){ const pd=await dataDir.getDirectoryHandle(slug,{create:!!crea}); return pd.getDirectoryHandle(KIT_DOC_DIR,{create:!!crea}); }
+/* «caricato il 6/12/2026 · PDF» dal nome del file */
+function kitDocDescr(u){ const f=kitDocFile(u); if(!f) return ''; const m=f.match(/^consenso_(\d{4}-\d{2}-\d{2})/), est=f.split('.').pop().toUpperCase();
+  return (m? t('caricato il')+' '+kitData(m[1])+' · ' : '')+(est==='PDF'? 'PDF' : t('foto')+' '+est); }
+/* carica il foglio firmato del profilo aperto: torna il nome del file, o '' (e dice perché) */
+async function kitConsensoCarica(file){
+  if(!file) return '';
+  if(!dataDir){ avviso(t('Il TMS non è collegato ai dati.')); return ''; }
+  if(scrittureBloccate){ mostraBloccoScritture(); return ''; }
+  const est=kitDocEst(file);
+  if(!est){ avviso(t('Il foglio firmato si carica come PDF o come foto (JPG o PNG).')); return ''; }
+  if(!(file.size>0) || file.size>KIT_DOC_MAX){ avviso(t('Il file è vuoto o troppo grande: al massimo 15 MB.')); return ''; }
+  const slug=activeProfile, u=DOC.dati_utente||(DOC.dati_utente={}), prima=kitDocFile(u), nome='consenso_'+dataOggi()+'.'+est;
+  try{
+    const dati=new Uint8Array(await file.arrayBuffer());
+    const dd=await kitDocCartella(slug, true), fh=await dd.getFileHandle(nome,{create:true}), w=await fh.createWritable(); await w.write(dati); await w.close();
+    if(prima && prima!==nome){ try{ await dd.removeEntry(prima); }catch(e){ logErrore('consenso/togli:'+prima, e); } }
+  }catch(e){ logErrore('consenso/carica', e); avviso(t('Non sono riuscito a salvare il foglio firmato:')+' '+(e.message||e)); return ''; }
+  /* il giorno della firma, se non è ancora scritto: oggi (si può correggere) */
+  const c=(u.consenso && !u.consenso.mio)? Object.assign({}, u.consenso) : {};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(c.data||''))){ c.data=dataOggi(); c.versione=KIT_VERSIONE; }
+  c.file=nome; u.consenso=c; profParamCache[slug]=u;
+  persist('corpo'); if(typeof cruscottoInvalida==='function') cruscottoInvalida();
+  return nome;
+}
+/* apre il foglio firmato di un profilo: col programma del PC (lettore PDF, foto) o, nel browser, in una scheda nuova */
+async function kitConsensoApri(slug){
+  slug=slug||activeProfile; const u=slug===activeProfile? DOC.dati_utente : profParamCache[slug], nome=kitDocFile(u);
+  if(!nome || !dataDir) return false;
+  try{
+    if(dataDir._local && window.tmsFS && typeof window.tmsFS.apri==='function'){ await window.tmsFS.apri(SUBDIR+'/'+slug+'/'+KIT_DOC_DIR+'/'+nome); return true; }
+    const dd=await kitDocCartella(slug, false), f=await (await dd.getFileHandle(nome,{create:false})).getFile();
+    const url=URL.createObjectURL(new Blob([await f.arrayBuffer()],{type:mimeDi(nome)}));
+    if(!window.open(url, '_blank')){ const a=document.createElement('a'); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
+    return true;
+  }catch(e){ logErrore('consenso/apri', e); avviso(t('Non riesco ad aprire il foglio firmato:')+' '+(e.message||e)); return false; }
+}
+/* toglie il foglio firmato del profilo aperto (resta nei backup già fatti) */
+async function kitConsensoTogli(){
+  const u=DOC.dati_utente||{}, nome=kitDocFile(u); if(!nome) return false;
+  if(scrittureBloccate){ mostraBloccoScritture(); return false; }
+  if(!await conferma(t('Tolgo il foglio firmato di questo cliente? Resta nei backup già fatti.'), {pericolo:true, testoOk:t('Togli')})) return false;
+  try{ const dd=await kitDocCartella(activeProfile, false); await dd.removeEntry(nome); }
+  catch(e){ if(!(e && e.name==='NotFoundError')){ logErrore('consenso/togli', e); avviso(t('Non sono riuscito a togliere il foglio firmato:')+' '+(e.message||e)); return false; } }
+  delete u.consenso.file; profParamCache[activeProfile]=u; persist('corpo');
+  return true;
+}
+/* la sezione «Privacy» di Profilo › Modifica parametri */
+function kitPrivacySezione(u){
+  const c=(u && u.consenso)||{}, mio=!!c.mio, ti=kitTitolare(), L=kitL(_kitLingua||LANG);
+  const campo=(id,lab,v,ph)=>`<div class="field"><label for="${id}">${t(lab)}</label><input id="${id}" value="${esc(v)}"${ph? ` placeholder="${esc(ph)}"` : ''} autocomplete="off"></div>`;
+  return `<section class="imp-sez anag-largo" id="m-privacy"><h4>${t('Privacy')}</h4>
+    <div class="anag-cons">
+      <div class="field"><label for="m-consenso">${t('Giorno della firma del consenso')}</label><input id="m-consenso" type="date" value="${esc((!mio && c.data)||'')}"${mio? ' disabled' : ''}></div>
+      <label class="optchk"><input type="checkbox" id="m-consenso-mio"${mio? ' checked' : ''}> <span>${t('Non serve: è il mio profilo (sono io il personal)')}</span></label></div>
+    <div id="m-cons-doc"${mio? ' hidden' : ''}>
+      <div class="imp-riga anag-doc"><span><b>${t('Foglio da firmare')}</b><span class="lat-nota">${t('Informativa e consenso, 2 pagine A4, col nome del cliente e i tuoi dati di titolare.')}</span></span>
+        <span class="anag-azioni"><select id="m-cons-lingua" aria-label="${t('Lingua del foglio')}"><option value="it"${L==='it'? ' selected' : ''}>Italiano</option><option value="en"${L==='en'? ' selected' : ''}>English</option></select><button class="btn btn--sm" id="m-cons-scarica">${ico('scarica','p')}${t('Scarica il PDF')}</button></span></div>
+      <div class="imp-riga anag-doc"><span><b>${t('Foglio firmato')}</b><span class="lat-nota" id="m-cons-file"></span></span><span class="anag-azioni" id="m-cons-azioni"></span></div>
+      <input type="file" id="m-cons-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
+      <details class="anag-tit"><summary>${t('I tuoi dati di titolare nel foglio')}: <span id="m-tit-sint"></span></summary>
+        <div class="row">${campo('m-tit-nome','Nome o ragione sociale',ti.nome)}${campo('m-tit-tel','Telefono',ti.telefono)}</div>
+        <div class="row">${campo('m-tit-ind','Indirizzo',ti.indirizzo)}${campo('m-tit-email','Email',ti.email)}</div>
+        ${campo('m-tit-cons','Per quanto tieni i dati dopo la fine del rapporto',ti.conservazione, KIT_TESTI[L].conservazioneDef)}
+        <div class="lat-nota">${t('Valgono per tutti i clienti e per il kit di benvenuto; restano su questo PC e vanno nei backup.')}</div></details>
+      <div class="lat-nota">${t('Il titolare dei dati dei tuoi clienti sei tu: il foglio è un testo base (versione')} ${KIT_VERSIONE}${t('), da controllare, se serve con un consulente privacy. Il foglio firmato resta in questo PC, nella cartella del cliente, e va nei backup; non va al telefono né all’hub.')}</div></div>
+  </section>`;
+}
+/* i comandi della sezione; form() = {cliente, nascita} scritti nella finestra (anche non ancora salvati) */
+function kitPrivacyAggancia(form){
+  const $=id=>document.getElementById(id), u=()=>DOC.dati_utente||{};
+  const mio=$('m-consenso-mio'), dt=$('m-consenso'), doc=$('m-cons-doc');
+  if(mio && dt) mio.onchange=()=>{ dt.disabled=mio.checked; if(doc) doc.hidden=mio.checked; };
+  const azioni=()=>{
+    const f=kitDocFile(u()), s=$('m-cons-file'), g=$('m-cons-azioni'); if(!g) return;
+    if(s) s.textContent=f? kitDocDescr(u()) : t('non ancora caricato · PDF o foto, al massimo 15 MB');
+    g.innerHTML=f? `<button class="btn btn--sm" id="m-cons-apri">${ico('occhio','p')}${t('Apri')}</button><button class="btn btn--sm" id="m-cons-carica">${ico('carica','p')}${t('Sostituisci')}</button><button class="btn btn--sm" id="m-cons-togli" title="${t('Togli il foglio firmato')}" aria-label="${t('Togli il foglio firmato')}">${ico('cestino','p')}</button>`
+                 : `<button class="btn btn--sm" id="m-cons-carica">${ico('carica','p')}${t('Carica il foglio firmato')}</button>`;
+    $('m-cons-carica').onclick=()=>{ const inp=$('m-cons-input'); if(inp){ inp.value=''; inp.click(); } };
+    if($('m-cons-apri')) $('m-cons-apri').onclick=()=>kitConsensoApri(activeProfile);
+    if($('m-cons-togli')) $('m-cons-togli').onclick=async()=>{ if(await kitConsensoTogli()) azioni(); };
+  };
+  azioni();
+  { const inp=$('m-cons-input'); if(inp) inp.onchange=async()=>{ const f=inp.files && inp.files[0]; if(!f) return;
+      if(await kitConsensoCarica(f)){ if(dt && !dt.value && u().consenso && u().consenso.data) dt.value=u().consenso.data; azioni(); } }; }
+  { const b=$('m-cons-scarica'); if(b) b.onclick=()=>{ const l=$('m-cons-lingua'); kitConsensoPDF(l? l.value : LANG, form? form() : null); }; }
+  /* i dati del titolare: si salvano a ogni modifica (valgono per tutti i clienti) */
+  const ids={nome:'m-tit-nome', telefono:'m-tit-tel', indirizzo:'m-tit-ind', email:'m-tit-email', conservazione:'m-tit-cons'};
+  const sintesi=()=>{ const ti=kitTitolare(), el=$('m-tit-sint'); if(el) el.textContent=ti.nome? [ti.nome, ti.email||ti.telefono].filter(Boolean).join(' · ') : t('ancora da scrivere (nel foglio restano le righe da completare a mano)'); };
+  Object.keys(ids).forEach(k=>{ const el=$(ids[k]); if(el) el.onchange=()=>{ const o={}; Object.keys(ids).forEach(j=>{ const x=$(ids[j]); o[j]=x? x.value : ''; }); kitSalvaTitolare(o); sintesi(); }; });
+  sintesi();
+  { const l=$('m-cons-lingua'), c=$('m-tit-cons'); if(l && c) l.onchange=()=>{ c.placeholder=KIT_TESTI[kitL(l.value)].conservazioneDef; }; }
 }

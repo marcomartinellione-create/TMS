@@ -7,6 +7,7 @@
      profili/<slug>/<file>       OGNI file di ogni profilo (scheda, storico, corpo, alimentazione, copie delle migrazioni…)
      profili/<slug>/foto/<file>  tutte le foto
      profili/<slug>/bracciale/<AAAA-MM>.json   i campioni grezzi del bracciale (PK_GREZZI: le sottocartelle dei dati grezzi)
+     profili/<slug>/documenti/<file>           il foglio del consenso privacy firmato (PDF o foto, 15e-kit.js)
      video/<file>                i video personali degli esercizi
      orfani/<slug>/…             cartelle di profili rimaste fuori dall'elenco (al ripristino tornano come cartelle)
      impostazioni.json           tema, stile della notte, lingua, video personali sì/no, dati del personal per il kit
@@ -244,6 +245,7 @@ async function backupRiprendiCliente(bk, slug){
   const nomiVideo=new Set(esercizi.map(e=>String((e&&e.video)||'').replace(/^video\//,'')).filter(Boolean));
   return pacchettoImportaPk({man:{profilo:(bk.snap.profili||[]).find(p=>p.slug===slug)||{slug, nome:slug}}, dati,
     foto:f.filter(x=>/^foto\/[^/]+$/.test(x.nome)).map(x=>({nome:x.nome.slice(5), dati:x.dati})), esercizi,
+    grezzi:f.filter(x=>PK_GREZZI.some(s=>x.nome.startsWith(s+'/')) && /^[\w-]+\/[\w.-]+$/.test(x.nome)),
     ricette:(bk.snap.ricette||[]).filter(r=>r && na.has(String(r.nome||'').trim())), video:bk.video.filter(v=>nomiVideo.has(v.nome)),
     palestre:pkPalestreDi(dati.scheda, dati.corpo, bk.snap.palestre)}); }
 

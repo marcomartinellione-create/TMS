@@ -236,6 +236,17 @@ app.whenReady().then(() => {
     return path.relative(root, a).split(path.sep).join('/');
   });
   ipcMain.handle('tmsfs:dataRoot', () => WRITE_ROOT());
+  // Documenti dei clienti (06/12/2026, il consenso privacy firmato): si aprono col programma del PC (lettore PDF, foto).
+  // SOLO un PDF o una foto della cartella documenti/ di un profilo, SOLO in userData: niente altro si apre da qui.
+  ipcMain.handle('tmsfs:apri', async (e, rel) => {
+    const r = String(rel || '');
+    if (!/^TMS_Dati\/[\w-]+\/documenti\/[\w-]+\.(pdf|jpg|png)$/.test(r)) throw new Error('file non consentito: ' + r);
+    const p = safeJoin(WRITE_ROOT(), r);
+    if (!(await fileExists(p))) throw new Error('il file non c\'è: ' + r);
+    const errore = await shell.openPath(p);
+    if (errore) throw new Error(errore);
+    return true;
+  });
   // elenco di una cartella dei dati (SOLA LETTURA, 2026-11-26): serve al backup completo (tutti i file di ogni
   // profilo, tutte le foto, i video personali) e a trovare le cartelle di profili rimaste fuori dall'elenco.
   // Come le letture: userData/TMS più il seed; le voci che stanno SOLO nel seed hanno seme:true (non si cestinano)

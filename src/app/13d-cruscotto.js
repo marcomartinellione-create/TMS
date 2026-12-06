@@ -113,7 +113,7 @@ const CR_LED={danger:'●', warn:'●', ok:'●', none:'●'};   /* pallino colo
 function semaforoSummaryHTML(tg){
   /* C14, e con la F27 si clicca: attiva il cliente e apre Corpo › Recupero */
   const malTxt=tg.malattia? ` · <a href="#" class="cr-malattia cr-voce" data-f27="recupero" data-pslug="${esc(tg.slug)}" style="color:var(--warn);text-decoration:none" title="${esc(malattiaRagioni(tg.malattia))}">${t('possibile malattia')}</a>` : '';
-  const consTxt=tg.consensoManca? ` · <span class="cr-consenso" style="color:var(--warn)" title="${esc(t('Segna il giorno della firma in Profilo › Modifica parametri › Consenso privacy'))}">${t('consenso privacy mancante')}</span>` : '';
+  const consTxt=tg.consensoManca? ` · <span class="cr-consenso" style="color:var(--warn)" title="${esc(t('Carica il foglio firmato in Profilo › Modifica parametri › Privacy'))}">${t('consenso privacy mancante')}</span>` : '';
   if(!tg.hasData) return `<span style="color:var(--ink-3)">${t('nessun dato registrato')}</span>${malTxt}${consTxt}`;
   const acwrCol=tg.acwr==null?'var(--ink-3)':(tg.acwr>1.5?'var(--danger)':((tg.acwr<0.8||tg.acwr>1.3)?'var(--warn)':'var(--ok)'));
   const acwrTxt=tg.acwr==null?'—':nf(tg.acwr,2);

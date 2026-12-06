@@ -14,8 +14,9 @@
    di sopra cifrato (AES-GCM 256, chiave PBKDF2-SHA256 dalla password). I codici del telefono collegato NON
    viaggiano: sul PC che riceve, il cliente si ricollega col QR. */
 const TMS_FORMATO='tms-cliente', TMS_VERSIONE=1, TMS_PBKDF2=310000, TMS_AAD='tms-cliente-v1';
-/* sottocartelle del profilo coi dati GREZZI (regola dei dati grezzi, 27/11/2026): vanno nel cliente esportato e nel backup */
-const PK_GREZZI=['bracciale','sedute'];
+/* sottocartelle del profilo coi dati GREZZI (regola dei dati grezzi, 27/11/2026): vanno nel cliente esportato e nel backup.
+   documenti/ (06/12/2026): il foglio del consenso privacy firmato dal cliente (15e-kit.js), così com'è */
+const PK_GREZZI=['bracciale','sedute','documenti'];
 
 /* ── ZIP senza compressione (metodo 0, nomi in UTF-8) ── */
 const ZIP_CRC=(()=>{ const tb=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)? (0xEDB88320^(c>>>1)) : (c>>>1); tb[n]=c>>>0; } return tb; })();

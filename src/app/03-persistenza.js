@@ -136,6 +136,7 @@ function mimeDi(n){ n=String(n||'').toLowerCase();
   if(n.endsWith('.jpg')||n.endsWith('.jpeg')) return 'image/jpeg';
   if(n.endsWith('.webp')) return 'image/webp';
   if(n.endsWith('.gif')) return 'image/gif';
+  if(n.endsWith('.pdf')) return 'application/pdf';
   return ''; }
 function localDirHandle(rel){
   const P=nm=>(rel?rel+'/':'')+nm;

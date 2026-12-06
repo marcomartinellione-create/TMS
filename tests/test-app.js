@@ -4614,6 +4614,65 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     ok(J(JSON.parse(w.eval('JSON.stringify(DOC.dati_utente.consenso)'))) === J({ mio: true }), 'consenso: per il profilo del personal «non serve»');
     w.eval('anagraficaModal()'); d.getElementById('m-consenso-mio').click(); d.getElementById('m-consenso').value = '2026-12-06'; d.getElementById('m-ok').click(); await settle(100);
     w.eval('closeModal(); showTab("allenamento")'); }
+  /* Profilo › Modifica parametri a gruppi e foglio del consenso (06/12/2026): scaricare quello da firmare, caricare quello
+     firmato (nella cartella del profilo, nei backup e nel cliente esportato), aprirlo col programma del PC, toglierlo */
+  { const oggi = w.eval('dataOggi()'), FOGLIO = 'consenso_' + oggi + '.pdf', DOCF = 'TMS_Dati/prova/documenti/' + FOGLIO, BYTES = [37, 80, 68, 70, 45, 49, 46, 52, 10, 1, 2, 3];
+    const cons = () => JSON.parse(w.eval('JSON.stringify(DOC.dati_utente.consenso||null)'));
+    const testoF = k => { const v = fsmem._files.get(k); return v == null ? null : (typeof v === 'string' ? v : Buffer.from(v).toString('utf8')); };
+    const uguali = (v, x) => !!v && typeof v !== 'string' && v.length === x.length && x.every((y, i) => v[i] === y);
+    w.eval('window.__av=[]; window.__avPrima=avviso; avviso=function(m){ window.__av.push(String(m)); return Promise.resolve(); }; window.__cfPrima=conferma; conferma=function(){ return Promise.resolve(true); };');
+    fsmem.apri = async rel => { w.__aperto = rel; return true; };
+    w.eval('delete DOC.dati_utente.consenso; anagraficaModal()');
+    const h4 = [...d.querySelectorAll('#modal .anag h4')].map(x => x.textContent);
+    ok(J(h4) === J(['Anagrafica', 'Pesi e calcoli', 'Cardio · frequenza cardiaca', 'Obiettivi e recupero', 'Palestra', 'Privacy']) &&
+       ['m-nome', 'm-sesso', 'm-altezza', 'm-nascita', 'm-esperienza', 'm-e1rm', 'm-userir', 'm-userpe', 'm-fcrip', 'm-fcmax', 'm-andtel', 'm-pesobj', 'm-sonno', 'm-palestra-id', 'm-consenso', 'm-consenso-mio'].every(id => d.getElementById(id)),
+       'Modifica parametri: tutte le voci di prima, a gruppi (Anagrafica, Pesi e calcoli, Cardio, Obiettivi e recupero, Palestra, Privacy)');
+    ok(/Mario Rossi PT/.test(d.getElementById('m-tit-sint').textContent) && d.getElementById('m-tit-nome').value === 'Mario Rossi PT' && /non ancora caricato/.test(d.getElementById('m-cons-file').textContent) && d.getElementById('m-cons-carica') && !d.getElementById('m-cons-apri'),
+       'Privacy: i dati del titolare già scritti, il foglio firmato non ancora caricato');
+    d.getElementById('m-tit-tel').value = '333 1234567'; d.getElementById('m-tit-tel').dispatchEvent(new w.Event('change'));
+    ok(JSON.parse(w.eval('localStorage.getItem("tms-titolare")')).telefono === '333 1234567' && JSON.parse(w.eval('localStorage.getItem("tms-titolare")')).nome === 'Mario Rossi PT',
+       'Privacy: i dati del titolare si cambiano anche da qui e valgono per tutti (stessa impostazione del kit)');
+    /* il foglio da firmare: 2 pagine, col nome scritto nella finestra anche prima di «Salva» */
+    w.eval('window.__pg=[]; window.html2canvas=function(pg){ window.__pg.push(pg.textContent); return Promise.resolve({width:16,height:22,toDataURL:function(){ return "data:image/jpeg;base64,/9j/AAAA"; }}); };' +
+      'window.__dl=null; window.__oc=HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click=function(){ if(this.download){ window.__dl=this.download; return; } return window.__oc.call(this); };');
+    d.getElementById('m-nome').value = 'Cliente Nuovo';
+    await clic('m-cons-scarica', 300);
+    { const pg = w.eval('window.__pg');
+      ok(w.eval('window.__dl') === 'Consenso_privacy_Cliente_Nuovo.pdf' && pg.length === 2 && /Informativa/.test(pg[0]) && pg[0].includes('Mario Rossi PT') && pg[1].includes('Cliente Nuovo') && !/Firma del genitore/.test(pg[1]),
+         'foglio da firmare: «Scarica il PDF» fa informativa e consenso (2 pagine) col nome scritto nella finestra e i dati del titolare'); }
+    d.getElementById('m-cons-lingua').value = 'en'; await clic('m-cons-scarica', 300);
+    ok(w.eval('window.__dl') === 'Privacy_consent_Cliente_Nuovo.pdf' && /Privacy notice/.test(w.eval('window.__pg')[2]), 'foglio da firmare: anche in inglese');
+    w.eval('HTMLAnchorElement.prototype.click=window.__oc; delete window.html2canvas;');
+    d.getElementById('m-nome').value = 'Cliente Prova';
+    /* un file che non è un PDF né una foto non entra */
+    await w.eval('kitConsensoCarica(new File(["MZ"], "programma.exe", {type:"application/x-msdownload"}))');
+    ok(w.eval('window.__av').some(m => /PDF o come foto/.test(m)) && ![...fsmem._files.keys()].some(k => k.startsWith('TMS_Dati/prova/documenti/')), 'foglio firmato: si carica solo un PDF o una foto (JPG o PNG)');
+    /* caricato dal pulsante: nella cartella del profilo, così com'è; il giorno della firma vuoto diventa oggi */
+    { const inp = d.getElementById('m-cons-input');
+      Object.defineProperty(inp, 'files', { configurable: true, value: [w.eval('new File([new Uint8Array(' + J(BYTES) + ')], "scansione firmata.pdf", {type:"application/pdf"})')] });
+      inp.dispatchEvent(new w.Event('change')); await settle(600); }
+    ok(uguali(fsmem._files.get(DOCF), BYTES), 'foglio firmato: salvato così com\'è in documenti/ nella cartella del cliente (consenso_<giorno>.pdf)');
+    ok(J(cons()) === J({ data: oggi, versione: w.eval('KIT_VERSIONE'), file: FOGLIO }) && d.getElementById('m-consenso').value === oggi && /caricato il/.test(d.getElementById('m-cons-file').textContent) && d.getElementById('m-cons-apri'),
+       'foglio firmato: nel profilo solo il nome del file; il giorno della firma, che era vuoto, diventa oggi (si può correggere)');
+    ok((testoF('TMS_Dati/prova/corpo.json') || '').includes(FOGLIO), 'foglio firmato: si salva subito, senza aspettare «Salva»');
+    await clic('m-cons-apri', 60);
+    ok(w.__aperto === DOCF, 'foglio firmato: «Apri» lo apre col programma del PC (ponte tmsFS.apri, col percorso nella cartella dei dati)');
+    d.getElementById('m-consenso').value = '2026-12-05'; d.getElementById('m-ok').click(); await settle(600);
+    ok(J(cons()) === J({ data: '2026-12-05', versione: w.eval('KIT_VERSIONE'), file: FOGLIO }) && w.eval('DOC.dati_utente.nome') === 'Cliente Prova',
+       'Modifica parametri › Salva: il giorno corretto e il foglio firmato restano insieme');
+    ok(!w.eval('JSON.stringify(costruisciSchedaJSON({}, true))').includes('consenso'), 'foglio firmato: non va al telefono');
+    w.eval('showTab("profilo"); profOpen="prova"; renderProfilo();'); await settle(150);
+    w.__aperto = null; d.querySelector('[data-pcons="prova"]').click(); await settle(60);
+    ok(w.__aperto === DOCF, 'scheda del profilo: «apri il foglio» apre quello firmato');
+    { const bk = await leggiTmsb(w, await w.eval('backupCostruisci(null).then(function(r){ return r.bytes; })'));
+      ok(bk.file.prova.includes('documenti/' + FOGLIO), 'foglio firmato: va nel backup (profili/<cliente>/documenti/)'); }
+    { const g = JSON.parse(await w.eval('pacchettoCostruisci("prova", null).then(function(r){ return pacchettoLeggi(r.bytes, function(){ return Promise.resolve(null); }); }).then(function(p){ return JSON.stringify(p.grezzi.map(function(x){ return x.nome; })); })'));
+      ok(g.includes('documenti/' + FOGLIO), 'foglio firmato: va anche nel cliente esportato (.tms)'); }
+    /* toglierlo */
+    w.eval('anagraficaModal()'); await clic('m-cons-togli', 300);
+    ok(!fsmem._files.has(DOCF) && J(cons()) === J({ data: '2026-12-05', versione: w.eval('KIT_VERSIONE') }) && d.getElementById('m-cons-carica') && !d.getElementById('m-cons-apri'),
+       'foglio firmato: il cestino lo toglie (il giorno della firma resta)');
+    w.eval('closeModal(); avviso=window.__avPrima; conferma=window.__cfPrima; showTab("allenamento")'); delete fsmem.apri; }
   /* Impostazioni › Informazioni: la versione dell'app */
   await w.eval('impostazioniModal()');
   ok(d.getElementById('imp-info') && d.getElementById('imp-info').textContent.includes('v' + w.eval('APP_VERSION')), 'impostazioni: fra le informazioni c\'è la versione dell\'app');
@@ -5470,6 +5529,7 @@ console.log('--- T16: backup completo (.tmsb), ripristino di tutto o di un clien
   await fsmem.writeFile('TMS_Dati/bruno/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
   await fsmem.writeFile('TMS_Dati/video/affondi-elastico.mp4', new Uint8Array(VIDEO));
   /* una cartella di profilo che l'elenco non conosce più, e una cartella qualsiasi */
+  await fsmem.writeFile('TMS_Dati/bruno/documenti/consenso_2026-12-02.jpg', new Uint8Array([255, 216, 255, 1, 2]));
   await fsmem.writeFile('TMS_Dati/vecchio/scheda.json', J({ settimanale: [], mensile: [] }));
   await fsmem.writeFile('TMS_Dati/vecchio/corpo.json', J({ dati_utente: { nome: 'Vecchio Cliente' } }));
   await fsmem.writeFile('TMS_Dati/appunti/leggimi.txt', 'non è un profilo');
@@ -5528,7 +5588,9 @@ console.log('--- T16: backup completo (.tmsb), ripristino di tutto o di un clien
     ok(/Quale cliente/.test(d.getElementById('modal').textContent) && d.querySelector('[data-pk-scelta="anna"]') && d.querySelector('[data-pk-scelta="bruno"]'), 'Riprendi solo un cliente: chiede quale');
     d.querySelector('[data-pk-scelta="bruno"]').click();
     ok(await pr === 'bruno' && w.eval('profili.some(function(p){ return p.slug==="bruno"; })') && /90/.test(testo('TMS_Dati/bruno/storico.json') || '') && w.eval('activeProfile') === 'anna' && w.eval('profili.length') === 2,
-       'Riprendi solo un cliente: Bruno torna coi suoi dati, Anna resta com\'era e aperta'); }
+       'Riprendi solo un cliente: Bruno torna coi suoi dati, Anna resta com\'era e aperta');
+    ok(bk1.file.bruno.includes('documenti/consenso_2026-12-02.jpg') && uguali(fsmem._files.get('TMS_Dati/bruno/documenti/consenso_2026-12-02.jpg'), [255, 216, 255, 1, 2]),
+       'Riprendi solo un cliente: tornano anche le sottocartelle del profilo (il foglio del consenso firmato, i dati del bracciale…)'); }
 
   /* C · il .tms porta gli esercizi personalizzati del cliente coi loro video */
   await w.eval('pacchettoCostruisci("anna", null).then(function(r){ window.__tmsA=r; return true; })');

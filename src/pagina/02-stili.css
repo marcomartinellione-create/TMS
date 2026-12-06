@@ -545,6 +545,32 @@ html::-webkit-scrollbar, body::-webkit-scrollbar{display:none}
 .cond-testo ol{padding-left:18px; margin:6px 0} .cond-testo ol > li{margin:0 0 7px} .cond-testo ul{margin:3px 0 0; padding-left:16px}
 .cond-check{display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin:10px 0 2px; font-size:13px; color:var(--ink)}
 .cond-check input{width:auto; flex:0 0 auto; margin-top:2px}
+/* Profilo › Modifica parametri (06/12/2026): le voci a gruppi coi titoli delle Impostazioni, su due colonne quando c'è posto */
+.modal:has(.anag){max-width:880px}
+.modal h3 .anag-chi{font-family:var(--font-body); font-size:14px; font-weight:400; color:var(--ink-3); margin-left:4px}
+.anag{display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px 28px; align-items:start}
+.anag .imp-sez + .imp-sez{margin-top:0}
+.anag .anag-largo{grid-column:1/-1}
+.anag .row{margin:0}
+.anag .field + .field, .anag .field + .row, .anag .row + .field, .anag .row + .row{margin-top:9px}
+.anag .row > .field{margin-top:0}
+.anag .lat-nota{margin-top:5px}
+.anag .lat-nota + .lat-nota{margin-top:2px}
+.anag .anag-corto{flex:0 0 88px}
+.anag label.optchk{display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin-top:9px; font-size:13px; color:var(--ink-2); line-height:1.35}
+.anag-cons{display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px 24px}
+.anag-cons .field{flex:0 0 210px}
+.anag .anag-cons label.optchk{margin:0 0 7px}
+.imp-riga.anag-doc{margin:14px 0 0; align-items:center}
+.anag-doc > span:first-child{display:flex; flex-direction:column; min-width:0}
+.anag-doc .lat-nota{margin-top:1px}
+.anag-azioni{display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; flex:0 1 auto}
+.modal .anag-azioni select{width:auto; height:28px; padding-top:0; padding-bottom:0; font-size:12.5px}
+.anag-tit{margin:12px 0 6px; font-size:13px}
+.anag-tit summary{cursor:pointer; color:var(--ink-2)}
+.anag-tit summary span{color:var(--ink-3)}
+.anag-tit .row{margin:8px 0 0}
+.anag-tit > .field{margin-top:9px}
 /* tab Corpo: i 4 grafici in griglia e alla loro destra, grande, il tipo di corpo; su schermo stretto va sotto */
 .corpo-graf{display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); gap:12px; align-items:stretch}
 .corpo-graf > .chart-box{margin:0; min-width:0}

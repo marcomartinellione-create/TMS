@@ -105,10 +105,21 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   aggiunge «consenso privacy mancante» (il colore non cambia). NON modifica alcun dato.
 - «＋ Nuovo profilo» crea un profilo. Cliccando una riga della lista si apre la
   tendina con i parametri: sesso, data di nascita, altezza, «RIR nei calcoli» (sì/no),
-  «Session-RPE» (sì/no), formula 1RM preferita, consenso privacy (in Modifica parametri: il giorno in cui il cliente
-  ha firmato il consenso del kit di benvenuto, salvato con la versione del testo in dati_utente.consenso = {data,
-  versione}; oppure «Non serve: è il mio profilo», {mio:true}; non va al telefono). (La fase del piano alimentare NON è
-  più qui: si sceglie direttamente nel tab Alimentazione.) Bottoni:
+  «Session-RPE» (sì/no), formula 1RM preferita, consenso privacy (il giorno della firma con la versione; «apri il
+  foglio» apre quello firmato, se c'è). (La fase del piano alimentare NON è più qui: si sceglie direttamente nel tab
+  Alimentazione.) «Modifica parametri» apre una finestra a gruppi, su due colonne quando c'è posto: Anagrafica (nome,
+  sesso, altezza, data di nascita, esperienza), Pesi e calcoli (formula 1RM, RIR, Session-RPE), Cardio (FC a riposo e
+  massima, andature nel telefono), Obiettivi e recupero (peso obiettivo, bisogno di sonno), Palestra e Privacy. Nella
+  Privacy: il giorno in cui il cliente ha firmato il consenso (dati_utente.consenso = {data, versione}; oppure «Non serve:
+  è il mio profilo», {mio:true}; non va al telefono); «Scarica il PDF» fa il foglio da firmare (informativa e consenso
+  del kit, 2 pagine A4, italiano o inglese, col nome del cliente scritto nella finestra e i dati del titolare, che si
+  scrivono lì sotto una volta per tutti i clienti, impostazione tms-titolare); «Carica il foglio firmato» conserva
+  quello firmato (PDF, JPG o PNG fino a 15 MB) nella cartella del profilo, documenti/consenso_<giorno del
+  caricamento>.<pdf|jpg|png>, così com'è; nel profilo resta solo il nome del file (dati_utente.consenso.file). Si carica
+  subito, senza «Salva»; se il giorno della firma era vuoto diventa quello di oggi (si corregge). «Apri» lo apre col
+  programma del PC (lettore PDF o foto; nel browser in una scheda nuova), «Sostituisci» lo cambia, il cestino lo toglie
+  (resta nei backup già fatti). Il foglio firmato va nei backup e nel cliente esportato (.tms), mai al telefono né
+  all'hub. Bottoni:
   «Attiva», «Modifica parametri», «Rinomina», «Elimina» (quest'ultimo solo se
   esiste più di un profilo).
 - In fondo alla pagina: «Backup (tutti i profili insieme)» con «Backup» e «Ripristina».
@@ -118,7 +129,8 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   ricette.json, palestre.json, taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
   le impostazioni (tema, stile della notte, lingua, video personali sì/no, dati del personal per il kit di benvenuto). È un archivio ZIP senza
   compressione come il .tms: tms.json (formato «tms-backup», versione, app, data, profili, conteggi),
-  libreria/, profili/<slug>/, profili/<slug>/foto/, video/, orfani/<slug>/, impostazioni.json. Dopo averlo
+  libreria/, profili/<slug>/, profili/<slug>/foto/, profili/<slug>/documenti/ (il consenso privacy firmato), video/,
+  orfani/<slug>/, impostazioni.json. Dopo averlo
   costruito il TMS lo rilegge (controllo CRC di ogni file). Password facoltativa (almeno 6 caratteri):
   tutto cifrato AES-GCM 256 con chiave PBKDF2-SHA256 (310.000 iterazioni), e SOLO in quel caso dentro c'è
   anche telefono.json (collegamenti dei telefoni e codice di recupero): ripristinato su un PC nuovo, i
@@ -1003,8 +1015,8 @@ STORIA E I SUOI OBIETTIVI (righe da compilare). Informativa e consenso sono un t
 che il personal controlla e usa sotto la sua responsabilità. Nel riquadro il personal scrive i suoi dati (nome o
 ragione sociale, telefono, indirizzo, email, per quanto tiene i dati dopo la fine del rapporto: vuoto = 12 mesi) e
 sceglie la lingua (italiano o inglese); i dati restano su questo PC (impostazione tms-titolare, nei backup). Dentro c'è
-il codice del cliente: va mandato solo a lui. Il consenso firmato lo conserva il personal e ne segna il giorno nel
-profilo (Modifica parametri › Consenso privacy).
+il codice del cliente: va mandato solo a lui. Il consenso firmato il personal lo carica nel profilo (Modifica
+parametri › Privacy › Carica il foglio firmato), col giorno della firma.
 TUTTI I CLIENTI: oltre al profilo aperto, all'avvio il PC controlla subito i telefoni di tutti i clienti collegati,
 uno dopo l'altro (telGiroTutti), poi a turno (ogni 90 secondi uno) i telefoni dei
 profili non aperti e salva pesate, foto, giorni della dieta e sedute della fascia cardio direttamente nei loro file (corpo.json,
@@ -1661,8 +1673,9 @@ la Bilancia, le Foto o l'Alimentazione.
   «Collega un telefono» sul profilo del cliente) e, sul telefono, Impostazioni dove si scrive il codice. Da lì la
   scheda è la stessa sui due e quello che si scrive in palestra arriva da solo nei Pesi.
 - «Dare l'app a un cliente nuovo / informativa e consenso privacy» → Impostazioni › Telefono collegato, «Kit di
-  benvenuto» accanto al codice del cliente (PDF da stampare o mandare); poi il giorno del consenso in Profilo ›
-  Modifica parametri › Consenso privacy.
+  benvenuto» accanto al codice del cliente (PDF da stampare o mandare); poi il foglio firmato e il giorno della firma
+  in Profilo › Modifica parametri › Privacy (lì anche «Scarica il PDF» del solo foglio da firmare, per chi non ha il
+  telefono collegato).
 - «Salvare l'allenamento della settimana» → Pesi → Salva nello Storico.
 - «Registrare una corsa / un'attività cardio» → Cardio → ＋ Aggiungi attività (data, tipo,
   durata, RPE; FC media facoltativa per il TRIMP).
