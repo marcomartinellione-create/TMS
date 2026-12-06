@@ -9,7 +9,7 @@
      profili/<slug>/bracciale/<AAAA-MM>.json   i campioni grezzi del bracciale (PK_GREZZI: le sottocartelle dei dati grezzi)
      video/<file>                i video personali degli esercizi
      orfani/<slug>/…             cartelle di profili rimaste fuori dall'elenco (al ripristino tornano come cartelle)
-     impostazioni.json           tema, stile della notte, lingua, video personali sì/no
+     impostazioni.json           tema, stile della notte, lingua, video personali sì/no, dati del personal per il kit
      telefono.json               SOLO col backup protetto da password: collegamenti dei telefoni e codice di recupero
                                  (danno accesso ai dati dei clienti sull'hub); così su un PC nuovo tornano da soli
    Con la password tutto è cifrato come il .tms. Dopo averlo costruito lo si rilegge (controllo d'integrità). È lo stesso
@@ -18,7 +18,7 @@
 /* BK_VERSIONE = la versione più alta che questa app sa LEGGERE; il backup completo si scrive ancora come versione 1 (lo
    aprono anche le app di prima), quello «a deposito» come versione 2 (un'app di prima lo rifiuta invece di riprenderlo a metà) */
 const BK_FORMATO='tms-backup', BK_VERSIONE=2, BK_V_COMPLETO=1, BK_V_DEPOSITO=2, BK_SPECIALI=['_eliminati','backup_automatici','video'];
-const BK_IMPOSTAZIONI=['tms-theme','tms-notte','tms-lang','tms-video-pers'];
+const BK_IMPOSTAZIONI=['tms-theme','tms-notte','tms-lang','tms-video-pers','tms-titolare'];   /* tms-titolare: i dati del personal per il kit di benvenuto (15e-kit.js) */
 async function bkElenco(dh){ try{ if(dh && typeof dh.elenca==='function'){ const l=await dh.elenca(); if(Array.isArray(l)) return l; } }catch(e){}
   /* cartella del browser (File System Access): si scorre */
   try{ if(dh && typeof dh.values==='function'){ const l=[]; for await (const h of dh.values()) l.push({nome:h.name, cartella:h.kind==='directory'}); return l; } }catch(e){}

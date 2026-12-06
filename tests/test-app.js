@@ -4522,10 +4522,21 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   await w.eval('impostazioniModal()'); await settle(30);
   ok(d.getElementById('imp-tel-invito') && d.getElementById('imp-tel-attiva') && d.getElementById('imp-tel-recupero') && !d.getElementById('imp-tel-prof') && !/Google Drive|cartella/i.test(d.getElementById('imp-tel').textContent),
      '⚙ Impostazioni: prima si attiva il TMS come personal (codice d\'invito, oppure codice di recupero); niente più cartella');
-  d.getElementById('imp-tel-invito').value = 'sbagliato'; await clic('imp-tel-attiva');
+  /* «Attiva» apre prima le condizioni d'uso (15e-kit.js, 06/12/2026) */
+  d.getElementById('imp-tel-invito').value = 'sbagliato'; await clic('imp-tel-attiva', 60);
+  { const tx = (d.getElementById('modal') || {}).textContent || '';
+    ok(d.getElementById('cond-ok') && d.getElementById('cond-accetta') && d.getElementById('cond-accetta').disabled && /il titolare del trattamento sei tu/.test(tx) && /art\. 28/.test(tx) && /Cloudflare/.test(tx),
+       'attiva: prima le condizioni d\'uso (il personal è il titolare dei dati dei suoi clienti, il gestore dell\'hub ne è responsabile); «Accetto» spento finché non si spunta'); }
+  await clic('cond-indietro', 60);
+  ok(!w.eval('telPersonal()') && d.getElementById('imp-tel-invito') && d.getElementById('imp-tel-invito').value === 'sbagliato' && H.sql.prepare('SELECT COUNT(*) AS n FROM personal').get().n === 0,
+     'attiva: tornando indietro senza accettare non si attiva niente e il codice scritto resta nel campo');
+  await clic('imp-tel-attiva', 60); d.getElementById('cond-ok').click(); await clic('cond-accetta');
   ok(!w.eval('telPersonal()') && avvisiPC.some(x => /invito/.test(x)), 'attivazione: con un codice d\'invito sbagliato non si attiva e lo dice');
-  d.getElementById('imp-tel-invito').value = 'invi-topr-ova1'; await clic('imp-tel-attiva');
+  d.getElementById('imp-tel-invito').value = 'invi-topr-ova1'; await clic('imp-tel-attiva', 60); d.getElementById('cond-ok').click(); await clic('cond-accetta');
   const REC = w.eval('telPersonal() && telPersonal().codice');
+  { const c = JSON.parse(w.eval('JSON.stringify((telPersonal()||{}).condizioni||null)'));
+    ok(c && c.versione === w.eval('COND_VERSIONE') && /^\d{4}-\d{2}-\d{2}T/.test(c.data) && d.getElementById('imp-tel-cond-stato') && /accettate il/.test(d.getElementById('imp-tel-cond-stato').textContent),
+       'attivazione: si salvano il giorno e la versione delle condizioni accettate, e le Impostazioni le mostrano'); }
   ok(/^[A-HJ-NP-Z2-9]{24}$/.test(REC || '') && H.sql.prepare('SELECT COUNT(*) AS n FROM personal').get().n === 1 && H.sql.prepare("SELECT usato FROM inviti WHERE codice='INVITOPROVA1'").get().usato > 0,
      'attivazione: col codice d\'invito il TMS diventa personal sull\'hub (invito consumato)');
   ok(d.getElementById('imp-tel-rec') && d.getElementById('imp-tel-rec').textContent === w.eval('telCodiceBello(' + J(REC) + ')') && /PC nuovo/.test(d.getElementById('imp-tel').textContent),
@@ -4548,6 +4559,61 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   { const cod = d.getElementById('imp-tel-codice');
     ok(cod && cod.parentElement.classList.contains('imp-codice') && !cod.closest('.gruppo') && cod.parentElement.querySelector('.gruppo #imp-tel-copia'),
        'impostazioni: il codice del telefono sta fuori dal gruppo dei pulsanti (la riga va a capo invece di uscire dalla finestra)'); }
+  /* kit di benvenuto del cliente (15e-kit.js, 06/12/2026) */
+  { await w.eval('impostazioniModal()'); await settle(30);
+    ok(d.getElementById('imp-tel-kit'), 'impostazioni: accanto al codice del cliente c\'è «Kit di benvenuto»');
+    w.eval('localStorage.removeItem("tms-titolare")');
+    await clic('imp-tel-kit', 60);
+    const pag = () => [...d.querySelectorAll('#kit-anteprima .kit-pg')];
+    const testo = () => (d.getElementById('kit-anteprima') || {}).textContent || '';
+    ok(pag().length === 5 && testo().includes(w.eval('telCodiceBello(' + J(CODICE) + ')')) && d.querySelectorAll('#kit-anteprima .qr-svg').length === 2 &&
+       /Informativa sul trattamento/.test(testo()) && /Consenso al trattamento/.test(testo()) && /Domande prima di cominciare/.test(testo()) && /La tua storia e i tuoi obiettivi/.test(testo()),
+       'kit: cinque fogli (installazione, informativa, consenso, domande, storia e obiettivi) coi due QR e il codice del cliente');
+    ok(testo().includes('github.io/TMS/APP/') && w.eval('KIT_APP_URL.toUpperCase()').length <= 61 && w.eval('qrMatrice(KIT_APP_URL.toUpperCase()).length') >= 21 &&
+       fs.existsSync(path.join(ROOT, 'docs', 'APP', 'index.html')) && /scheda\/versione\.json/.test(fs.readFileSync(path.join(ROOT, 'docs', 'APP', 'index.html'), 'utf8')),
+       'kit: il QR «Scarica l\'app» porta alla pagina fissa del sito docs/APP (in maiuscolo: entra nel QR alfanumerico), che legge l\'ultimo APK da versione.json');
+    { const app = fs.readFileSync(path.join(ROOT, 'docs', 'APP', 'index.html'), 'utf8');
+      ok(app.includes(w.eval('TEL_HUB') + '/app/'), 'pagina del sito: per l\'iPhone apre la web app sull\'hub del TMS'); }
+    ok(/il tuo personal/.test(pag()[1].textContent) && pag()[1].querySelectorAll('.kit-riga').length >= 4, 'kit: senza i dati del personal l\'informativa ha le righe da completare a mano');
+    d.getElementById('kit-nome').value = 'Mario Rossi PT'; d.getElementById('kit-email').value = 'mario@example.com'; d.getElementById('kit-nome').dispatchEvent(new w.Event('change')); await settle(30);
+    ok(pag()[1].textContent.includes('Mario Rossi PT') && pag()[2].textContent.includes('Mario Rossi PT') && JSON.parse(w.eval('localStorage.getItem("tms-titolare")')).nome === 'Mario Rossi PT' &&
+       w.eval('BK_IMPOSTAZIONI.includes("tms-titolare")'), 'kit: i dati del personal (titolare) entrano in informativa e consenso, restano su questo PC e vanno nei backup');
+    ok(!/Firma del genitore/.test(pag()[2].textContent) && pag()[2].textContent.includes('Cliente Prova'), 'kit: cliente maggiorenne (nato nel 1995): il consenso porta il suo nome e niente firma del genitore');
+    w.eval('DOC.dati_utente.nascita="2012-05-01"'); await clic('kit-indietro', 60); await clic('imp-tel-kit', 60);
+    ok(/Firma del genitore/.test(pag()[2].textContent) && /Firma del genitore/.test(pag()[3].textContent), 'kit: cliente minorenne: consenso e domande con la firma del genitore');
+    w.eval('DOC.dati_utente.nascita="1995-03-01"');
+    d.getElementById('kit-lingua').value = 'en'; d.getElementById('kit-lingua').dispatchEvent(new w.Event('change')); await settle(30);
+    ok(/Your welcome kit/.test(testo()) && /Privacy notice/.test(testo()) && /Questions before starting/.test(testo()), 'kit: si può fare anche in inglese');
+    d.getElementById('kit-lingua').value = 'it'; d.getElementById('kit-lingua').dispatchEvent(new w.Event('change')); await settle(30);
+    w.eval('window.__n=0; window.html2canvas=function(){ window.__n++; return Promise.resolve({width:16,height:22,toDataURL:function(){ return "data:image/jpeg;base64,/9j/AAAA"; }}); };' +
+      'window.__dl=null; window.__oc=HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click=function(){ if(this.download){ window.__dl=this.download; return; } return window.__oc.call(this); };');
+    await clic('kit-pdf', 300);
+    ok(w.eval('window.__dl') === 'Kit_benvenuto_Cliente_Prova.pdf' && w.eval('window.__n') === 5, 'kit: «Scarica il PDF» fa un PDF di cinque fogli A4 (Kit_benvenuto_<cliente>.pdf)');
+    w.eval('HTMLAnchorElement.prototype.click=window.__oc; delete window.html2canvas;');
+    await clic('kit-indietro', 60);
+    ok(d.getElementById('imp-tel'), 'kit: «Torna alle Impostazioni»'); }
+  /* condizioni d'uso per chi era già personal prima del 06/12/2026 */
+  { w.eval('delete telPersonal().condizioni; telSalva()'); await w.eval('impostazioniModal()'); await settle(30);
+    ok(/Leggi e accetta/.test(d.getElementById('imp-tel').textContent) && /titolare/.test(d.getElementById('imp-tel-cond-stato').textContent),
+       'condizioni: chi era già personal le trova da accettare nelle Impostazioni (non bloccano niente)');
+    await clic('imp-tel-cond', 60); d.getElementById('cond-ok').click(); await clic('cond-accetta', 100);
+    ok(w.eval('condInRegola()') && /accettate il/.test(d.getElementById('imp-tel-cond-stato').textContent), 'condizioni: accettate dalle Impostazioni, col giorno e la versione'); }
+  /* consenso privacy nel profilo e promemoria nel semaforo */
+  { w.eval('closeModal(); showTab("profilo")'); await settle(150); await w.eval('aggiornaSemafori(true)'); await settle(100);
+    const sum = () => (d.getElementById('cr-sum-prova') || {}).textContent || '';
+    ok(/consenso privacy mancante/.test(sum()), 'semaforo: per un cliente collegato senza il giorno del consenso c\'è «consenso privacy mancante»');
+    w.eval('anagraficaModal()');
+    ok(d.getElementById('m-consenso') && d.getElementById('m-consenso-mio'), 'Modifica parametri: il giorno del consenso privacy, oppure «non serve: è il mio profilo»');
+    d.getElementById('m-consenso').value = '2026-12-06'; d.getElementById('m-ok').click(); await settle(600);
+    ok(J(JSON.parse(w.eval('JSON.stringify(DOC.dati_utente.consenso)'))) === J({ data: '2026-12-06', versione: w.eval('KIT_VERSIONE') }),
+       'consenso: si salvano solo il giorno scritto e la versione del testo firmato (dati scritti)');
+    ok(!w.eval('JSON.stringify(costruisciSchedaJSON({}, true))').includes('consenso'), 'consenso: non va al telefono');
+    await w.eval('aggiornaSemafori(true)'); await settle(100);
+    ok(!/consenso privacy mancante/.test(sum()), 'semaforo: col giorno del consenso il promemoria sparisce');
+    w.eval('anagraficaModal()'); d.getElementById('m-consenso-mio').click(); d.getElementById('m-ok').click(); await settle(100);
+    ok(J(JSON.parse(w.eval('JSON.stringify(DOC.dati_utente.consenso)'))) === J({ mio: true }), 'consenso: per il profilo del personal «non serve»');
+    w.eval('anagraficaModal()'); d.getElementById('m-consenso-mio').click(); d.getElementById('m-consenso').value = '2026-12-06'; d.getElementById('m-ok').click(); await settle(100);
+    w.eval('closeModal(); showTab("allenamento")'); }
   /* Impostazioni › Informazioni: la versione dell'app */
   await w.eval('impostazioniModal()');
   ok(d.getElementById('imp-info') && d.getElementById('imp-info').textContent.includes('v' + w.eval('APP_VERSION')), 'impostazioni: fra le informazioni c\'è la versione dell\'app');

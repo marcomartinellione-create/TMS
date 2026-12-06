@@ -48,6 +48,7 @@ const TEL_CAMPI_S=['rpe','min','fatto'];
 const TEL_TOLTE_GIORNI=30;                           /* i segni delle righe tolte si tengono un mese */
 let TEL=null, _telId={}, _telGiroIn=false, _telTimer=null, _telModT=null, _telUltimoGiro=null, _telErr='', _telInterno=false, _telMostraRec=false;
 let _telSporco=false, _telChiudi=false, _telChiusuraIn=false;   /* modifiche non ancora mandate; chiusura della finestra */
+let _telInvito='';   /* il codice d'invito scritto, mentre si leggono le condizioni d'uso */
 
 function telHubUrl(){ return String(window.TMS_HUB||TEL_HUB||'').replace(/\/+$/,''); }
 function telDisponibile(){ return !!(telHubUrl() && typeof fetch==='function' && window.crypto && crypto.subtle); }
@@ -134,12 +135,15 @@ async function telLista(p){
 }
 
 /* ── attivazione come personal, recupero su un PC nuovo, legami coi clienti ── */
-async function telAttiva(invito){
+/* `condizioni` (06/12/2026, 15e-kit.js): il giorno e la versione delle condizioni d'uso accettate prima di attivare */
+async function telAttiva(invito, condizioni){
   if(telPersonal()) return telPersonal();
   const codice=telNuovoCodice(TEL_LUNGO_PERSONAL), id=await telIdentita(codice);
   const r=await telHub('POST', '/v1/personal', {gettone:id.gettone, corpo:{pid:id.id, invito:telCodicePulito(invito)}});
   if(!r.ok) throw await telErrHub(r);
-  telStato().personal={codice:codice, pid:id.id, attivo:true, dal:new Date().toISOString()}; telSalva();
+  telStato().personal={codice:codice, pid:id.id, attivo:true, dal:new Date().toISOString()};
+  if(condizioni && +condizioni.versione>0) telStato().personal.condizioni={versione:+condizioni.versione, data:String(condizioni.data||'')};
+  telSalva();
   _telMostraRec=true;
   return telPersonal();
 }
@@ -150,7 +154,8 @@ async function telRecupera(codice){
   const id=await telIdentita(codice);
   const r=await telHub('POST', '/v1/personal', {gettone:id.gettone, corpo:{pid:id.id}});
   if(!r.ok){ const e=await telErrHub(r); if(e.codice==='invito') throw new Error(t('codice di recupero sconosciuto su questo hub')); throw e; }
-  const st=telStato(); st.personal={codice:codice, pid:id.id, attivo:true, dal:new Date().toISOString()};
+  const st=telStato(), prima=st.personal; st.personal={codice:codice, pid:id.id, attivo:true, dal:new Date().toISOString()};
+  if(prima && prima.pid===id.id && prima.condizioni) st.personal.condizioni=prima.condizioni;   /* le condizioni già accettate restano */
   const rl=await telHub('GET', '/v1/legami', {gettone:id.gettone});
   if(!rl.ok) throw await telErrHub(rl);
   let n=0;
@@ -719,28 +724,38 @@ function telSezioneImpostazioni(){
   const pe=telPersonal(), p=telProf(), nome=esc(profNome());
   if(!pe) return `<div class="imp-sez" id="imp-tel">
       <h4>${t('Telefono collegato')}</h4>${intro}
-      <div class="imp-riga"><span>${t('Codice d\'invito')}</span><span class="gruppo"><input type="text" id="imp-tel-invito" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"><button class="btn btn--sm btn--ember" id="imp-tel-attiva">${t('Attiva')}</button></span></div>
-      <div class="lat-nota">${t('Il codice d\'invito te lo dà chi gestisce l\'hub. Attivando, questo TMS diventa un personal: poi colleghi i telefoni dei tuoi clienti, un profilo alla volta.')}</div>
+      <div class="imp-riga"><span>${t('Codice d\'invito')}</span><span class="gruppo"><input type="text" id="imp-tel-invito" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" value="${esc(_telInvito)}"><button class="btn btn--sm btn--ember" id="imp-tel-attiva">${t('Attiva')}</button></span></div>
+      <div class="lat-nota">${t('Il codice d\'invito te lo dà chi gestisce l\'hub. Attivando, questo TMS diventa un personal: poi colleghi i telefoni dei tuoi clienti, un profilo alla volta.')} ${t('Prima di attivare leggi e accetti le condizioni d\'uso: per i dati dei tuoi clienti il titolare sei tu.')}</div>
       <div class="imp-riga"><span>${t('Codice di recupero')}</span><span class="gruppo"><input type="text" id="imp-tel-recupero" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button class="btn btn--sm" id="imp-tel-recupera">${t('Recupera')}</button></span></div>
       <div class="lat-nota">${t('Eri già personal su un altro PC? Scrivi il tuo codice di recupero: tornano i collegamenti dei profili che ci sono anche qui.')}</div>
     </div>`;
   const rec=_telMostraRec? `<div class="imp-riga imp-codice"><span>${t('Codice di recupero')}</span><code class="tel-codice" id="imp-tel-rec">${esc(telCodiceBello(pe.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia-rec">${t('Copia')}</button></span></div>
       <div class="lat-nota tel-avviso">${t('Conservalo in un posto sicuro: serve per passare a un PC nuovo senza ricollegare i clienti. Chi lo ha può leggere i dati dei tuoi clienti sull\'hub.')}</div>`
     : `<div class="imp-riga"><span>${t('Personal attivo')}</span><span class="gruppo"><button class="btn btn--sm" id="imp-tel-mostra-rec">${t('Mostra il codice di recupero')}</button></span></div>`;
-  const prof=telCollegato(p)? `<div class="imp-riga imp-codice"><span>${t('Codice del telefono di')} «${nome}»</span><code class="tel-codice" id="imp-tel-codice">${esc(telCodiceBello(p.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia">${t('Copia')}</button><button class="btn btn--sm" id="imp-tel-qr">${t('QR')}</button><button class="btn btn--sm" id="imp-tel-nuovo">${t('Nuovo codice')}</button><button class="btn btn--sm" id="imp-tel-togli">${t('Stacca')}</button></span></div>
-      <div class="lat-nota">${t('Sul telefono del cliente: TMS Scheda › Impostazioni › «Inquadra il QR» (pulsante QR qui sopra) o scrivi questo codice. Si fa una volta sola.')}</div>
+  /* le condizioni d'uso (15e-kit.js): accettate all'«Attiva»; chi era già personal, o ha una versione vecchia, le accetta qui */
+  const ca=condAccettate(), cond=condInRegola()
+    ? `<div class="imp-riga"><span>${t('Condizioni d\'uso')}</span><span class="muted" id="imp-tel-cond-stato">${t('accettate il')} ${esc(kitData(ca.data))} · ${t('versione')} ${+ca.versione}</span><span class="gruppo"><button class="btn btn--sm" id="imp-tel-cond">${t('Leggi')}</button></span></div>`
+    : `<div class="imp-riga"><span>${t('Condizioni d\'uso')}</span><span class="gruppo"><button class="btn btn--sm btn--ember" id="imp-tel-cond">${t('Leggi e accetta')}</button></span></div>
+      <div class="lat-nota tel-avviso" id="imp-tel-cond-stato">${ca? t('Le condizioni d\'uso sono cambiate: leggi e accetta la versione nuova.') : t('Non le hai ancora accettate: per i dati dei tuoi clienti il titolare sei tu, e li informi tu.')}</div>`;
+  const prof=telCollegato(p)? `<div class="imp-riga imp-codice"><span>${t('Codice del telefono di')} «${nome}»</span><code class="tel-codice" id="imp-tel-codice">${esc(telCodiceBello(p.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia">${t('Copia')}</button><button class="btn btn--sm" id="imp-tel-qr">${t('QR')}</button><button class="btn btn--sm btn--ember" id="imp-tel-kit">${t('Kit di benvenuto')}</button><button class="btn btn--sm" id="imp-tel-nuovo">${t('Nuovo codice')}</button><button class="btn btn--sm" id="imp-tel-togli">${t('Stacca')}</button></span></div>
+      <div class="lat-nota">${t('Sul telefono del cliente: TMS Scheda › Impostazioni › «Inquadra il QR» (pulsante QR qui sopra) o scrivi questo codice. Si fa una volta sola.')} ${t('Il Kit di benvenuto mette tutto in un PDF da stampare o mandare: come si installa l\'app, il codice, l\'informativa e il consenso da firmare.')}</div>
       <div class="lat-nota" id="imp-tel-stato">${telTestoStato()}</div>`
     : `<div class="imp-riga"><span>${t('Profilo')} «${nome}»</span><span class="gruppo"><button class="btn btn--sm btn--ember" id="imp-tel-prof">${t('Collega un telefono')}</button></span></div>
       <div class="lat-nota">${t('Crea il codice da scrivere sul telefono di questo cliente (o sul tuo, se il profilo è il tuo).')}</div>`;
   return `<div class="imp-sez" id="imp-tel">
-      <h4>${t('Telefono collegato')}</h4>${intro}${rec}${prof}${telPanoramicaHtml()}
+      <h4>${t('Telefono collegato')}</h4>${intro}${rec}${cond}${prof}${telPanoramicaHtml()}
     </div>`;
 }
 function telAgganciaImpostazioni(riapri){
   const m=document.getElementById('modal'); if(!m || !document.getElementById('imp-tel')) return;
   const su=(id,fn)=>{ const b=document.getElementById(id); if(b) b.onclick=async()=>{ try{ await fn(); }catch(e){ logErrore('telefono/impostazioni', e); avviso(String((e&&e.message)||e)); } riapri(); }; };
   const valore=id=>{ const el=document.getElementById(id); return el? el.value : ''; };
-  su('imp-tel-attiva', async()=>{ await telAttiva(valore('imp-tel-invito')); });
+  /* «Attiva»: prima le condizioni d'uso (15e-kit.js); il codice scritto resta nel campo se si torna indietro */
+  { const b=document.getElementById('imp-tel-attiva'); if(b) b.onclick=()=>{ _telInvito=valore('imp-tel-invito');
+      condModal({bottone:t('Accetto e attivo'), indietro:riapri,
+        accetta:async c=>{ await telAttiva(_telInvito, c); _telInvito=''; }}); }; }
+  { const b=document.getElementById('imp-tel-cond'); if(b) b.onclick=()=>condModal(condInRegola()? {indietro:riapri} : {indietro:riapri, accetta:async c=>{ condSalva(c); }}); }
+  { const b=document.getElementById('imp-tel-kit'); if(b) b.onclick=()=>kitModal(riapri); }
   su('imp-tel-recupera', async()=>{ const n=await telRecupera(valore('imp-tel-recupero')); telNotizia(n? t('Personal ritrovato:')+' '+n+' '+t('profili ricollegati') : t('Personal ritrovato.')); await telGiro(); });
   su('imp-tel-mostra-rec', async()=>{ _telMostraRec=true; });
   { const b=document.getElementById('imp-tel-qr'); if(b) b.onclick=()=>telQrModal(riapri); }

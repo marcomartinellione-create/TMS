@@ -99,7 +99,9 @@ async function cruscottoDati(){
   const save=docProfileData();                 /* riferimenti ai dati del profilo attivo: da ripristinare */
   const C=brCache(), mesiAperto=C.mesi;          /* i mesi del bracciale del profilo aperto: si scambiano come DOC */
   const out=[];
-  try{ slugs.forEach((slug,i)=>{ applyProfileData(datas[i]); C.mesi=slug===activeProfile? mesiAperto : (datas[i]._br||{}); out.push(triageCorrente(slug)); }); }
+  try{ slugs.forEach((slug,i)=>{ applyProfileData(datas[i]); C.mesi=slug===activeProfile? mesiAperto : (datas[i]._br||{}); const tg=triageCorrente(slug);
+    /* il consenso privacy del kit (15e-kit.js): un promemoria per i profili collegati senza il giorno della firma */
+    tg.consensoManca=typeof kitConsensoManca==='function' && kitConsensoManca(slug, datas[i].dati_utente||{}); out.push(tg); }); }
   finally{ applyProfileData(save); C.mesi=mesiAperto; }   /* DOC e mesi tornano esattamente al profilo attivo */
   const peso={danger:0, warn:1, ok:2, none:3};
   return out.sort((a,b)=> (peso[a.level]-peso[b.level]) || ((b.stale||0)-(a.stale||0)) || String(a.nome).localeCompare(String(b.nome)));
@@ -111,14 +113,15 @@ const CR_LED={danger:'●', warn:'●', ok:'●', none:'●'};   /* pallino colo
 function semaforoSummaryHTML(tg){
   /* C14, e con la F27 si clicca: attiva il cliente e apre Corpo › Recupero */
   const malTxt=tg.malattia? ` · <a href="#" class="cr-malattia cr-voce" data-f27="recupero" data-pslug="${esc(tg.slug)}" style="color:var(--warn);text-decoration:none" title="${esc(malattiaRagioni(tg.malattia))}">${t('possibile malattia')}</a>` : '';
-  if(!tg.hasData) return `<span style="color:var(--ink-3)">${t('nessun dato registrato')}</span>${malTxt}`;
+  const consTxt=tg.consensoManca? ` · <span class="cr-consenso" style="color:var(--warn)" title="${esc(t('Segna il giorno della firma in Profilo › Modifica parametri › Consenso privacy'))}">${t('consenso privacy mancante')}</span>` : '';
+  if(!tg.hasData) return `<span style="color:var(--ink-3)">${t('nessun dato registrato')}</span>${malTxt}${consTxt}`;
   const acwrCol=tg.acwr==null?'var(--ink-3)':(tg.acwr>1.5?'var(--danger)':((tg.acwr<0.8||tg.acwr>1.3)?'var(--warn)':'var(--ok)'));
   const acwrTxt=tg.acwr==null?'—':nf(tg.acwr,2);
   const stTxt=tg.stale==null?`<span style="color:var(--danger)">${t('mai aggiornata')}</span>`:(tg.stale<=0?`<span style="color:var(--ok)">${t('questa sett.')}</span>`:(tg.stale>=3?`<span style="color:var(--danger)">${tg.stale} ${t('sett. fa')}</span>`:(tg.stale===2?`<span style="color:var(--warn)">2 ${t('sett. fa')}</span>`:`1 ${t('sett. fa')}`)));
   const monoTxt=tg.hasRpe?` · mono <b style="color:${tg.monoHigh?'var(--danger)':'inherit'}">${tg.mono==null?'—':nf(tg.mono,2)}</b>`:'';
   const prTxt=tg.prs&&tg.prs.length?` · <span style="color:var(--ok)" title="${esc(tg.prs.slice(0,5).map(p=>exName(p.nome)+' '+nf(p.peso,0)+' kg').join(' · '))}">${tg.prs.length} PR</span>`:'';
   const scTxt=tg.scarico? ` · <span style="color:var(--danger)" title="${esc(scaricoRagioniBrevi(tg.scarico))}">${t('scarico consigliato')}</span>` : '';
-  return `ACWR <b style="color:${acwrCol}">${acwrTxt}</b> · ${t('scheda')} ${stTxt}${monoTxt}${scTxt}${malTxt}${prTxt}`;
+  return `ACWR <b style="color:${acwrCol}">${acwrTxt}</b> · ${t('scheda')} ${stTxt}${monoTxt}${scTxt}${malTxt}${consTxt}${prTxt}`;
 }
 /* testo del tooltip sul pallino: perché è di quel colore */
 function semaforoTitolo(tg){

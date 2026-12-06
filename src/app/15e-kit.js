@@ -1,0 +1,388 @@
+/* ════ 🎁 KIT DI BENVENUTO, CONDIZIONI D'USO E CONSENSO (06/12/2026) ════
+   Marco, 06/12/2026, sulle opinioni dell'app (Doc/coordinamento/OPINIONI_APP_2026-12-06.md, problema 1): il TMS va anche
+   ad altri personal; scelta la soluzione B, con questa precisazione: «se io do il TMS a un personal poi è lui il
+   responsabile dei dati dei nuovi clienti e di notificarli, quindi ha un documento a parte dove si prende la
+   responsabilità di informare i suoi nuovi clienti».
+   Tre pezzi:
+   · CONDIZIONI D'USO del TMS e dell'hub, fra chi gestisce l'hub e il personal: si accettano all'«Attiva» col codice
+     d'invito (o dopo, da Impostazioni › Telefono collegato) e si salvano data e versione nello stato del collegamento
+     (personal.condizioni = {versione, data}). Il personal è il TITOLARE dei dati dei suoi clienti e li informa lui; il
+     gestore dell'hub è RESPONSABILE del trattamento (art. 28 GDPR) e prende solo gli impegni del canale.
+   · KIT DI BENVENUTO di un cliente collegato: un PDF A4 di cinque pagine (come si installa l'app su Android e iPhone, col
+     QR della pagina fissa del sito docs/APP/; QR e codice del cliente; informativa e consenso come testo base col nome del
+     personal; domande prima di cominciare; storia e obiettivi). I dati del personal stanno in localStorage 'tms-titolare'
+     (nei backup, con le altre impostazioni).
+   · CONSENSO nel profilo: il giorno in cui il cliente ha firmato e la versione del testo (dati_utente.consenso =
+     {data, versione}, oppure {mio:true} per il profilo del personal). Dati SCRITTI: rispettano la regola dei dati grezzi.
+     Nel semaforo del Profilo «consenso privacy mancante» per i profili collegati senza: un promemoria per il personal.
+   I testi sono una base da far controllare a un consulente privacy: se cambiano, si alza la loro versione. */
+
+const COND_VERSIONE=1, COND_DATA='2026-12-06';   /* condizioni d'uso per i personal */
+const KIT_VERSIONE=1, KIT_DATA='2026-12-06';     /* informativa e consenso del kit */
+/* la pagina fissa del sito che scarica l'ultimo APK (Android) o apre la web app dell'hub (iPhone): docs/APP/index.html.
+   Nel QR va in MAIUSCOLO (il codificatore di 15d-qr.js è alfanumerico): host e schema non distinguono, il percorso è già maiuscolo */
+const KIT_APP_URL='https://marcomartinellione-create.github.io/TMS/APP/';
+const KIT_TITOLARE_KEY='tms-titolare';
+/* chi gestisce l'hub (le condizioni lo nominano): da completare con nome e contatto di Marco; vuoto = «chi ti ha dato il codice d'invito» */
+const GESTORE_HUB={nome:'', contatto:''};
+
+function kitL(l){ return (l||LANG)==='en'? 'en' : 'it'; }
+function kitData(iso, L){ if(!iso) return ''; const d=new Date(String(iso).length===10? iso+'T12:00:00' : iso); return isNaN(d)? String(iso) : d.toLocaleDateString(kitL(L)==='en'?'en-GB':'it-IT'); }
+function kitSost(s, o){ return String(s).replace(/\{(\w+)\}/g, (m,k)=> (o && o[k]!=null)? o[k] : m); }
+
+/* ── i dati del personal (titolare del trattamento), su questo PC ── */
+function kitTitolare(){
+  let o={}; try{ o=JSON.parse(localStorage.getItem(KIT_TITOLARE_KEY)||'{}')||{}; }catch(e){ o={}; }
+  const s=v=>String(v==null?'':v).trim().slice(0,200);
+  return {nome:s(o.nome), indirizzo:s(o.indirizzo), email:s(o.email), telefono:s(o.telefono), conservazione:s(o.conservazione)};
+}
+function kitSalvaTitolare(o){
+  const s=v=>String(v==null?'':v).trim().slice(0,200), d={nome:s(o.nome), indirizzo:s(o.indirizzo), email:s(o.email), telefono:s(o.telefono), conservazione:s(o.conservazione)};
+  try{ localStorage.setItem(KIT_TITOLARE_KEY, JSON.stringify(d)); }catch(e){ logErrore('kit/titolare', e); }
+  return d;
+}
+
+/* ── consenso del cliente (scritto nel profilo dal personal) ── */
+function kitConsensoOk(u){ const c=u&&u.consenso; return !!(c && (c.mio || /^\d{4}-\d{2}-\d{2}$/.test(String(c.data||'')))); }
+function kitConsensoManca(slug, u){ return typeof telCollegato==='function' && telCollegato(telProf(slug)) && !kitConsensoOk(u); }
+function kitConsensoTesto(u){
+  const c=u&&u.consenso;
+  if(c && c.mio) return t('non serve: è il profilo del personal');
+  if(kitConsensoOk(u)) return t('firmato il')+' '+kitData(c.data)+' · '+t('versione')+' '+(+c.versione||1);
+  return '';
+}
+/* minorenne o età sconosciuta: nel consenso c'è anche la firma di un genitore */
+function kitMinore(u){ if(!(u && u.nascita)) return true; const e=etaOf(u); return !(e>=18); }
+
+/* ══ CONDIZIONI D'USO (personal ↔ gestore dell'hub) ══ */
+const COND_TESTI={
+  it:{titolo:'Condizioni d\'uso del TMS e dell\'hub', versione:'Versione {v} del {data}',
+    intro:'Valgono fra te, il personal che attiva questo TMS, e chi gestisce l\'hub del TMS{gestore}. Leggile prima di attivare.',
+    gestoreVuoto:', cioè chi ti ha dato il codice d\'invito',
+    sez:[
+      {h:'Che cosa ricevi', p:'Il TMS per il PC e l\'app TMS Scheda per i tuoi clienti, così come sono. L\'hub del TMS è il servizio su internet che passa scheda, dieta, pesate, foto e gli altri dati fra il tuo PC e i telefoni dei tuoi clienti.'},
+      {h:'I dati dei tuoi clienti: il titolare sei tu', p:'Per i dati dei tuoi clienti il titolare del trattamento sei tu (Regolamento UE 2016/679, «GDPR»). Quindi tocca a te:', li:[
+        'dare a ogni cliente l\'informativa e raccogliere il suo consenso scritto prima di collegare il suo telefono (per chi ha meno di 18 anni anche quello di un genitore); nel kit di benvenuto c\'è un testo base da controllare e completare, che usi sotto la tua responsabilità;',
+        'conservare i consensi firmati e rispondere alle richieste dei clienti (vedere, correggere, cancellare i loro dati);',
+        'tenere al sicuro il PC, i backup, il codice di recupero e i codici dei clienti;',
+        'se succede qualcosa ai dati dei tuoi clienti, avvisare loro e, quando la legge lo chiede, il Garante della privacy;',
+        'usare i numeri del TMS come stime per seguire l\'allenamento: non sono diagnosi né prescrizioni.']},
+      {h:'Che cosa fa il gestore dell\'hub', p:'Il gestore tratta i dati dei tuoi clienti solo per farli passare dall\'hub, per conto tuo (responsabile del trattamento, art. 28 GDPR). Si impegna a:', li:[
+        'far passare solo file cifrati col codice di ogni cliente, un codice che lui non ha: non li può leggere;',
+        'non tenere uno storico: sull\'hub resta solo l\'ultima versione di ogni file; pesate e foto si cancellano appena il tuo PC le ha ricevute, e comunque dopo 30 giorni;',
+        'usare come fornitore dell\'hub Cloudflare (database in Europa occidentale) e dirtelo prima di cambiarlo;',
+        'avvisarti senza ritardo se succede qualcosa all\'hub che può toccare i dati dei tuoi clienti;',
+        'cancellare i file di un cliente quando stacchi il suo telefono e, se smetti di usare l\'hub, tutto quello che ti riguarda;',
+        'darti le informazioni che servono a mostrare che queste regole sono rispettate.']},
+      {h:'Codici', p:'Il codice d\'invito è solo per te. Il codice di recupero e i codici dei clienti aprono i dati: li avete solo tu e i tuoi clienti, nemmeno il gestore li conosce, e se li perdi non si possono ricostruire.'},
+      {h:'Limiti', p:'Il TMS non è un dispositivo medico. L\'hub può fermarsi per guasti o manutenzione: lo storico vero resta sul tuo PC, quindi fai i backup. Il gestore può sospendere l\'accesso a chi usa l\'hub contro queste condizioni o contro la legge.'},
+      {h:'Cambi', p:'Se queste condizioni cambiano, il TMS te le mostra di nuovo col numero della versione nuova.'}],
+    nota:'Accettando, il TMS salva su questo PC il giorno e la versione di queste condizioni.',
+    check:'Ho letto e accetto le condizioni: per i dati dei miei clienti il titolare sono io, e li informo io.'},
+  en:{titolo:'Terms of use of the TMS and the hub', versione:'Version {v} of {data}',
+    intro:'They apply between you, the trainer activating this TMS, and whoever runs the TMS hub{gestore}. Read them before activating.',
+    gestoreVuoto:', that is whoever gave you the invitation code',
+    sez:[
+      {h:'What you get', p:'The TMS for the PC and the TMS Scheda app for your clients, as they are. The TMS hub is the internet service that passes program, diet, weigh-ins, photos and the other data between your PC and your clients\' phones.'},
+      {h:'Your clients\' data: you are the controller', p:'For your clients\' data you are the data controller (EU Regulation 2016/679, «GDPR»). So it is up to you to:', li:[
+        'give every client the privacy notice and collect their written consent before linking their phone (for anyone under 18, a parent\'s too); the welcome kit holds a base text to check and complete, which you use under your own responsibility;',
+        'keep the signed consents and answer your clients\' requests (seeing, correcting, deleting their data);',
+        'keep your PC, the backups, the recovery code and the clients\' codes safe;',
+        'if something happens to your clients\' data, tell them and, when the law requires it, the data protection authority;',
+        'use the TMS numbers as estimates to follow the training: they are neither diagnoses nor prescriptions.']},
+      {h:'What the hub operator does', p:'The operator processes your clients\' data only to pass it through the hub, on your behalf (data processor, art. 28 GDPR). They undertake to:', li:[
+        'pass only files encrypted with each client\'s code, a code they do not have: they cannot read them;',
+        'keep no history: only the latest version of each file stays on the hub; weigh-ins and photos are deleted as soon as your PC has received them, and in any case after 30 days;',
+        'use Cloudflare as the hub provider (database in Western Europe) and tell you before changing it;',
+        'tell you without delay if something happens to the hub that may affect your clients\' data;',
+        'delete a client\'s files when you unlink their phone and, if you stop using the hub, everything concerning you;',
+        'give you the information needed to show that these rules are kept.']},
+      {h:'Codes', p:'The invitation code is for you only. The recovery code and the clients\' codes open the data: only you and your clients have them, not even the operator knows them, and if you lose them they cannot be rebuilt.'},
+      {h:'Limits', p:'The TMS is not a medical device. The hub may stop for faults or maintenance: the real history stays on your PC, so make backups. The operator may suspend access for anyone using the hub against these terms or against the law.'},
+      {h:'Changes', p:'If these terms change, the TMS shows them to you again with the new version number.'}],
+    nota:'By accepting, the TMS saves on this PC the day and the version of these terms.',
+    check:'I have read and accept the terms: for my clients\' data I am the controller, and I inform them myself.'}};
+
+function condAccettate(){ const p=typeof telStato==='function'? telStato().personal : null; return (p && p.condizioni && +p.condizioni.versione>0)? p.condizioni : null; }
+function condInRegola(){ const c=condAccettate(); return !!(c && +c.versione>=COND_VERSIONE); }
+function condNuove(){ return {versione:COND_VERSIONE, data:new Date().toISOString()}; }
+function condHtml(L){
+  const T=COND_TESTI[kitL(L)], g=GESTORE_HUB.nome? ' ('+esc(GESTORE_HUB.nome)+(GESTORE_HUB.contatto? ', '+esc(GESTORE_HUB.contatto) : '')+')' : esc(T.gestoreVuoto);
+  return `<div class="cond-testo"><div class="muted" style="font-size:12px;margin:0 0 8px">${esc(kitSost(T.versione,{v:COND_VERSIONE, data:kitData(COND_DATA,L)}))}</div>
+    <p>${kitSost(esc(T.intro),{gestore:g})}</p>
+    <ol>${T.sez.map(s=>`<li><b>${esc(s.h)}</b>. ${esc(s.p)}${s.li? `<ul>${s.li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>
+    <div class="lat-nota">${esc(T.nota)}</div></div>`;
+}
+/* le condizioni in un riquadro: con `accetta` c'è la casella e il pulsante, senza si leggono e basta */
+function condModal(opz){
+  opz=opz||{}; const T=COND_TESTI[kitL()];
+  modal(`${croceModal()}<h3>${esc(T.titolo)}</h3>${condHtml()}
+    ${opz.accetta? `<label class="optchk cond-check"><input type="checkbox" id="cond-ok"> <span>${esc(T.check)}</span></label>` : ''}
+    <div class="modal__actions"><button class="btn" id="cond-indietro">${ico('indietro','p')}${t('Torna alle Impostazioni')}</button>
+      ${opz.accetta? `<button class="btn btn--ember" id="cond-accetta" disabled>${esc(opz.bottone||t('Accetto'))}</button>` : ''}</div>`);
+  const m=document.getElementById('modal'); if(m) m.style.maxWidth='720px';
+  document.getElementById('cond-indietro').onclick=()=>{ if(opz.indietro) opz.indietro(); };
+  if(opz.accetta){
+    const ck=document.getElementById('cond-ok'), b=document.getElementById('cond-accetta');
+    ck.onchange=()=>{ b.disabled=!ck.checked; };
+    b.onclick=async()=>{ if(!ck.checked) return; b.disabled=true;
+      try{ await opz.accetta(condNuove()); }catch(e){ logErrore('condizioni', e); avviso(String((e&&e.message)||e)); }
+      if(opz.indietro) opz.indietro(); };
+  }
+  modalChiudibile();
+}
+/* un personal già attivo (prima delle condizioni, o con una versione vecchia) le accetta dalle Impostazioni */
+function condSalva(c){ const p=telStato().personal; if(!p) return; p.condizioni=c||condNuove(); telSalva(); }
+
+/* ══ KIT DI BENVENUTO DEL CLIENTE ══ */
+const KIT_TESTI={
+  it:{
+    kit:'Il tuo kit di benvenuto', per:'Per {cliente}', da:'da {titolare}', ilPersonal:'il tuo personal',
+    intro:'Il tuo personal prepara scheda e dieta nel Training Monitor System (TMS) sul suo computer; tu le trovi nell\'app TMS Scheda sul telefono, annoti quello che fai e lui lo vede. Bastano tre passi.',
+    p1:'Scarica l\'app',
+    p1a:'<b>Android</b>: inquadra il QR con la fotocamera e scarica il file TMS-Scheda (.apk), poi aprilo. La prima volta il telefono chiede di consentire l\'installazione da questa fonte: consentila e tocca «Installa».',
+    p1i:'<b>iPhone</b>: inquadra il QR, la pagina si apre in Safari; tocca Condividi › «Aggiungi alla schermata Home» e apri l\'app dall\'icona. Su iPhone bilancia, fascia cardio e bracciale via Bluetooth non ci sono.',
+    p2:'Collegala al tuo personal', codice:'Il tuo codice',
+    p2a:'<b>Android</b>: nell\'app, Impostazioni › «Inquadra il QR» e inquadra questo QR (oppure scrivi il codice).',
+    p2i:'<b>iPhone</b>: nell\'app, Impostazioni › scrivi il codice e tocca «Collega».',
+    avviso:'Il codice è solo tuo: chi lo ha può leggere i tuoi dati. Tieni questo foglio per te.',
+    p3:'Leggi, firma e riporta i fogli',
+    p3t:'Nelle pagine che seguono ci sono l\'informativa sui tuoi dati, il consenso da firmare, le domande prima di cominciare e la tua storia con i tuoi obiettivi. Compilali e riportali al personal: l\'informativa tienila tu.',
+    facolt:'Se vuoi',
+    facoltT:'Bilancia, fascia cardio e bracciale si collegano dalle Impostazioni dell\'app (su Android). Su iPhone i dati dell\'app Salute arrivano col comando «TMS Salute»: il link te lo dà il personal.',
+    dubbi:'Per qualsiasi dubbio', versioneKit:'Kit versione {v}',
+    inf:'Informativa sul trattamento dei dati personali', infSotto:'art. 13 del Regolamento UE 2016/679 («GDPR»)',
+    infTit:'Chi è il titolare', infTitT:'Il titolare del trattamento è il tuo personal:',
+    nomeL:'Nome', indirizzoL:'Indirizzo', emailL:'Email', telefonoL:'Telefono',
+    infDati:'Quali dati', infDatiL:[
+      'dati anagrafici e di contatto: nome, data di nascita, sesso, altezza;',
+      'dati sulla salute e sul corpo: peso, misure, composizione corporea stimata dalla bilancia, foto dei progressi, risposte alle domande prima di cominciare e alla tua storia; se usi bilancia, fascia cardio, bracciale o l\'app Salute del telefono, anche battito, sonno, ossigeno nel sangue, passi e calorie stimate;',
+      'allenamenti e alimentazione: schede, serie, carichi, fatica, note, diario della dieta;',
+      'posizione GPS, solo durante le uscite all\'aperto che decidi di registrare.'],
+    infPerche:'Perché e su quale base', infPercheL:[
+      'per programmare e seguire il tuo allenamento (e l\'alimentazione, se è nel servizio): è il servizio che chiedi (art. 6.1.b GDPR);',
+      'i dati sulla salute si trattano solo col tuo consenso esplicito (art. 9.2.a GDPR): senza, il personal non può usare il TMS con i tuoi dati sulla salute;',
+      'non si usano per pubblicità, non si vendono e non si danno ad altri; nessuna decisione su di te la prende un programma da solo: i numeri del TMS sono stime che il personal valuta.'],
+    infCome:'Come e dove', infComeL:[
+      'lo storico dei tuoi dati sta sul computer del personal, nel programma Training Monitor System (TMS); sul tuo telefono c\'è l\'app TMS Scheda;',
+      'fra il telefono e il computer i dati passano dall\'hub del TMS, un servizio su internet (Cloudflare, database in Europa occidentale), cifrati col tuo codice personale: chi gestisce l\'hub e Cloudflare vedono solo file illeggibili. Sull\'hub resta solo l\'ultima versione della scheda; pesate e foto si cancellano appena il computer del personal le riceve, al massimo dopo 30 giorni;',
+      'l\'app chiede a GitHub se c\'è una versione nuova e, quando guardi un percorso, scarica la mappa da OpenStreetMap: vedono l\'indirizzo internet del telefono, nessun dato tuo;',
+      'se usi l\'app di un produttore (bracciale, bilancia) o l\'app Salute del telefono, per quella parte valgono le regole del produttore.'],
+    infChi:'Chi altro li tratta', infChiT:'Il gestore dell\'hub del TMS, come responsabile del trattamento per conto del titolare, e Cloudflare, come suo fornitore: vedono solo dati cifrati.',
+    infQuanto:'Per quanto tempo', infQuantoT:'Per tutta la durata del rapporto col personal e, dopo, per {conservazione}; poi si cancellano.', conservazioneDef:'12 mesi',
+    infDiritti:'I tuoi diritti', infDirittiT:'Puoi chiedere al titolare di vedere i tuoi dati, correggerli, cancellarli, limitarne l\'uso, averne una copia leggibile da un computer e opporti al trattamento (artt. 15–22 GDPR). Puoi ritirare il consenso quando vuoi, senza conseguenze su quanto fatto prima: il personal stacca il tuo telefono, i tuoi file sull\'hub si cancellano e i dati sulla salute non arrivano più. Puoi fare reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).',
+    infMinori:'Minori', infMinoriT:'Per chi ha meno di 18 anni l\'informativa la legge e il consenso lo firma anche un genitore o chi ne fa le veci.',
+    infNota:'Testo base del TMS, versione {v} del {data}: il titolare lo controlla, lo completa e lo usa sotto la sua responsabilità.',
+    cons:'Consenso al trattamento dei dati sulla salute',
+    consIo:'Io sottoscritto/a {cliente}, nato/a il {nascita}, ho letto l\'informativa di {titolare} (versione {v} del {data}) e:',
+    consSalute:'<b>do il consenso</b> al trattamento dei miei dati sulla salute e sul corpo per programmare e seguire il mio allenamento col TMS (serve per usare l\'app);',
+    consFoto:'<b>do il consenso</b> alle foto dei progressi (facoltativo: senza, le foto non si fanno e il personal non le riceve).',
+    luogoData:'Luogo e data', firma:'Firma', genitore:'Solo se ha meno di 18 anni: genitore o chi ne fa le veci',
+    genNome:'Nome e cognome del genitore', genFirma:'Firma del genitore',
+    consNota:'Il personal conserva questo foglio e segna il giorno nel TMS (Profilo › Modifica parametri › Consenso privacy).',
+    dom:'Domande prima di cominciare', domIntro:'Rispondi sì o no. Servono al personal per scegliere come cominciare; non sostituiscono la visita medica.',
+    si:'Sì', no:'No',
+    domL:[
+      'Un medico ti ha mai detto che hai un problema di cuore o la pressione alta?',
+      'Ti capita di sentire dolore al petto, a riposo, nella vita di tutti i giorni o mentre fai attività fisica?',
+      'Negli ultimi 12 mesi hai perso l\'equilibrio per un capogiro o hai perso conoscenza?',
+      'Hai un\'altra malattia che dura nel tempo (per esempio diabete, asma, malattie dei reni, del fegato o dei polmoni, un tumore)?',
+      'Prendi farmaci prescritti per una malattia che dura nel tempo?',
+      'Hai un problema alle ossa, alle articolazioni o ai muscoli, o un infortunio recente, che l\'attività fisica potrebbe peggiorare?',
+      'Sei incinta o hai partorito negli ultimi 6 mesi?',
+      'Un medico ti ha detto di fare attività fisica solo sotto controllo medico?'],
+    domSe:'Se hai risposto sì anche a una sola domanda, prima di cominciare o di aumentare l\'attività senti il tuo medico e porta il suo parere al personal.',
+    domCambi:'Se qualcosa cambia (una malattia, un infortunio, una gravidanza), dillo subito al personal.',
+    sto:'La tua storia e i tuoi obiettivi',
+    stoInf:'Infortuni, operazioni o dolori, anche passati', stoMal:'Malattie, farmaci, allergie o intolleranze alimentari',
+    stoLav:'La tua giornata', stoLavL:['soprattutto seduto','soprattutto in piedi','lavoro fisico'], stoSonno:'Di solito dormi ore',
+    stoAtt:'Attività fisica di adesso (che cosa e quante volte a settimana)',
+    stoEsp:'Esperienza con i pesi', stoEspL:['mai','meno di 1 anno','da 1 a 3 anni','più di 3 anni'],
+    stoTempo:'Giorni a settimana per allenarti', stoDurata:'tempo per volta', stoDove:'Dove', stoDoveL:['palestra','casa','all\'aperto'],
+    stoObi:'Obiettivo principale', stoObiL:['dimagrire','più massa muscolare','più forza','salute e benessere','uno sport:'],
+    stoQuando:'In quanto tempo vorresti arrivarci', stoPiace:'Che cosa ti piace fare, e che cosa no', stoVoto:'Quanto ci tieni, da 1 a 10'},
+  en:{
+    kit:'Your welcome kit', per:'For {cliente}', da:'from {titolare}', ilPersonal:'your trainer',
+    intro:'Your trainer prepares program and diet in the Training Monitor System (TMS) on their computer; you find them in the TMS Scheda app on your phone, log what you do and they see it. Three steps are enough.',
+    p1:'Get the app',
+    p1a:'<b>Android</b>: scan the QR with the camera and download the TMS-Scheda file (.apk), then open it. The first time the phone asks to allow installing from this source: allow it and tap «Install».',
+    p1i:'<b>iPhone</b>: scan the QR, the page opens in Safari; tap Share › «Add to Home Screen» and open the app from the icon. On iPhone scale, heart rate strap and band over Bluetooth are not available.',
+    p2:'Link it to your trainer', codice:'Your code',
+    p2a:'<b>Android</b>: in the app, Settings › «Scan the QR» and scan this QR (or type the code).',
+    p2i:'<b>iPhone</b>: in the app, Settings › type the code and tap «Link».',
+    avviso:'The code is yours only: whoever has it can read your data. Keep this sheet to yourself.',
+    p3:'Read, sign and bring back the sheets',
+    p3t:'The following pages hold the privacy notice about your data, the consent to sign, the questions before starting and your history with your goals. Fill them in and bring them back to your trainer: keep the privacy notice.',
+    facolt:'If you like',
+    facoltT:'Scale, heart rate strap and band are linked from the app Settings (on Android). On iPhone the Health app data arrive with the «TMS Salute» shortcut: your trainer gives you the link.',
+    dubbi:'For any doubt', versioneKit:'Kit version {v}',
+    inf:'Privacy notice on the processing of personal data', infSotto:'art. 13 of EU Regulation 2016/679 («GDPR»)',
+    infTit:'Who the controller is', infTitT:'The data controller is your trainer:',
+    nomeL:'Name', indirizzoL:'Address', emailL:'Email', telefonoL:'Phone',
+    infDati:'Which data', infDatiL:[
+      'personal and contact data: name, date of birth, sex, height;',
+      'health and body data: weight, measurements, body composition estimated by the scale, progress photos, answers to the questions before starting and to your history; if you use a scale, heart rate strap, band or the phone Health app, also heart rate, sleep, blood oxygen, steps and estimated calories;',
+      'training and nutrition: programs, sets, loads, effort, notes, diet log;',
+      'GPS position, only during the outdoor sessions you choose to record.'],
+    infPerche:'Why and on what basis', infPercheL:[
+      'to plan and follow your training (and nutrition, if part of the service): it is the service you ask for (art. 6.1.b GDPR);',
+      'health data are processed only with your explicit consent (art. 9.2.a GDPR): without it, the trainer cannot use the TMS with your health data;',
+      'they are not used for advertising, not sold and not given to others; no decision about you is taken by a program alone: the TMS numbers are estimates your trainer weighs.'],
+    infCome:'How and where', infComeL:[
+      'the history of your data stays on your trainer\'s computer, in the Training Monitor System (TMS) program; on your phone there is the TMS Scheda app;',
+      'between phone and computer the data pass through the TMS hub, an internet service (Cloudflare, database in Western Europe), encrypted with your personal code: whoever runs the hub and Cloudflare only see unreadable files. Only the latest version of the program stays on the hub; weigh-ins and photos are deleted as soon as your trainer\'s computer receives them, at most after 30 days;',
+      'the app asks GitHub whether there is a new version and, when you look at a route, downloads the map from OpenStreetMap: they see the phone\'s internet address, none of your data;',
+      'if you use a manufacturer\'s app (band, scale) or the phone Health app, the manufacturer\'s rules apply to that part.'],
+    infChi:'Who else processes them', infChiT:'The TMS hub operator, as data processor on behalf of the controller, and Cloudflare, as its provider: they only see encrypted data.',
+    infQuanto:'For how long', infQuantoT:'For the whole relationship with your trainer and, afterwards, for {conservazione}; then they are deleted.', conservazioneDef:'12 months',
+    infDiritti:'Your rights', infDirittiT:'You can ask the controller to see your data, correct them, delete them, restrict their use, get a machine-readable copy and object to the processing (arts. 15–22 GDPR). You can withdraw your consent at any time, with no effect on what was done before: your trainer unlinks your phone, your files on the hub are deleted and health data no longer arrive. You can lodge a complaint with the data protection authority (in Italy www.garanteprivacy.it).',
+    infMinori:'Minors', infMinoriT:'For anyone under 18 a parent or guardian reads the notice and also signs the consent.',
+    infNota:'TMS base text, version {v} of {data}: the controller checks it, completes it and uses it under their own responsibility.',
+    cons:'Consent to the processing of health data',
+    consIo:'I, the undersigned {cliente}, born on {nascita}, have read the privacy notice of {titolare} (version {v} of {data}) and:',
+    consSalute:'<b>I give my consent</b> to the processing of my health and body data to plan and follow my training with the TMS (needed to use the app);',
+    consFoto:'<b>I give my consent</b> to progress photos (optional: without it, no photos are taken and the trainer does not receive them).',
+    luogoData:'Place and date', firma:'Signature', genitore:'Only if under 18: parent or guardian',
+    genNome:'Parent\'s full name', genFirma:'Parent\'s signature',
+    consNota:'The trainer keeps this sheet and records the day in the TMS (Profile › Edit parameters › Privacy consent).',
+    dom:'Questions before starting', domIntro:'Answer yes or no. They help your trainer choose how to start; they do not replace a medical check-up.',
+    si:'Yes', no:'No',
+    domL:[
+      'Has a doctor ever told you that you have a heart condition or high blood pressure?',
+      'Do you feel chest pain at rest, in daily life or during physical activity?',
+      'In the last 12 months have you lost your balance because of dizziness or lost consciousness?',
+      'Do you have another long-term condition (for example diabetes, asthma, kidney, liver or lung disease, cancer)?',
+      'Do you take prescribed medicines for a long-term condition?',
+      'Do you have a bone, joint or muscle problem, or a recent injury, that physical activity could make worse?',
+      'Are you pregnant or have you given birth in the last 6 months?',
+      'Has a doctor told you to do physical activity only under medical supervision?'],
+    domSe:'If you answered yes to even one question, talk to your doctor before starting or increasing activity and bring their advice to your trainer.',
+    domCambi:'If something changes (an illness, an injury, a pregnancy), tell your trainer straight away.',
+    sto:'Your history and your goals',
+    stoInf:'Injuries, operations or pain, past ones too', stoMal:'Illnesses, medicines, food allergies or intolerances',
+    stoLav:'Your day', stoLavL:['mostly sitting','mostly standing','physical work'], stoSonno:'You usually sleep hours',
+    stoAtt:'Physical activity now (what and how many times a week)',
+    stoEsp:'Experience with weights', stoEspL:['never','less than 1 year','1 to 3 years','more than 3 years'],
+    stoTempo:'Days a week to train', stoDurata:'time per session', stoDove:'Where', stoDoveL:['gym','home','outdoors'],
+    stoObi:'Main goal', stoObiL:['lose fat','more muscle','more strength','health and wellbeing','a sport:'],
+    stoQuando:'How soon would you like to get there', stoPiace:'What you like doing, and what not', stoVoto:'How much you care, from 1 to 10'}};
+
+/* i pezzi della pagina */
+const kitRiga=(w)=>`<span class="kit-riga"${w? ` style="min-width:${w}mm"` : ''}></span>`;
+const kitBox=()=>'<span class="kit-box"></span>';
+function kitCampo(v, w){ return v? esc(v) : kitRiga(w); }
+function kitTesta(titolo, destra){ return `<div class="comp-tit"><h1>${esc(titolo)}</h1><div class="comp-brand">✦ TRAINING MONITOR SYSTEM<br><span>${destra}</span></div></div>`; }
+function kitFirme(T){ return `<div class="kit-firme"><div>${esc(T.luogoData)}</div><div>${esc(T.firma)}</div></div>`; }
+
+/* le cinque pagine del kit (HTML): anteprima nel riquadro e fogli del PDF.
+   d = {cliente, nascita, codice, titolare:{…}, minore} */
+function kitPagine(L, d){
+  L=kitL(L); const T=KIT_TESTI[L], ti=d.titolare||{}, cli=esc(d.cliente||''), titNome=ti.nome? esc(ti.nome) : esc(T.ilPersonal);
+  const contatti=[ti.nome, ti.telefono, ti.email].filter(Boolean).map(esc).join(' · ');
+  const piede=`<div class="comp-nota">${contatti? esc(T.dubbi)+': '+contatti+' · ' : ''}${esc(kitSost(T.versioneKit,{v:KIT_VERSIONE}))} · TMS ${esc(APP_VERSION)}</div>`;
+  const lista=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  const scelte=a=>a.map(x=>`<span class="kit-scelta">${kitBox()} ${esc(x)}</span>`).join(' ');
+  const righe=n=>`<div class="kit-righe">${'<div></div>'.repeat(n)}</div>`;
+  const urlVisto=KIT_APP_URL.replace(/^https:\/\//,'');
+  const p1=`<div class="comp-pg kit-pg">${kitTesta(T.kit, esc(kitSost(T.per,{cliente:cli})))}
+    <p class="kit-intro">${esc(T.intro)}</p>
+    <div class="kit-passo"><div class="kit-qr">${qrSvg(KIT_APP_URL.toUpperCase(), 128)}<div class="kit-url">${esc(urlVisto)}</div></div>
+      <div><h2><span class="kit-n">1</span>${esc(T.p1)}</h2><p>${T.p1a}</p><p>${T.p1i}</p></div></div>
+    <div class="kit-passo"><div class="kit-qr">${d.codice? qrSvg(qrTestoCodice(d.codice), 128) : ''}</div>
+      <div><h2><span class="kit-n">2</span>${esc(T.p2)}</h2><p>${esc(T.codice)}: <span class="kit-codice">${esc(telCodiceBello(d.codice||''))}</span></p><p>${T.p2a}</p><p>${T.p2i}</p>
+      <div class="kit-avviso">${esc(T.avviso)}</div></div></div>
+    <div class="kit-passo"><div></div><div><h2><span class="kit-n">3</span>${esc(T.p3)}</h2><p>${esc(T.p3t)}</p></div></div>
+    <div class="sec">${esc(T.facolt)}</div><p>${esc(T.facoltT)}</p>${piede}</div>`;
+  const conserva=esc(ti.conservazione||T.conservazioneDef);
+  const p2=`<div class="comp-pg kit-pg">${kitTesta(T.inf, esc(T.infSotto))}
+    <div class="sec">${esc(T.infTit)}</div><p>${esc(T.infTitT)}</p>
+    <div class="kit-titolare"><span>${esc(T.nomeL)}: <b>${kitCampo(ti.nome,70)}</b></span><span>${esc(T.indirizzoL)}: ${kitCampo(ti.indirizzo,80)}</span>
+      <span>${esc(T.emailL)}: ${kitCampo(ti.email,55)}</span><span>${esc(T.telefonoL)}: ${kitCampo(ti.telefono,40)}</span></div>
+    <div class="sec">${esc(T.infDati)}</div>${lista(T.infDatiL)}
+    <div class="sec">${esc(T.infPerche)}</div>${lista(T.infPercheL)}
+    <div class="sec">${esc(T.infCome)}</div>${lista(T.infComeL)}
+    <div class="sec">${esc(T.infChi)}</div><p>${esc(T.infChiT)}</p>
+    <div class="sec">${esc(T.infQuanto)}</div><p>${kitSost(esc(T.infQuantoT),{conservazione:conserva})}</p>
+    <div class="sec">${esc(T.infDiritti)}</div><p>${esc(T.infDirittiT)}</p>
+    <div class="sec">${esc(T.infMinori)}</div><p>${esc(T.infMinoriT)}</p>
+    <div class="comp-nota">${esc(kitSost(T.infNota,{v:KIT_VERSIONE, data:kitData(KIT_DATA,L)}))}</div></div>`;
+  const p3=`<div class="comp-pg kit-pg">${kitTesta(T.cons, cli)}
+    <p class="kit-io">${kitSost(esc(T.consIo),{cliente:d.cliente? '<b>'+cli+'</b>' : kitRiga(70), nascita:d.nascita? esc(kitData(d.nascita,L)) : kitRiga(30), titolare:'<b>'+titNome+'</b>', v:KIT_VERSIONE, data:esc(kitData(KIT_DATA,L))})}</p>
+    <div class="kit-consensi"><p>${kitBox()}<span>${T.consSalute}</span></p><p>${kitBox()}<span>${T.consFoto}</span></p></div>
+    ${kitFirme(T)}
+    ${d.minore? `<div class="sec">${esc(T.genitore)}</div><div class="kit-firme"><div>${esc(T.genNome)}</div><div>${esc(T.genFirma)}</div></div>` : ''}
+    <div class="comp-nota">${esc(T.consNota)} · ${esc(kitSost(T.versioneKit,{v:KIT_VERSIONE}))}</div></div>`;
+  const p4=`<div class="comp-pg kit-pg">${kitTesta(T.dom, cli)}
+    <p>${esc(T.domIntro)}</p>
+    <table class="comp-tab kit-dom"><tbody>${T.domL.map((q,i)=>`<tr><td class="kit-dom-n">${i+1}</td><td>${esc(q)}</td><td class="kit-sn">${kitBox()} ${esc(T.si)}</td><td class="kit-sn">${kitBox()} ${esc(T.no)}</td></tr>`).join('')}</tbody></table>
+    <div class="kit-avviso">${esc(T.domSe)}</div><p>${esc(T.domCambi)}</p>
+    ${kitFirme(T)}${d.minore? `<div class="kit-firme"><div>${esc(T.genFirma)}</div><div></div></div>` : ''}${piede}</div>`;
+  const p5=`<div class="comp-pg kit-pg">${kitTesta(T.sto, cli)}
+    <div class="comp-voce">${esc(T.stoInf)}</div>${righe(3)}
+    <div class="comp-voce">${esc(T.stoMal)}</div>${righe(2)}
+    <div class="comp-voce">${esc(T.stoLav)}</div><p>${scelte(T.stoLavL)} · ${esc(T.stoSonno)} ${kitRiga(14)}</p>
+    <div class="comp-voce">${esc(T.stoAtt)}</div>${righe(2)}
+    <div class="comp-voce">${esc(T.stoEsp)}</div><p>${scelte(T.stoEspL)}</p>
+    <div class="comp-voce">${esc(T.stoTempo)}</div><p>${kitRiga(14)} · ${esc(T.stoDurata)} ${kitRiga(24)} · ${esc(T.stoDove)}: ${scelte(T.stoDoveL)}</p>
+    <div class="comp-voce">${esc(T.stoObi)}</div><p>${scelte(T.stoObiL)} ${kitRiga(40)}</p>
+    <div class="comp-voce">${esc(T.stoQuando)}</div>${righe(1)}
+    <div class="comp-voce">${esc(T.stoPiace)}</div>${righe(3)}
+    <div class="comp-voce">${esc(T.stoVoto)}</div><p>${kitRiga(14)}</p>
+    ${kitFirme(T)}${piede}</div>`;
+  return [p1,p2,p3,p4,p5];
+}
+/* i dati del kit per il profilo aperto */
+function kitDati(){
+  const u=DOC.dati_utente||{}, p=telProf();
+  return {cliente:String(u.nome||profNome()||'').trim(), nascita:u.nascita||'', codice:(p&&p.codice)||'', titolare:kitTitolare(), minore:kitMinore(u)};
+}
+let _kitLingua='';
+function kitModal(indietro){
+  const p=telProf(); if(!telCollegato(p)) return;
+  const ti=kitTitolare(), L=kitL(_kitLingua||LANG), u=DOC.dati_utente||{}, cons=kitConsensoTesto(u), nome=esc(profNome());
+  const campo=(id,lab,v,ph)=>`<div class="field"><label for="${id}">${t(lab)}</label><input id="${id}" value="${esc(v)}"${ph? ` placeholder="${esc(ph)}"` : ''} autocomplete="off"></div>`;
+  modal(`${croceModal()}<h3>${t('Kit di benvenuto per')} «${nome}»</h3>
+    <div class="lat-nota" style="margin:0 0 8px">${t('Un PDF da stampare o da mandare al cliente: come si installa l\'app (Android e iPhone), il QR e il codice per collegarla, l\'informativa e il consenso da firmare, le domande prima di cominciare, la sua storia e i suoi obiettivi.')}</div>
+    <div class="lat-nota tel-avviso" style="margin:0 0 10px">${t('Dentro c\'è il codice del cliente: mandalo solo a lui.')}</div>
+    <div class="imp-etich">${t('I tuoi dati (titolare del trattamento)')}</div>
+    <div class="row">${campo('kit-nome','Nome o ragione sociale',ti.nome)}${campo('kit-tel','Telefono',ti.telefono)}</div>
+    <div class="row">${campo('kit-ind','Indirizzo',ti.indirizzo)}${campo('kit-email','Email',ti.email)}</div>
+    <div class="row">${campo('kit-cons','Per quanto tieni i dati dopo la fine del rapporto',ti.conservazione, KIT_TESTI[L].conservazioneDef)}
+      <div class="field"><label for="kit-lingua">${t('Lingua del kit')}</label><select id="kit-lingua"><option value="it"${L==='it'?' selected':''}>Italiano</option><option value="en"${L==='en'?' selected':''}>English</option></select></div></div>
+    <div class="lat-nota">${t('Per i dati dei tuoi clienti il titolare sei tu. Informativa e consenso sono un testo base (versione')} ${KIT_VERSIONE}${t('): controllali, se serve con un consulente privacy, e usali sotto la tua responsabilità.')}</div>
+    <div class="lat-nota" id="kit-stato-cons">${t('Consenso di questo cliente:')} <b>${cons? esc(cons) : t('non ancora segnato')}</b>${cons? '' : ' · '+t('quando ti riporta il foglio firmato, segna il giorno in Profilo › Modifica parametri.')}</div>
+    <div class="kit-anteprima" id="kit-anteprima">${kitPagine(L, kitDati()).join('')}</div>
+    <div class="modal__actions"><button class="btn" id="kit-indietro">${ico('indietro','p')}${t('Torna alle Impostazioni')}</button><button class="btn btn--ember" id="kit-pdf">${ico('documento')}${t('Scarica il PDF')}</button></div>`);
+  const m=document.getElementById('modal'); if(m) m.style.maxWidth='880px';
+  const leggi=()=>({nome:document.getElementById('kit-nome').value, telefono:document.getElementById('kit-tel').value, indirizzo:document.getElementById('kit-ind').value,
+    email:document.getElementById('kit-email').value, conservazione:document.getElementById('kit-cons').value});
+  const ridisegna=()=>{ const ti2=kitSalvaTitolare(leggi()), d=kitDati(); d.titolare=ti2; const box=document.getElementById('kit-anteprima'); if(box) box.innerHTML=kitPagine(_kitLingua||LANG, d).join(''); };
+  ['kit-nome','kit-tel','kit-ind','kit-email','kit-cons'].forEach(id=>{ const el=document.getElementById(id); if(el) el.onchange=ridisegna; });
+  document.getElementById('kit-lingua').onchange=e=>{ _kitLingua=kitL(e.target.value); const c=document.getElementById('kit-cons'); if(c) c.placeholder=KIT_TESTI[_kitLingua].conservazioneDef; ridisegna(); };
+  document.getElementById('kit-indietro').onclick=()=>{ kitSalvaTitolare(leggi()); if(indietro) indietro(); };
+  document.getElementById('kit-pdf').onclick=()=>{ kitSalvaTitolare(leggi()); kitPDF(_kitLingua||LANG); };
+  modalChiudibile();
+}
+async function kitPDF(L){
+  if(typeof html2canvas!=='function'){ avviso(t('Generatore PDF non disponibile in questa copia.')); return; }
+  const d=kitDati(); if(!d.codice){ avviso(t('Collega prima il telefono di questo cliente.')); return; }
+  const btn=document.getElementById('kit-pdf'), lab=btn? btn.innerHTML : ''; if(btn){ btn.innerHTML=t('Genero PDF…'); btn.disabled=true; }
+  const stage=document.createElement('div'); stage.id='pdf-stage';
+  try{
+    stage.innerHTML=kitPagine(L, d).join(''); document.body.appendChild(stage);
+    const fotogramma=()=>new Promise(r=>(typeof requestAnimationFrame==='function'? requestAnimationFrame : setTimeout)(()=>r()));
+    await fotogramma(); await fotogramma();
+    const images=[];
+    for(const pg of [...stage.children]){
+      const canvas=await html2canvas(pg,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true,
+        onclone:(doc)=>{ try{ doc.documentElement.setAttribute('data-theme','giorno'); }catch(e){} }});
+      images.push({bytes:dataUrlToBytes(canvas.toDataURL('image/jpeg',0.92)), w:canvas.width, h:canvas.height});
+    }
+    const pdf=imagesToPdf(images);
+    const nome=String(d.cliente||'TMS').replace(/[^\w-]+/g,'_')||'TMS';
+    const blob=new Blob([pdf],{type:'application/pdf'}), u=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=u; a.download=(kitL(L)==='en'? 'Welcome_kit_' : 'Kit_benvenuto_')+nome+'.pdf'; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ try{ URL.revokeObjectURL(u); }catch(e){} a.remove(); }, 1500);
+  }catch(e){ logErrore('kitPDF', e); avviso(t('Errore nella generazione del PDF:')+' '+e.message); }
+  finally{ try{ if(stage.parentNode) stage.parentNode.removeChild(stage); }catch(e){} if(btn){ btn.innerHTML=lab; btn.disabled=false; } }
+}

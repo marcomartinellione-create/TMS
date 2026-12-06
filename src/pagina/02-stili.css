@@ -509,6 +509,42 @@ html::-webkit-scrollbar, body::-webkit-scrollbar{display:none}
    al bordo del foglio finiva sopra la tabella delle medie settimanali (18/11/2026) */
 .comp-nota{margin-top:auto; padding-top:2mm; font-size:8.5px; color:var(--ink-3); line-height:1.4; border-top:1px solid var(--border)}
 .comp-pg{position:relative; display:flex; flex-direction:column}
+/* kit di benvenuto del cliente (15e-kit.js): cinque fogli A4 coi colori del giorno, gli stessi del rapporto qui sopra */
+.kit-pg{font-size:10.5px; line-height:1.42; color:var(--ink-2)}
+.kit-pg p{margin:0 0 4px}
+.kit-pg ul{margin:0 0 4px; padding-left:15px} .kit-pg li{margin:0 0 2px}
+.kit-pg h2{font-family:var(--font-disp); font-size:15px; margin:0 0 4px; color:var(--ink); display:flex; align-items:center; gap:7px}
+.kit-pg b{color:var(--ink)}
+.kit-intro{font-size:11.5px; margin:1mm 0 3mm!important}
+.kit-passo{display:grid; grid-template-columns:36mm 1fr; gap:5mm; align-items:start; padding:3mm 0; border-bottom:1px solid var(--paper-3)}
+.kit-qr{text-align:center} .kit-qr .qr-svg{width:34mm; height:34mm; display:block; margin:0 auto}
+.kit-url{font-family:var(--font-mono); font-size:7.5px; color:var(--ink-3); overflow-wrap:anywhere; margin-top:1mm}
+.kit-n{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--orange); color:#fff; font-family:var(--font-body); font-size:12px; font-weight:bold; flex:0 0 auto}
+.kit-codice{font-family:var(--font-mono); font-size:15px; letter-spacing:.08em; color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:1px 7px; white-space:nowrap}
+.kit-avviso{border-left:3px solid var(--danger); background:var(--paper-2); padding:3px 8px; margin:3px 0 4px; color:var(--ink)}
+.kit-riga{display:inline-block; min-width:40mm; border-bottom:1px solid var(--ink-3); height:1.05em; vertical-align:baseline}
+.kit-righe div{border-bottom:1px solid var(--ink-4); height:7mm}
+.kit-box{display:inline-block; width:3.2mm; height:3.2mm; border:1px solid var(--ink-2); border-radius:1px; vertical-align:-0.4mm; margin-right:1px}
+.kit-scelta{white-space:nowrap; margin-right:9px}
+.kit-titolare{display:grid; grid-template-columns:1fr 1fr; gap:2mm 8mm; background:var(--paper-2); border:1px solid var(--border); border-radius:8px; padding:5px 10px; margin:1mm 0 2mm}
+.kit-io{font-size:11.5px; line-height:1.7; margin:4mm 0 3mm!important}
+.kit-consensi p{display:flex; gap:6px; align-items:flex-start; font-size:11px; margin:0 0 3mm!important}
+.kit-consensi .kit-box{flex:0 0 auto; margin-top:1px}
+.kit-firme{display:flex; gap:12mm; margin:14mm 0 4mm}
+.kit-firme div{flex:1; border-top:1px solid var(--ink-3); padding-top:1mm; font-size:9px; color:var(--ink-3)}
+.kit-dom td{padding:5px 6px; font-size:11px; vertical-align:top; text-align:left!important}
+.kit-dom .kit-dom-n{width:6mm; color:var(--ink-3); font-family:var(--font-mono)}
+.kit-dom .kit-sn{width:15mm; white-space:nowrap}
+.kit-pg .comp-voce{margin-top:4mm}
+.kit-anteprima{max-height:56vh; overflow:auto; margin-top:10px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--paper-3); padding:8px}
+.kit-anteprima .comp-pg{margin:0 auto 8px; box-shadow:var(--shadow)}
+/* nel riquadro i titoli .sec dei fogli restano quelli del foglio (come nel PDF), non quelli delle finestre (.modal .sec) */
+.kit-anteprima .comp-pg .sec{background:var(--paper-2); border-left:3px solid var(--orange); border-bottom:0; border-radius:0 var(--r-sm) var(--r-sm) 0; padding:3px 9px; margin:7px 0 4px; font-size:12px; font-weight:600; letter-spacing:.03em; color:var(--ink)}
+/* le condizioni d'uso per il personal (riquadro prima di «Attiva») */
+.cond-testo{font-size:13px; line-height:1.5; color:var(--ink-2); max-height:52vh; overflow:auto; padding-right:6px}
+.cond-testo ol{padding-left:18px; margin:6px 0} .cond-testo ol > li{margin:0 0 7px} .cond-testo ul{margin:3px 0 0; padding-left:16px}
+.cond-check{display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin:10px 0 2px; font-size:13px; color:var(--ink)}
+.cond-check input{width:auto; flex:0 0 auto; margin-top:2px}
 /* tab Corpo: i 4 grafici in griglia e alla loro destra, grande, il tipo di corpo; su schermo stretto va sotto */
 .corpo-graf{display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); gap:12px; align-items:stretch}
 .corpo-graf > .chart-box{margin:0; min-width:0}

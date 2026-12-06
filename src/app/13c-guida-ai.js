@@ -58,7 +58,10 @@ ufficiale e completa dell'app: basa le risposte su quanto scritto qui.
 - L'app NON fornisce consigli medici: i suoi calcoli sono strumenti di monitoraggio.
   Se l'utente chiede indicazioni mediche o nutrizionali personalizzate, ricordagli di
   rivolgersi a un professionista.
-- I dati dell'utente sono SOLO sul suo PC: non esiste un account o un cloud del TMS.
+- Lo storico dei dati sta SOLO sul PC del personal: non esiste un account del TMS. Fra il PC e i telefoni dei
+  clienti i dati passano dall'HUB DEL TMS, cifrati col codice di ogni cliente e senza storico (vedi COLLEGAMENTO).
+  Per i dati dei clienti il titolare del trattamento è il personal (lo accetta nelle condizioni d'uso); chi gestisce
+  l'hub è responsabile del trattamento per suo conto. Domande legali sulla privacy: rimanda a un consulente.
 
 ## 1 · Cos'è il TMS
 
@@ -98,10 +101,13 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   Soglie: rosso se ACWR > 1.5 oppure scheda ferma da 3+ settimane oppure monotonia > 2 con
   carico acuto alto; giallo se ACWR 1.3–1.5 (o < 0.8), scheda ferma da 2 settimane, o
   monotonia > 2. Serve al coach per vedere a colpo d'occhio chi richiede attenzione senza
-  aprire i profili uno per uno. NON modifica alcun dato.
+  aprire i profili uno per uno. Per un profilo col telefono collegato senza il giorno del consenso privacy la riga
+  aggiunge «consenso privacy mancante» (il colore non cambia). NON modifica alcun dato.
 - «＋ Nuovo profilo» crea un profilo. Cliccando una riga della lista si apre la
   tendina con i parametri: sesso, data di nascita, altezza, «RIR nei calcoli» (sì/no),
-  «Session-RPE» (sì/no), formula 1RM preferita. (La fase del piano alimentare NON è
+  «Session-RPE» (sì/no), formula 1RM preferita, consenso privacy (in Modifica parametri: il giorno in cui il cliente
+  ha firmato il consenso del kit di benvenuto, salvato con la versione del testo in dati_utente.consenso = {data,
+  versione}; oppure «Non serve: è il mio profilo», {mio:true}; non va al telefono). (La fase del piano alimentare NON è
   più qui: si sceglie direttamente nel tab Alimentazione.) Bottoni:
   «Attiva», «Modifica parametri», «Rinomina», «Elimina» (quest'ultimo solo se
   esiste più di un profilo).
@@ -110,7 +116,7 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   copiato così com'è (anche un file che il TMS non conosce): ogni file di ogni profilo (scheda, storico,
   corpo, alimentazione, copie delle migrazioni) con le foto, profili.json, esercizi.json (catalogo),
   ricette.json, palestre.json, taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
-  le impostazioni (tema, stile della notte, lingua, video personali sì/no). È un archivio ZIP senza
+  le impostazioni (tema, stile della notte, lingua, video personali sì/no, dati del personal per il kit di benvenuto). È un archivio ZIP senza
   compressione come il .tms: tms.json (formato «tms-backup», versione, app, data, profili, conteggi),
   libreria/, profili/<slug>/, profili/<slug>/foto/, video/, orfani/<slug>/, impostazioni.json. Dopo averlo
   costruito il TMS lo rilegge (controllo CRC di ogni file). Password facoltativa (almeno 6 caratteri):
@@ -976,6 +982,29 @@ funzionare finché non si scrive il nuovo; settimana e dati restano); «Stacca»
 cancella i file di quel cliente); «QR» mostra il codice come QR (contenuto «TMS:» + il codice). Sul
 telefono: «Impostazioni» → «Inquadra il QR» (lettore di codici di Android, BarcodeDetector;
 il collegamento parte da solo) oppure si scrive il codice dato dal proprio personal → «Collega».
+CONDIZIONI D'USO (06/12/2026): «Attiva» apre prima le condizioni d'uso del TMS e dell'hub, fra il personal e chi gestisce
+l'hub; «Accetto e attivo» si accende solo spuntando «Ho letto e accetto». Dicono che per i dati dei suoi clienti il
+TITOLARE del trattamento è il personal (dà l'informativa, raccoglie il consenso scritto, anche di un genitore per i
+minorenni, lo conserva, risponde alle richieste, avvisa clienti e Garante se succede qualcosa ai dati) e che il gestore
+dell'hub è RESPONSABILE del trattamento per suo conto (art. 28 GDPR: solo file cifrati, niente storico, pesate e foto
+cancellate appena ricevute o dopo 30 giorni, fornitore Cloudflare con database in Europa occidentale, avviso in caso di
+problemi, cancellazione allo stacco o a fine rapporto). Si salvano sul PC il giorno e la versione accettati (stato del
+collegamento, personal.condizioni); tornando indietro non si attiva niente. Chi era già personal le trova in
+Impostazioni › Telefono collegato con «Leggi e accetta» (non bloccano niente); accettate, la riga dice il giorno e la
+versione e «Leggi» le riapre.
+KIT DI BENVENUTO: accanto al codice di un cliente collegato, «Kit di benvenuto» apre l'anteprima e «Scarica il PDF» fa
+Kit_benvenuto_<cliente>.pdf, cinque fogli A4 coi colori del giorno: (1) come si installa l'app, col QR di una pagina
+fissa del sito (https://marcomartinellione-create.github.io/TMS/APP/: su Android scarica l'ultimo APK letto da
+scheda/versione.json, su iPhone apre la web app sull'hub) e il QR col codice del cliente, scritto anche in chiaro;
+(2) l'INFORMATIVA (art. 13 GDPR) col nome e i contatti del personal come titolare; (3) il CONSENSO ai dati sulla salute
+(necessario) e alle foto dei progressi (facoltativo), con la firma del genitore se il cliente ha meno di 18 anni o non
+ha la data di nascita; (4) DOMANDE PRIMA DI COMINCIARE (otto sì/no; con un sì, prima sentire il medico); (5) LA SUA
+STORIA E I SUOI OBIETTIVI (righe da compilare). Informativa e consenso sono un testo base (versione 1 del 6/12/2026)
+che il personal controlla e usa sotto la sua responsabilità. Nel riquadro il personal scrive i suoi dati (nome o
+ragione sociale, telefono, indirizzo, email, per quanto tiene i dati dopo la fine del rapporto: vuoto = 12 mesi) e
+sceglie la lingua (italiano o inglese); i dati restano su questo PC (impostazione tms-titolare, nei backup). Dentro c'è
+il codice del cliente: va mandato solo a lui. Il consenso firmato lo conserva il personal e ne segna il giorno nel
+profilo (Modifica parametri › Consenso privacy).
 TUTTI I CLIENTI: oltre al profilo aperto, all'avvio il PC controlla subito i telefoni di tutti i clienti collegati,
 uno dopo l'altro (telGiroTutti), poi a turno (ogni 90 secondi uno) i telefoni dei
 profili non aperti e salva pesate, foto, giorni della dieta e sedute della fascia cardio direttamente nei loro file (corpo.json,
@@ -1631,6 +1660,9 @@ la Bilancia, le Foto o l'Alimentazione.
 - «Avere la scheda sul telefono» → Impostazioni › Telefono collegato («Attiva» con il codice d'invito, poi
   «Collega un telefono» sul profilo del cliente) e, sul telefono, Impostazioni dove si scrive il codice. Da lì la
   scheda è la stessa sui due e quello che si scrive in palestra arriva da solo nei Pesi.
+- «Dare l'app a un cliente nuovo / informativa e consenso privacy» → Impostazioni › Telefono collegato, «Kit di
+  benvenuto» accanto al codice del cliente (PDF da stampare o mandare); poi il giorno del consenso in Profilo ›
+  Modifica parametri › Consenso privacy.
 - «Salvare l'allenamento della settimana» → Pesi → Salva nello Storico.
 - «Registrare una corsa / un'attività cardio» → Cardio → ＋ Aggiungi attività (data, tipo,
   durata, RPE; FC media facoltativa per il TRIMP).

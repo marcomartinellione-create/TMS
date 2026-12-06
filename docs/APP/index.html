@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TMS Scheda — scarica l'app</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/logo.png">
+<!-- 06/12/2026, kit di benvenuto (src/app/15e-kit.js): la pagina FISSA del QR «Scarica l'app». Il QR del kit è alfanumerico,
+     quindi in maiuscolo: per questo la cartella si chiama APP. Android: l'ultimo APK, letto da scheda/versione.json (lo scrive
+     tools/pubblica.js). iPhone: la web app sull'hub. Su un computer si vedono tutte e due. -->
+<style>
+ :root{ --paper:#f4ead8; --paper-2:#fbf4e6; --ink:#2b1d10; --ink-2:#5b4a30; --muted:#7a6648; --border:#cdb889; --ember:#9a5b1f; --ember-2:#7e4a18; --gold:#c89b3c }
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.55}
+ header{background:linear-gradient(180deg,#2b1d10,#3a2917);color:#f4ead8;padding:28px 18px 24px;text-align:center}
+ header img{width:58px;height:58px;image-rendering:pixelated}
+ h1{font-size:26px;margin:8px 0 2px;letter-spacing:.02em}
+ header p{margin:0;color:#e7d9bd;font-size:15px}
+ main{max-width:560px;margin:0 auto;padding:18px}
+ .box{background:var(--paper-2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:0 0 16px}
+ h2{font-size:20px;color:var(--ember-2);margin:0 0 8px;border-left:4px solid var(--gold);padding-left:10px}
+ .cta{display:block;text-align:center;background:var(--ember);color:#fff;text-decoration:none;font-size:18px;padding:13px 18px;border-radius:10px;border:1px solid #b97a39;margin:10px 0}
+ .cta:hover{background:var(--ember-2)}
+ ol{padding-left:20px;margin:6px 0} li{margin:0 0 6px}
+ .nota{color:var(--muted);font-size:14px}
+ [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="../img/logo.png" alt=""><h1>TMS Scheda</h1><p data-t="sotto">Il taccuino da palestra collegato al tuo personal</p></header>
+<main>
+ <div class="box" id="android">
+  <h2>Android</h2>
+  <a class="cta" id="apk" href="https://github.com/marcomartinellione-create/TMS/releases/latest" data-t="scarica">Scarica l'app</a>
+  <ol>
+   <li data-t="a1">Tocca il pulsante: si scarica il file TMS-Scheda (.apk).</li>
+   <li data-t="a2">Apri il file scaricato. La prima volta il telefono chiede di consentire l'installazione da questa fonte: consentila e tocca «Installa».</li>
+   <li data-t="a3">Apri TMS Scheda e collegala al tuo personal: Impostazioni › «Inquadra il QR», oppure scrivi il codice che ti ha dato.</li>
+  </ol>
+  <p class="nota" data-t="a4">Poi l'app si aggiorna da sola.</p>
+ </div>
+ <div class="box" id="iphone">
+  <h2>iPhone</h2>
+  <a class="cta" href="https://tms-hub.marco-martinellione.workers.dev/app/" data-t="apri">Apri l'app</a>
+  <ol>
+   <li data-t="i1">Tocca il pulsante: l'app si apre in Safari.</li>
+   <li data-t="i2">Tocca Condividi › «Aggiungi alla schermata Home», poi apri l'app dall'icona.</li>
+   <li data-t="i3">Nelle Impostazioni dell'app scrivi il codice che ti ha dato il tuo personal e tocca «Collega».</li>
+  </ol>
+  <p class="nota" data-t="i4">Su iPhone bilancia, fascia cardio e bracciale via Bluetooth non ci sono; i dati dell'app Salute arrivano col comando «TMS Salute», il cui link te lo dà il personal.</p>
+ </div>
+</main>
+<script>
+(function(){
+  var EN={sotto:'The gym notebook linked to your trainer', scarica:'Get the app', apri:'Open the app',
+    a1:'Tap the button: the TMS-Scheda file (.apk) is downloaded.',
+    a2:'Open the downloaded file. The first time the phone asks to allow installing from this source: allow it and tap «Install».',
+    a3:'Open TMS Scheda and link it to your trainer: Settings › «Scan the QR», or type the code they gave you.',
+    a4:'Then the app updates by itself.',
+    i1:'Tap the button: the app opens in Safari.',
+    i2:'Tap Share › «Add to Home Screen», then open the app from the icon.',
+    i3:'In the app Settings type the code your trainer gave you and tap «Link».',
+    i4:'On iPhone scale, heart rate strap and band over Bluetooth are not available; the Health app data arrive with the «TMS Salute» shortcut, whose link your trainer gives you.'};
+  var en=/^en/i.test(navigator.language||'');
+  if(en){ document.documentElement.lang='en'; document.title='TMS Scheda — get the app';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function(el){ var k=el.getAttribute('data-t'); if(EN[k]) el.textContent=EN[k]; }); }
+  var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1), android=/Android/i.test(ua);
+  if(ios) document.getElementById('android').hidden=true;
+  if(android) document.getElementById('iphone').hidden=true;
+  /* l'APK dell'ultima versione: lo stesso file che l'app installata usa per aggiornarsi */
+  fetch('../scheda/versione.json', {cache:'no-store'}).then(function(r){ return r.ok? r.json() : null; }).then(function(j){
+    if(!j || !/^https:\/\/github\.com\/marcomartinellione-create\/TMS\/releases\/download\//.test(j.url||'')) return;
+    var a=document.getElementById('apk'); a.href=j.url; a.textContent=(en? 'Get TMS Scheda ' : 'Scarica TMS Scheda ')+String(j.versione||'');
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>

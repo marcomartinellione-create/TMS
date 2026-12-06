@@ -32,6 +32,7 @@ function renderProfilo(){
           <div class="card ${u.useRir?'k--ember':''}"><div class="card__k">${t('RIR nei calcoli')}</div><div class="card__v" style="font-size:18px">${u.useRir?t('Sì'):t('No')}</div></div>
           <div class="card ${u.useRpe?'k--ember':''}"><div class="card__k">Session-RPE</div><div class="card__v" style="font-size:18px">${u.useRpe?t('Sì'):t('No')}</div></div>
           <div class="card"><div class="card__k">${t('Formula 1RM')}</div><div class="card__v" style="font-size:17px">${FL[u.e1rm||'epley']}</div></div>
+          <div class="card" id="prof-consenso-${esc(p.slug)}"><div class="card__k">${t('Consenso privacy')}</div><div class="card__v" style="font-size:15px">${u.consenso&&u.consenso.mio? t('non serve') : kitConsensoOk(u)? esc(kitData(u.consenso.data)) : '—'}</div><div class="card__sub">${u.consenso&&u.consenso.mio? t('profilo del personal') : kitConsensoOk(u)? t('versione')+' '+(+u.consenso.versione||1) : (kitConsensoManca(p.slug,u)? `<span style="color:var(--warn)">${t('mancante')}</span>` : '')}</div></div>
         </div>
         <div class="bar no-print" style="margin-top:8px">
           ${isAct?`<span class="muted" style="align-self:center">${t('profilo attivo')}</span>`:`<button class="btn btn--ember" data-pact="${esc(p.slug)}">${t('Attiva')}</button>`}
@@ -146,8 +147,12 @@ function anagraficaModal(){
       <input id="m-pesobj" type="number" step="0.1" min="30" max="300" value="${(+u.peso_obiettivo>0)? u.peso_obiettivo : ''}"></div>
     <div class="field"><label>${t('Bisogno di sonno (ore)')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— vuoto = quello per l’età; il Recupero dice il debito degli ultimi 7 giorni')}</span></label>
       <input id="m-sonno" type="number" step="0.25" min="4" max="12" value="${(+u.sonno_bisogno>0)? u.sonno_bisogno : ''}" placeholder="${sonnoBisogno(etaOf(u), '').ore}"></div>
+    <div class="field"><label>${t('Consenso privacy')} <span class="muted" style="text-transform:none;font-family:var(--font-body)">${t('— il giorno in cui il cliente ha firmato il consenso del kit di benvenuto; il foglio lo conservi tu')}</span></label>
+      <input id="m-consenso" type="date" value="${esc((u.consenso&&!u.consenso.mio&&u.consenso.data)||'')}"${u.consenso&&u.consenso.mio?' disabled':''}>
+      <label class="optchk" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-top:7px"><input type="checkbox" id="m-consenso-mio" style="width:auto;flex:0 0 auto;margin-top:2px" ${u.consenso&&u.consenso.mio?'checked':''}> <span>${t('Non serve: è il mio profilo (sono io il personal)')}</span></label></div>
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
   { const ps=document.getElementById('m-palestra-id'), pn=document.getElementById('m-palestra'); if(ps && pn) ps.onchange=()=>{ pn.innerHTML=palestraTesto(u, ps.value); }; }
+  { const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'); if(mio && dt) mio.onchange=()=>{ dt.disabled=mio.checked; }; }
   document.getElementById('m-ok').onclick=()=>{ const nome=document.getElementById('m-nome').value.trim();
     u.nome=nome; u.sesso=document.getElementById('m-sesso').value;
     u.altezza=document.getElementById('m-altezza').value===''?'':+document.getElementById('m-altezza').value;
@@ -173,6 +178,13 @@ function anagraficaModal(){
     { const el=document.getElementById('m-sonno'), v=el? el.value : '', n=+v, prima=+u.sonno_bisogno||0;
       if(v!=='' && n>=SONNO_MIN && n<=SONNO_MAX) u.sonno_bisogno=Math.round(n*4)/4; else delete u.sonno_bisogno;
       if((+u.sonno_bisogno||0)!==prima) perTelefono=true; }
+    /* il consenso privacy del kit di benvenuto (15e-kit.js): il giorno scritto dal personal e la versione del testo firmato.
+       Non va al telefono. La versione si prende quando il giorno cambia: un giorno già segnato tiene la sua */
+    { const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'), v=dt? dt.value : '', prima=u.consenso||null;
+      if(mio && mio.checked) u.consenso={mio:true};
+      else if(/^\d{4}-\d{2}-\d{2}$/.test(v)) u.consenso={data:v, versione:(prima && prima.data===v && +prima.versione>0)? +prima.versione : KIT_VERSIONE};
+      else delete u.consenso;
+      if(typeof cruscottoInvalida==='function') cruscottoInvalida(); }
     const p=profili.find(x=>x.slug===activeProfile); if(p&&nome)p.nome=nome;
     persist('corpo'); persist('profili'); closeModal(); renderProfilo();
     if(perTelefono && typeof telSchedaToccata==='function'){ try{ telSchedaToccata(); }catch(e){} } };
