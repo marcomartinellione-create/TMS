@@ -4,6 +4,26 @@
 
 ---
 
+### 2026-12-06 — TMS v1.20.0 e TMS Scheda 1.20.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.19.0 (PC e telefono)
+**Descrizione**:
+- Novità: iPhone: web app sull’hub, dati da Salute di Apple coi Comandi rapidi, pesata a mano; calorie col metabolismo della persona anche nel movimento; pisolini scritti sul telefono, nel debito di sonno e con l’avviso prima di allenarsi, solo con un dispositivo che registra il sonno; HRV della settimana dalla notte; app ricontrollata sui documenti nuovi (dispositivi, calorie, NOVA, bilancia, costanza e leghe); leghe del cardio controllate con gli articoli originali; cardio dal telefono coi secondi del cronometro e la distanza letta sul display; leghe anche per il vogatore (record dei 2000 m con coppa e lega) e per la corsa (5 km, 10 km, mezza, maratona e Cooper), sul PC e sul telefono.
+- Prove dell'APK: numeri delle calorie coi MET corretti
+- iPhone: web app sull'hub, dati da Salute di Apple coi Comandi rapidi, pesata a mano
+- Calorie col metabolismo della persona anche nel movimento; pisolini solo con un dispositivo che registra il sonno
+- Pisolini: scritti sul telefono, nel debito di sonno, avviso prima di allenarsi; HRV della settimana dalla notte
+- App ricontrollata sui documenti nuovi: dispositivi, calorie, NOVA, bilancia, costanza e leghe
+- Leghe del cardio: controllo con gli articoli originali (FRIEND, HUNT, SHIP, NHANES, vogatore)
+- Cardio dal telefono: secondi del cronometro e distanza letta sul display
+- Leghe anche per il vogatore: record dei 2000 m con coppa e lega, sul PC e sul telefono
+- Leghe anche per la corsa: record di 5 km, 10 km, mezza, maratona e Cooper con coppa e lega, sul PC e sul telefono
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-06)
+
+---
+
 ### 2026-12-04 — TMS v1.19.0 e TMS Scheda 1.19.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.18.0 (PC e telefono)

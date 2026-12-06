@@ -13,8 +13,8 @@ function giornoNumero(g){ const m=GIORNO_RE.exec(String(g==null?'':g).trim()); r
 function giornoNome(g){ const n=giornoNumero(g); return n? t('Giorno')+' '+n : t(g); }
 function giornoOrdine(g){ const n=giornoNumero(g); if(n) return n; const i=GIORNI.indexOf(g); return i>=0? 100+i : 999; }
 const GRUPPI = ['Gambe','Pettorali','Schiena','Spalle','Braccia','Core','Cardio'];
-const APP_VERSION='1.19.0', APP_DATE='2026-12-04';
-const RELEASE_NOTE='Novità: Record e leghe col 1RM stimato o col massimale effettivo, sul PC e sul telefono.'; /* mini-changelog della versione; aggiornala a ogni release */
+const APP_VERSION='1.20.0', APP_DATE='2026-12-06';
+const RELEASE_NOTE='Novità: iPhone: web app sull’hub, dati da Salute di Apple coi Comandi rapidi, pesata a mano; calorie col metabolismo della persona anche nel movimento; pisolini scritti sul telefono, nel debito di sonno e con l’avviso prima di allenarsi, solo con un dispositivo che registra il sonno; HRV della settimana dalla notte; app ricontrollata sui documenti nuovi (dispositivi, calorie, NOVA, bilancia, costanza e leghe); leghe del cardio controllate con gli articoli originali; cardio dal telefono coi secondi del cronometro e la distanza letta sul display; leghe anche per il vogatore (record dei 2000 m con coppa e lega) e per la corsa (5 km, 10 km, mezza, maratona e Cooper), sul PC e sul telefono.'; /* mini-changelog della versione; aggiornala a ogni release */
 const GH_REPO_URL='https://github.com/marcomartinellione-create/TMS';
 /* L'app del cliente «TMS Scheda» è SOLO l'APK Android (Marco, 16/11/2026): niente più link alla PWA.
    Il sorgente sta in app-android/web/ e lo impacchetta app-android (vedi app-android/LEGGIMI.md). */
