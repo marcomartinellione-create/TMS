@@ -13,8 +13,8 @@ function giornoNumero(g){ const m=GIORNO_RE.exec(String(g==null?'':g).trim()); r
 function giornoNome(g){ const n=giornoNumero(g); return n? t('Giorno')+' '+n : t(g); }
 function giornoOrdine(g){ const n=giornoNumero(g); if(n) return n; const i=GIORNI.indexOf(g); return i>=0? 100+i : 999; }
 const GRUPPI = ['Gambe','Pettorali','Schiena','Spalle','Braccia','Core','Cardio'];
-const APP_VERSION='1.21.0', APP_DATE='2026-12-06';
-const RELEASE_NOTE='Novità: ogni personal ha il suo hub, sul suo account Cloudflare gratuito, creato e aggiornato dal TMS (Impostazioni › Telefono collegato › Crea il tuo hub; per un PC nuovo «Ho già un hub» col codice di recupero); il QR del kit porta anche l’hub e sul telefono si scrivono hub e codice; la web app per iPhone sta sul sito; kit di benvenuto per i clienti nuovi (installazione con QR, codice, informativa, consenso da firmare, domande, storia e obiettivi) e condizioni d’uso per i personal; Modifica parametri a gruppi, con il consenso privacy: foglio da firmare da scaricare e foglio firmato da caricare, nei backup.'; /* mini-changelog della versione; aggiornala a ogni release */
+const APP_VERSION='1.22.0', APP_DATE='2026-12-06';
+const RELEASE_NOTE='Novità: si vede se PC e telefono sono collegati: la catena PC — hub — telefono (verde quando si sentono, giallo se il telefono tace da più di 7 giorni, rosso quando un tratto manca) in Impostazioni › Telefono collegato, nella riga in cima ai Pesi e sul telefono in Impostazioni › TMS sul PC, con una frase che dice cosa fare; la chiave di Cloudflare per creare l’hub si fa con un pulsante che apre la pagina già compilata, e il TMS la controlla appena la incolli e dice quale permesso manca; nessuna finestra scorre più di lato (se serve si allarga); hub alla versione 3, che si aggiorna da solo all’avvio con la chiave salvata.'; /* mini-changelog della versione; aggiornala a ogni release */
 const GH_REPO_URL='https://github.com/marcomartinellione-create/TMS';
 /* L'app del cliente «TMS Scheda» è SOLO l'APK Android (Marco, 16/11/2026): niente più link alla PWA.
    Il sorgente sta in app-android/web/ e lo impacchetta app-android (vedi app-android/LEGGIMI.md). */

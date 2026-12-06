@@ -4,6 +4,18 @@
 
 ---
 
+### 2026-12-06 — TMS v1.22.0 e TMS Scheda 1.22.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.21.0 (PC e telefono)
+**Descrizione**:
+- Novità: si vede se PC e telefono sono collegati: la catena PC — hub — telefono (verde quando si sentono, giallo se il telefono tace da più di 7 giorni, rosso quando un tratto manca) in Impostazioni › Telefono collegato, nella riga in cima ai Pesi e sul telefono in Impostazioni › TMS sul PC, con una frase che dice cosa fare; la chiave di Cloudflare per creare l’hub si fa con un pulsante che apre la pagina già compilata, e il TMS la controlla appena la incolli e dice quale permesso manca; nessuna finestra scorre più di lato (se serve si allarga); hub alla versione 3, che si aggiorna da solo all’avvio con la chiave salvata.
+- Indicatore del collegamento PC — hub — telefono, chiave di Cloudflare già compilata e controllata, finestre senza scorrimento laterale
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-06)
+
+---
+
 ### 2026-12-06 — TMS v1.21.0 e TMS Scheda 1.21.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.20.0 (PC e telefono)

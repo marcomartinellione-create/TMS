@@ -925,6 +925,15 @@
  .col-stato{font-size:14px;color:var(--ink-2);line-height:1.55;margin:12px 0 4px;padding:11px 13px;border-radius:10px;background:var(--carta-2);white-space:pre-line}
  .col-stato.ok{background:var(--ok-t);color:#1f5434}
  .col-stato.err{background:var(--err-t);color:var(--err)}
+ .col-stato.warn{background:var(--ocra-t);color:var(--ocra)}
+ /* la catena del collegamento: telefono — hub — PC (pallino verde: si sentono; ocra: da troppi giorni; rosso: no) */
+ .col-catena{display:flex;align-items:center;flex-wrap:wrap;gap:6px 0;margin:12px 0 0;font-size:13px;color:var(--ink-3)}
+ .col-catena + .col-stato{margin-top:8px}
+ .col-nodo{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+ .col-nodo i{width:10px;height:10px;border-radius:50%;background:var(--filo-2);flex:none}
+ .col-nodo.on i{background:var(--ok)} .col-nodo.warn i{background:var(--ocra)} .col-nodo.err i{background:var(--err)}
+ .col-filo{flex:1 1 18px;min-width:18px;max-width:64px;height:0;border-top:2px dashed var(--filo-2);margin:0 8px}
+ .col-filo.on{border-top-style:solid;border-top-color:var(--ok)} .col-filo.warn{border-top-color:var(--ocra)} .col-filo.err{border-top-color:var(--err)}
  .col-riga{display:flex;align-items:center;gap:12px;font-size:15px;min-height:52px;padding:4px 0;color:var(--ink)}
  .col-riga+.col-riga{border-top:1px solid var(--filo)}
  .col-riga>span{flex:1;min-width:0}
@@ -1190,7 +1199,7 @@
  .ciao{margin:2px 2px 12px}
  .ciao h2{font-size:22px}
 </style>
-<script>window.TMS_WEB_VERSIONE="1.21.0";</script>
+<script>window.TMS_WEB_VERSIONE="1.22.0";</script>
 </head>
 <body data-schermo="menu">
 <!-- ── icone: disegnate a tratto, tutte sulla stessa griglia (24) e con lo stesso spessore; si usano
@@ -1426,6 +1435,7 @@
   <div class="box imp-box" id="col-box">
     <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-link"/></svg></span><span class="imp-tit"><span data-i18n>Collegamento</span><small data-i18n>col TMS del tuo personal</small></span><span class="imp-pill" id="col-pill"></span><button type="button" class="imp-apri" data-apri="col-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
     <p class="col-spieg" data-i18n-html>La scheda arriva dal tuo personal; allenamenti, pesate e foto gli tornano da soli. Tutto viaggia <b>cifrato</b> col tuo codice.</p>
+    <div class="col-catena" id="col-catena" role="img" hidden></div>
     <div class="col-stato" id="col-stato"></div>
     <div class="imp-azioni">
     <div id="col-codice-box"><button type="button" class="btn-big" id="col-qr" hidden><svg class="ic"><use href="#i-camera"/></svg><span data-i18n>Inquadra il QR</span></button>
@@ -1605,7 +1615,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.29';
+const CVER='5.30';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1892,6 +1902,20 @@ const TT={en:{
   "Codice sconosciuto: controlla di averlo scritto giusto, o chiedi al tuo personal un codice nuovo.":"Unknown code: check you typed it correctly, or ask your personal trainer for a new code.",
   "Scrivi il codice che ti ha dato il tuo personal e tocca «Collega».":"Type the code your personal trainer gave you and tap «Link».",
   "Il PC del tuo personal non ha ancora scritto niente.":"Your personal trainer's PC hasn't written anything yet.",
+  "telefono":"phone",
+  "Il PC del tuo personal non si collega da":"Your personal trainer's PC has not connected for",
+  "quello che mandi aspetta sull'hub e gli arriva quando riapre il TMS.":"what you send waits on the hub and reaches them when they reopen the TMS.",
+  "Telefono e PC collegati all'hub e fra loro: scheda, pesate e foto passano da sole.":"Phone and PC linked to the hub and to each other: program, weigh-ins and photos pass on their own.",
+  "Ultimo controllo:":"Last check:",
+  "ultimo contatto del PC:":"last contact from the PC:",
+  "Finché non lo fa, la scheda non arriva e quello che mandi aspetta sull'hub.":"Until it does, the program does not arrive and what you send waits on the hub.",
+  "collegamento da controllare":"link to check",
+  "Il telefono raggiunge l'hub":"The phone reaches the hub",
+  "Il telefono non raggiunge l'hub":"The phone cannot reach the hub",
+  "Il PC raggiunge l'hub":"The PC reaches the hub",
+  "Il PC non si fa sentire da più di 7 giorni":"The PC has not been heard from for more than 7 days",
+  "Il PC non ha ancora scritto niente":"The PC has not written anything yet",
+  "Controllo il collegamento…":"Checking the link…",
   "Non riesco a leggere i file del PC: forse il tuo personal ha creato un codice nuovo.":"I can't read the PC's files: maybe your personal trainer created a new code.",
   "Il collegamento non vale più: sul PC è stato creato un codice nuovo o il profilo è stato staccato.":"The link is no longer valid: a new code was created on the PC or the profile was unlinked.",
   "hub del TMS non raggiungibile (rete?)":"TMS hub unreachable (network?)",
@@ -7899,7 +7923,7 @@ const COL_KEY='tms-col', COL_SALE='tms-hub-v1', COL_OGNI=60000, COL_LUNGO=20;
    il cliente lo scrive col codice, o arriva col QR («TMS:<HUB>/<CODICE>»), e sta nel collegamento (colConf().hub).
    Chi era collegato prima non ce l'ha: per lui resta questo. */
 const COL_HUB='https://tms-hub.marco-martinellione.workers.dev';
-const COL={stato:'', ultimo:null, errore:'', inCorso:false, chiesto:{}, apk:null, chiestoApk:'', id:null, idDi:'', modT:null, inviata:null, timer:null, prestoT:null, msg:'', rifiutata:false, attesa:false};
+const COL={stato:'', ultimo:null, errore:'', inCorso:false, chiesto:{}, apk:null, chiestoApk:'', id:null, idDi:'', modT:null, inviata:null, timer:null, prestoT:null, msg:'', rifiutata:false, attesa:false, pcVisto:null, pcHub:false, ioQuando:0};
 function colConf(){ try{ const o=JSON.parse(localStorage.getItem(COL_KEY)||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; } }
 function colSalvaConf(o){ try{ localStorage.setItem(COL_KEY, JSON.stringify(o||{})); }catch(e){} }
 function colHubUrl(){ return String(window.TMS_HUB||COL.hubProva||colConf().hub||COL_HUB||'').replace(/\/+$/,''); }
@@ -7977,6 +8001,7 @@ async function colGiro(){
     let st; try{ st=await colDecifra(fs.testo); }catch(e){ COL.stato='illeggibile'; return; }
     if(!st || st.tipo!=='tms-stato'){ COL.stato='illeggibile'; return; }
     COL.stato='ok'; COL.ultimo=new Date(); COL.errore='';
+    await colPcVisto(fs);
     { const c=colConf(), pr=st.profilo||{};
       if((pr.nome && pr.nome!==c.nome) || (pr.slug && pr.slug!==c.slug)){ c.nome=pr.nome||c.nome; c.slug=pr.slug||c.slug; colSalvaConf(c); } }
     await colRicevute(st);
@@ -7984,6 +8009,34 @@ async function colGiro(){
     await colEventi();
   }catch(e){ COL.stato='errore'; COL.errore=String((e&&e.message)||e); }
   finally{ COL.inCorso=false; colRender(); }
+}
+/* quando l'hub ha sentito il PC del personal l'ultima volta: l'hub dalla v3 lo dice (/v1/io), uno più vecchio no
+   (allora vale il file di stato del PC). Al massimo una domanda al minuto. */
+const COL_SILENZIO=7*86400000;
+async function colPcVisto(fs){
+  const dalFile=(fs && +fs.ora) || null;
+  if(Date.now()-COL.ioQuando<60000){ if(!COL.pcHub) COL.pcVisto=dalFile; return; }
+  COL.ioQuando=Date.now();
+  let j=null; try{ const r=await colHub('GET', '/v1/io'); if(r.ok) j=await r.json(); }catch(e){}
+  COL.pcHub=!!(j && typeof j==='object' && ('pc_visto' in j));
+  COL.pcVisto=(COL.pcHub && +j.pc_visto) || dalFile;
+}
+/* i due tratti: tel = telefono ↔ hub, pc = PC ↔ hub ('on' | 'warn' | 'err' | '' finché non si sa) */
+function colCollegamento(){
+  const s=COL.stato;
+  const tel=(s==='ok' || s==='attesa' || s==='illeggibile')? 'on' : (s==='staccato' || s==='errore')? 'err' : '';
+  const pc=s==='ok'? ((COL.pcHub && COL.pcVisto && Date.now()-COL.pcVisto>COL_SILENZIO)? 'warn' : 'on') : (s==='attesa' || s==='illeggibile')? 'err' : '';
+  return {tel:tel, pc:pc};
+}
+function colCatenaHtml(c){
+  const nodo=(st, txt)=>'<span class="col-nodo'+(st? ' '+st : '')+'"><i></i>'+esc(txt)+'</span>';
+  const filo=st=>'<span class="col-filo'+(st? ' '+st : '')+'"></span>';
+  return nodo(c.tel, tt('telefono'))+filo(c.tel)+nodo(c.tel, 'hub')+filo(c.pc)+nodo(c.pc, 'PC');
+}
+function colCatenaDetta(c){
+  const a=c.tel==='on'? tt('Il telefono raggiunge l\'hub') : c.tel==='err'? tt('Il telefono non raggiunge l\'hub') : '';
+  const b=c.pc==='on'? tt('Il PC raggiunge l\'hub') : c.pc==='warn'? tt('Il PC non si fa sentire da più di 7 giorni') : c.pc==='err'? tt('Il PC non ha ancora scritto niente') : '';
+  return [a, b].filter(Boolean).join(' · ');
 }
 function colPresto(){ if(!colPuo()) return; clearTimeout(COL.prestoT); COL.prestoT=setTimeout(()=>{ colGiro(); }, 600); }
 function colAvvia(){
@@ -8530,7 +8583,8 @@ function colRender(){
   const avv=$('avv-box'); if(avv) avv.hidden=!window.tmsAvvisi;
   const meta=$('meta-col');
   if(!P){ if(meta) meta.textContent=tt('lingua e QR'); return; }
-  if(meta) meta.textContent=att? (tt('collegato al PC')+(COL.ultimo?' · '+tt('controllato alle')+' '+colOraBreve(COL.ultimo):'')) : tt('collegamento, promemoria, lingua e QR');
+  if(meta){ const cc=colCollegamento(), bene=!COL.stato || (cc.tel==='on' && cc.pc==='on');
+    meta.textContent=att? (bene? tt('collegato al PC')+(COL.ultimo?' · '+tt('controllato alle')+' '+colOraBreve(COL.ultimo):'') : tt('collegamento da controllare')) : tt('collegamento, promemoria, lingua e QR'); }
   /* avvisi in cima al menu (e al benvenuto) */
   const pz=[];
   if(COL.apk) pz.push('<div class="avviso col-avviso">'+ico('freccia-su')+'<span>'+esc(tt('C\'è TMS Scheda'))+' <b>'+esc(COL.apk.versione)+'</b></span><button type="button" data-col-az="apk"'+(COL.apkScarico?' disabled':'')+'>'+esc(COL.apkScarico? tt('Scarico…') : tt('Installa'))+'</button></div>');
@@ -8543,12 +8597,16 @@ function colRender(){
   let testo, cls='';
   if(!att) testo=tt('Scrivi l\'hub e il codice che ti ha dato il tuo personal e tocca «Collega».');
   else { testo=tt('Profilo:')+' '+(conf.nome||conf.slug)+(conf.hub? '\n'+tt('Hub:')+' '+colHubCorto(conf.hub) : '');
-    if(COL.stato==='ok'){ cls='ok'; testo+='\n'+tt('Collegato')+(COL.ultimo?' · '+tt('controllato alle')+' '+colOraBreve(COL.ultimo):''); }
-    else if(COL.stato==='attesa') testo+='\n'+tt('Il PC del tuo personal non ha ancora scritto niente.');
+    if(COL.stato==='ok'){ const cc=colCollegamento();
+      if(cc.pc==='warn'){ cls='warn'; testo+='\n'+tt('Il PC del tuo personal non si collega da')+' '+Math.floor((Date.now()-COL.pcVisto)/86400000)+' '+tt('giorni')+': '+tt('quello che mandi aspetta sull\'hub e gli arriva quando riapre il TMS.'); }
+      else { cls='ok'; testo+='\n✓ '+tt('Telefono e PC collegati all\'hub e fra loro: scheda, pesate e foto passano da sole.'); }
+      testo+='\n'+tt('Ultimo controllo:')+' '+colOraBreve(COL.ultimo)+(COL.pcVisto? ' · '+tt('ultimo contatto del PC:')+' '+colQuando(COL.pcVisto) : ''); }
+    else if(COL.stato==='attesa'){ cls='warn'; testo+='\n'+tt('Il PC del tuo personal non ha ancora scritto niente.')+' '+tt('Finché non lo fa, la scheda non arriva e quello che mandi aspetta sull\'hub.'); }
     else if(COL.stato==='illeggibile'){ cls='err'; testo+='\n'+tt('Non riesco a leggere i file del PC: forse il tuo personal ha creato un codice nuovo.'); }
     else if(COL.stato==='staccato' || COL.stato==='errore'){ cls='err'; testo+='\n'+COL.errore; } }
   if(COL.msg){ testo+='\n'+COL.msg; if(COL.msgErr) cls='err'; }
   stEl.className='col-stato'+(cls?' '+cls:''); stEl.textContent=testo; stEl.style.whiteSpace='pre-line';
+  { const ca=$('col-catena'); if(ca){ ca.hidden=!att; if(att){ const cc=colCollegamento(); ca.innerHTML=colCatenaHtml(cc); ca.setAttribute('aria-label', colCatenaDetta(cc)||tt('Controllo il collegamento…')); } } }
   const cb=$('col-codice-box'); if(cb) cb.hidden=att;
   { const q=$('col-qr'), o=$('col-oppure'), si=!att && qrPuo(); if(q) q.hidden=!si; if(o) o.hidden=!si; }
   ['col-ora','col-stacca'].forEach(id=>{ const b=$(id); if(b) b.hidden=!att; });
