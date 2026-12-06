@@ -1,5 +1,7 @@
-/* prepara-app.cjs — la WEB APP per iPhone (dal 06/12/2026): copia la pagina dell'app (app-android/web/) in hub/sito/app/,
-   che l'hub serve come file statici (wrangler.toml, [assets]) all'indirizzo  <hub>/app/ .
+/* prepara-app.cjs — la WEB APP per iPhone (dal 06/12/2026): copia la pagina dell'app (app-android/web/) in docs/APP/web/,
+   sul sito (GitHub Pages): https://marcomartinellione-create.github.io/TMS/APP/web/ . Prima stava sull'hub di Marco
+   (<hub>/app/, che adesso rimanda qui): con un hub per ogni personal la web app è una sola per tutti, e si collega
+   all'hub scritto nel codice del cliente (Doc/coordinamento/HUB_PER_PERSONAL.md).
 
    Marco, 06/12/2026: niente app iOS a pagamento, «rimaniamo sulla web app»; i dati di salute arrivano da Salute di Apple
    coi Comandi rapidi (Doc/coordinamento/IPHONE.md). È la STESSA pagina dell'APK, con una sola modifica (conteggio
@@ -7,10 +9,11 @@
      1. prima dello script della pagina si scrive window.TMS_WEB_VERSIONE = la versione dell'app del telefono
         (app-android/package.json): così la pagina sa di essere la web app e permette il collegamento all'hub.
    Il service worker resta (la web app funziona anche senza rete e si aggiorna da sola).
-   La cartella hub/sito/ è GENERATA (fuori da git): la scrivono pubblica-hub.cjs e tools/pubblica.js prima di pubblicare.
+   La cartella docs/APP/web/ è GENERATA: la scrive tools/pubblica.js quando cambia la pagina del telefono, e va su
+   GitHub col resto del sito (non modificarla a mano).
 
    Uso (dalla cartella hub/):
-     node prepara-app.cjs             scrive sito/app/
+     node prepara-app.cjs             scrive docs/APP/web/
      node prepara-app.cjs --verifica  controlla soltanto, non scrive niente */
 'use strict';
 const fs = require('fs');
@@ -19,7 +22,7 @@ const vm = require('vm');
 
 const QUI = __dirname;
 const PWA = path.join(QUI, '..', 'app-android', 'web');
-const DEST = path.join(QUI, 'sito', 'app');
+const DEST = path.join(QUI, '..', 'docs', 'APP', 'web');
 const VERIFICA = process.argv.includes('--verifica');
 const FILE = ['index.html', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'qr-ig.png', 'qr-yt.png', 'qr-gh.png', 'musica-pesata.mp3'];
 
@@ -50,10 +53,10 @@ function prepara() {
 
 const { html, versione } = prepara();
 if (VERIFICA) { console.log('prepara-app: OK (verifica) — la web app per iPhone ' + versione + ' si prepara senza sorprese'); process.exit(0); }
-fs.rmSync(path.join(QUI, 'sito'), { recursive: true, force: true });
+fs.rmSync(DEST, { recursive: true, force: true });
 fs.mkdirSync(DEST, { recursive: true });
 FILE.forEach(f => {
   if (f === 'index.html') fs.writeFileSync(path.join(DEST, f), html);
   else fs.copyFileSync(path.join(PWA, f), path.join(DEST, f));
 });
-console.log('prepara-app: web app ' + versione + ' pronta in hub/sito/app/ (' + FILE.length + ' file)');
+console.log('prepara-app: web app ' + versione + ' pronta in docs/APP/web/ (' + FILE.length + ' file)');

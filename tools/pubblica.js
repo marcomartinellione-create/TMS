@@ -167,6 +167,13 @@ if (tel) {
   console.log('APK di TMS Scheda ' + NUOVA + ' (' + (fs.statSync(file).size / 1048576).toFixed(1) + ' MB): lo pubblico con questa versione.');
 }
 
+/* la web app per iPhone (06/12/2026) sta sul sito, docs/APP/web/ (hub/prepara-app.cjs): si rifà con la pagina del telefono
+   cambiata (o se manca) e va su GitHub col push qui sotto, insieme al sito */
+if (tel || !fs.existsSync(P('docs', 'APP', 'web', 'index.html'))) {
+  try { execSync('node prepara-app.cjs', { cwd: P('hub'), stdio: 'inherit' }); }
+  catch (e) { rimetti(); ferma('PUBBLICAZIONE NON RIUSCITA: la web app per iPhone non si è preparata (messaggio qui sopra).\nLe versioni sono tornate com\'erano.'); }
+}
+
 // note della release: quelle di release.js (PC) oppure scritte qui (solo telefono)
 const DIR_NOTE = 'release/v' + NUOVA + '/';
 if (!pc) {
@@ -205,17 +212,9 @@ try {
 } catch (e) {
   ferma('Il push è fatto, ma la release v' + NUOVA + ' su GitHub non è riuscita.\nPer riprovare: ' + cmdRelease);
 }
-/* la web app per iPhone (06/12/2026) sta sull'hub di Cloudflare: con la pagina del telefono cambiata si ripubblica l'hub
-   (hub/pubblica-hub.cjs prepara hub/sito/app/ e pubblica). Se non riesce, il resto è già fatto: lo si dice e basta. */
-let webOk = null;
-if (tel) {
-  try { execSync('node pubblica-hub.cjs', { cwd: P('hub'), stdio: 'inherit' }); webOk = true; }
-  catch (e) { webOk = false; }
-}
 console.log('\n═══ Fatto: v' + NUOVA + ' pubblicata su GitHub (' + cosa + ') ═══');
 console.log('Release: https://github.com/' + REPO + '/releases/tag/v' + NUOVA);
 if (apkNuovo) console.log('TMS Scheda ' + NUOVA + ': i telefoni la trovano da soli (docs/scheda/versione.json).');
-if (webOk === true) console.log('Web app per iPhone ' + NUOVA + ': online sull\'hub (indirizzo/app/).');
-if (webOk === false) console.log('ATTENZIONE: la web app per iPhone non si è aggiornata. Per riprovare, dalla cartella hub: node pubblica-hub.cjs');
+if (apkNuovo) console.log('Web app per iPhone ' + NUOVA + ': sul sito (https://marcomartinellione-create.github.io/TMS/APP/web/), fra un minuto.');
 if (pc) console.log('L\'app per PC, al prossimo avvio, propone di scaricare e installare la v' + NUOVA + '.');
 else console.log('L\'app per PC resta alla v' + VER_PC + ' (nessun aggiornamento proposto).');

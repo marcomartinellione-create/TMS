@@ -4,10 +4,11 @@
    responsabile dei dati dei nuovi clienti e di notificarli, quindi ha un documento a parte dove si prende la
    responsabilità di informare i suoi nuovi clienti».
    Tre pezzi:
-   · CONDIZIONI D'USO del TMS e dell'hub, fra chi gestisce l'hub e il personal: si accettano all'«Attiva» col codice
-     d'invito (o dopo, da Impostazioni › Telefono collegato) e si salvano data e versione nello stato del collegamento
-     (personal.condizioni = {versione, data}). Il personal è il TITOLARE dei dati dei suoi clienti e li informa lui; il
-     gestore dell'hub è RESPONSABILE del trattamento (art. 28 GDPR) e prende solo gli impegni del canale.
+   · CONDIZIONI D'USO del TMS, fra l'autore del programma e il personal: si accettano prima di creare l'hub o di attivarsi
+     (o dopo, da Impostazioni › Telefono collegato) e si salvano data e versione nello stato del collegamento
+     (personal.condizioni = {versione, data}). Il personal è il TITOLARE dei dati dei suoi clienti e li informa lui.
+     Versione 2 (06/12/2026, soluzione B, 15f-hub.js): l'hub sta sull'account Cloudflare del personal, Cloudflare è il SUO
+     fornitore e l'autore non tratta i dati di nessuno (nella versione 1 il gestore dell'hub era responsabile, art. 28).
    · KIT DI BENVENUTO di un cliente collegato: un PDF A4 di cinque pagine (come si installa l'app su Android e iPhone, col
      QR della pagina fissa del sito docs/APP/; QR e codice del cliente; informativa e consenso come testo base col nome del
      personal; domande prima di cominciare; storia e obiettivi). I dati del personal stanno in localStorage 'tms-titolare'
@@ -21,14 +22,14 @@
      del profilo così com'è, in documenti/ (nei backup e nel cliente esportato: PK_GREZZI), e si apre col programma del PC.
    I testi sono una base da far controllare a un consulente privacy: se cambiano, si alza la loro versione. */
 
-const COND_VERSIONE=1, COND_DATA='2026-12-06';   /* condizioni d'uso per i personal */
-const KIT_VERSIONE=1, KIT_DATA='2026-12-06';     /* informativa e consenso del kit */
-/* la pagina fissa del sito che scarica l'ultimo APK (Android) o apre la web app dell'hub (iPhone): docs/APP/index.html.
+const COND_VERSIONE=2, COND_DATA='2026-12-06';   /* condizioni d'uso per i personal (2: un hub per ogni personal) */
+const KIT_VERSIONE=2, KIT_DATA='2026-12-06';     /* informativa e consenso del kit (2: l'hub è del personal) */
+/* la pagina fissa del sito che scarica l'ultimo APK (Android) o apre la web app (iPhone, docs/APP/web/): docs/APP/index.html.
    Nel QR va in MAIUSCOLO (il codificatore di 15d-qr.js è alfanumerico): host e schema non distinguono, il percorso è già maiuscolo */
 const KIT_APP_URL='https://marcomartinellione-create.github.io/TMS/APP/';
 const KIT_TITOLARE_KEY='tms-titolare';
-/* chi gestisce l'hub (le condizioni lo nominano): da completare con nome e contatto di Marco; vuoto = «chi ti ha dato il codice d'invito» */
-const GESTORE_HUB={nome:'', contatto:''};
+/* l'autore del programma (le condizioni lo nominano): da completare con nome e contatto di Marco; vuoto = «chi ti ha dato il TMS» */
+const AUTORE_TMS={nome:'', contatto:''};
 
 function kitL(l){ return (l||LANG)==='en'? 'en' : 'it'; }
 function kitData(iso, L){ if(!iso) return ''; const d=new Date(String(iso).length===10? iso+'T12:00:00' : iso); return isNaN(d)? String(iso) : d.toLocaleDateString(kitL(L)==='en'?'en-GB':'it-IT'); }
@@ -58,62 +59,68 @@ function kitConsensoTesto(u){
 /* minorenne o età sconosciuta: nel consenso c'è anche la firma di un genitore */
 function kitMinore(u){ if(!(u && u.nascita)) return true; const e=etaOf(u); return !(e>=18); }
 
-/* ══ CONDIZIONI D'USO (personal ↔ gestore dell'hub) ══ */
+/* ══ CONDIZIONI D'USO (personal ↔ autore del programma) ══ */
 const COND_TESTI={
-  it:{titolo:'Condizioni d\'uso del TMS e dell\'hub', versione:'Versione {v} del {data}',
-    intro:'Valgono fra te, il personal che attiva questo TMS, e chi gestisce l\'hub del TMS{gestore}. Leggile prima di attivare.',
-    gestoreVuoto:', cioè chi ti ha dato il codice d\'invito',
+  it:{titolo:'Condizioni d\'uso del TMS', versione:'Versione {v} del {data}',
+    intro:'Valgono fra te, il personal che usa questo TMS, e l\'autore del programma{autore}. Leggile prima di creare il tuo hub o di attivarti.',
+    autoreVuoto:', cioè chi ti ha dato il TMS',
     sez:[
-      {h:'Che cosa ricevi', p:'Il TMS per il PC e l\'app TMS Scheda per i tuoi clienti, così come sono. L\'hub del TMS è il servizio su internet che passa scheda, dieta, pesate, foto e gli altri dati fra il tuo PC e i telefoni dei tuoi clienti.'},
+      {h:'Che cosa ricevi', p:'Il TMS per il PC e l\'app TMS Scheda per i tuoi clienti, così come sono, da usare per il tuo lavoro. L\'hub è il piccolo programma su internet che passa scheda, dieta, pesate, foto e gli altri dati fra il tuo PC e i telefoni dei tuoi clienti: gira sul TUO account Cloudflare, e lo crea e lo aggiorna il TMS.'},
+      {h:'Il tuo hub, sul tuo account Cloudflare', p:'L\'account è tuo, quindi:', li:[
+        'accetti tu le condizioni di Cloudflare, che è il TUO fornitore e tratta i dati per conto tuo secondo il suo accordo sulla protezione dei dati (controllalo nelle condizioni di Cloudflare);',
+        'il database dell\'hub sta in Europa (giurisdizione UE, o Europa occidentale se l\'account non la permette);',
+        'la chiave che dai al TMS serve solo a creare e aggiornare l\'hub: resta su questo PC (e nei backup con la password). Tieni al sicuro l\'account e la chiave; se pensi che qualcuno l\'abbia vista, cancellala su Cloudflare e creane un\'altra;',
+        'il piano gratuito ha dei limiti (per esempio 100.000 richieste al giorno): oltre, l\'hub si ferma fino al giorno dopo, senza costi. Se passi a un piano a pagamento, i costi sono tuoi;',
+        'se invece usi l\'hub di qualcun altro (con un suo codice d\'invito), quella persona tratta i dati dei tuoi clienti per conto tuo: serve un accordo scritto fra voi (art. 28 GDPR).']},
       {h:'I dati dei tuoi clienti: il titolare sei tu', p:'Per i dati dei tuoi clienti il titolare del trattamento sei tu (Regolamento UE 2016/679, «GDPR»). Quindi tocca a te:', li:[
         'dare a ogni cliente l\'informativa e raccogliere il suo consenso scritto prima di collegare il suo telefono (per chi ha meno di 18 anni anche quello di un genitore); nel kit di benvenuto c\'è un testo base da controllare e completare, che usi sotto la tua responsabilità;',
         'conservare i consensi firmati e rispondere alle richieste dei clienti (vedere, correggere, cancellare i loro dati);',
         'tenere al sicuro il PC, i backup, il codice di recupero e i codici dei clienti;',
         'se succede qualcosa ai dati dei tuoi clienti, avvisare loro e, quando la legge lo chiede, il Garante della privacy;',
         'usare i numeri del TMS come stime per seguire l\'allenamento: non sono diagnosi né prescrizioni.']},
-      {h:'Che cosa fa il gestore dell\'hub', p:'Il gestore tratta i dati dei tuoi clienti solo per farli passare dall\'hub, per conto tuo (responsabile del trattamento, art. 28 GDPR). Si impegna a:', li:[
-        'far passare solo file cifrati col codice di ogni cliente, un codice che lui non ha: non li può leggere;',
-        'non tenere uno storico: sull\'hub resta solo l\'ultima versione di ogni file; pesate e foto si cancellano appena il tuo PC le ha ricevute, e comunque dopo 30 giorni;',
-        'usare come fornitore dell\'hub Cloudflare (database in Europa occidentale) e dirtelo prima di cambiarlo;',
-        'avvisarti senza ritardo se succede qualcosa all\'hub che può toccare i dati dei tuoi clienti;',
-        'cancellare i file di un cliente quando stacchi il suo telefono e, se smetti di usare l\'hub, tutto quello che ti riguarda;',
-        'darti le informazioni che servono a mostrare che queste regole sono rispettate.']},
-      {h:'Codici', p:'Il codice d\'invito è solo per te. Il codice di recupero e i codici dei clienti aprono i dati: li avete solo tu e i tuoi clienti, nemmeno il gestore li conosce, e se li perdi non si possono ricostruire.'},
-      {h:'Limiti', p:'Il TMS non è un dispositivo medico. L\'hub può fermarsi per guasti o manutenzione: lo storico vero resta sul tuo PC, quindi fai i backup. Il gestore può sospendere l\'accesso a chi usa l\'hub contro queste condizioni o contro la legge.'},
+      {h:'Che cosa fa (e non fa) l\'autore', p:'L\'autore scrive il TMS, l\'app e il programma dell\'hub, ma non gestisce il tuo hub e non vede i dati dei tuoi clienti: non ha la chiave del tuo account né i codici. Il programma dell\'hub, quando esce una versione nuova, lo aggiorna il TMS sul tuo account. Quel programma:', li:[
+        'fa passare solo file cifrati col codice di ogni cliente: nemmeno Cloudflare li può leggere;',
+        'non tiene uno storico: resta solo l\'ultima versione di ogni file; pesate e foto si cancellano appena il tuo PC le ha ricevute, e comunque dopo 30 giorni;',
+        'cancella i file di un cliente quando stacchi il suo telefono.']},
+      {h:'Codici', p:'Il codice di recupero e i codici dei clienti aprono i dati: li avete solo tu e i tuoi clienti, e se li perdi non si possono ricostruire.'},
+      {h:'Limiti', p:'Il TMS non è un dispositivo medico. Il programma è dato così com\'è: l\'hub può fermarsi per guasti di Cloudflare o della rete, e lo storico vero resta sul tuo PC, quindi fai i backup.'},
       {h:'Cambi', p:'Se queste condizioni cambiano, il TMS te le mostra di nuovo col numero della versione nuova.'}],
     nota:'Accettando, il TMS salva su questo PC il giorno e la versione di queste condizioni.',
-    check:'Ho letto e accetto le condizioni: per i dati dei miei clienti il titolare sono io, e li informo io.'},
-  en:{titolo:'Terms of use of the TMS and the hub', versione:'Version {v} of {data}',
-    intro:'They apply between you, the trainer activating this TMS, and whoever runs the TMS hub{gestore}. Read them before activating.',
-    gestoreVuoto:', that is whoever gave you the invitation code',
+    check:'Ho letto e accetto le condizioni: l\'hub è sul mio account, e per i dati dei miei clienti il titolare sono io e li informo io.'},
+  en:{titolo:'Terms of use of the TMS', versione:'Version {v} of {data}',
+    intro:'They apply between you, the trainer using this TMS, and the author of the software{autore}. Read them before creating your hub or activating.',
+    autoreVuoto:', that is whoever gave you the TMS',
     sez:[
-      {h:'What you get', p:'The TMS for the PC and the TMS Scheda app for your clients, as they are. The TMS hub is the internet service that passes program, diet, weigh-ins, photos and the other data between your PC and your clients\' phones.'},
+      {h:'What you get', p:'The TMS for the PC and the TMS Scheda app for your clients, as they are, to use for your work. The hub is the small internet program that passes program, diet, weigh-ins, photos and the other data between your PC and your clients\' phones: it runs on YOUR Cloudflare account, and the TMS creates and updates it.'},
+      {h:'Your hub, on your Cloudflare account', p:'The account is yours, so:', li:[
+        'you accept Cloudflare\'s terms; Cloudflare is YOUR provider and processes the data on your behalf under its data protection agreement (check it in Cloudflare\'s terms);',
+        'the hub database is in Europe (EU jurisdiction, or Western Europe if the account does not allow it);',
+        'the key you give the TMS is used only to create and update the hub: it stays on this PC (and in password-protected backups). Keep the account and the key safe; if you think someone has seen it, delete it on Cloudflare and create another;',
+        'the free plan has limits (for example 100,000 requests a day): beyond them the hub stops until the next day, at no cost. If you move to a paid plan, the costs are yours;',
+        'if instead you use someone else\'s hub (with their invitation code), that person processes your clients\' data on your behalf: you need a written agreement between you (art. 28 GDPR).']},
       {h:'Your clients\' data: you are the controller', p:'For your clients\' data you are the data controller (EU Regulation 2016/679, «GDPR»). So it is up to you to:', li:[
         'give every client the privacy notice and collect their written consent before linking their phone (for anyone under 18, a parent\'s too); the welcome kit holds a base text to check and complete, which you use under your own responsibility;',
         'keep the signed consents and answer your clients\' requests (seeing, correcting, deleting their data);',
         'keep your PC, the backups, the recovery code and the clients\' codes safe;',
         'if something happens to your clients\' data, tell them and, when the law requires it, the data protection authority;',
         'use the TMS numbers as estimates to follow the training: they are neither diagnoses nor prescriptions.']},
-      {h:'What the hub operator does', p:'The operator processes your clients\' data only to pass it through the hub, on your behalf (data processor, art. 28 GDPR). They undertake to:', li:[
-        'pass only files encrypted with each client\'s code, a code they do not have: they cannot read them;',
-        'keep no history: only the latest version of each file stays on the hub; weigh-ins and photos are deleted as soon as your PC has received them, and in any case after 30 days;',
-        'use Cloudflare as the hub provider (database in Western Europe) and tell you before changing it;',
-        'tell you without delay if something happens to the hub that may affect your clients\' data;',
-        'delete a client\'s files when you unlink their phone and, if you stop using the hub, everything concerning you;',
-        'give you the information needed to show that these rules are kept.']},
-      {h:'Codes', p:'The invitation code is for you only. The recovery code and the clients\' codes open the data: only you and your clients have them, not even the operator knows them, and if you lose them they cannot be rebuilt.'},
-      {h:'Limits', p:'The TMS is not a medical device. The hub may stop for faults or maintenance: the real history stays on your PC, so make backups. The operator may suspend access for anyone using the hub against these terms or against the law.'},
+      {h:'What the author does (and does not do)', p:'The author writes the TMS, the app and the hub program, but does not run your hub and does not see your clients\' data: they have neither your account key nor the codes. When a new version of the hub program comes out, the TMS updates it on your account. That program:', li:[
+        'passes only files encrypted with each client\'s code: not even Cloudflare can read them;',
+        'keeps no history: only the latest version of each file stays; weigh-ins and photos are deleted as soon as your PC has received them, and in any case after 30 days;',
+        'deletes a client\'s files when you unlink their phone.']},
+      {h:'Codes', p:'The recovery code and the clients\' codes open the data: only you and your clients have them, and if you lose them they cannot be rebuilt.'},
+      {h:'Limits', p:'The TMS is not a medical device. The software is provided as it is: the hub may stop for Cloudflare or network faults, and the real history stays on your PC, so make backups.'},
       {h:'Changes', p:'If these terms change, the TMS shows them to you again with the new version number.'}],
     nota:'By accepting, the TMS saves on this PC the day and the version of these terms.',
-    check:'I have read and accept the terms: for my clients\' data I am the controller, and I inform them myself.'}};
+    check:'I have read and accept the terms: the hub is on my account, and for my clients\' data I am the controller and I inform them myself.'}};
 
 function condAccettate(){ const p=typeof telStato==='function'? telStato().personal : null; return (p && p.condizioni && +p.condizioni.versione>0)? p.condizioni : null; }
 function condInRegola(){ const c=condAccettate(); return !!(c && +c.versione>=COND_VERSIONE); }
 function condNuove(){ return {versione:COND_VERSIONE, data:new Date().toISOString()}; }
 function condHtml(L){
-  const T=COND_TESTI[kitL(L)], g=GESTORE_HUB.nome? ' ('+esc(GESTORE_HUB.nome)+(GESTORE_HUB.contatto? ', '+esc(GESTORE_HUB.contatto) : '')+')' : esc(T.gestoreVuoto);
+  const T=COND_TESTI[kitL(L)], g=AUTORE_TMS.nome? ' ('+esc(AUTORE_TMS.nome)+(AUTORE_TMS.contatto? ', '+esc(AUTORE_TMS.contatto) : '')+')' : esc(T.autoreVuoto);
   return `<div class="cond-testo"><div class="muted" style="font-size:12px;margin:0 0 8px">${esc(kitSost(T.versione,{v:COND_VERSIONE, data:kitData(COND_DATA,L)}))}</div>
-    <p>${kitSost(esc(T.intro),{gestore:g})}</p>
+    <p>${kitSost(esc(T.intro),{autore:g})}</p>
     <ol>${T.sez.map(s=>`<li><b>${esc(s.h)}</b>. ${esc(s.p)}${s.li? `<ul>${s.li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>
     <div class="lat-nota">${esc(T.nota)}</div></div>`;
 }
@@ -147,8 +154,8 @@ const KIT_TESTI={
     p1a:'<b>Android</b>: inquadra il QR con la fotocamera e scarica il file TMS-Scheda (.apk), poi aprilo. La prima volta il telefono chiede di consentire l\'installazione da questa fonte: consentila e tocca «Installa».',
     p1i:'<b>iPhone</b>: inquadra il QR, la pagina si apre in Safari; tocca Condividi › «Aggiungi alla schermata Home» e apri l\'app dall\'icona. Su iPhone bilancia, fascia cardio e bracciale via Bluetooth non ci sono.',
     p2:'Collegala al tuo personal', codice:'Il tuo codice',
-    p2a:'<b>Android</b>: nell\'app, Impostazioni › «Inquadra il QR» e inquadra questo QR (oppure scrivi il codice).',
-    p2i:'<b>iPhone</b>: nell\'app, Impostazioni › scrivi il codice e tocca «Collega».',
+    p2a:'<b>Android</b>: nell\'app, Impostazioni › «Inquadra il QR» e inquadra questo QR (oppure scrivi l\'hub e il codice).',
+    p2i:'<b>iPhone</b>: nell\'app, Impostazioni › scrivi l\'hub e il codice e tocca «Collega».', hub:'L\'hub del tuo personal',
     avviso:'Il codice è solo tuo: chi lo ha può leggere i tuoi dati. Tieni questo foglio per te.',
     p3:'Leggi, firma e riporta i fogli',
     p3t:'Nelle pagine che seguono ci sono l\'informativa sui tuoi dati, il consenso da firmare, le domande prima di cominciare e la tua storia con i tuoi obiettivi. Compilali e riportali al personal: l\'informativa tienila tu.',
@@ -169,10 +176,10 @@ const KIT_TESTI={
       'non si usano per pubblicità, non si vendono e non si danno ad altri; nessuna decisione su di te la prende un programma da solo: i numeri del TMS sono stime che il personal valuta.'],
     infCome:'Come e dove', infComeL:[
       'lo storico dei tuoi dati sta sul computer del personal, nel programma Training Monitor System (TMS); sul tuo telefono c\'è l\'app TMS Scheda;',
-      'fra il telefono e il computer i dati passano dall\'hub del TMS, un servizio su internet (Cloudflare, database in Europa occidentale), cifrati col tuo codice personale: chi gestisce l\'hub e Cloudflare vedono solo file illeggibili. Sull\'hub resta solo l\'ultima versione della scheda; pesate e foto si cancellano appena il computer del personal le riceve, al massimo dopo 30 giorni;',
+      'fra il telefono e il computer i dati passano dall\'hub del tuo personal, un piccolo programma su internet che gira sul suo account Cloudflare (database in Europa), cifrati col tuo codice personale: Cloudflare vede solo file illeggibili. Sull\'hub resta solo l\'ultima versione della scheda; pesate e foto si cancellano appena il computer del personal le riceve, al massimo dopo 30 giorni;',
       'l\'app chiede a GitHub se c\'è una versione nuova e, quando guardi un percorso, scarica la mappa da OpenStreetMap: vedono l\'indirizzo internet del telefono, nessun dato tuo;',
       'se usi l\'app di un produttore (bracciale, bilancia) o l\'app Salute del telefono, per quella parte valgono le regole del produttore.'],
-    infChi:'Chi altro li tratta', infChiT:'Il gestore dell\'hub del TMS, come responsabile del trattamento per conto del titolare, e Cloudflare, come suo fornitore: vedono solo dati cifrati.',
+    infChi:'Chi altro li tratta', infChiT:'Cloudflare, fornitore dell\'hub del titolare, come responsabile del trattamento per suo conto: vede solo dati cifrati. L\'autore del programma TMS non riceve i tuoi dati.',
     infQuanto:'Per quanto tempo', infQuantoT:'Per tutta la durata del rapporto col personal e, dopo, per {conservazione}; poi si cancellano.', conservazioneDef:'12 mesi',
     infDiritti:'I tuoi diritti', infDirittiT:'Puoi chiedere al titolare di vedere i tuoi dati, correggerli, cancellarli, limitarne l\'uso, averne una copia leggibile da un computer e opporti al trattamento (artt. 15–22 GDPR). Puoi ritirare il consenso quando vuoi, senza conseguenze su quanto fatto prima: il personal stacca il tuo telefono, i tuoi file sull\'hub si cancellano e i dati sulla salute non arrivano più. Puoi fare reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).',
     infMinori:'Minori', infMinoriT:'Per chi ha meno di 18 anni l\'informativa la legge e il consenso lo firma anche un genitore o chi ne fa le veci.',
@@ -212,8 +219,8 @@ const KIT_TESTI={
     p1a:'<b>Android</b>: scan the QR with the camera and download the TMS-Scheda file (.apk), then open it. The first time the phone asks to allow installing from this source: allow it and tap «Install».',
     p1i:'<b>iPhone</b>: scan the QR, the page opens in Safari; tap Share › «Add to Home Screen» and open the app from the icon. On iPhone scale, heart rate strap and band over Bluetooth are not available.',
     p2:'Link it to your trainer', codice:'Your code',
-    p2a:'<b>Android</b>: in the app, Settings › «Scan the QR» and scan this QR (or type the code).',
-    p2i:'<b>iPhone</b>: in the app, Settings › type the code and tap «Link».',
+    p2a:'<b>Android</b>: in the app, Settings › «Scan the QR» and scan this QR (or type the hub and the code).',
+    p2i:'<b>iPhone</b>: in the app, Settings › type the hub and the code and tap «Link».', hub:'Your trainer\'s hub',
     avviso:'The code is yours only: whoever has it can read your data. Keep this sheet to yourself.',
     p3:'Read, sign and bring back the sheets',
     p3t:'The following pages hold the privacy notice about your data, the consent to sign, the questions before starting and your history with your goals. Fill them in and bring them back to your trainer: keep the privacy notice.',
@@ -234,10 +241,10 @@ const KIT_TESTI={
       'they are not used for advertising, not sold and not given to others; no decision about you is taken by a program alone: the TMS numbers are estimates your trainer weighs.'],
     infCome:'How and where', infComeL:[
       'the history of your data stays on your trainer\'s computer, in the Training Monitor System (TMS) program; on your phone there is the TMS Scheda app;',
-      'between phone and computer the data pass through the TMS hub, an internet service (Cloudflare, database in Western Europe), encrypted with your personal code: whoever runs the hub and Cloudflare only see unreadable files. Only the latest version of the program stays on the hub; weigh-ins and photos are deleted as soon as your trainer\'s computer receives them, at most after 30 days;',
+      'between phone and computer the data pass through your trainer\'s hub, a small internet program running on their Cloudflare account (database in Europe), encrypted with your personal code: Cloudflare only sees unreadable files. Only the latest version of the program stays on the hub; weigh-ins and photos are deleted as soon as your trainer\'s computer receives them, at most after 30 days;',
       'the app asks GitHub whether there is a new version and, when you look at a route, downloads the map from OpenStreetMap: they see the phone\'s internet address, none of your data;',
       'if you use a manufacturer\'s app (band, scale) or the phone Health app, the manufacturer\'s rules apply to that part.'],
-    infChi:'Who else processes them', infChiT:'The TMS hub operator, as data processor on behalf of the controller, and Cloudflare, as its provider: they only see encrypted data.',
+    infChi:'Who else processes them', infChiT:'Cloudflare, provider of the controller\'s hub, as data processor on their behalf: it only sees encrypted data. The author of the TMS software does not receive your data.',
     infQuanto:'For how long', infQuantoT:'For the whole relationship with your trainer and, afterwards, for {conservazione}; then they are deleted.', conservazioneDef:'12 months',
     infDiritti:'Your rights', infDirittiT:'You can ask the controller to see your data, correct them, delete them, restrict their use, get a machine-readable copy and object to the processing (arts. 15–22 GDPR). You can withdraw your consent at any time, with no effect on what was done before: your trainer unlinks your phone, your files on the hub are deleted and health data no longer arrive. You can lodge a complaint with the data protection authority (in Italy www.garanteprivacy.it).',
     infMinori:'Minors', infMinoriT:'For anyone under 18 a parent or guardian reads the notice and also signs the consent.',
@@ -293,7 +300,7 @@ function kitPagine(L, d){
     <div class="kit-passo"><div class="kit-qr">${qrSvg(KIT_APP_URL.toUpperCase(), 128)}<div class="kit-url">${esc(urlVisto)}</div></div>
       <div><h2><span class="kit-n">1</span>${esc(T.p1)}</h2><p>${T.p1a}</p><p>${T.p1i}</p></div></div>
     <div class="kit-passo"><div class="kit-qr">${d.codice? qrSvg(qrTestoCodice(d.codice), 128) : ''}</div>
-      <div><h2><span class="kit-n">2</span>${esc(T.p2)}</h2><p>${esc(T.codice)}: <span class="kit-codice">${esc(telCodiceBello(d.codice||''))}</span></p><p>${T.p2a}</p><p>${T.p2i}</p>
+      <div><h2><span class="kit-n">2</span>${esc(T.p2)}</h2>${d.codice && !hubDiPrima(hubDelPersonal())? `<p>${esc(T.hub)}: <span class="kit-codice">${esc(hubNomeCorto(hubDelPersonal()))}</span></p>` : ''}<p>${esc(T.codice)}: <span class="kit-codice">${esc(telCodiceBello(d.codice||''))}</span></p><p>${T.p2a}</p><p>${T.p2i}</p>
       <div class="kit-avviso">${esc(T.avviso)}</div></div></div>
     <div class="kit-passo"><div></div><div><h2><span class="kit-n">3</span>${esc(T.p3)}</h2><p>${esc(T.p3t)}</p></div></div>
     <div class="sec">${esc(T.facolt)}</div><p>${esc(T.facoltT)}</p>${piede}</div>`;

@@ -1,6 +1,10 @@
 /* ════ TMS HUB — ufficio smistamento fra il TMS sul PC (PERSONAL) e l'app TMS Scheda (CLIENTE) ════
    Progetto del 24/11/2026 (Doc/hub-cloudflare/PROGETTO.md), approvato da Marco: «Cloudflare come hub di
    smistamento e non deposito». Gira su Cloudflare Workers (piano gratuito) con un database D1.
+   Dal 06/12/2026 (soluzione B, Doc/coordinamento/HUB_PER_PERSONAL.md) ogni personal ha il SUO hub, sul suo account
+   Cloudflare: lo crea e lo aggiorna il TMS per PC (src/app/15f-hub.js), che ha dentro questo file (src/dati/07-hub.js,
+   generato da tools/genera-hub-incorporato.js). HUB_VERSIONE sale a ogni cambio: il TMS confronta e ripubblica.
+   La web app per iPhone sta sul sito (docs/APP/web/): /app/ qui rimanda lì.
 
    Cosa sa l'hub, e basta:
      personal  pid (numero a caso) + impronta SHA-256 del suo gettone d'accesso
@@ -20,7 +24,8 @@
      · un personal toglie un legame → spariscono anche tutti i suoi file.
 
    API (JSON, gettone in «Authorization: Bearer …»):
-     GET    /v1/salute                         l'hub risponde (senza gettone)
+     GET    /v1/salute                         l'hub risponde (senza gettone): {ok, hub:'tms', versione}
+     GET    /app/…                             rimanda alla web app per iPhone sul sito (prima stava qui)
      POST   /v1/personal      {pid, invito}    registra il personal (gettone nell'intestazione)
      GET    /v1/io                             chi sono: {ruolo:'personal', pid} | {ruolo:'cliente', lid}
      GET    /v1/legami                         (personal) i suoi legami con l'etichetta cifrata
@@ -33,6 +38,8 @@
      PUT    /v1/f/<lid>/<percorso>             scrive un file (corpo = testo)
      DELETE /v1/f/<lid>/<percorso>             toglie un file
 */
+const HUB_VERSIONE = 2;                     /* sale a ogni cambio di questo file o di schema.sql (il TMS ripubblica) */
+const WEB_APP = 'https://marcomartinellione-create.github.io/TMS/APP/web/';   /* la web app per iPhone, sul sito */
 const PARTE = 1000000;                      /* caratteri per riga del database */
 const MAX_FILE = 25 * 1024 * 1024;          /* un file */
 const MAX_LEGAME = 300 * 1024 * 1024;       /* tutti i file di un legame insieme */
@@ -180,8 +187,9 @@ async function unFile(req, db, io, lid, percorso) {
 async function gestisci(req, env) {
   const url = new URL(req.url), db = env.DB;
   const pz = url.pathname.split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch (e) { return '\u0000'; } });
+  if (pz[0] === 'app' && req.method === 'GET') return new Response(null, { status: 302, headers: Object.assign({ Location: WEB_APP }, CORS) });
   if (pz[0] !== 'v1') return errore(404, 'percorso');
-  if (pz[1] === 'salute' && pz.length === 2) return json({ ok: true, hub: 'tms', versione: 1 });
+  if (pz[1] === 'salute' && pz.length === 2) return json({ ok: true, hub: 'tms', versione: HUB_VERSIONE });
   const io = await chi(req, db);
   if (pz[1] === 'personal' && pz.length === 2 && req.method === 'POST') return registraPersonal(req, db, io);
   if (!io || !io.ruolo) return errore(401, 'gettone');
@@ -210,4 +218,4 @@ export default {
   },
   async scheduled(ev, env) { await pulizia(env.DB, Date.now()); }
 };
-export { pulizia, PARTE, SCADENZA_EVENTI };
+export { pulizia, PARTE, SCADENZA_EVENTI, HUB_VERSIONE, WEB_APP };

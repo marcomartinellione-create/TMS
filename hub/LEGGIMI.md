@@ -4,6 +4,17 @@ L'**ufficio smistamento** fra il TMS sul PC dei **personal** e l'app TMS Scheda 
 Gira su **Cloudflare Workers** con un database **D1**, sul piano gratuito. Progetto completo, con le
 decisioni di Marco del 24/11/2026: `Doc/hub-cloudflare/PROGETTO.md` (fuori da git).
 
+**Dal 06/12/2026 ogni personal ha il suo hub**, sul suo account Cloudflare (`Doc/coordinamento/HUB_PER_PERSONAL.md`).
+Lo crea e lo aggiorna il TMS per PC: ⚙ Impostazioni › Telefono collegato › **Crea il tuo hub** (`src/app/15f-hub.js`,
+con l'API di Cloudflare). Il TMS ha dentro questo `worker.js` e `schema.sql` (`src/dati/07-hub.js`, generato da
+`tools/genera-hub-incorporato.js` a ogni `npm run build`): quando `HUB_VERSIONE` sale, all'avvio ripubblica da solo
+l'hub di ogni personal che ha salvato la chiave. Quindi:
+- a ogni modifica di `worker.js` o `schema.sql` alza `HUB_VERSIONE` (in testa a `worker.js`);
+- l'hub deve capire anche le app più vecchie (telefoni e PC non ancora aggiornati): si aggiunge, non si toglie;
+- lo schema si riesegue a ogni aggiornamento: solo istruzioni `IF NOT EXISTS`, separate da `;`, senza `;` nei commenti.
+
+La web app per iPhone non sta più qui: è sul sito (`docs/APP/web/`, `prepara-app.cjs`); `/app/` rimanda lì.
+
 **Cosa fa:** passa i file cifrati fra il PC di un personal e il telefono di ogni suo cliente.
 - Tiene solo l'ultima versione dei file di scambio: scheda collegata, piano alimentare, stato.
 - Pesate e foto le toglie il PC appena le ha salvate. Quelle mai ritirate spariscono dopo 30 giorni,
@@ -19,12 +30,14 @@ e l'impronta SHA-256 del gettone d'accesso.
 | `worker.js` | l'hub: API, regole d'accesso, file spezzati in più righe, pulizia notturna |
 | `schema.sql` | le tabelle D1 (`personal`, `inviti`, `legami`, `file`) |
 | `wrangler.toml` | la configurazione di Cloudflare (nome `tms-hub`, database, pulizia alle 3:17 UTC) |
-| `pubblica-hub.cjs` | mette online l'hub (la prima volta crea anche database e primo invito) |
+| `pubblica-hub.cjs` | mette online l'hub A MANO, con wrangler (la prima volta crea anche database e primo invito) |
 | `invito.cjs` | un codice d'invito nuovo per un personal |
 | `comune.cjs` | funzioni comuni agli script (wrangler, inviti) |
 | `d1-finto.cjs` | un D1 finto su `node:sqlite`, per le prove in locale (`tests/test-hub.js` e lo scenario T14 di `tests/test-app.js`) |
 
-## Metterlo online (una volta)
+## Metterlo online a mano (per chi sviluppa)
+
+Di solito non serve: lo fa il TMS. A mano:
 
 1. Crea un account Cloudflare gratuito su [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
    Alla prima apertura di **Workers & Pages** Cloudflare ti fa scegliere il sottodominio `….workers.dev`.
@@ -35,12 +48,8 @@ e l'impronta SHA-256 del gettone d'accesso.
    Lo script scarica `wrangler` con `npx` e ti fa entrare in Cloudflare dal browser. Poi crea il
    database `tms-hub` (in Europa occidentale), le tabelle, pubblica l'hub e stampa **indirizzo** e
    **primo codice d'invito**.
-3. L'indirizzo (`https://tms-hub.<sottodominio>.workers.dev`) va scritto in `TEL_HUB`
-   (`src/app/15c-telefono.js`) e in `COL_HUB` (`app-android/web/index.html`). Finché sono vuoti, il
-   collegamento nelle app resta spento. Dopo serve un APK nuovo (`app-android\Crea APK.bat`) e
-   `PUBBLICA.bat`.
-4. Nel TMS: **⚙ Impostazioni › Telefono collegato › Attiva** col codice d'invito. Conserva il
-   **codice di recupero** che compare.
+3. Nel TMS: **⚙ Impostazioni › Telefono collegato › Ho già un hub**, con l'indirizzo e il codice d'invito.
+   Conserva il **codice di recupero** che compare. (`TEL_HUB` / `COL_HUB` restano solo per l'hub di Marco di prima.)
 
 Per ripubblicare dopo una modifica a `worker.js`, rilancia `node pubblica-hub.cjs`. Lo schema si
 riapplica senza toccare i dati.

@@ -8,7 +8,8 @@
 <link rel="icon" href="../img/logo.png">
 <!-- 06/12/2026, kit di benvenuto (src/app/15e-kit.js): la pagina FISSA del QR «Scarica l'app». Il QR del kit è alfanumerico,
      quindi in maiuscolo: per questo la cartella si chiama APP. Android: l'ultimo APK, letto da scheda/versione.json (lo scrive
-     tools/pubblica.js). iPhone: la web app sull'hub. Su un computer si vedono tutte e due. -->
+     tools/pubblica.js). iPhone: la web app qui accanto, in web/ (hub/prepara-app.cjs; prima stava sull'hub di Marco).
+     Su un computer si vedono tutte e due. -->
 <style>
  :root{ --paper:#f4ead8; --paper-2:#fbf4e6; --ink:#2b1d10; --ink-2:#5b4a30; --muted:#7a6648; --border:#cdb889; --ember:#9a5b1f; --ember-2:#7e4a18; --gold:#c89b3c }
  *{box-sizing:border-box}
@@ -36,17 +37,17 @@
   <ol>
    <li data-t="a1">Tocca il pulsante: si scarica il file TMS-Scheda (.apk).</li>
    <li data-t="a2">Apri il file scaricato. La prima volta il telefono chiede di consentire l'installazione da questa fonte: consentila e tocca «Installa».</li>
-   <li data-t="a3">Apri TMS Scheda e collegala al tuo personal: Impostazioni › «Inquadra il QR», oppure scrivi il codice che ti ha dato.</li>
+   <li data-t="a3">Apri TMS Scheda e collegala al tuo personal: Impostazioni › «Inquadra il QR», oppure scrivi l'hub e il codice che ti ha dato.</li>
   </ol>
   <p class="nota" data-t="a4">Poi l'app si aggiorna da sola.</p>
  </div>
  <div class="box" id="iphone">
   <h2>iPhone</h2>
-  <a class="cta" href="https://tms-hub.marco-martinellione.workers.dev/app/" data-t="apri">Apri l'app</a>
+  <a class="cta" href="web/" data-t="apri">Apri l'app</a>
   <ol>
    <li data-t="i1">Tocca il pulsante: l'app si apre in Safari.</li>
    <li data-t="i2">Tocca Condividi › «Aggiungi alla schermata Home», poi apri l'app dall'icona.</li>
-   <li data-t="i3">Nelle Impostazioni dell'app scrivi il codice che ti ha dato il tuo personal e tocca «Collega».</li>
+   <li data-t="i3">Nelle Impostazioni dell'app scrivi l'hub e il codice che ti ha dato il tuo personal e tocca «Collega».</li>
   </ol>
   <p class="nota" data-t="i4">Su iPhone bilancia, fascia cardio e bracciale via Bluetooth non ci sono; i dati dell'app Salute arrivano col comando «TMS Salute», il cui link te lo dà il personal.</p>
  </div>
@@ -56,11 +57,11 @@
   var EN={sotto:'The gym notebook linked to your trainer', scarica:'Get the app', apri:'Open the app',
     a1:'Tap the button: the TMS-Scheda file (.apk) is downloaded.',
     a2:'Open the downloaded file. The first time the phone asks to allow installing from this source: allow it and tap «Install».',
-    a3:'Open TMS Scheda and link it to your trainer: Settings › «Scan the QR», or type the code they gave you.',
+    a3:'Open TMS Scheda and link it to your trainer: Settings › «Scan the QR», or type the hub and the code they gave you.',
     a4:'Then the app updates by itself.',
     i1:'Tap the button: the app opens in Safari.',
     i2:'Tap Share › «Add to Home Screen», then open the app from the icon.',
-    i3:'In the app Settings type the code your trainer gave you and tap «Link».',
+    i3:'In the app Settings type the hub and the code your trainer gave you and tap «Link».',
     i4:'On iPhone scale, heart rate strap and band over Bluetooth are not available; the Health app data arrive with the «TMS Salute» shortcut, whose link your trainer gives you.'};
   var en=/^en/i.test(navigator.language||'');
   if(en){ document.documentElement.lang='en'; document.title='TMS Scheda — get the app';

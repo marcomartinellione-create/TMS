@@ -167,6 +167,15 @@ app.whenReady().then(async () => {
        await rifiutato('window.tmsFS.apri("TMS_Dati/../../documenti/x.pdf")') && await rifiutato('window.tmsFS.apri("TMS_Dati/prova-collaudo/documenti/x.exe")') &&
        await rifiutato('window.tmsFS.apri("TMS_Dati/prova-collaudo/documenti/assente.pdf")'),
        'ponte dati: «apri» solo un PDF o una foto che c\'è, nella cartella documenti/ di un profilo');
+    /* Cloudflare: qui solo i rifiuti, senza rete (la creazione vera dell'hub si prova a mano con un account vero) */
+    { const K = '"' + 'k'.repeat(40) + '"';
+      ok(await js('typeof window.tmsCloud.chiama==="function"') &&
+         await rifiutato('window.tmsCloud.chiama({percorso:"/zones", token:' + K + '})') &&
+         await rifiutato('window.tmsCloud.chiama({percorso:"/accounts/../user/tokens", token:' + K + '})') &&
+         await rifiutato('window.tmsCloud.chiama({percorso:"/accounts", token:"corta"})') &&
+         await rifiutato('window.tmsCloud.chiama({metodo:"TRACE", percorso:"/accounts", token:' + K + '})') &&
+         await rifiutato('window.tmsCloud.chiama({metodo:"PUT", percorso:"/accounts/x/workers/scripts/tms-hub", token:' + K + ', moduli:[{nome:"../x.js", testo:""}]})'),
+         'ponte Cloudflare: solo l\'API di Cloudflare (/accounts/…, verifica della chiave), metodi e moduli controllati'); }
     { const r = await js('backupCostruisci(null).then(function(x){ window.__bkC=x.bytes; return {n:x.bytes.length, c:x.man.conta, p:profili.length}; })');
       ok(r && r.c.profili === r.p && r.c.foto >= 1 && r.c.video === 1, 'backup completo: tutti i profili (' + (r ? r.c.profili : 0) + '), le foto (' + (r ? r.c.foto : 0) + ') e il video personale, ' + (r ? Math.round(r.n / 1024) : 0) + ' kB'); }
     await js('DOC.storico.push({scheda:202602,esercizio:"Squat con bilanciere",seduta:1,test:false,macro:"Gambe",serie:1,rip:1,peso:777}); persistAll()');

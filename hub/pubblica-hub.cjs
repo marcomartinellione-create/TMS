@@ -1,4 +1,7 @@
-/* pubblica-hub.cjs — mette online il TMS Hub sul tuo account Cloudflare (piano gratuito).
+/* pubblica-hub.cjs — mette online il TMS Hub sul tuo account Cloudflare (piano gratuito), A MANO, con wrangler.
+   Dal 06/12/2026 l'hub di ogni personal lo crea e lo aggiorna il TMS per PC (⚙ Impostazioni › Telefono collegato ›
+   Crea l'hub, src/app/15f-hub.js): questo script resta per chi sviluppa o vuole fare da sé. Poi, nel TMS:
+   «Ho già un hub» con l'indirizzo stampato qui sotto e il codice d'invito.
    Uso, dalla cartella hub/:   node pubblica-hub.cjs
    La prima volta: accesso a Cloudflare nel browser, creazione del database D1 (in Europa occidentale),
    tabelle, pubblicazione e primo codice d'invito (il tuo, per attivarti come personal nel TMS).
@@ -32,9 +35,6 @@ if (/database_id = "DA-RIEMPIRE"/.test(toml)) {
 if (!wrangler(['d1', 'execute', 'tms-hub', '--remote', '--file', 'schema.sql']).ok) ferma('tabelle non create');
 
 console.log('\n── 3/4 · pubblicazione ──');
-/* la web app per iPhone (hub/sito/app/): si prepara dalla pagina del telefono e parte insieme al worker */
-{ const r = require('child_process').spawnSync(process.execPath, [path.join(QUI, 'prepara-app.cjs')], { cwd: QUI, stdio: 'inherit' });
-  if (r.status !== 0) ferma('web app per iPhone non preparata (messaggio qui sopra)'); }
 const dep = wrangler(['deploy']);
 if (!dep.ok) ferma('pubblicazione non riuscita');
 const url = (/https:\/\/tms-hub\.[a-z0-9-]+\.workers\.dev/i.exec(dep.out) || [])[0] || '';
@@ -44,7 +44,7 @@ let invito = '';
 if (primaVolta) { try { invito = creaInvito(); } catch (e) { console.error(e.message); } }
 
 console.log('\n═══ TMS Hub online ═══');
-if (url) console.log('Indirizzo: ' + url + '   (va scritto nel TMS e nell\'APK: dillo a Claude)');
-if (invito) console.log('Il tuo codice d\'invito: ' + bello(invito) + '   (TMS › ⚙ Impostazioni › Telefono collegato › Attiva)');
+if (url) console.log('Indirizzo: ' + url);
+if (invito) console.log('Il tuo codice d\'invito: ' + bello(invito) + '   (TMS › ⚙ Impostazioni › Telefono collegato › Ho già un hub)');
 else console.log('Per un codice d\'invito nuovo: node invito.cjs');
 console.log('');

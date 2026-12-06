@@ -16,6 +16,11 @@ contextBridge.exposeInMainWorld('tmsFS', {
   apri:      (rel)       => ipcRenderer.invoke('tmsfs:apri', rel)   // un documento del cliente col programma del PC
 });
 
+// Cloudflare (06/12/2026): il TMS crea e aggiorna l'hub del personal sul suo account (solo l'API di Cloudflare: controlli in main.js)
+contextBridge.exposeInMainWorld('tmsCloud', {
+  chiama: (o) => ipcRenderer.invoke('cloud:chiama', o)
+});
+
 // Cartella condivisa col telefono (2026-11-17): percorsi RELATIVI alla cartella scelta dall'utente
 // col selettore di sistema; la scelta e i controlli stanno in main.js.
 contextBridge.exposeInMainWorld('tmsScambio', {

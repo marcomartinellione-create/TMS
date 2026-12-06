@@ -236,6 +236,29 @@ app.whenReady().then(() => {
     return path.relative(root, a).split(path.sep).join('/');
   });
   ipcMain.handle('tmsfs:dataRoot', () => WRITE_ROOT());
+  // Cloudflare (06/12/2026, un hub per ogni personal: Doc/coordinamento/HUB_PER_PERSONAL.md): il TMS crea e aggiorna l'hub
+  // sull'account Cloudflare del personal, con la chiave che lui ha creato. Le chiamate partono da qui (l'API di Cloudflare
+  // non risponde alle pagine web) e vanno SOLO a api.cloudflare.com, sotto /accounts/… o /user/tokens/verify.
+  ipcMain.handle('cloud:chiama', async (e, o) => {
+    o = o || {};
+    const metodo = String(o.metodo || 'GET').toUpperCase(), percorso = String(o.percorso || ''), token = String(o.token || '');
+    if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo)) throw new Error('metodo non consentito: ' + metodo);
+    if (!/^\/(accounts(\/[\w.-]+)*|user\/tokens\/verify)(\?[\w.=&-]*)?$/.test(percorso) || /(^|\/)\.\.?(\/|\?|$)/.test(percorso)) throw new Error('percorso non consentito: ' + percorso);
+    if (!/^[\w-]{20,200}$/.test(token)) throw new Error('chiave di Cloudflare non valida');
+    const init = { method: metodo, headers: { Authorization: 'Bearer ' + token } };
+    if (Array.isArray(o.moduli)) {   // il programma dell'hub: metadati + moduli ES (multipart, come wrangler)
+      const fd = new FormData();
+      fd.append('metadata', JSON.stringify(o.metadata || {}));
+      for (const m of o.moduli) {
+        if (!/^[\w-]+\.js$/.test(String(m && m.nome))) throw new Error('modulo non consentito');
+        fd.append(m.nome, new Blob([String(m.testo)], { type: 'application/javascript+module' }), m.nome);
+      }
+      init.body = fd;
+    } else if (o.json !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(o.json); }
+    const r = await (typeof fetch === 'function' ? fetch : net.fetch)('https://api.cloudflare.com/client/v4' + percorso, init);
+    let j = null; try { j = await r.json(); } catch (err) {}
+    return { stato: r.status, json: j };
+  });
   // Documenti dei clienti (06/12/2026, il consenso privacy firmato): si aprono col programma del PC (lettore PDF, foto).
   // SOLO un PDF o una foto della cartella documenti/ di un profilo, SOLO in userData: niente altro si apre da qui.
   ipcMain.handle('tmsfs:apri', async (e, rel) => {

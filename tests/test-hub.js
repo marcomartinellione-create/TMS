@@ -29,6 +29,11 @@ const gettone = n => 'g' + String(n).padEnd(42, 'x');
 
   console.log('--- H1: salute, CORS, gettoni ---');
   { const r = await chiama('GET', '/v1/salute'); ok(r.stato === 200 && r.j.hub === 'tms', 'salute: risponde senza gettone'); }
+  { const { HUB_VERSIONE, WEB_APP } = await import(pathToFileURL(path.join(__dirname, '..', 'hub', 'worker.js')).href);
+    const r = await chiama('GET', '/v1/salute');
+    ok(r.j.versione === HUB_VERSIONE && HUB_VERSIONE >= 2, 'salute: dice la versione dell\'hub (il TMS la confronta per aggiornarlo)');
+    const a = await W.fetch(new Request(HUB + '/app/', { method: 'GET' }), env);
+    ok(a.status === 302 && a.headers.get('Location') === WEB_APP && /\/TMS\/APP\/web\/$/.test(WEB_APP), 'web app per iPhone: l\'indirizzo di prima sull\'hub rimanda a quella sul sito'); }
   { const r = await W.fetch(new Request(HUB + '/v1/io', { method: 'OPTIONS' }), env);
     ok(r.status === 204 && r.headers.get('Access-Control-Allow-Origin') === '*' && /Authorization/.test(r.headers.get('Access-Control-Allow-Headers')), 'CORS: l\'app del telefono e il TMS possono chiamare l\'hub'); }
   ok((await chiama('GET', '/v1/io')).stato === 401 && (await chiama('GET', '/v1/io', { tok: gettone('nessuno') })).stato === 401, 'senza gettone, o con uno sconosciuto: 401');

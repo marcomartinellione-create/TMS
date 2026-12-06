@@ -1421,15 +1421,22 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(!/#2ee9ff|Courier|scanlines|text-transform:uppercase/.test(sd.querySelector('style').textContent.slice(sd.querySelector('style').textContent.indexOf('#scan{'), sd.querySelector('style').textContent.indexOf('barra del timer di recupero'))),
        'bilancia/analisi: la schermata usa la grafica dell\'app (niente colori, caratteri o maiuscole da videogioco)');
     /* collegamento col QR del PC */
-    ok(sw.eval('qrCodiceDa("TMS:ABCD-EFGH-JKLM-NPQR-STUV")') === 'ABCDEFGHJKLMNPQRSTUV' && sw.eval('qrCodiceDa("https://esempio.it")') === '' && sw.eval('qrCodiceDa("TMS:ABC")') === '',
-       'collegamento col QR: legge solo i QR del TMS col codice giusto');
+    { const q = s => sw.eval('JSON.stringify(qrCodiceDa(' + JSON.stringify(s) + '))');
+      ok(q('TMS:ABCD-EFGH-JKLM-NPQR-STUV') === JSON.stringify({ codice: 'ABCDEFGHJKLMNPQRSTUV', hub: '' }) &&
+         q('TMS:MARCO-ROSSI/ABCD-EFGH-JKLM-NPQR-STUV') === JSON.stringify({ codice: 'ABCDEFGHJKLMNPQRSTUV', hub: 'https://tms-hub.marco-rossi.workers.dev' }) &&
+         q('TMS:HUB.PALESTRA.IT/ABCD-EFGH-JKLM-NPQR-STUV') === JSON.stringify({ codice: 'ABCDEFGHJKLMNPQRSTUV', hub: 'https://hub.palestra.it' }) &&
+         q('https://esempio.it') === 'null' && q('TMS:ABC') === 'null' && q('TMS:-NO-/ABCD-EFGH-JKLM-NPQR-STUV') === 'null',
+         'collegamento col QR: legge solo i QR del TMS col codice giusto, con l\'hub del personal (nome corto o indirizzo) o senza (l\'hub di prima)'); }
+    ok(sw.eval('colHubDa("")') === '' && sw.eval('colHubDa(" Marco-Rossi ")') === 'https://tms-hub.marco-rossi.workers.dev' && sw.eval('colHubDa("https://tms-hub.marco-rossi.workers.dev/app/")') === 'https://tms-hub.marco-rossi.workers.dev' &&
+       sw.eval('colHubDa("marco rossi")') === null && sw.eval('colHubCorto("https://tms-hub.marco-rossi.workers.dev")') === 'marco-rossi' && sw.eval('colHubCorto("https://hub.palestra.it")') === 'hub.palestra.it',
+       'telefono: l\'hub si scrive col nome corto (vale tms-hub.<nome>.workers.dev) o con l\'indirizzo; un nome con gli spazi non va');
     ok(sd.getElementById('col-qr').hidden === true, 'collegamento col QR: senza il lettore di Android il pulsante non c\'è (si scrive il codice)');
-    sw.BarcodeDetector = function(){ this.detect = () => Promise.resolve([{ rawValue: 'TMS:ABCD-EFGH-JKLM-NPQR-STUV' }]); };
+    sw.BarcodeDetector = function(){ this.detect = () => Promise.resolve([{ rawValue: 'TMS:MARCO-ROSSI/ABCD-EFGH-JKLM-NPQR-STUV' }]); };
     let fermata = 0;
     Object.defineProperty(sw.navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ stop(){ fermata++; } }] }) } });
     await sw.eval('qrApri()'); await settle(60);
-    ok(sd.getElementById('qrscan').hidden === true && sd.getElementById('col-codice').value === 'ABCD-EFGH-JKLM-NPQR-STUV' && fermata === 1,
-       'collegamento col QR: inquadrato il QR, il codice entra da solo, la fotocamera si spegne e il collegamento parte');
+    ok(sd.getElementById('qrscan').hidden === true && sd.getElementById('col-codice').value === 'ABCD-EFGH-JKLM-NPQR-STUV' && sd.getElementById('col-hub').value === 'marco-rossi' && fermata === 1,
+       'collegamento col QR: inquadrato il QR, hub e codice entrano da soli, la fotocamera si spegne e il collegamento parte');
     sub.window.close();
   }
   /* v1.5: scheda FISSA (modificabile:false) → niente aggiungi/modifica/elimina/★, ma il timer resta */
@@ -4520,19 +4527,24 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   w.eval('showTab("allenamento")');
   ok(!d.getElementById('tel-riga'), 'tab Pesi: finché il profilo non è collegato, nessuna riga del telefono');
   await w.eval('impostazioniModal()'); await settle(30);
-  ok(d.getElementById('imp-tel-invito') && d.getElementById('imp-tel-attiva') && d.getElementById('imp-tel-recupero') && !d.getElementById('imp-tel-prof') && !/Google Drive|cartella/i.test(d.getElementById('imp-tel').textContent),
-     '⚙ Impostazioni: prima si attiva il TMS come personal (codice d\'invito, oppure codice di recupero); niente più cartella');
-  /* «Attiva» apre prima le condizioni d'uso (15e-kit.js, 06/12/2026) */
-  d.getElementById('imp-tel-invito').value = 'sbagliato'; await clic('imp-tel-attiva', 60);
+  ok(d.getElementById('imp-hub-indirizzo') && d.getElementById('imp-hub-codice') && d.getElementById('imp-hub-collega') && !d.getElementById('imp-hub-crea') && /lo crea l'app per PC/.test(d.getElementById('imp-tel').textContent) &&
+     !d.getElementById('imp-tel-prof') && !/Google Drive|cartella/i.test(d.getElementById('imp-tel').textContent),
+     '⚙ Impostazioni: prima si attiva il TMS come personal col SUO hub; nel browser non si crea (lo fa l\'app per PC): ci si collega con indirizzo e codice; niente più cartella');
+  /* «Ho già un hub»: senza indirizzo non si va avanti; poi prima le condizioni d'uso (15e-kit.js, 06/12/2026) */
+  d.getElementById('imp-hub-codice').value = 'sbagliato'; await clic('imp-hub-collega', 60);
+  ok(!d.getElementById('cond-ok') && avvisiPC.some(x => /nome o l'indirizzo del tuo hub/.test(x)), 'ho già un hub: senza il nome dell\'hub lo dice e non va avanti');
+  d.getElementById('imp-hub-indirizzo').value = ' Prova-PT '; await clic('imp-hub-collega', 60);
   { const tx = (d.getElementById('modal') || {}).textContent || '';
-    ok(d.getElementById('cond-ok') && d.getElementById('cond-accetta') && d.getElementById('cond-accetta').disabled && /il titolare del trattamento sei tu/.test(tx) && /art\. 28/.test(tx) && /Cloudflare/.test(tx),
-       'attiva: prima le condizioni d\'uso (il personal è il titolare dei dati dei suoi clienti, il gestore dell\'hub ne è responsabile); «Accetto» spento finché non si spunta'); }
+    ok(d.getElementById('cond-ok') && d.getElementById('cond-accetta') && d.getElementById('cond-accetta').disabled && /il titolare del trattamento sei tu/.test(tx) && /tuo account Cloudflare/.test(tx) && /non vede i dati dei tuoi clienti/.test(tx) && /art\. 28/.test(tx),
+       'attiva: prima le condizioni d\'uso (versione 2: l\'hub è sull\'account del personal, titolare dei dati dei suoi clienti; l\'autore non li vede); «Accetto» spento finché non si spunta'); }
   await clic('cond-indietro', 60);
-  ok(!w.eval('telPersonal()') && d.getElementById('imp-tel-invito') && d.getElementById('imp-tel-invito').value === 'sbagliato' && H.sql.prepare('SELECT COUNT(*) AS n FROM personal').get().n === 0,
-     'attiva: tornando indietro senza accettare non si attiva niente e il codice scritto resta nel campo');
-  await clic('imp-tel-attiva', 60); d.getElementById('cond-ok').click(); await clic('cond-accetta');
+  ok(!w.eval('telPersonal()') && d.getElementById('imp-hub-codice').value === 'sbagliato' && d.getElementById('imp-hub-indirizzo').value === ' Prova-PT ' && H.sql.prepare('SELECT COUNT(*) AS n FROM personal').get().n === 0,
+     'attiva: tornando indietro senza accettare non si attiva niente e quello che si è scritto resta nei campi');
+  await clic('imp-hub-collega', 60); d.getElementById('cond-ok').click(); await clic('cond-accetta');
   ok(!w.eval('telPersonal()') && avvisiPC.some(x => /invito/.test(x)), 'attivazione: con un codice d\'invito sbagliato non si attiva e lo dice');
-  d.getElementById('imp-tel-invito').value = 'invi-topr-ova1'; await clic('imp-tel-attiva', 60); d.getElementById('cond-ok').click(); await clic('cond-accetta');
+  d.getElementById('imp-hub-codice').value = 'invi-topr-ova1'; await clic('imp-hub-collega', 60); d.getElementById('cond-ok').click(); await clic('cond-accetta');
+  ok(w.eval('telPersonal() && telPersonal().hub') === 'https://tms-hub.prova-pt.workers.dev' && /tms-hub\.prova-pt\.workers\.dev/.test((d.getElementById('imp-hub-stato') || {}).textContent || '') && !d.getElementById('imp-hub-aggiorna'),
+     'attivazione: il TMS si ricorda l\'indirizzo del suo hub (dal nome corto) e lo mostra; nel browser niente «Aggiorna l\'hub»');
   const REC = w.eval('telPersonal() && telPersonal().codice');
   { const c = JSON.parse(w.eval('JSON.stringify((telPersonal()||{}).condizioni||null)'));
     ok(c && c.versione === w.eval('COND_VERSIONE') && /^\d{4}-\d{2}-\d{2}T/.test(c.data) && d.getElementById('imp-tel-cond-stato') && /accettate il/.test(d.getElementById('imp-tel-cond-stato').textContent),
@@ -4573,7 +4585,10 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
        fs.existsSync(path.join(ROOT, 'docs', 'APP', 'index.html')) && /scheda\/versione\.json/.test(fs.readFileSync(path.join(ROOT, 'docs', 'APP', 'index.html'), 'utf8')),
        'kit: il QR «Scarica l\'app» porta alla pagina fissa del sito docs/APP (in maiuscolo: entra nel QR alfanumerico), che legge l\'ultimo APK da versione.json');
     { const app = fs.readFileSync(path.join(ROOT, 'docs', 'APP', 'index.html'), 'utf8');
-      ok(app.includes(w.eval('TEL_HUB') + '/app/'), 'pagina del sito: per l\'iPhone apre la web app sull\'hub del TMS'); }
+      ok(app.includes('href="web/"') && !app.includes('workers.dev') && /'docs', 'APP', 'web'/.test(fs.readFileSync(path.join(ROOT, 'hub', 'prepara-app.cjs'), 'utf8')) &&
+         /prepara-app\.cjs/.test(fs.readFileSync(path.join(ROOT, 'tools', 'pubblica.js'), 'utf8')) && !/pubblica-hub\.cjs', \{/.test(fs.readFileSync(path.join(ROOT, 'tools', 'pubblica.js'), 'utf8')),
+         'pagina del sito: per l\'iPhone apre la web app sul sito (docs/APP/web/, la prepara la pubblicazione), una sola per tutti gli hub'); }
+    ok(/L'hub del tuo personal: prova-pt/.test(testo()) && /scrivi l'hub e il codice/.test(testo()), 'kit: col QR e il codice c\'è anche l\'hub del personal da scrivere');
     ok(/il tuo personal/.test(pag()[1].textContent) && pag()[1].querySelectorAll('.kit-riga').length >= 4, 'kit: senza i dati del personal l\'informativa ha le righe da completare a mano');
     d.getElementById('kit-nome').value = 'Mario Rossi PT'; d.getElementById('kit-email').value = 'mario@example.com'; d.getElementById('kit-nome').dispatchEvent(new w.Event('change')); await settle(30);
     ok(pag()[1].textContent.includes('Mario Rossi PT') && pag()[2].textContent.includes('Mario Rossi PT') && JSON.parse(w.eval('localStorage.getItem("tms-titolare")')).nome === 'Mario Rossi PT' &&
@@ -4707,13 +4722,16 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   { const ref = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'qr-riferimento.json'), 'utf8'));
     const diverse = Object.keys(ref).filter(k => { const [tx, m] = k.split('|');
       return w.eval('JSON.stringify(qrMatrice(' + J(tx) + ',' + m + ').map(function(r){ return r.map(function(x){ return x?1:0; }).join(""); }))') !== JSON.stringify(ref[k].righe); });
-    ok(Object.keys(ref).length === 24 && diverse.length === 0, 'QR: il codificatore dà le stesse matrici della libreria Python qrcode (versioni 1–3, tutte le 8 maschere)');
-    ok(w.eval('qrTestoCodice(' + J(CODICE) + ')') === 'TMS:' + w.eval('telCodiceBello(' + J(CODICE) + ')') && w.eval('qrMatrice(qrTestoCodice(' + J(CODICE) + ')).length') === 25,
-       'QR: il contenuto è «TMS:» + il codice a gruppi di 4 (versione 2, 25×25)');
+    ok(Object.keys(ref).length === 48 && diverse.length === 0, 'QR: il codificatore dà le stesse matrici della libreria Python qrcode (versioni 1–6, anche a più blocchi, tutte le 8 maschere)');
+    ok(w.eval('qrTestoCodice(' + J(CODICE) + ')') === 'TMS:PROVA-PT/' + w.eval('telCodiceBello(' + J(CODICE) + ')') && w.eval('qrMatrice(qrTestoCodice(' + J(CODICE) + ')).length') === 25 &&
+       w.eval('qrTestoCodice(' + J(CODICE) + ', TEL_HUB)') === 'TMS:' + w.eval('telCodiceBello(' + J(CODICE) + ')') &&
+       w.eval('qrTestoCodice(' + J(CODICE) + ', "https://hub.palestra-esempio.it")') === 'TMS:HUB.PALESTRA-ESEMPIO.IT/' + w.eval('telCodiceBello(' + J(CODICE) + ')'),
+       'QR: il contenuto è «TMS:» + il nome dell\'hub + «/» + il codice a gruppi di 4 (qui versione 2, 25×25); con l\'hub di prima, il QR di prima');
+    w.eval('qrMatrice("TMS:"+"' + 'A'.repeat(63) + '"+"/"+telCodiceBello(' + J(CODICE) + '))');
     await w.eval('impostazioniModal()');
     d.getElementById('imp-tel-qr').click();
-    ok(d.querySelector('#modal .tel-qr svg.qr-svg') && /Inquadra il QR/.test(d.getElementById('modal').textContent) && /mostralo solo a lui/.test(d.getElementById('modal').textContent),
-       'impostazioni: «QR» mostra il codice del cliente come QR, con le istruzioni e l\'avvertenza');
+    ok(d.querySelector('#modal .tel-qr svg.qr-svg') && /Inquadra il QR/.test(d.getElementById('modal').textContent) && /mostralo solo a lui/.test(d.getElementById('modal').textContent) && /l'hub:\s*prova-pt/.test(d.getElementById('modal').textContent),
+       'impostazioni: «QR» mostra il codice del cliente come QR, con le istruzioni, l\'hub da scrivere e l\'avvertenza');
     d.getElementById('tel-qr-indietro').click(); await settle(30);
     ok(d.getElementById('imp-tel'), 'impostazioni: dal QR «Indietro» torna alle Impostazioni');
     w.eval('closeModal()'); }
@@ -5174,10 +5192,15 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   sw.eval('colStacca(); navEntra(); mostra("col"); colRender();');
   ok(sw.eval('SCHEDA.collegata') === false && sd.getElementById('col').hidden === false && sd.getElementById('col-codice-box').hidden === false && !sd.getElementById('col-cartella'),
      'telefono: «Scollega» lascia la scheda come scheda normale; schermata col solo campo del codice (niente cartella)');
-  sd.getElementById('col-codice').value = 'zzzz-zzzz-zzzz-zzzz-zzzz'; await sw.eval('colCollega()');
-  ok(!sw.eval('colConf().lid') && /Codice sconosciuto/.test(sd.getElementById('col-stato').textContent), 'telefono: con un codice sbagliato l\'hub non lo fa entrare, e lo dice');
+  ok(sd.getElementById('col-hub') && sd.getElementById('col-hub').closest('#col-codice-box') && sd.getElementById('col-codice-box').hidden === false, 'telefono: da scollegato c\'è anche il campo «Hub del tuo personal»');
+  sd.getElementById('col-hub').value = 'prova pt'; sd.getElementById('col-codice').value = w.eval('telCodiceBello(' + J(CODICE) + ')'); { let msgH = ''; const alH = sw.alert; sw.alert = m => { msgH = String(m); }; await sw.eval('colCollega()'); sw.alert = alH;
+    ok(!sw.eval('colConf().lid') && /nome dell'hub non va bene/.test(msgH), 'telefono: con un nome dell\'hub sbagliato non prova nemmeno, e lo dice'); }
+  sd.getElementById('col-hub').value = 'Prova-PT'; sd.getElementById('col-codice').value = 'zzzz-zzzz-zzzz-zzzz-zzzz'; await sw.eval('colCollega()');
+  ok(!sw.eval('colConf().lid') && /Codice sconosciuto su questo hub/.test(sd.getElementById('col-stato').textContent) && !sw.eval('COL.hubProva'), 'telefono: con un codice sbagliato l\'hub non lo fa entrare, e lo dice (controllare codice e hub)');
   sd.getElementById('col-codice').value = w.eval('telCodiceBello(' + J(CODICE) + ')').toLowerCase(); await sw.eval('colCollega()');
-  ok(sw.eval('colConf().lid') === LID && sw.eval('colConf().slug') === 'prova' && sw.eval('colConf().nome') === 'Cliente Prova', 'telefono: col codice giusto (anche minuscolo, coi trattini) trova il suo profilo e si collega');
+  ok(sw.eval('colConf().lid') === LID && sw.eval('colConf().slug') === 'prova' && sw.eval('colConf().nome') === 'Cliente Prova' && sw.eval('colConf().hub') === 'https://tms-hub.prova-pt.workers.dev' &&
+     sd.getElementById('col-hub').value === '' && /Hub: prova-pt/.test(sd.getElementById('col-stato').textContent),
+     'telefono: col codice giusto (anche minuscolo, coi trattini) trova il suo profilo e si collega; l\'hub resta nel collegamento e si vede');
   sw.eval('risali();'); await giroTel(); await settle(50);
   ok(sw.eval('!!SCHEDA.collegata'), 'telefono: ricollegato, con una scheda già sul telefono chiede e riprende quella del PC');
   /* 18/11/2026: «Rinumera da 1» sul PC col telefono collegato → anche il telefono passa ai nomi nuovi e la
@@ -5201,7 +5224,8 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     scrivi('p-0', '90'); await giroTel();
     let errRec = ''; try { await w.eval('telRecupera("AAAA-BBBB-CCCC-DDDD-EEEE-FFFF")'); } catch (e) { errRec = String(e.message || e); }
     ok(/sconosciuto/.test(errRec) && !w.eval('telPersonal()'), 'recupero: un codice che l\'hub non conosce non attiva niente');
-    const n = await w.eval('telRecupera(' + J(w.eval('telCodiceBello(' + J(REC) + ')')) + ')');
+    const n = await w.eval('telRecupera(' + J(w.eval('telCodiceBello(' + J(REC) + ')')) + ', "https://tms-hub.prova-pt.workers.dev")');
+    ok(w.eval('telPersonal().hub') === 'https://tms-hub.prova-pt.workers.dev', 'recupero: il PC nuovo si ricorda anche l\'indirizzo dell\'hub');
     const dopo = JSON.parse(w.eval('JSON.stringify(telProf("prova"))'));
     ok(n === 1 && w.eval('telPersonal().codice') === REC && dopo.codice === prima.codice && dopo.lid === prima.lid,
        'recupero: col codice di recupero tornano il personal e il collegamento del profilo (stesso codice del telefono)');
@@ -7834,8 +7858,72 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
     ok(J(sj.righe[0].alt) === J(['Panca con manubri', 'Chest press']) && !('alt' in sj.righe[2]) && sj.ultima['Panca con manubri'].peso === 30 && sj.attrezzi['Panca con manubri'] === 'manubri',
        'scheda per il telefono: le alternative nella riga, e anche loro hanno «l\'ultima volta» e l\'attrezzo');
     ok(J(sj.righe[0].altv) === J({ 'Panca con manubri': PMV }) && !('altv' in sj.righe[1]), 'scheda per il telefono: i nomi restano stringhe, i valori del coach a parte (altv), solo dove ci sono'); }
+  /* l'hub del personal lo crea il TMS sull'account Cloudflare del personal (06/12/2026, 15f-hub.js). Qui un Cloudflare finto:
+     risponde come l'API vera (success/result/errors) e il suo database è quello dell'hub finto (H.sql) */
+  { const K = 'k'.repeat(40), cf = { chiamate: [], sotto: '' };
+    const risp = r => ({ stato: 200, json: { success: true, errors: [], result: r } }), no = (stato, code, message) => ({ stato, json: { success: false, errors: [{ code, message }], result: null } });
+    w.tmsCloud = { chiama: async o => { cf.chiamate.push(o); const p = o.percorso, m = o.metodo || 'GET';
+      if (o.token !== K) return no(403, 10000, 'Authentication error');
+      if (p === '/accounts') return risp([{ id: 'acc1', name: 'Prova' }]);
+      if (p === '/accounts/acc1/workers/subdomain') { if (m === 'GET') return cf.sotto ? risp({ subdomain: cf.sotto }) : no(404, 10007, 'This account does not have a workers.dev subdomain');
+        cf.sotto = o.json.subdomain; return risp({ subdomain: cf.sotto }); }
+      if (p === '/accounts/acc1/d1/database?name=tms-hub') return risp(cf.db ? [{ name: 'tms-hub', uuid: cf.db }] : []);
+      if (p === '/accounts/acc1/d1/database' && m === 'POST') { cf.db = 'db-uuid-1'; cf.dbCrea = o.json; return risp({ uuid: cf.db, name: o.json.name }); }
+      if (p === '/accounts/acc1/d1/database/db-uuid-1/query' && m === 'POST') { H.sql.prepare(o.json.sql).run(...(o.json.params || [])); cf.query = (cf.query || 0) + 1; return risp([{ results: [], success: true }]); }
+      if (p === '/accounts/acc1/workers/scripts/tms-hub' && m === 'PUT') { cf.programma = o; return risp({ id: 'tms-hub' }); }
+      if (p === '/accounts/acc1/workers/scripts/tms-hub/schedules' && m === 'PUT') { cf.cron = o.json; return risp({ schedules: o.json }); }
+      if (p === '/accounts/acc1/workers/scripts/tms-hub/subdomain' && m === 'POST') return risp({ enabled: true });
+      return no(404, 7003, 'Could not route to ' + p); } };
+    ok(E('hubIndirizzo("")') === '' && E('hubIndirizzo(" Ugo-Personal ")') === 'https://tms-hub.ugo-personal.workers.dev' && E('hubIndirizzo("https://hub.palestra.it/v1/")') === 'https://hub.palestra.it' && E('hubIndirizzo("ugo personal")') === null &&
+       E('hubNomeCorto("https://tms-hub.ugo-personal.workers.dev")') === 'ugo-personal' && E('hubNomeCorto("https://hub.palestra.it")') === 'hub.palestra.it' && E('hubNomePulito("  Ugò Pèrsonal!! ")') === 'ugo-personal',
+       'hub del personal: il nome corto vale tms-hub.<nome>.workers.dev, l\'indirizzo intero vale com\'è; il nome proposto è in minuscolo, senza accenti né spazi');
+    await E('impostazioniModal()'); await settle(30);
+    ok(d.getElementById('imp-hub-crea') && d.getElementById('imp-hub-chiave').type === 'password' && d.querySelector('#imp-tel [data-hub-url="https://dash.cloudflare.com/sign-up"]') &&
+       d.querySelector('#imp-tel [data-hub-url="https://dash.cloudflare.com/profile/api-tokens"]') && /Workers Scripts · Edit/.test(d.getElementById('imp-tel').textContent) && /D1 · Edit/.test(d.getElementById('imp-tel').textContent) &&
+       /Account Settings · Read/.test(d.getElementById('imp-tel').textContent) && d.getElementById('imp-hub-indirizzo'),
+       'app per PC: «Crea il tuo hub» in tre passi (account, chiave coi tre permessi, nome) e anche «Ho già un hub»');
+    let err = ''; try { await E('hubCrea("corta", "x", condNuove())'); } catch (e) { err = String(e.message || e); }
+    ok(/non sembra giusta/.test(err) && !cf.chiamate.length, 'crea l\'hub: una chiave che non ha la forma giusta non parte nemmeno');
+    err = ''; try { await E('hubCrea("' + 'z'.repeat(40) + '", "x", condNuove())'); } catch (e) { err = String(e.message || e); }
+    ok(/non accetta la chiave/.test(err) && !E('telPersonal()') && !E('telStato().cf'), 'crea l\'hub: se Cloudflare rifiuta la chiave lo dice, non si attiva e non salva niente');
+    d.getElementById('imp-hub-chiave').value = ' ' + K + ' '; d.getElementById('imp-hub-nome').value = 'Ugo Personal!';
+    d.getElementById('imp-hub-crea').click(); await settle(60);
+    ok(d.getElementById('cond-ok') && /tuo account Cloudflare/.test(M().textContent) && d.getElementById('cond-accetta').textContent.includes('creo l'), 'crea l\'hub: prima le condizioni d\'uso');
+    d.getElementById('cond-ok').click(); d.getElementById('cond-accetta').click();
+    for (let k = 0; k < 60 && !E('telPersonal()'); k++) await settle(50);
+    await settle(60);
+    const st = JSON.parse(E('JSON.stringify(telStato())'));
+    ok(st.personal && st.personal.hub === 'https://tms-hub.ugo-personal.workers.dev' && st.personal.condizioni && st.personal.condizioni.versione === E('COND_VERSIONE') && !st.hubNuovo &&
+       J(st.cf) === J({ token: K, account: 'acc1', db: 'db-uuid-1', sub: 'ugo-personal' }) && d.getElementById('imp-tel-rec'),
+       'crea l\'hub: il TMS crea indirizzo, database, tabelle e programma, si attiva da solo e mostra il codice di recupero; chiave e numeri dell\'account restano per gli aggiornamenti');
+    ok(cf.sotto === 'ugo-personal' && J(cf.dbCrea) === J({ name: 'tms-hub', jurisdiction: 'eu' }) && cf.query >= 6 && J(cf.cron) === J([{ cron: '17 3 * * *' }]) &&
+       cf.programma.metadata.main_module === 'worker.js' && J(cf.programma.metadata.bindings) === J([{ type: 'd1', name: 'DB', database_id: 'db-uuid-1' }]) &&
+       cf.programma.moduli.length === 1 && cf.programma.moduli[0].nome === 'worker.js' && cf.programma.moduli[0].testo === fs.readFileSync(path.join(ROOT, 'hub', 'worker.js'), 'utf8'),
+       'crea l\'hub: sottodominio col nome scelto, database in giurisdizione UE, pulizia notturna e il programma dell\'hub così com\'è in hub/worker.js, col database collegato');
+    ok(H.sql.prepare("SELECT COUNT(*) AS n FROM inviti WHERE codice <> 'INVITOPROVA1' AND usato IS NOT NULL").get().n === 1 && !H.sql.prepare("SELECT usato FROM inviti WHERE codice = 'INVITOPROVA1'").get().usato,
+       'crea l\'hub: l\'invito lo scrive il TMS nel database appena creato e lo usa subito');
+    ok(cf.chiamate.every(o => /^\/(accounts(\/[\w.-]+)*|user\/tokens\/verify)(\?[\w.=&-]*)?$/.test(o.percorso) && !/(^|\/)\.\.?(\/|\?|$)/.test(o.percorso) && ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(o.metodo || 'GET')),
+       'crea l\'hub: tutte le chiamate passano i controlli del ponte di electron/main.js (solo /accounts/… e metodi ammessi)');
+    ok(E('qrTestoCodice("ABCDEFGHJKLMNPQRSTUV")') === 'TMS:UGO-PERSONAL/ABCD-EFGH-JKLM-NPQR-STUV' &&
+       E('(function(){ var p=telStato().personal, h=p.hub; delete p.hub; var r=[hubDelPersonal()===TEL_HUB, qrTestoCodice("ABCDEFGHJKLMNPQRSTUV")]; p.hub=h; return JSON.stringify(r); })()') === J([true, 'TMS:ABCD-EFGH-JKLM-NPQR-STUV']),
+       'hub del personal: il QR dei clienti porta il suo nome; chi era personal prima, senza indirizzo, resta sull\'hub di Marco e col QR di prima');
+    /* aggiornamento: l'hub risponde con una versione più vecchia → il TMS lo ripubblica da solo con la chiave salvata */
+    const fPrima = w.fetch; cf.programma = null; cf.cron = null;
+    w.fetch = (u, i) => /\/v1\/salute$/.test(String(u)) ? Promise.resolve(new Response(J({ ok: true, hub: 'tms', versione: 1 }), { status: 200 })) : fPrima(u, i);
+    await E('hubControlla()');
+    ok(cf.programma && cf.programma.moduli[0].testo.includes('const HUB_VERSIONE = ' + E('HUB_VERSIONE') + ';') && J(cf.cron) === J([{ cron: '17 3 * * *' }]) && E('_hubSalute.versione') === 1,
+       'aggiornamento: all\'avvio, con l\'hub più vecchio del TMS, il programma si ripubblica da solo (con la chiave salvata, i dati restano)');
+    w.fetch = fPrima; cf.programma = null;
+    await E('hubControlla()');
+    ok(!cf.programma && E('_hubSalute.versione') === E('HUB_VERSIONE'), 'aggiornamento: con l\'hub già alla versione del TMS (o più nuovo) non si tocca niente');
+    cf.sotto = 'altro-nome'; err = ''; try { await E('hubAggiorna()'); } catch (e) { err = String(e.message || e); }
+    ok(/altro account Cloudflare/.test(err) && !cf.programma, 'aggiornamento: con la chiave di un altro account non ripubblica niente, e lo dice');
+    cf.sotto = 'ugo-personal';
+    await E('impostazioniModal()'); await settle(30);
+    ok(d.getElementById('imp-hub-aggiorna') && /tms-hub\.ugo-personal\.workers\.dev · versione 2/.test(d.getElementById('imp-hub-stato').textContent), 'Impostazioni: «Il tuo hub» con indirizzo e versione, e «Aggiorna l\'hub»');
+    E('closeModal()'); delete w.tmsCloud; }
   /* collegamento attraverso l'hub */
-  await E('telAttiva("INVITOPROVA1")'); await E('telCollega("ugo").then(function(){ return telGiro(); })');
+  await E('telCollega("ugo").then(function(){ return telGiro(); })');
   const P = JSON.parse(E('JSON.stringify(telProf("ugo"))')), LID = P.lid, CODICE = P.codice;
   const giroPC = () => E('(async function(){ clearTimeout(_telModT); while(_telGiroIn) await new Promise(function(r){ setTimeout(r,20); }); await telGiro(); })()');
   { const ex = JSON.parse(E('JSON.stringify(telExtra(telProf("ugo")).dati)')), u0 = righePC()[0].uid;

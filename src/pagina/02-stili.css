@@ -654,6 +654,14 @@ table.recu-sett td:first-child{white-space:nowrap}
 .imp-riga.imp-codice > span:first-child{flex:1 0 100%}
 .imp-riga.imp-codice .tel-codice{flex:0 1 auto; min-width:0; overflow-wrap:anywhere}
 .imp-riga.imp-codice .gruppo{margin-left:auto}
+/* l'hub del personal (15f-hub.js): i passi per crearlo e l'avanzamento */
+.hub-passi{margin:2px 0 12px; padding-left:18px}
+.hub-passi li{margin:3px 0}
+.hub-passi-vivi{font-size:13.5px; line-height:1.7; color:var(--ink-3)}
+.hub-passi-vivi li.ora{color:var(--ink); font-weight:600}
+.hub-passi-vivi li.fatto{color:var(--ink-2)}
+.hub-passi-vivi li.fatto::after{content:' ✓'; color:var(--ok)}
+.hub-gia{margin-top:14px}
 .imp-bk-percorso{font-size:12.5px; letter-spacing:0; word-break:break-all}
 /* panoramica dei clienti collegati (Impostazioni › Telefono collegato) */
 .tel-clienti{border:1px solid var(--border); border-radius:var(--r-sm); overflow:hidden; margin-bottom:6px}

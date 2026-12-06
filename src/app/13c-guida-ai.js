@@ -983,35 +983,62 @@ non un archivio. Lo storico vero resta sul PC del personal (si salva ogni settim
 nello Storico»); sull'hub resta solo l'ultima versione di ogni file di scambio; pesate e foto sono
 scaricate dal PC e cancellate dall'hub subito dopo il salvataggio, quelle mai ritirate scadono dopo
 30 giorni (il telefono le tiene e le rimanda finché il PC non conferma).
-Sul PC, in Impostazioni › Telefono collegato: (1) una volta sola «Attiva» con un CODICE D'INVITO
-dato da chi gestisce l'hub: il TMS diventa personal e mostra il CODICE DI RECUPERO (24 caratteri)
-da conservare; con quello, su un PC nuovo, si scrive nel campo «Codice di recupero» e si preme
-«Recupera»: i collegamenti dei profili tornano senza ricollegare i clienti, con la settimana e
+Dal 06/12/2026 OGNI PERSONAL HA IL SUO HUB, sul SUO account Cloudflare gratuito, creato e aggiornato dal TMS
+stesso.
+Sul PC, in Impostazioni › Telefono collegato, quando questo TMS non è ancora personal: (1) una volta sola «Crea il
+tuo hub», in tre passi, solo nell'app installata sul PC (nella versione nel browser c'è scritto che l'hub lo crea
+l'app del PC, e c'è solo «Ho già un hub»): 1) «Apri Cloudflare» e si crea un account gratuito; 2) «Apri la pagina
+delle chiavi» e si crea una chiave (API token): «Create Token» › «Custom token» › «Get started»; in Permissions tre
+righe: Account · Workers Scripts · Edit, Account · D1 · Edit, Account · Account Settings · Read; in Account
+Resources: Include › il proprio account; «Continue to summary» › «Create Token» e si copia la chiave; 3) si incolla
+la chiave, si sceglie il nome dell'hub (diventa l'indirizzo tms-hub.<nome>.workers.dev; se l'account Cloudflare ha
+già un sottodominio …workers.dev, si usa quello), si preme «Crea l'hub» e si leggono e accettano le condizioni
+d'uso. Il TMS crea da solo indirizzo, database (in Europa: giurisdizione EU, o Europa occidentale), tabelle,
+programma dell'hub e pulizia notturna, aspetta che l'hub risponda, si attiva (scrive un invito nel proprio
+database) e mostra il CODICE DI RECUPERO (24 caratteri) da conservare. Ci vuole un minuto o due; se si ferma a
+metà (per esempio l'hub appena nato non risponde ancora), premere di nuovo «Crea l'hub» riparte da lì, senza
+riscrivere la chiave. «Ho già un hub» (sezione chiudibile, stesse Impostazioni): nome o indirizzo dell'hub + codice
+di recupero (su un PC nuovo: tornano i collegamenti dei profili che sono anche su questo PC) oppure codice d'invito
+(un hub fatto a mano con hub/pubblica-hub.cjs, o l'hub di un'altra persona) → «Collega». Quando il TMS è personal c'è
+la riga «Il tuo hub» con indirizzo e versione e il pulsante «Aggiorna l'hub»: a ogni avvio il TMS chiede la
+versione all'hub e, se è più vecchia di quella dentro il TMS, lo ripubblica da solo con la chiave salvata (i dati
+dei clienti restano); senza chiave salvata «Aggiorna l'hub» la chiede; non torna mai indietro (un hub aggiornato
+da un TMS più nuovo su un altro PC resta com'è). La chiave si salva con le impostazioni del collegamento di questo
+PC e finisce nei backup solo se il backup ha la password (come il codice di recupero). Piano gratuito di Cloudflare:
+100.000 richieste al giorno; oltre, l'hub si ferma fino al giorno dopo, senza costi. MIGRAZIONE: chi era già
+personal prima del 06/12/2026 senza un indirizzo salvato tiene il vecchio hub di Marco
+(tms-hub.marco-martinellione.workers.dev), e così i telefoni collegati prima (il vecchio QR «TMS:<codice>» vale
+ancora). Il codice di recupero, su un PC nuovo, si scrive nel campo «Codice di recupero» (in «Ho già un hub») con
+il nome dell'hub: i collegamenti dei profili tornano senza ricollegare i clienti, con la settimana e
 l'ultima scheda unita riprese dall'hub (i dati vanno portati prima con Backup e Ripristina; se il backup ha la password, i collegamenti tornano già con quello); (2) per ogni profilo
 cliente «Collega un telefono» crea il CODICE DI QUEL CLIENTE (20 caratteri, a gruppi di 4) da
-scrivere una volta sul suo telefono. Pulsanti: Copia; «Nuovo codice» (il vecchio telefono smette di
+scrivere una volta sul suo telefono insieme all'hub (accanto a «Codice del telefono di …» c'è la riga «Hub da
+scrivere sul telefono» col nome breve dell'hub). Pulsanti: Copia; «Nuovo codice» (il vecchio telefono smette di
 funzionare finché non si scrive il nuovo; settimana e dati restano); «Stacca» (scollega: l'hub
-cancella i file di quel cliente); «QR» mostra il codice come QR (contenuto «TMS:» + il codice). Sul
-telefono: «Impostazioni» → «Inquadra il QR» (lettore di codici di Android, BarcodeDetector;
-il collegamento parte da solo) oppure si scrive il codice dato dal proprio personal → «Collega».
-CONDIZIONI D'USO (06/12/2026): «Attiva» apre prima le condizioni d'uso del TMS e dell'hub, fra il personal e chi gestisce
-l'hub; «Accetto e attivo» si accende solo spuntando «Ho letto e accetto». Dicono che per i dati dei suoi clienti il
+cancella i file di quel cliente); «QR» mostra hub e codice come QR. Sul
+telefono: «Impostazioni» › «TMS sul PC», campi «Hub del tuo personal» e «Codice di collegamento» → «Collega»;
+«Inquadra il QR» (lettore di codici di Android, BarcodeDetector) li riempie tutti e due e il collegamento parte da
+solo. Il nome breve (senza punti) vale tms-hub.<nome>.workers.dev; va bene anche un indirizzo intero. A collegamento
+fatto lo stato dice «Hub: <nome>».
+CONDIZIONI D'USO (06/12/2026, versione 2): «Crea l'hub» apre prima le condizioni d'uso del TMS e dell'hub; «Accetto» si
+accende solo spuntando «Ho letto e accetto». Dicono che per i dati dei suoi clienti il
 TITOLARE del trattamento è il personal (dà l'informativa, raccoglie il consenso scritto, anche di un genitore per i
-minorenni, lo conserva, risponde alle richieste, avvisa clienti e Garante se succede qualcosa ai dati) e che il gestore
-dell'hub è RESPONSABILE del trattamento per suo conto (art. 28 GDPR: solo file cifrati, niente storico, pesate e foto
-cancellate appena ricevute o dopo 30 giorni, fornitore Cloudflare con database in Europa occidentale, avviso in caso di
-problemi, cancellazione allo stacco o a fine rapporto). Si salvano sul PC il giorno e la versione accettati (stato del
+minorenni, lo conserva, risponde alle richieste, avvisa clienti e Garante se succede qualcosa ai dati), che Cloudflare è un
+fornitore del personal stesso e tratta i dati per suo conto (vede solo file cifrati; niente storico, pesate e foto
+cancellate appena ricevute o dopo 30 giorni, database in Europa) e che l'autore del TMS scrive il programma ma non
+gestisce gli hub dei personal e non vede né riceve i dati dei clienti. Chi usa l'hub di un'altra persona (col suo
+codice d'invito) la ha come responsabile del trattamento per suo conto e serve un accordo scritto (art. 28 GDPR). Si salvano sul PC il giorno e la versione accettati (stato del
 collegamento, personal.condizioni); tornando indietro non si attiva niente. Chi era già personal le trova in
 Impostazioni › Telefono collegato con «Leggi e accetta» (non bloccano niente); accettate, la riga dice il giorno e la
 versione e «Leggi» le riapre.
 KIT DI BENVENUTO: accanto al codice di un cliente collegato, «Kit di benvenuto» apre l'anteprima e «Scarica il PDF» fa
 Kit_benvenuto_<cliente>.pdf, cinque fogli A4 coi colori del giorno: (1) come si installa l'app, col QR di una pagina
 fissa del sito (https://marcomartinellione-create.github.io/TMS/APP/: su Android scarica l'ultimo APK letto da
-scheda/versione.json, su iPhone apre la web app sull'hub) e il QR col codice del cliente, scritto anche in chiaro;
+scheda/versione.json, su iPhone apre la web app, che sta sul sito) e il QR con hub e codice del cliente, scritti anche in chiaro;
 (2) l'INFORMATIVA (art. 13 GDPR) col nome e i contatti del personal come titolare; (3) il CONSENSO ai dati sulla salute
 (necessario) e alle foto dei progressi (facoltativo), con la firma del genitore se il cliente ha meno di 18 anni o non
 ha la data di nascita; (4) DOMANDE PRIMA DI COMINCIARE (otto sì/no; con un sì, prima sentire il medico); (5) LA SUA
-STORIA E I SUOI OBIETTIVI (righe da compilare). Informativa e consenso sono un testo base (versione 1 del 6/12/2026)
+STORIA E I SUOI OBIETTIVI (righe da compilare). Informativa e consenso sono un testo base (versione 2 del 6/12/2026)
 che il personal controlla e usa sotto la sua responsabilità. Nel riquadro il personal scrive i suoi dati (nome o
 ragione sociale, telefono, indirizzo, email, per quanto tiene i dati dopo la fine del rapporto: vuoto = 12 mesi) e
 sceglie la lingua (italiano o inglese); i dati restano su questo PC (impostazione tms-titolare, nei backup). Dentro c'è
@@ -1423,11 +1450,10 @@ fronte/lato/retro, con un id che evita i doppioni), le segna fra le «ricevute»
 compare «al PC». Le SEDUTE DELLA FASCIA CARDIO viaggiano allo stesso modo (file 'tms-cardio', una
 seduta per file) ed entrano nel tab Cardio; una seduta già fra le ricevute non si importa di nuovo.
 **IPHONE: LA WEB APP** (06/12/2026; l'utente: niente app iOS a pagamento, «rimaniamo sulla web app», poi «si collega
-all'app di salute di apple»; studio in Doc/coordinamento/IPHONE.md). È la stessa pagina dell'APK, servita dall'HUB
-come file statici all'indirizzo <hub>/app/ (hub/prepara-app.cjs copia app-android/web in hub/sito/app/, cartella
-generata fuori da git, e scrive window.TMS_WEB_VERSIONE = versione dell'app del telefono, che abilita il collegamento
-col codice anche nel browser; la pubblica hub/pubblica-hub.cjs, lanciato anche da PUBBLICA.bat quando cambia il
-telefono). Il cliente la apre in Safari, la aggiunge alla schermata Home e la usa da lì (i dati di una web app sulla
+all'app di salute di apple»; studio in Doc/coordinamento/IPHONE.md). È la stessa pagina dell'APK, che sta sul SITO
+all'indirizzo https://marcomartinellione-create.github.io/TMS/APP/web/ (il pulsante «Apri l'app» della pagina
+https://marcomartinellione-create.github.io/TMS/APP/ la apre; il primo QR del kit porta a quella pagina; la pagina scrive window.TMS_WEB_VERSIONE = versione dell'app del
+telefono, che abilita il collegamento col codice anche nel browser). Il cliente la apre in Safari, la aggiunge alla schermata Home e la usa da lì (i dati di una web app sulla
 schermata Home sono separati da quelli di Safari). Fuori: tutto ciò che passa dal Bluetooth (Safari non ha Web
 Bluetooth: niente bilancia, fascia, bracciale), la seduta in primo piano a schermo spento, il widget. SALUTE DI APPLE
 (solo su iPhone, apPuo: user agent iPhone/iPad e non nell'APK): una pagina web non legge HealthKit, lo fa il comando
@@ -1669,8 +1695,8 @@ la Bilancia, le Foto o l'Alimentazione.
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 
   Modifica parametri.
 - «Cambiare la fase alimentare (Bulk/Mant/Cut)» → Alimentazione → bottoni in cima al tab.
-- «Avere la scheda sul telefono» → Impostazioni › Telefono collegato («Attiva» con il codice d'invito, poi
-  «Collega un telefono» sul profilo del cliente) e, sul telefono, Impostazioni dove si scrive il codice. Da lì la
+- «Avere la scheda sul telefono» → Impostazioni › Telefono collegato («Crea il tuo hub» in tre passi, poi
+  «Collega un telefono» sul profilo del cliente) e, sul telefono, Impostazioni › TMS sul PC dove si scrivono hub e codice (o si inquadra il QR). Da lì la
   scheda è la stessa sui due e quello che si scrive in palestra arriva da solo nei Pesi.
 - «Dare l'app a un cliente nuovo / informativa e consenso privacy» → Impostazioni › Telefono collegato, «Kit di
   benvenuto» accanto al codice del cliente (PDF da stampare o mandare); poi il foglio firmato e il giorno della firma

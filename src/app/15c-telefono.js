@@ -38,7 +38,8 @@ const TEL_KEY='tms-telefono';
 const TEL_ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   /* 32 segni senza I, O, 0, 1: 5 bit a segno */
 const TEL_SALE='tms-hub-v1';
 const TEL_LUNGO_PERSONAL=24, TEL_LUNGO_CLIENTE=20;  /* 120 e 100 bit */
-/* l'hub di Marco su Cloudflare (hub/pubblica-hub.cjs stampa l'indirizzo); window.TMS_HUB lo sostituisce nelle prove */
+/* l'hub di Marco di prima (24/11/2026). Dal 06/12/2026 ogni personal ha il suo (15f-hub.js, TEL.personal.hub): questo resta
+   per chi era già attivo senza indirizzo, e per i suoi telefoni. window.TMS_HUB sostituisce tutto nelle prove */
 const TEL_HUB='https://tms-hub.marco-martinellione.workers.dev';
 const TEL_OGNI=20000;                                /* un giro ogni 20 s a TMS aperto (e al ritorno sulla finestra) */
 /* `sost` (B8, 02/12/2026): l'esercizio che il cliente fa al posto di quello della scheda, scelto fra le alternative del
@@ -48,9 +49,8 @@ const TEL_CAMPI_S=['rpe','min','fatto'];
 const TEL_TOLTE_GIORNI=30;                           /* i segni delle righe tolte si tengono un mese */
 let TEL=null, _telId={}, _telGiroIn=false, _telTimer=null, _telModT=null, _telUltimoGiro=null, _telErr='', _telInterno=false, _telMostraRec=false;
 let _telSporco=false, _telChiudi=false, _telChiusuraIn=false;   /* modifiche non ancora mandate; chiusura della finestra */
-let _telInvito='';   /* il codice d'invito scritto, mentre si leggono le condizioni d'uso */
 
-function telHubUrl(){ return String(window.TMS_HUB||TEL_HUB||'').replace(/\/+$/,''); }
+function telHubUrl(){ return String(window.TMS_HUB||hubDelPersonal()||'').replace(/\/+$/,''); }
 function telDisponibile(){ return !!(telHubUrl() && typeof fetch==='function' && window.crypto && crypto.subtle); }
 function telStato(){
   if(TEL) return TEL;
@@ -115,7 +115,9 @@ async function telHub(metodo, percorso, opz){
   if(opz.corpo!==undefined){ body=JSON.stringify(opz.corpo); h['Content-Type']='application/json'; }
   else if(opz.testo!==undefined){ body=String(opz.testo); h['Content-Type']='text/plain; charset=utf-8'; }
   let r;
-  try{ r=await fetch(telHubUrl()+percorso, {method:metodo, headers:h, body:body, cache:'no-store'}); }
+  /* opz.hub: l'hub a cui ci si attiva (prima che questo TMS sia un personal) */
+  const base=window.TMS_HUB? telHubUrl() : String(opz.hub||telHubUrl()).replace(/\/+$/,'');
+  try{ r=await fetch(base+percorso, {method:metodo, headers:h, body:body, cache:'no-store'}); }
   catch(e){ throw new Error(t('hub del TMS non raggiungibile (rete?)')); }
   return r;
 }
@@ -135,26 +137,32 @@ async function telLista(p){
 }
 
 /* ── attivazione come personal, recupero su un PC nuovo, legami coi clienti ── */
-/* `condizioni` (06/12/2026, 15e-kit.js): il giorno e la versione delle condizioni d'uso accettate prima di attivare */
-async function telAttiva(invito, condizioni){
+/* `condizioni` (06/12/2026, 15e-kit.js): il giorno e la versione delle condizioni d'uso accettate prima di attivare.
+   `hub` (06/12/2026, 15f-hub.js): l'indirizzo dell'hub del personal; senza, quello di prima (TEL_HUB) */
+async function telAttiva(invito, condizioni, hub){
   if(telPersonal()) return telPersonal();
+  hub=String(hub||'').replace(/\/+$/,'');
   const codice=telNuovoCodice(TEL_LUNGO_PERSONAL), id=await telIdentita(codice);
-  const r=await telHub('POST', '/v1/personal', {gettone:id.gettone, corpo:{pid:id.id, invito:telCodicePulito(invito)}});
+  const r=await telHub('POST', '/v1/personal', {gettone:id.gettone, corpo:{pid:id.id, invito:telCodicePulito(invito)}, hub:hub});
   if(!r.ok) throw await telErrHub(r);
   telStato().personal={codice:codice, pid:id.id, attivo:true, dal:new Date().toISOString()};
+  if(hub) telStato().personal.hub=hub;
   if(condizioni && +condizioni.versione>0) telStato().personal.condizioni={versione:+condizioni.versione, data:String(condizioni.data||'')};
   telSalva();
   _telMostraRec=true;
   return telPersonal();
 }
-/* il codice di recupero ridà questo personal e i suoi clienti (solo i profili che ci sono su questo PC) */
-async function telRecupera(codice){
+/* il codice di recupero ridà questo personal e i suoi clienti (solo i profili che ci sono su questo PC).
+   `hub`: l'indirizzo del suo hub (06/12/2026); senza, quello di prima */
+async function telRecupera(codice, hub){
+  hub=String(hub||'').replace(/\/+$/,'');
   codice=telCodicePulito(codice);
   if(codice.length!==TEL_LUNGO_PERSONAL) throw new Error(t('il codice di recupero ha 24 lettere e numeri'));
   const id=await telIdentita(codice);
-  const r=await telHub('POST', '/v1/personal', {gettone:id.gettone, corpo:{pid:id.id}});
+  const r=await telHub('POST', '/v1/personal', {gettone:id.gettone, corpo:{pid:id.id}, hub:hub});
   if(!r.ok){ const e=await telErrHub(r); if(e.codice==='invito') throw new Error(t('codice di recupero sconosciuto su questo hub')); throw e; }
   const st=telStato(), prima=st.personal; st.personal={codice:codice, pid:id.id, attivo:true, dal:new Date().toISOString()};
+  if(hub) st.personal.hub=hub;
   if(prima && prima.pid===id.id && prima.condizioni) st.personal.condizioni=prima.condizioni;   /* le condizioni già accettate restano */
   const rl=await telHub('GET', '/v1/legami', {gettone:id.gettone});
   if(!rl.ok) throw await telErrHub(rl);
@@ -609,7 +617,7 @@ function telQrModal(indietro){
   const p=telProf(); if(!telCollegato(p)) return;
   modal(`${croceModal()}<h3>${t('Collega il telefono di')} «${esc(profNome())}»</h3>
     <div class="tel-qr">${qrSvg(qrTestoCodice(p.codice), 240)}</div>
-    <div class="lat-nota" style="text-align:center">${t('Sul telefono del cliente: TMS Scheda › Impostazioni › «Inquadra il QR», e punta la fotocamera qui. Oppure scrivi il codice:')}<br><code class="tel-codice">${esc(telCodiceBello(p.codice))}</code></div>
+    <div class="lat-nota" style="text-align:center">${t('Sul telefono del cliente: TMS Scheda › Impostazioni › «Inquadra il QR», e punta la fotocamera qui. Oppure scrivi il codice:')}<br><code class="tel-codice">${esc(telCodiceBello(p.codice))}</code>${hubDiPrima(hubDelPersonal())? '' : `<br>${t('e l\'hub:')} <code class="tel-codice">${esc(hubNomeCorto(hubDelPersonal()))}</code>`}</div>
     <div class="lat-nota tel-avviso" style="text-align:center">${t('Chi inquadra questo QR può leggere i dati di questo cliente: mostralo solo a lui.')}</div>
     <div class="modal__actions"><button class="btn" id="tel-qr-indietro">${ico('indietro','p')}${t('Torna alle Impostazioni')}</button></div>`);
   document.getElementById('tel-qr-indietro').onclick=()=>indietro();
@@ -671,6 +679,7 @@ function telAvvia(){
   clearInterval(_telTimer); _telTimer=setInterval(()=>{ telGiro(); }, TEL_OGNI);
   clearInterval(_telAltriT); _telAltriT=setInterval(()=>{ telGiroAltri(); }, TEL_ALTRI_OGNI);
   setTimeout(()=>{ telGiroTutti().catch(e=>logErrore('telefono/avvio', e)); }, 6000);
+  setTimeout(()=>{ hubControlla().catch(e=>logErrore('hub/controllo', e)); }, 9000);   /* l'hub è più vecchio del TMS? (15f-hub.js) */
   window.addEventListener('focus', ()=>{ telGiro(); });
   setTimeout(()=>{ telGiro(); }, 2500);
 }
@@ -722,13 +731,7 @@ function telSezioneImpostazioni(){
   const intro=`<div class="lat-nota" style="margin:0 0 8px">${t('Il TMS (il personal) e l\'app TMS Scheda di ogni cliente condividono la scheda dei Pesi (si modifica da tutte e due le parti) e si passano dieta, pesate e foto attraverso l\'hub del TMS su internet. Ogni cliente ha il suo codice e i suoi file sono cifrati con quello: l\'hub vede solo file illeggibili e non tiene lo storico, che resta su questo PC.')}</div>`;
   if(!telDisponibile()) return `<div class="imp-sez" id="imp-tel"><h4>${t('Telefono collegato')}</h4>${intro}<div class="lat-nota">${t('L\'hub del TMS non è ancora configurato in questa versione.')}</div></div>`;
   const pe=telPersonal(), p=telProf(), nome=esc(profNome());
-  if(!pe) return `<div class="imp-sez" id="imp-tel">
-      <h4>${t('Telefono collegato')}</h4>${intro}
-      <div class="imp-riga"><span>${t('Codice d\'invito')}</span><span class="gruppo"><input type="text" id="imp-tel-invito" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" value="${esc(_telInvito)}"><button class="btn btn--sm btn--ember" id="imp-tel-attiva">${t('Attiva')}</button></span></div>
-      <div class="lat-nota">${t('Il codice d\'invito te lo dà chi gestisce l\'hub. Attivando, questo TMS diventa un personal: poi colleghi i telefoni dei tuoi clienti, un profilo alla volta.')} ${t('Prima di attivare leggi e accetti le condizioni d\'uso: per i dati dei tuoi clienti il titolare sei tu.')}</div>
-      <div class="imp-riga"><span>${t('Codice di recupero')}</span><span class="gruppo"><input type="text" id="imp-tel-recupero" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button class="btn btn--sm" id="imp-tel-recupera">${t('Recupera')}</button></span></div>
-      <div class="lat-nota">${t('Eri già personal su un altro PC? Scrivi il tuo codice di recupero: tornano i collegamenti dei profili che ci sono anche qui.')}</div>
-    </div>`;
+  if(!pe) return hubSezioneNuovo(intro);   /* crea il tuo hub, o collegati a quello che hai (15f-hub.js) */
   const rec=_telMostraRec? `<div class="imp-riga imp-codice"><span>${t('Codice di recupero')}</span><code class="tel-codice" id="imp-tel-rec">${esc(telCodiceBello(pe.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia-rec">${t('Copia')}</button></span></div>
       <div class="lat-nota tel-avviso">${t('Conservalo in un posto sicuro: serve per passare a un PC nuovo senza ricollegare i clienti. Chi lo ha può leggere i dati dei tuoi clienti sull\'hub.')}</div>`
     : `<div class="imp-riga"><span>${t('Personal attivo')}</span><span class="gruppo"><button class="btn btn--sm" id="imp-tel-mostra-rec">${t('Mostra il codice di recupero')}</button></span></div>`;
@@ -737,26 +740,23 @@ function telSezioneImpostazioni(){
     ? `<div class="imp-riga"><span>${t('Condizioni d\'uso')}</span><span class="muted" id="imp-tel-cond-stato">${t('accettate il')} ${esc(kitData(ca.data))} · ${t('versione')} ${+ca.versione}</span><span class="gruppo"><button class="btn btn--sm" id="imp-tel-cond">${t('Leggi')}</button></span></div>`
     : `<div class="imp-riga"><span>${t('Condizioni d\'uso')}</span><span class="gruppo"><button class="btn btn--sm btn--ember" id="imp-tel-cond">${t('Leggi e accetta')}</button></span></div>
       <div class="lat-nota tel-avviso" id="imp-tel-cond-stato">${ca? t('Le condizioni d\'uso sono cambiate: leggi e accetta la versione nuova.') : t('Non le hai ancora accettate: per i dati dei tuoi clienti il titolare sei tu, e li informi tu.')}</div>`;
-  const prof=telCollegato(p)? `<div class="imp-riga imp-codice"><span>${t('Codice del telefono di')} «${nome}»</span><code class="tel-codice" id="imp-tel-codice">${esc(telCodiceBello(p.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia">${t('Copia')}</button><button class="btn btn--sm" id="imp-tel-qr">${t('QR')}</button><button class="btn btn--sm btn--ember" id="imp-tel-kit">${t('Kit di benvenuto')}</button><button class="btn btn--sm" id="imp-tel-nuovo">${t('Nuovo codice')}</button><button class="btn btn--sm" id="imp-tel-togli">${t('Stacca')}</button></span></div>
+  const hubC=hubDelPersonal(), hubRiga=hubDiPrima(hubC)? '' : `<div class="imp-riga"><span>${t('Hub da scrivere sul telefono')}</span><code class="tel-codice" id="imp-tel-hub">${esc(hubNomeCorto(hubC))}</code></div>`;
+  const prof=telCollegato(p)? hubRiga+`<div class="imp-riga imp-codice"><span>${t('Codice del telefono di')} «${nome}»</span><code class="tel-codice" id="imp-tel-codice">${esc(telCodiceBello(p.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia">${t('Copia')}</button><button class="btn btn--sm" id="imp-tel-qr">${t('QR')}</button><button class="btn btn--sm btn--ember" id="imp-tel-kit">${t('Kit di benvenuto')}</button><button class="btn btn--sm" id="imp-tel-nuovo">${t('Nuovo codice')}</button><button class="btn btn--sm" id="imp-tel-togli">${t('Stacca')}</button></span></div>
       <div class="lat-nota">${t('Sul telefono del cliente: TMS Scheda › Impostazioni › «Inquadra il QR» (pulsante QR qui sopra) o scrivi questo codice. Si fa una volta sola.')} ${t('Il Kit di benvenuto mette tutto in un PDF da stampare o mandare: come si installa l\'app, il codice, l\'informativa e il consenso da firmare.')}</div>
       <div class="lat-nota" id="imp-tel-stato">${telTestoStato()}</div>`
     : `<div class="imp-riga"><span>${t('Profilo')} «${nome}»</span><span class="gruppo"><button class="btn btn--sm btn--ember" id="imp-tel-prof">${t('Collega un telefono')}</button></span></div>
       <div class="lat-nota">${t('Crea il codice da scrivere sul telefono di questo cliente (o sul tuo, se il profilo è il tuo).')}</div>`;
   return `<div class="imp-sez" id="imp-tel">
-      <h4>${t('Telefono collegato')}</h4>${intro}${rec}${cond}${prof}${telPanoramicaHtml()}
+      <h4>${t('Telefono collegato')}</h4>${intro}${rec}${hubRigheAttivo()}${cond}${prof}${telPanoramicaHtml()}
     </div>`;
 }
 function telAgganciaImpostazioni(riapri){
   const m=document.getElementById('modal'); if(!m || !document.getElementById('imp-tel')) return;
   const su=(id,fn)=>{ const b=document.getElementById(id); if(b) b.onclick=async()=>{ try{ await fn(); }catch(e){ logErrore('telefono/impostazioni', e); avviso(String((e&&e.message)||e)); } riapri(); }; };
-  const valore=id=>{ const el=document.getElementById(id); return el? el.value : ''; };
-  /* «Attiva»: prima le condizioni d'uso (15e-kit.js); il codice scritto resta nel campo se si torna indietro */
-  { const b=document.getElementById('imp-tel-attiva'); if(b) b.onclick=()=>{ _telInvito=valore('imp-tel-invito');
-      condModal({bottone:t('Accetto e attivo'), indietro:riapri,
-        accetta:async c=>{ await telAttiva(_telInvito, c); _telInvito=''; }}); }; }
+  /* creare l'hub, collegarsi a uno che c'è già, aggiornarlo (15f-hub.js); prima di attivare, le condizioni d'uso */
+  hubAggancia(riapri);
   { const b=document.getElementById('imp-tel-cond'); if(b) b.onclick=()=>condModal(condInRegola()? {indietro:riapri} : {indietro:riapri, accetta:async c=>{ condSalva(c); }}); }
   { const b=document.getElementById('imp-tel-kit'); if(b) b.onclick=()=>kitModal(riapri); }
-  su('imp-tel-recupera', async()=>{ const n=await telRecupera(valore('imp-tel-recupero')); telNotizia(n? t('Personal ritrovato:')+' '+n+' '+t('profili ricollegati') : t('Personal ritrovato.')); await telGiro(); });
   su('imp-tel-mostra-rec', async()=>{ _telMostraRec=true; });
   { const b=document.getElementById('imp-tel-qr'); if(b) b.onclick=()=>telQrModal(riapri); }
   document.querySelectorAll('[data-tel-apri]').forEach(b=>{ b.onclick=async()=>{ closeModal(); await switchProfile(b.getAttribute('data-tel-apri')); }; });
