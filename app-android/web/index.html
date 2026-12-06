@@ -2633,7 +2633,7 @@ function dietaSegna(data, val){
   if(val==='si'||val==='no') o.giorni[data]=val; else delete o.giorni[data];
   if(!o.dal || data<o.dal) o.dal=data;
   o.mod[data]=new Date().toISOString(); delete o.ev[data];   /* parte al PC al prossimo giro */
-  dietaScrivi(o); renderAlim(); alimMeta(); avvPianifica(); colPresto(); }
+  dietaScrivi(o); azioneSegna(); renderAlim(); alimMeta(); avvPianifica(); colPresto(); }
 function dietaDomanda(adesso){
   const d=dietaDaChiedere(adesso); if(!d) return '';
   const oggi=d===dataLoc(adesso||new Date());
@@ -2727,7 +2727,7 @@ async function fotoAggiungi(vista,file){
 }
 async function fotoMetti(vista, img){
   FOTO[vista]={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), img:img, data:dataLoc(new Date())};
-  await fotoSalva(); renderFoto(); colPresto(); avvPianifica();
+  await fotoSalva(); azioneSegna(); renderFoto(); colPresto(); avvPianifica();
 }
 
 /* ── SAGOMA e FOTOCAMERA dentro l'app (richiesta di Marco, 17/11/2026: «una silhouette, così che siano
@@ -2869,7 +2869,7 @@ async function ritSalva(){
   /* ritaglio di una foto già partita (o arrivata) al PC: lì la sostituisce */
   if(!RIT.nuova && vecchia){ if(vecchia.ev||vecchia.pc) nuova.sostituisce=vecchia.id; else if(vecchia.sostituisce) nuova.sostituisce=vecchia.sostituisce; }
   FOTO[vista]=nuova; navIndietro();
-  await fotoSalva(); renderFoto(); colPresto(); avvPianifica();
+  await fotoSalva(); azioneSegna(); renderFoto(); colPresto(); avvPianifica();
 }
 { const q=$('rit-quadro');
   const pos=e=>{ const r=q.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
@@ -3708,6 +3708,7 @@ function pesComponi(p){
 function dataLoc(d){ const z=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
 function oraLoc(d){ const z=n=>String(n).padStart(2,'0'); return z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds()); }
 async function bilNuovaPesata(pesoKg, bpm, imp){
+  azioneSegna();   /* il cliente è salito sulla bilancia */
   const ora=new Date();
   const p={id:'', data:dataLoc(ora), ora:oraLoc(ora), peso:Math.round(pesoKg*100)/100};
   p.id=p.data+'T'+p.ora+'|'+p.peso;
@@ -4062,6 +4063,7 @@ async function fcFine(){
   renderFc(); fcAggiornaMenu(); natAggiorna(); }
 async function fcSalvaSeduta(){
   const c=FC.chiudi; if(!c) return;
+  azioneSegna();
   const tipo=c.tipo||fcSportScelto();
   FC.sport=tipo; try{ localStorage.setItem('tms-fc-sport', tipo); }catch(e){}
   const s={id:c.data+'T'+c.ora+'|fc', data:c.data, ora:c.ora, tipo:tipo, durata:Math.max(1, Math.round(c.durataSec/60)),
@@ -4653,6 +4655,7 @@ function sedCampo(id, v){ const el=$(id); if(!el) return;
   try{ el.dispatchEvent(new Event('input', {bubbles:true})); }catch(e){} }
 async function sedChiudi(){
   const s=SED.s; if(!s) return;
+  azioneSegna();
   await natRecupera();   /* i battiti presi dal servizio a schermo spento entrano prima di chiudere */
   const fine=SED.fineAt||Date.now(), gi=sedGi(), min=Math.max(1, Math.round((fine-s.inizio)/60000));
   if(gi>=0){ if(useRpeScheda()){ sedCampo('min-'+gi, min); if(SED.rpe!=null) sedCampo('rpe-'+gi, SED.rpe); } else sedCampo('fatto-'+gi, true); }
@@ -5682,7 +5685,7 @@ async function apImporta(testo){
     let np=0; L.pesate.forEach(p=>{ if(!PESATE.some(x=>x.id===p.id)){ PESATE.push(p); np++; } });
     if(np) await pesSalva();
     esito.pesate=np; esito.lette=L.lette; esito.scartate=L.scartate;
-    AP.stato='ok'; AP.esito=esito; AP.pronto=false; AP.mano=false;
+    AP.stato='ok'; AP.esito=esito; AP.pronto=false; AP.mano=false; azioneSegna();
     try{ localStorage.removeItem(AP_ATTESA_KEY); }catch(e){}
   }catch(e){ AP.stato='errore'; AP.motivo='lettura'; }
   finally{ AP.inCorso=false; zpLock(false); }
@@ -6574,6 +6577,7 @@ function pisControlla(d, da, a, altri, adesso){
   return null; }
 /* la lista nuova di un giorno: si salva, parte al PC al prossimo giro; i giorni vecchi già arrivati al PC si dimenticano */
 function pisSalvaGiorno(d, lista){
+  azioneSegna();
   const o=pisLeggi();
   if(lista.length) o.giorni[d]=lista.map(z=>({inizio:z.inizio, fine:z.fine})).sort((a,b)=>a.inizio<b.inizio? -1 : 1); else delete o.giorni[d];
   o.mod[d]=new Date().toISOString(); delete o.ev[d];
@@ -7441,7 +7445,7 @@ function bilManoRender(){
   const sv=$('bil-mano-salva'); if(sv) sv.onclick=async()=>{ const i=$('bil-mano-kg'), kg=apNum(i? i.value : '');
     if(!(kg>=20 && kg<=300)){ BILM.err='Scrivi un peso fra 20 e 300 kg.'; bilManoRender(); return; }
     const d=new Date(), data=dataLoc(d), ora=d.toTimeString().slice(0, 8), peso=+kg.toFixed(2);
-    PESATE.push({id:'m|'+data+'T'+ora+'|'+peso, data:data, ora:ora, peso:peso}); await pesSalva();
+    PESATE.push({id:'m|'+data+'T'+ora+'|'+peso, data:data, ora:ora, peso:peso}); azioneSegna(); await pesSalva();
     BILM.aperta=false; BILM.err=''; renderBil(); colPresto(); }; }
 function renderBil(){
   bilAggiornaMenu();
@@ -7915,7 +7919,7 @@ $('t-x').onclick=timerClose;
 { const fi=$('foto-file'); if(fi) fi.onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(f&&fotoVistaAttesa) fotoAggiungi(fotoVistaAttesa,f); }; }
 /* autosalvataggio: solo sui campi «fatto» del cliente (non sui campi del pannello Modifica) */
 document.addEventListener('input',e=>{ const id=e.target&&e.target.id;
-  if(id && /^(s|r|p|rir|n|rpe|min|fatto)-\d+$/.test(id)){ TOCCATI.add(id); salvaBozza();
+  if(id && /^(s|r|p|rir|n|rpe|min|fatto)-\d+$/.test(id)){ TOCCATI.add(id); azioneSegna(); salvaBozza();
     FESTA_MODO=/^fatto-/.test(id)? 'subito' : /^(rpe|min)-/.test(id)? 'attendi' : ''; try{ aggiornaStato(); } finally { FESTA_MODO=''; } sedAttivita();
     const m=/^(s|r|p|rir|n)-(\d+)$/.exec(id), rw=m? rowById(+m[2]) : null; if(rw && rw.esercizio) SED.es=nomeFatto(rw); } });
 
@@ -7947,6 +7951,13 @@ const COL_KEY='tms-col', COL_SALE='tms-hub-v1', COL_OGNI=60000, COL_LUNGO=20;
    Chi era collegato prima non ce l'ha: per lui resta questo. */
 const COL_HUB='https://tms-hub.marco-martinellione.workers.dev';
 const COL={stato:'', ultimo:null, errore:'', inCorso:false, chiesto:{}, apk:null, chiestoApk:'', id:null, idDi:'', modT:null, inviata:null, timer:null, prestoT:null, msg:'', rifiutata:false, attesa:false, pcVisto:null, pcHub:false, ioQuando:0};
+/* ── CLIENTI CHE TACCIONO (06/12/2026, soluzione B scelta da Marco): l'ora dell'ultima cosa fatta dal cliente nell'app
+      (campi della scheda e giorno segnato, seduta, cardio, pesata, dieta, foto, pisolini, «Incolla i dati di Salute»). Un dato
+      misurato (quando l'ha fatto), per profilo collegato; va al PC con la scheda (azione) e il semaforo del personal dice da
+      quanti giorni il cliente tace. Gli scaricamenti del bracciale in sottofondo non contano. ── */
+function azioneKey(){ return 'tms-azione-'+(colConf().slug||'cliente'); }
+function azioneSegna(){ try{ localStorage.setItem(azioneKey(), String(Date.now())); }catch(e){} }
+function azioneUltima(){ try{ const v=+(localStorage.getItem(azioneKey())||0); return v>0? v : 0; }catch(e){ return 0; } }
 function colConf(){ try{ const o=JSON.parse(localStorage.getItem(COL_KEY)||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; } }
 function colSalvaConf(o){ try{ localStorage.setItem(COL_KEY, JSON.stringify(o||{})); }catch(e){} }
 function colHubUrl(){ return String(window.TMS_HUB||COL.hubProva||colConf().hub||COL_HUB||'').replace(/\/+$/,''); }
@@ -8239,12 +8250,19 @@ async function colSincronizza(lista){
   await colScriviScheda(unita);
   await colVideo(ex);
 }
+/* la scheda uguale non si riscrive: la firma dell'ultima scritta resta anche chiudendo l'app (prima stava solo in memoria e
+   ogni apertura, o giro in sottofondo del «Sempre collegato», la riscriveva, così il PC la credeva cambiata). Al massimo una
+   volta ogni COL_VIVO si riscrive lo stesso: è il segno di vita del telefono per gli hub senza «visto» (più vecchi della v3). */
+const COL_SCRITTA_KEY='tms-col-scritta', COL_VIVO=20*3600000;
+function colScritta(){ try{ const o=JSON.parse(localStorage.getItem(COL_SCRITTA_KEY)||'null'); return (o && o.slug===colConf().slug)? o : null; }catch(e){ return null; } }
+function colScrittaAzzera(){ try{ localStorage.removeItem(COL_SCRITTA_KEY); }catch(e){} }
 async function colScriviScheda(d){
-  const firma=colHash(JSON.stringify([d.settimana, d.righe, d.sedute]));
-  if(firma===COL.firmaScritta) return;
+  const az=azioneUltima(), firma=colHash(JSON.stringify([d.settimana, d.righe, d.sedute, az])), st=colScritta();
+  if(st && st.firma===firma && Date.now()-(+st.t||0)<COL_VIVO) return;
   await colScrivi('dal-telefono/scheda.json', await colCifra({tipo:'tms-collegata', v:1, profilo:{slug:colConf().slug},
-    settimana:d.settimana, righe:d.righe, sedute:d.sedute, aggiornata:new Date().toISOString()}));
+    settimana:d.settimana, righe:d.righe, sedute:d.sedute, aggiornata:new Date().toISOString(), azione:az||undefined}));
   COL.firmaScritta=firma; COL.inviata=new Date();
+  try{ localStorage.setItem(COL_SCRITTA_KEY, JSON.stringify({slug:colConf().slug, firma:firma, t:Date.now()})); }catch(e){}
 }
 /* i video degli esercizi arrivano a parte, solo quando cambiano */
 async function colVideo(ex){
@@ -8580,11 +8598,11 @@ async function colCollega(){
   COL.hubProva='';
   const pr=(st && st.tipo==='tms-stato' && st.profilo)||{};
   colSalvaConf(Object.assign({codice:codice, lid:id.lid, slug:pr.slug||'cliente', nome:pr.nome||''}, hub? {hub:hub} : {}));
-  COL.chiesto={}; COL.firmaScritta=''; COL.stato=''; COL.msgErr=false; COL.msg=pr.nome? tt('Collegato a')+' «'+pr.nome+'».' : tt('Collegato'); $('col-codice').value=''; if($('col-hub')) $('col-hub').value='';
+  COL.chiesto={}; COL.firmaScritta=''; colScrittaAzzera(); COL.stato=''; COL.msgErr=false; COL.msg=pr.nome? tt('Collegato a')+' «'+pr.nome+'».' : tt('Collegato'); $('col-codice').value=''; if($('col-hub')) $('col-hub').value='';
   colRender(); colGiro();
 }
 function colStacca(){
-  const c=colConf(); colSalvaConf({}); COL.id=null; COL.idDi=''; COL.stato=''; COL.firmaScritta=''; COL.rifiutata=false;
+  const c=colConf(); colSalvaConf({}); COL.id=null; COL.idDi=''; COL.stato=''; COL.firmaScritta=''; colScrittaAzzera(); COL.rifiutata=false;
   /* la scheda resta sul telefono come una scheda normale, non più collegata */
   if(colCollegata()){ SCHEDA.collegata=false; salvaScheda(SCHEDA); }
   COL.msgErr=false; COL.msg=c.nome? tt('Scollegato da')+' «'+c.nome+'».' : ''; colRender();

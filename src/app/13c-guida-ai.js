@@ -1729,7 +1729,17 @@ la Bilancia, le Foto o l'Alimentazione.
   riga per cliente con le sedute fatte su previste (giorni della scheda segnati «fatto» sul telefono
   collegato, se no i giorni della settimana di calendario salvati nello Storico), l'ultima pesata (o
   misura a mano; arancio oltre 14 giorni), la dieta seguita negli ultimi 7 giorni (sì su segnati; arancio
-  sotto l'80 %) e l'ultimo arrivo dal telefono. Ogni voce (e «possibile malattia») si clicca: attiva il
+  sotto l'80 %) e l'ultimo arrivo dal telefono. CLIENTI CHE TACCIONO (06/12/2026, il semaforo guarda il cliente,
+  non il telefono; solo per i profili collegati): «ultima cosa fatta dal cliente» = la più recente fra l'ultima
+  azione nell'app (il telefono la manda nella scheda, campo azione = ora in ms: campi della scheda e giorno segnato,
+  seduta chiusa, cardio salvato, pesata, dieta segnata, foto, pisolini, «Incolla i dati di Salute»; il PC la tiene in
+  TEL.profili[slug].azione, anche per i profili non aperti), l'ultima pesata (non le misure scritte a mano) e l'ultimo
+  giorno della dieta segnato; gli scaricamenti del bracciale in sottofondo non contano. Senza niente si conta dal
+  collegamento. Con un telefono che non manda l'azione (app più vecchia) conta anche l'ultimo contatto del telefono.
+  Da 7 giorni (CLIENTE_SILENZIO): pallino almeno giallo, «in silenzio da N giorni» in arancio al posto della voce
+  del telefono, col dettaglio di ogni voce nel suggerimento. Il telefono non rimanda la scheda uguale (la firma
+  dell'ultima scritta resta salvata), al massimo una volta ogni 20 ore come segno di vita. Il colore dell'ACWR e del
+  pallino segue il numero mostrato a 2 decimali. Ogni voce (e «possibile malattia») si clicca: attiva il
   cliente e apre Pesi, Corpo › Misure, Alimentazione o Corpo › Recupero. Sopra l'elenco «Ordina: per nome
   / per chi seguire prima» (possibile malattia, poi rosso, giallo, verde, senza dati; a pari merito chi
   aggiorna da più tempo); l'ordine è una preferenza dell'app (localStorage tms-prof-ordine), nessun dato

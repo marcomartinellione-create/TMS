@@ -70,7 +70,8 @@ function cruscottoLivello(t){
 function triageCorrente(slug){
   const p=profili.find(x=>x.slug===slug)||{};
   const ag=schedeAggr();
-  const acwr=acwrUltimo(ag);
+  /* l'ACWR a 2 decimali, come si mostra: un «1,30» non diventa giallo per un 1,304 (6/12/2026) */
+  const acwr0=acwrUltimo(ag), acwr=acwr0==null? null : Math.round(acwr0*100)/100;
   let mono=null, internal=0;
   if(ag.length){ const rpw=rpeByWeek(); const lc=ag[ag.length-1].scheda; const f=fosterWeek(rpw[lc]&&rpw[lc].day); mono=f.monotony; internal=f.load; }
   const hasRpe=useRpeActive() && internal>0;
@@ -86,8 +87,12 @@ function triageCorrente(slug){
   let malattia=null; try{ malattia=malattiaDOC(); }catch(e){ logErrore('cruscotto/malattia', e); }
   /* F27: sedute, pesata, dieta e telefono per la seconda riga del cliente */
   let f27={}; try{ f27=f27Dati(slug); }catch(e){ logErrore('cruscotto/f27', e); }
-  return {slug, nome:p.nome||slug, level:cruscottoLivello({hasData,acwr,stale,monoHigh}),
-    acwr, mono, hasRpe, monoHigh, stale, staleBody, prs, hasData, scarico, malattia, f27};
+  /* clienti che tacciono: col cliente in silenzio da CLIENTE_SILENZIO giorni il pallino è almeno giallo */
+  const zitto=!!(f27.cliente && f27.cliente.zitto);
+  let level=cruscottoLivello({hasData,acwr,stale,monoHigh});
+  if(zitto && (level==='ok' || level==='none')) level='warn';
+  return {slug, nome:p.nome||slug, level,
+    acwr, mono, hasRpe, monoHigh, stale, staleBody, prs, hasData, scarico, malattia, f27, zitto};
 }
 
 /* raccoglie i triage di TUTTI i profili (read-only); ordina dal più critico al più tranquillo */
@@ -128,13 +133,15 @@ function semaforoTitolo(tg){
   const base=semaforoTitolo0(tg);
   return tg.malattia? base+' · '+t('possibile malattia')+' ('+malattiaRagioni(tg.malattia)+')' : base; }
 function semaforoTitolo0(tg){
-  if(!tg.hasData) return t('Nessun dato registrato per questo profilo');
+  const zt=tg.zitto? clienteSilenzioTesto(tg.f27.cliente) : '';
+  if(!tg.hasData) return zt? t('Attenzione:')+' '+zt+' · '+t('nessun dato registrato') : t('Nessun dato registrato per questo profilo');
   const m=[];
   if(tg.level==='danger'){
     if(tg.acwr!=null&&tg.acwr>1.5) m.push(t('carico alto (ACWR')+' '+nf(tg.acwr,2)+')');
     if(tg.stale!=null&&tg.stale>=3) m.push(t('scheda ferma da')+' '+tg.stale+' '+t('settimane'));
     if(tg.monoHigh&&tg.acwr!=null&&tg.acwr>1.3) m.push(t('monotonia alta col carico elevato'));
     if(tg.scarico) m.push(t('scarico consigliato')+' ('+scaricoRagioniBrevi(tg.scarico)+')');
+    if(zt) m.push(zt);
     return t('A rischio:')+' '+(m.join(' · ')||t('segnali critici'));
   }
   if(tg.level==='warn'){
@@ -142,6 +149,7 @@ function semaforoTitolo0(tg){
     if(tg.stale!=null&&tg.stale>=2) m.push(t('scheda ferma da')+' '+tg.stale+' '+t('settimane'));
     if(tg.monoHigh) m.push(t('monotonia alta'));
     if(tg.scarico) m.push(t('scarico consigliato')+' ('+scaricoRagioniBrevi(tg.scarico)+')');
+    if(zt) m.push(zt);
     return t('Attenzione:')+' '+(m.join(' · ')||t('da tenere d\'occhio'));
   }
   return t('Tutto in zona e aggiornato');
@@ -184,6 +192,39 @@ async function aggiornaSemafori(force){
    · dieta: gli ultimi 7 giorni (oggi compreso) segnati dal cliente; in arancio sotto l'80 % (la soglia dell'Analisi);
    · telefono: l'ultimo arrivo (come nella panoramica di Impostazioni › Telefono collegato). */
 const F27_PESATA_VECCHIA=14;   /* giorni: oltre, la voce della pesata è in arancio (da confermare) */
+/* ── CLIENTI CHE TACCIONO (06/12/2026, soluzione B scelta da Marco: il semaforo guarda il cliente, non il telefono).
+   «Ultima cosa fatta dal cliente» = la più recente fra: l'ultima azione nell'app, che il telefono manda con la scheda
+   (TEL.profili[slug].azione, dalla pagina 5.31: giorno segnato o campi della scheda, seduta, cardio, pesata, dieta, foto,
+   pisolini, «Incolla i dati di Salute»); l'ultima pesata (non le misure scritte a mano dal personal); l'ultimo giorno della
+   dieta segnato. I dati del bracciale scaricati da soli non contano: col «Sempre collegato» il telefono si fa sentire
+   anche se il cliente non apre l'app. Con un telefono che non manda ancora l'azione (app più vecchia) conta anche
+   l'ultimo contatto col telefono, come nell'indicatore del collegamento, per non dare falsi allarmi. Senza niente si
+   conta dal giorno del collegamento (p.dal). Da CLIENTE_SILENZIO giorni: pallino almeno giallo e, nella seconda riga,
+   «in silenzio da N giorni» col dettaglio al passaggio del mouse. Solo per i profili collegati; niente si salva. ── */
+const CLIENTE_SILENZIO=7;   /* giorni (da confermare) */
+function clienteSilenzio(p, pp, ad, ultimoArrivo, adesso){
+  adesso=adesso||Date.now();
+  const mezzodi=d=>{ const x=new Date(String(d)+'T12:00:00').getTime(); return isNaN(x)? 0 : x; };
+  const az=+(p && p.azione)||0;
+  const pz=(pp||[]).filter(x=>x && !x.mano), pes=pz.length? mezzodi(pz[pz.length-1].data) : 0;
+  const gd=Object.keys(ad||{}).filter(k=>ad[k] && (ad[k].v==='si' || ad[k].v==='no')).sort(), die=gd.length? mezzodi(gd[gd.length-1]) : 0;
+  let tel=0; if(!az && typeof telCollegamento==='function'){ try{ tel=+telCollegamento(p, ultimoArrivo).ora||0; }catch(e){ tel=0; } }
+  const ultimo=Math.max(az, pes, die, tel), dal=Date.parse((p && p.dal)||'')||0, da=Math.max(ultimo, dal);
+  const giorni=da? Math.max(0, Math.floor((adesso-da)/86400000)) : null;
+  return {ultimo:ultimo||null, giorni:giorni, zitto:giorni!=null && giorni>=CLIENTE_SILENZIO,
+    azione:az||null, pesata:pes||null, dieta:die||null, telefono:tel||null, vecchiaApp:!az};
+}
+function clienteSilenzioTesto(c){ return (c && c.giorni!=null)? t('in silenzio da')+' '+c.giorni+' '+t(c.giorni===1? 'giorno' : 'giorni') : ''; }
+/* il dettaglio al passaggio del mouse: l'ultima volta di ogni cosa */
+function clienteDettaglio(c, ultimoArrivo){
+  const gg=ms=>{ try{ return new Date(ms).toLocaleDateString(LANG==='en'?'en-GB':'it-IT',{weekday:'short',day:'2-digit',month:'2-digit'}); }catch(e){ return ''; } };
+  const r=[];
+  r.push(c.azione? t('ultima cosa fatta nell\'app:')+' '+telOra(new Date(c.azione).toISOString())
+    : t('l\'app del cliente non dice ancora l\'ultima cosa fatta (versione vecchia): conta anche l\'ultimo contatto del telefono'));
+  r.push(t('ultima pesata:')+' '+(c.pesata? gg(c.pesata) : '—'));
+  r.push(t('ultimo giorno della dieta segnato:')+' '+(c.dieta? gg(c.dieta) : '—'));
+  r.push(t('ultimo arrivo dal telefono:')+' '+(ultimoArrivo? telOra(ultimoArrivo) : '—'));
+  return r.join('\n'); }
 function f27Dati(slug){
   const out={}, oggi=recYmd(new Date());
   const p=(typeof telProf==='function')? telProf(slug) : null, coll=!!(p && typeof telCollegato==='function' && telCollegato(p));
@@ -197,7 +238,8 @@ function f27Dati(slug){
   const ad=((DOC.alimentazione||{}).aderenza)||{}; let si=0, segn=0;
   for(let i=0;i<7;i++){ const v=(ad[recPiuGiorni(oggi,-i)]||{}).v; if(v==='si' || v==='no'){ segn++; if(v==='si') si++; } }
   if(segn) out.dieta={si:si, segnati:segn};
-  if(coll){ const pan=(typeof TEL_PANORAMICA!=='undefined' && TEL_PANORAMICA[slug])||{}; out.telefono={ultimo:(slug===activeProfile? p.ultimoTelefono : (pan.ultimo||p.ultimoTelefono))||''}; }
+  if(coll){ const pan=(typeof TEL_PANORAMICA!=='undefined' && TEL_PANORAMICA[slug])||{}; out.telefono={ultimo:(slug===activeProfile? p.ultimoTelefono : (pan.ultimo||p.ultimoTelefono))||''};
+    out.cliente=clienteSilenzio(p, pp, ad, out.telefono.ultimo); }   /* clienti che tacciono */
   return out; }
 function f27Quando(g){ return g<=0? t('oggi') : g===1? t('ieri') : g+' '+t('giorni fa'); }
 /* la seconda riga del cliente (voci cliccabili) */
@@ -210,7 +252,9 @@ function f27Html(tg){
     t('ultima misura del peso (Corpo › Misure)'), f.pesata.giorni>F27_PESATA_VECCHIA? 'var(--warn)' : ''));
   if(f.dieta) v.push(A('alimentazione', `${t('dieta')} <b>${f.dieta.si}/${f.dieta.segnati}</b>`,
     t('giorni segnati «seguita» negli ultimi 7, su quelli segnati'), f.dieta.si<CP_SOGLIA*f.dieta.segnati? 'var(--warn)' : ''));
-  if(f.telefono) v.push(A('allenamento', `${t('telefono')} <b>${f.telefono.ultimo? esc(telOra(f.telefono.ultimo)) : t('niente ancora')}</b>`, t('ultimo arrivo dal telefono')));
+  if(f.telefono){ const c=f.cliente, det=c? clienteDettaglio(c, f.telefono.ultimo) : t('ultimo arrivo dal telefono');
+    if(c && c.zitto) v.push(A('allenamento', `${t('in silenzio da')} <b>${c.giorni} ${t(c.giorni===1? 'giorno' : 'giorni')}</b>`, det, 'var(--warn)'));
+    else v.push(A('allenamento', `${t('telefono')} <b>${f.telefono.ultimo? esc(telOra(f.telefono.ultimo)) : t('niente ancora')}</b>`, det)); }
   return v.join(' · '); }
 /* «per chi seguire prima»: possibile malattia, poi rosso, giallo, verde, senza dati; a pari merito chi aggiorna da più tempo */
 function f27Priorita(a,b){ const P={danger:1, warn:2, ok:3, none:4}, pa=a.malattia? 0 : P[a.level], pb=b.malattia? 0 : P[b.level];

@@ -365,6 +365,10 @@ function telRinominaGiorni(mappa){ const p=telProf(); if(!p || !p.ombra || !p.om
   const os=p.ombra.sedute, copia={};
   Object.keys(mappa||{}).forEach(v=>{ if(os[v]) copia[mappa[v]]=JSON.parse(JSON.stringify(os[v])); });
   Object.assign(os, copia); telSalva(); }
+/* clienti che tacciono (06/12/2026): l'ultima cosa fatta dal cliente nell'app (ms), come la manda il telefono nella scheda
+   (azione, dalla pagina 5.31). Un dato misurato dal telefono, come ultimoTelefono; si tiene il più recente. */
+function telSegnaAzione(p, remota){ const a=+(remota && remota.azione)||0;
+  if(p && a>0 && a<=Date.now()+86400000 && a>(+p.azione||0)){ p.azione=a; return true; } return false; }
 /* un giro sulla scheda: data le modifiche fatte qui, unisce quelle del telefono, applica, scrive */
 async function telSincronizza(slug, p, lista){
   /* primo giro dopo il recupero su un PC nuovo: la scheda dei Pesi riparte dall'ultima unita (presa dall'hub),
@@ -381,6 +385,7 @@ async function telSincronizza(slug, p, lista){
   const f=(lista||[]).find(x=>x.nome==='scheda.json');
   if(f && typeof f.testo==='string'){ try{ const d=await telDecifra(f.testo, p.codice); if(d && d.tipo==='tms-collegata' && Array.isArray(d.righe)) remota=d; }catch(e){ /* illeggibile: al giro dopo */ } }
   if(remota && remota.aggiornata) p.ultimoTelefono=String(remota.aggiornata);
+  telSegnaAzione(p, remota);   /* clienti che tacciono: l'ultima cosa fatta dal cliente nell'app */
   const unita=telPota(telUnisci(timbrata, remota), adesso);
   const cambia=telValori(unita)!==telValori(timbrata);
   if(cambia){
@@ -571,6 +576,9 @@ async function telGiroAltri(){
     const pan=TEL_PANORAMICA[slug]=TEL_PANORAMICA[slug]||{};
     pan.controllato=new Date().toISOString();
     const ore=lista.map(x=>+x.ora||0).filter(Boolean); if(ore.length) pan.ultimo=new Date(Math.max(...ore)).toISOString();
+    /* clienti che tacciono: l'ultima cosa fatta dal cliente sta nella scheda del telefono (che si unisce solo aprendo il profilo) */
+    { const fs=lista.find(x=>x.nome==='scheda.json');
+      if(fs && typeof fs.testo==='string'){ try{ const d=await telDecifra(fs.testo, p.codice); if(d && d.tipo==='tms-collegata' && telSegnaAzione(p, d)) telSalva(); }catch(e){ /* illeggibile: al giro dopo */ } } }
     const ev=await telEventi(p, lista), {pesate, foto, dieta, cardio, notti, giorni, brac, palestre, pisolini}=ev;
     /* il battito delle sedute coi pesi resta sull'hub finché non si apre il profilo (va nella sua scheda) */
     let fatti=ev.fatti.filter(f=>!f.soloAperto);

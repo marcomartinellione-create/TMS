@@ -8828,6 +8828,98 @@ console.log("--- T28: promemoria dell'informativa privacy da firmare sul telefon
   s.window.close();
 }
 
+console.log("--- T29: clienti che tacciono (il semaforo guarda il cliente, non il telefono) ---");
+{
+  /* 06/12/2026, Marco: «fai la b come hai consigliato». Autosufficiente. */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html'), GIORNO = 86400000, ora = Date.now();
+  const ymd = ms => { const x = new Date(ms); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'leo', nome: 'Leo', creato: '2026-01-01' }, { slug: 'ada', nome: 'Ada', creato: '2026-01-01' }], active: 'leo' }));
+  for (const s of ['leo', 'ada']) {
+    await fsmem.writeFile('TMS_Dati/' + s + '/scheda.json', J({ settimanale: [], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + s + '/storico.json', J([]));
+    await fsmem.writeFile('TMS_Dati/' + s + '/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+    await fsmem.writeFile('TMS_Dati/' + s + '/corpo.json', J({ dati_utente: { nome: s, sesso: 'M', nascita: '1990-01-01', altezza: 178 },
+      pesate: s === 'leo' ? [{ id: 'p1', data: ymd(ora - 12 * GIORNO), ora: '07:00', peso: 80 }] : [] })); }
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem); await settle(200);
+  const w = dom.window, d = w.document, E = s => w.eval(s); w.alert = () => {}; w.confirm = () => true;
+  /* il conto: l'ultima cosa fatta dal cliente */
+  const sil = (p, pp, ad, arr) => JSON.parse(E('JSON.stringify(clienteSilenzio(' + J(p) + ',' + J(pp || []) + ',' + J(ad || {}) + ',' + J(arr || '') + '))'));
+  let c = sil({ azione: ora - 10 * GIORNO });
+  ok(c.giorni === 10 && c.zitto && !c.vecchiaApp && E('CLIENTE_SILENZIO') === 7, 'silenzio: 10 giorni dall\'ultima cosa fatta nell\'app → in silenzio (soglia 7 giorni)');
+  c = sil({ azione: ora - 2 * GIORNO });
+  ok(c.giorni === 2 && !c.zitto, 'silenzio: 2 giorni → no');
+  c = sil({ azione: ora - 10 * GIORNO, ultimoTelefono: new Date(ora).toISOString() });
+  ok(c.zitto && c.telefono === null, 'silenzio: il telefono che si fa sentire da solo (bracciale «Sempre collegato») non conta, se l\'app manda l\'azione');
+  c = sil({ azione: ora - 10 * GIORNO }, [{ data: ymd(ora - 3 * GIORNO), peso: 80 }]);
+  ok(!c.zitto && c.giorni <= 3 && c.pesata > 0, 'silenzio: una pesata recente conta');
+  c = sil({ azione: ora - 10 * GIORNO }, [{ data: ymd(ora - GIORNO), peso: 80, mano: true }]);
+  ok(c.zitto, 'silenzio: le misure del peso scritte a mano dal personal non contano');
+  c = sil({ azione: ora - 10 * GIORNO }, [], { [ymd(ora - GIORNO)]: { v: 'si' } });
+  ok(!c.zitto && c.dieta > 0, 'silenzio: un giorno della dieta segnato conta');
+  c = sil({ ultimoTelefono: new Date(ora - GIORNO).toISOString() });
+  ok(!c.zitto && c.vecchiaApp && c.telefono > 0, 'silenzio: un telefono con l\'app vecchia (senza azione) conta col suo ultimo contatto, niente falsi allarmi');
+  c = sil({ dal: new Date(ora - 3 * GIORNO).toISOString() });
+  ok(c.giorni === 3 && !c.zitto && c.ultimo === null, 'silenzio: senza niente si conta dal collegamento (3 giorni → no)');
+  c = sil({ dal: new Date(ora - 10 * GIORNO).toISOString() });
+  ok(c.zitto, 'silenzio: collegato da 10 giorni e mai niente → in silenzio');
+  ok(E('(function(){ var p={azione:100}; var a=telSegnaAzione(p,{azione:200}), b=telSegnaAzione(p,{azione:150}), c=telSegnaAzione(p,{azione:Date.now()+3*86400000}), e=telSegnaAzione(p,{}); return a && !b && !c && !e && p.azione===200; })()'),
+     'PC: dell\'azione mandata dal telefono si tiene la più recente (mai una nel futuro)');
+  /* nel semaforo dei clienti */
+  const TELST = { v: 2, profili: {
+    leo: { codice: 'ABCDEFGHJKMNPQRSTUVW', lid: '0123456789abcdef', dal: new Date(ora - 30 * GIORNO).toISOString(), azione: ora - 9 * GIORNO, ultimoTelefono: new Date(ora).toISOString(), settimana: 1 },
+    ada: { codice: 'BBCDEFGHJKMNPQRSTUVW', lid: '1123456789abcdef', dal: new Date(ora - 30 * GIORNO).toISOString(), azione: ora - GIORNO, ultimoTelefono: new Date(ora).toISOString(), settimana: 1 } } };
+  E('localStorage.setItem("tms-telefono", ' + J(J(TELST)) + '); TEL=null;');
+  const dati = JSON.parse(await E('cruscottoDati().then(function(l){ return JSON.stringify(l); })'));
+  const leo = dati.find(x => x.slug === 'leo'), ada = dati.find(x => x.slug === 'ada');
+  ok(leo && leo.zitto && leo.f27.cliente.giorni === 9 && leo.level === 'warn' && /in silenzio da 9 giorni/.test(E('semaforoTitolo(' + J(leo) + ')')),
+     'semaforo: Leo non fa niente nell\'app da 9 giorni (anche se il telefono si è fatto sentire oggi) → pallino giallo e «in silenzio da 9 giorni» nel suggerimento');
+  ok(ada && !ada.zitto && ada.level === 'none', 'semaforo: Ada ha fatto qualcosa ieri → niente silenzio');
+  E('showTab("profilo")'); await settle(200); await E('aggiornaSemafori(true)'); await settle(200);
+  { const voce = [...d.querySelectorAll('#cr-f27-leo a')].find(a => /in silenzio/.test(a.textContent));
+    ok(voce && /in silenzio da 9 giorni/.test(voce.textContent) && /var\(--warn\)/.test(voce.getAttribute('style')) &&
+       /ultima cosa fatta nell'app:/.test(voce.title) && /ultima pesata:/.test(voce.title) && /ultimo arrivo dal telefono:/.test(voce.title),
+       'seconda riga di Leo: «in silenzio da 9 giorni» in arancio, col dettaglio di ogni voce al passaggio del mouse');
+    const led = d.getElementById('cr-led-leo');
+    ok(led && led.style.color === 'var(--warn)', 'semaforo di Leo: pallino giallo');
+    const fa = d.getElementById('cr-f27-ada');
+    ok(fa && /telefono/.test(fa.textContent) && !/in silenzio/.test(fa.textContent), 'seconda riga di Ada: l\'ultimo arrivo dal telefono, nessun silenzio'); }
+  /* colori del semaforo: l'ACWR conta a 2 decimali, come si mostra */
+  ok(J(JSON.parse(E('(function(){ var a=acwrUltimo; acwrUltimo=function(){ return 1.304; }; var x=triageCorrente(activeProfile).acwr; acwrUltimo=a; return JSON.stringify([x]); })()'))) === J([1.3]) &&
+     E('cruscottoLivello({hasData:true, acwr:1.3})') === 'ok' && E('cruscottoLivello({hasData:true, acwr:1.31})') === 'warn',
+     'semaforo: un ACWR di 1,304 si mostra «1,30» e resta verde (il colore segue il numero mostrato)');
+  ok(errors.length === 0, 'clienti che tacciono sul PC: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* ── il telefono: l'ultima cosa fatta e la scheda che non si riscrive uguale ── */
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.22.0', modificabile: false, rpe: false, profilo: { slug: 'leo', nome: 'Leo' }, esportata: '2026-12-06',
+    corpo: { altezza: 178, sesso: 'M', eta: 36 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {}; } });
+  await settle(250);
+  const sw = sub.window, sd = sw.document;
+  sw.eval('localStorage.setItem(COL_KEY, JSON.stringify({slug:"leo"})); window.__scritti=[]; colScrivi=async function(n,t){ window.__scritti.push(t); }; colCifra=async function(o){ return JSON.parse(JSON.stringify(o)); };');
+  const scrivi = () => sw.eval('colScriviScheda({settimana:1, righe:[], sedute:{}})');
+  await scrivi(); await scrivi();
+  let sc = sw.eval('window.__scritti');
+  ok(sc.length === 1 && !('azione' in sc[0]) && !!sc[0].aggiornata, 'telefono: la scheda uguale si manda una volta sola (senza azione finché il cliente non fa niente)');
+  sw.eval('COL.firmaScritta=""'); await scrivi();
+  ok(sw.eval('window.__scritti.length') === 1, 'telefono: riaprendo l\'app (o nel giro in sottofondo) la scheda uguale non si rimanda: la firma resta salvata');
+  { const inp = sd.getElementById('s-0');
+    if (inp) { inp.value = '4'; inp.dispatchEvent(new sw.Event('input', { bubbles: true })); }
+    ok(inp && sw.eval('azioneUltima()') > 0, 'telefono: scrivere nella scheda è una cosa fatta dal cliente'); }
+  await scrivi(); sc = sw.eval('window.__scritti');
+  ok(sc.length === 2 && sc[1].azione === sw.eval('azioneUltima()'), 'telefono: la scheda porta l\'ora dell\'ultima cosa fatta (azione)');
+  sw.eval('var o=JSON.parse(localStorage.getItem(COL_SCRITTA_KEY)); o.t=Date.now()-21*3600000; localStorage.setItem(COL_SCRITTA_KEY, JSON.stringify(o));'); await scrivi();
+  ok(sw.eval('window.__scritti.length') === 3, 'telefono: la scheda uguale si rimanda una volta al giorno, come segno di vita per gli hub senza «visto»');
+  sw.eval('localStorage.removeItem(azioneKey()); pisSalvaGiorno("2026-12-06", [])');
+  ok(sw.eval('azioneUltima()') > 0, 'telefono: anche un pisolino scritto è una cosa fatta dal cliente');
+  sw.eval('colScrittaAzzera()'); await scrivi();
+  ok(sw.eval('window.__scritti.length') === 4, 'telefono: con un collegamento nuovo la scheda si rimanda subito');
+  sub.window.close();
+}
+
 console.log('');
 console.log('RISULTATO: ' + pass + ' OK, ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

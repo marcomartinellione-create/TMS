@@ -1469,7 +1469,11 @@ const EN={
   'giorni salvati nello Storico questa settimana, su quelli della scheda':'days saved to History this week, out of those in the program',
   'ultima misura del peso (Corpo › Misure)':'latest weight measurement (Body › Measurements)',
   'giorni segnati «seguita» negli ultimi 7, su quelli segnati':'days marked “followed” in the last 7, out of those marked',
-  'ultimo arrivo dal telefono':'latest arrival from the phone', 'Ordina':'Sort', 'Ordine dei clienti':'Order of the clients',
+  'ultimo arrivo dal telefono':'latest arrival from the phone', 'in silenzio da':'silent for',
+  'ultima cosa fatta nell\'app:':'last thing done in the app:', 'ultima pesata:':'last weigh-in:', 'ultimo giorno della dieta segnato:':'last diet day marked:',
+  'ultimo arrivo dal telefono:':'latest arrival from the phone:',
+  'l\'app del cliente non dice ancora l\'ultima cosa fatta (versione vecchia): conta anche l\'ultimo contatto del telefono':'the client\'s app does not tell the last thing done yet (old version): the phone\'s last contact counts too',
+  'Ordina':'Sort', 'Ordine dei clienti':'Order of the clients',
   'per nome':'by name', 'per chi seguire prima':'who to follow first',
   /* ── E21: consumo reale dal peso e dalla dieta (09k-consumo-peso.js), nel riquadro del suggerimento della dieta ── */
   'consumo dal peso':'use from weight', 'servono pesate in almeno 2 settimane, l’ultima negli ultimi 28 giorni':'weigh-ins over at least 2 weeks are needed, the last within 28 days',
