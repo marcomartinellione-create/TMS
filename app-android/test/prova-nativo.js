@@ -487,8 +487,8 @@ async function apri(opz = {}) {
       for(let k=0;k<30;k++) ZPD.s[1].push([d0+(18*60+k)*60000, 0, 150]);
       SEDUTE_FC=[]; SEDUTE_PESI_FC=[]; })()`);
     const k1 = E('kcGiorno("2026-11-20")');
-    ok(k1 && k1.bas === 1996 && Math.abs(k1.vit - 582) <= 2 && Math.abs(k1.mov - 617) <= 3 && Math.abs(k1.tot - (k1.bas + k1.vit + k1.mov + k1.dig)) <= 1 && Math.abs(k1.dig - k1.tot * 0.1) <= 1 && k1.passi === 60 && k1.battito === 30,
-       'calorie: giorno intero = metabolismo 1996 + vita quotidiana (1050 minuti svegli × 0,4) 582 + movimento (passi a 4 MET, battito con Keytel) 617 + digestione (10 % del totale) → ' + (k1 && k1.tot));
+    ok(k1 && k1.bas === 1996 && Math.abs(k1.vit - 582) <= 2 && Math.abs(k1.mov - 614) <= 3 && Math.abs(k1.tot - (k1.bas + k1.vit + k1.mov + k1.dig)) <= 1 && Math.abs(k1.dig - k1.tot * 0.1) <= 1 && k1.passi === 60 && k1.battito === 30,
+       'calorie: giorno intero = metabolismo 1996 + vita quotidiana (1050 minuti svegli × 0,4) 582 + movimento (passi a 4 MET corretti, cioè × 1996/1440, battito con Keytel) 614 + digestione (10 % del totale) → ' + (k1 && (k1.tot + ', movimento ' + k1.mov)));
     /* digestione dalla dieta (28/11/2026, Marco: «sì, dalla dieta»): col piano del PC, dal giorno in cui è arrivato */
     E('window.__dietaPrima=SCHEDA.dieta; window.__segniPrima=localStorage.getItem(dietaKey())');
     E('SCHEDA.dieta={fase:"cut", label:"Cut", tot:{kcal:2300, proteine:150, carboidrati:250, grassi:70, fibre:30}, righe:[{pasto:"Pranzo", alimento:"Riso", grammi:100, kcal:350}]}');
@@ -516,11 +516,11 @@ async function apri(opz = {}) {
     const k2 = E('kcGiorno("2026-11-20")');
     E('SEDUTE_PESI_FC[0].rpe=9');
     const k2b = E('kcGiorno("2026-11-20")');
-    ok(k2b && Math.abs((k2b.mov - k1.mov) - 388) <= 2, 'calorie: la stessa ora di pesi con fatica 9 vale 6 MET (Compendium 02050, «vigorous»): +388');
+    ok(k2b && Math.abs((k2b.mov - k1.mov) - 383) <= 2, 'calorie: la stessa ora di pesi con fatica 9 vale 6 MET (Compendium 02050, «vigorous»): +383 → +' + (k2b && (k2b.mov - k1.mov)));
     E('SEDUTE_PESI_FC=[]; SEDUTE_FC=[{data:"2026-11-20", ora:"12:00", durataSec:1800, fc:[], passo:5, tipo:"Bici", disc:"Bici", variante:"Strada"}]');
     const k3 = E('kcGiorno("2026-11-20")');
-    ok(k2 && Math.abs((k2.mov - k1.mov) - 178) <= 2 && k3 && Math.abs((k3.mov - k1.mov) - 236) <= 2,
-       'calorie: un\'ora di pesi vale 3,5 MET anche col battito alto (+178), mezz\'ora di bici senza battito 7 MET del Compendium (+236)');
+    ok(k2 && Math.abs((k2.mov - k1.mov) - 175) <= 2 && k3 && Math.abs((k3.mov - k1.mov) - 233) <= 2,
+       'calorie: un\'ora di pesi vale 3,5 MET anche col battito alto (+175), mezz\'ora di bici senza battito 7 MET del Compendium (+233) → +' + (k2 && (k2.mov - k1.mov)) + ', +' + (k3 && (k3.mov - k1.mov)));
     E('SEDUTE_FC=[]');
     /* la Salute: il riquadro delle calorie */
     await E('salApri()'); await attendi(80);
