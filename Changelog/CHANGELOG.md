@@ -4,6 +4,21 @@
 
 ---
 
+### 2026-12-06 — TMS v1.21.0 e TMS Scheda 1.21.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.20.0 (PC e telefono)
+**Descrizione**:
+- Novità: ogni personal ha il suo hub, sul suo account Cloudflare gratuito, creato e aggiornato dal TMS (Impostazioni › Telefono collegato › Crea il tuo hub; per un PC nuovo «Ho già un hub» col codice di recupero); il QR del kit porta anche l’hub e sul telefono si scrivono hub e codice; la web app per iPhone sta sul sito; kit di benvenuto per i clienti nuovi (installazione con QR, codice, informativa, consenso da firmare, domande, storia e obiettivi) e condizioni d’uso per i personal; Modifica parametri a gruppi, con il consenso privacy: foglio da firmare da scaricare e foglio firmato da caricare, nei backup.
+- Hub incorporato uguale anche se git riscrive worker.js con CRLF
+- Un hub per ogni personal, creato e aggiornato dal TMS (soluzione B)
+- Modifica parametri a gruppi, con il foglio del consenso privacy da scaricare e quello firmato da caricare
+- Kit di benvenuto per i clienti nuovi, condizioni d'uso per i personal e consenso privacy nel profilo
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-06)
+
+---
+
 ### 2026-12-06 — TMS v1.20.0 e TMS Scheda 1.20.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.19.0 (PC e telefono)
