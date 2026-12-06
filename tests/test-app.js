@@ -2792,6 +2792,16 @@ console.log('--- T10: avvisi e conferme in stile app, pannelli laterali ---');
   d.getElementById('dlg-ok').click(); await settle(10);
   ok(!aperto() && d.getElementById('sotto') !== null, 'avvisi: chiusi tutti, il riquadro sotto è ancora lì');
   w.eval('closeModal()');
+  /* nessuna finestra scorre di lato (Marco, 06/12/2026): se il contenuto è più largo, la finestra si allarga (jsdom non
+     impagina: le misure si fingono) e torna com'era alla finestra dopo */
+  { w.eval('modal("<h3>Larga</h3>"); document.getElementById("modal").style.maxWidth="430px"');
+    const m = d.getElementById('modal'), misura = (k, v) => Object.defineProperty(m, k, { configurable: true, get: () => v });
+    misura('clientWidth', 400); misura('scrollWidth', 470); m.getBoundingClientRect = () => ({ width: 430, left: 0, right: 430, top: 0, bottom: 300, height: 300 });
+    w.eval('modalAllarga()');
+    ok(m.style.maxWidth === '504px' && m.style.width === '96%' && m.dataset.allargata === '430px', 'finestre: un contenuto più largo allarga la finestra quanto basta (430 + 70 + 4), invece di farla scorrere di lato');
+    misura('scrollWidth', 400); w.eval('modal("<h3>Normale</h3>")');
+    ok(m.style.maxWidth === '430px' && m.style.width === '' && m.dataset.allargata === undefined, 'finestre: la finestra dopo riparte dalla sua larghezza');
+    delete m.clientWidth; delete m.scrollWidth; delete m.getBoundingClientRect; w.eval('closeModal()'); }
 
   /* un flusso vero: eliminare un Training Set chiede conferma con il riquadro dell'app */
   w.eval('showTab("allenamento"); creaTrainingSet("Di prova","__vuota__");');
@@ -4573,7 +4583,8 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
        'impostazioni: il codice del telefono sta fuori dal gruppo dei pulsanti (la riga va a capo invece di uscire dalla finestra)'); }
   /* kit di benvenuto del cliente (15e-kit.js, 06/12/2026) */
   { await w.eval('impostazioniModal()'); await settle(30);
-    ok(d.getElementById('imp-tel-kit'), 'impostazioni: accanto al codice del cliente c\'è «Kit di benvenuto»');
+    ok(d.getElementById('imp-tel-kit') && d.getElementById('imp-tel-kit').closest('.imp-codice-azioni') && d.getElementById('imp-tel-togli').closest('.imp-codice-azioni') && d.getElementById('imp-tel-copia').closest('.imp-codice'),
+       'impostazioni: sotto il codice del cliente «Kit di benvenuto», «Nuovo codice» e «Stacca» su una riga a parte (accanto al codice solo Copia e QR)');
     w.eval('localStorage.removeItem("tms-titolare")');
     await clic('imp-tel-kit', 60);
     const pag = () => [...d.querySelectorAll('#kit-anteprima .kit-pg')];
@@ -4736,6 +4747,22 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     ok(d.getElementById('imp-tel'), 'impostazioni: dal QR «Indietro» torna alle Impostazioni');
     w.eval('closeModal()'); }
 
+  /* indicatore del collegamento (6/12/2026): prima che il telefono si colleghi, il PC dice che manca il telefono e cosa fare */
+  { w.eval('_telVistiQuando=0'); await giroPC();
+    const c = JSON.parse(w.eval('JSON.stringify(telCollegamento())'));
+    await w.eval('impostazioniModal()'); await settle(30);
+    const fr = d.getElementById('imp-tel-frase');
+    ok(c.pc === 'on' && c.tel === 'err' && fr && /non si è ancora collegato/.test(fr.textContent) && /Inquadra il QR/.test(fr.textContent) &&
+       d.querySelector('#imp-tel-stato .tel-catena .conn.is-on') && d.querySelector('#imp-tel-stato .tel-catena .conn.is-err'),
+       'collegamento: il PC raggiunge l\'hub (verde), il telefono non si è ancora collegato (rosso) e la frase dice cosa fare sul telefono');
+    w.eval('closeModal()');
+    ok(w.eval('(function(){ var v=_telVisti; _telVisti=null; var c=telCollegamento({lid:"x"}); _telVisti=v; return c.tel; })()') === 'attesa',
+       'collegamento: con un hub più vecchio (senza «visto») e niente dal telefono, il PC non dà per staccato il telefono: aspetta');
+    ok(w.eval('(function(){ var e=_telErr; _telErr="rete"; var c=telCollegamento(), f=telCatenaFrase(); _telErr=e; return c.pc==="err" && /connessione a internet/.test(f.testo) && f.cls==="tel-avviso"; })()'),
+       'collegamento: se il PC non raggiunge l\'hub, tratto rosso e la frase dice di controllare la connessione');
+    ok(w.eval('(function(){ var p={lid:"x", ultimoTelefono:new Date(Date.now()-9*86400000).toISOString()}, c=telCollegamento(p), f=telCatenaFrase(p); return c.tel==="warn" && /non si fa sentire da 9 giorni/.test(f.testo); })()'),
+       'collegamento: un telefono che non si fa sentire da più di 7 giorni è giallo, e la frase dice da quanti giorni'); }
+
   /* il telefono del cliente */
   H.versioneApk = null;
   const fetchTel = async (u, i) => { if (String(u).startsWith(H.URL)) return H.fetch(u, i); if (!H.versioneApk) throw new Error('offline'); return { ok: true, json: async () => H.versioneApk }; };
@@ -4758,6 +4785,28 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   ok(H.file(LID, 'dal-telefono/scheda.json') && !/Squat/.test(H.file(LID, 'dal-telefono/scheda.json')), 'telefono: scrive la sua copia della scheda sull\'hub, cifrata');
   { const n0 = H.chiamate; await giroTel();
     ok(H.chiamate - n0 === 1, 'telefono: un giro senza novità è una chiamata sola all\'hub (stato e scheda insieme, il video no)'); }
+  /* indicatore del collegamento: col telefono collegato, verde da tutte e due le parti */
+  { w.eval('_telVistiQuando=0'); await giroPC();
+    const c = JSON.parse(w.eval('JSON.stringify(telCollegamento())'));
+    await w.eval('impostazioniModal()'); await settle(30);
+    const fr = d.getElementById('imp-tel-frase');
+    ok(c.pc === 'on' && c.tel === 'on' && c.daHub && Date.now() - c.ora < 120000 && fr && /collegati all'hub e fra loro/.test(fr.textContent) &&
+       d.querySelectorAll('#imp-tel-stato .tel-catena .conn.is-on').length === 3,
+       'collegamento: col telefono collegato PC — hub — telefono sono verdi e la frase dice «collegati all\'hub e fra loro» (l\'ultimo contatto lo sa l\'hub)');
+    w.eval('closeModal()');
+    sw.eval('COL.ioQuando=0'); await giroTel(); await settle(20);
+    const tc = JSON.parse(sw.eval('JSON.stringify(colCollegamento())')), ca = sd.getElementById('col-catena');
+    ok(tc.tel === 'on' && tc.pc === 'on' && sw.eval('COL.pcHub') === true && sw.eval('Date.now()-COL.pcVisto') < 120000 &&
+       /collegati all'hub e fra loro/.test(sd.getElementById('col-stato').textContent) && /ultimo contatto del PC/.test(sd.getElementById('col-stato').textContent) &&
+       ca && !ca.hidden && ca.querySelectorAll('.col-nodo.on').length === 3 && ca.querySelectorAll('.col-filo.on').length === 2 && /raggiunge/.test(ca.getAttribute('aria-label')),
+       'telefono: catena telefono — hub — PC tutta verde, «collegati all\'hub e fra loro» e l\'ultimo contatto del PC dall\'hub');
+    sw.eval('COL.pcVisto=Date.now()-8*86400000; colRender();');
+    ok(sw.eval('colCollegamento().pc') === 'warn' && /non si collega da 8 giorni/.test(sd.getElementById('col-stato').textContent) && sd.getElementById('col-stato').classList.contains('warn') &&
+       ca.querySelectorAll('.col-nodo.warn').length === 1 && /da controllare/.test(sd.getElementById('meta-col').textContent),
+       'telefono: se il PC del personal non si collega da più di 7 giorni il tratto è ocra, lo dice coi giorni e il menu dice «collegamento da controllare»');
+    const vecchio = JSON.parse(await sw.eval('(async function(){ var o=colHub; colHub=async function(m,p){ if(p==="/v1/io") return {ok:true, json:async function(){ return {ruolo:"cliente", lid:"x"}; }}; return o.apply(this, arguments); }; COL.ioQuando=0; try{ await colPcVisto({ora:Date.now()-20*86400000}); }finally{ colHub=o; } return JSON.stringify([COL.pcHub, colCollegamento().pc]); })()'));
+    ok(vecchio[0] === false && vecchio[1] === 'on', 'telefono: con un hub più vecchio (senza «visto») vale il file di stato del PC e non lo dà per sparito');
+    sw.eval('COL.ioQuando=0'); await giroTel(); }
   /* in palestra: 4 serie di squat */
   scrivi('s-0', '4'); await giroTel(); await giroPC();
   { const r = righePC(); ok(r[0].serie === 4 && r[0].note === 'fermo in basso' && r[0].rir === 2 && r[0].rest === '2:00' && r[1].peso === 60,
@@ -7860,11 +7909,14 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
     ok(J(sj.righe[0].altv) === J({ 'Panca con manubri': PMV }) && !('altv' in sj.righe[1]), 'scheda per il telefono: i nomi restano stringhe, i valori del coach a parte (altv), solo dove ci sono'); }
   /* l'hub del personal lo crea il TMS sull'account Cloudflare del personal (06/12/2026, 15f-hub.js). Qui un Cloudflare finto:
      risponde come l'API vera (success/result/errors) e il suo database è quello dell'hub finto (H.sql) */
-  { const K = 'k'.repeat(40), cf = { chiamate: [], sotto: '' };
+  { const K = 'k'.repeat(40), KD = 'd'.repeat(40), cf = { chiamate: [], sotto: '' };
     const risp = r => ({ stato: 200, json: { success: true, errors: [], result: r } }), no = (stato, code, message) => ({ stato, json: { success: false, errors: [{ code, message }], result: null } });
     w.tmsCloud = { chiama: async o => { cf.chiamate.push(o); const p = o.percorso, m = o.metodo || 'GET';
-      if (o.token !== K) return no(403, 10000, 'Authentication error');
+      if (o.token !== K && o.token !== KD) return p === '/user/tokens/verify' ? no(401, 1000, 'Invalid API Token') : no(403, 10000, 'Authentication error');
+      if (p === '/user/tokens/verify') return risp({ id: 'tok1', status: 'active' });
       if (p === '/accounts') return risp([{ id: 'acc1', name: 'Prova' }]);
+      if (p === '/accounts/acc1') return risp({ id: 'acc1', name: 'Prova' });
+      if (o.token === KD && /\/d1\//.test(p)) return no(403, 10000, 'Authentication error');
       if (p === '/accounts/acc1/workers/subdomain') { if (m === 'GET') return cf.sotto ? risp({ subdomain: cf.sotto }) : no(404, 10007, 'This account does not have a workers.dev subdomain');
         cf.sotto = o.json.subdomain; return risp({ subdomain: cf.sotto }); }
       if (p === '/accounts/acc1/d1/database?name=tms-hub') return risp(cf.db ? [{ name: 'tms-hub', uuid: cf.db }] : []);
@@ -7878,14 +7930,34 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
        E('hubNomeCorto("https://tms-hub.ugo-personal.workers.dev")') === 'ugo-personal' && E('hubNomeCorto("https://hub.palestra.it")') === 'hub.palestra.it' && E('hubNomePulito("  Ugò Pèrsonal!! ")') === 'ugo-personal',
        'hub del personal: il nome corto vale tms-hub.<nome>.workers.dev, l\'indirizzo intero vale com\'è; il nome proposto è in minuscolo, senza accenti né spazi');
     await E('impostazioniModal()'); await settle(30);
-    ok(d.getElementById('imp-hub-crea') && d.getElementById('imp-hub-chiave').type === 'password' && d.querySelector('#imp-tel [data-hub-url="https://dash.cloudflare.com/sign-up"]') &&
-       d.querySelector('#imp-tel [data-hub-url="https://dash.cloudflare.com/profile/api-tokens"]') && /Workers Scripts · Edit/.test(d.getElementById('imp-tel').textContent) && /D1 · Edit/.test(d.getElementById('imp-tel').textContent) &&
-       /Account Settings · Read/.test(d.getElementById('imp-tel').textContent) && d.getElementById('imp-hub-indirizzo'),
-       'app per PC: «Crea il tuo hub» in tre passi (account, chiave coi tre permessi, nome) e anche «Ho già un hub»');
+    { const u = new URL(d.getElementById('imp-hub-chiavi').getAttribute('data-hub-url')), tx = d.getElementById('imp-tel').textContent;
+      ok(d.getElementById('imp-hub-crea') && d.getElementById('imp-hub-chiave').type === 'password' && d.getElementById('imp-hub-controlla') && d.getElementById('imp-hub-esito') &&
+         d.querySelector('#imp-tel [data-hub-url="https://dash.cloudflare.com/sign-up"]') && d.getElementById('imp-hub-indirizzo') &&
+         u.origin + u.pathname === 'https://dash.cloudflare.com/profile/api-tokens' && u.searchParams.get('name') === 'TMS' && u.searchParams.get('accountId') === '*' && u.searchParams.get('zoneId') === 'all' &&
+         J(JSON.parse(u.searchParams.get('permissionGroupKeys'))) === J([{ key: 'workers_scripts', type: 'edit' }, { key: 'd1', type: 'edit' }, { key: 'account_settings', type: 'read' }]),
+         'app per PC: «Crea il tuo hub» in quattro passi; «Crea la chiave su Cloudflare» apre la pagina già compilata (nome TMS, Workers Scripts e D1 in modifica, Account Settings in lettura, tutti gli account)');
+      ok(d.querySelector('#imp-tel details.hub-mano [data-hub-url="https://dash.cloudflare.com/profile/api-tokens"]') && /Workers Scripts › Modifica/.test(tx) && /D1 › Modifica/.test(tx) && /Account Settings › Lettura/.test(tx) &&
+         /Continua al riepilogo/.test(tx) && /Crea token/.test(tx) && /Continue to summary/.test(tx),
+         'app per PC: se la pagina non è compilata, i passi a mano coi nomi di Cloudflare in italiano e in inglese'); }
     let err = ''; try { await E('hubCrea("corta", "x", condNuove())'); } catch (e) { err = String(e.message || e); }
     ok(/non sembra giusta/.test(err) && !cf.chiamate.length, 'crea l\'hub: una chiave che non ha la forma giusta non parte nemmeno');
     err = ''; try { await E('hubCrea("' + 'z'.repeat(40) + '", "x", condNuove())'); } catch (e) { err = String(e.message || e); }
-    ok(/non accetta la chiave/.test(err) && !E('telPersonal()') && !E('telStato().cf'), 'crea l\'hub: se Cloudflare rifiuta la chiave lo dice, non si attiva e non salva niente');
+    ok(/non riconosce questa chiave/.test(err) && !E('telPersonal()') && !E('telStato().cf'), 'crea l\'hub: se Cloudflare non riconosce la chiave lo dice, non si attiva e non salva niente');
+    { const ck = JSON.parse(await E('hubControllaChiave("' + KD + '").then(function(c){ return JSON.stringify(c); })'));
+      ok(ck.account === 'acc1' && J(ck.mancano) === J(['D1 · Edit']), 'chiave: il TMS prova i tre permessi uno per uno e trova quello che manca'); }
+    err = ''; try { await E('hubCrea("' + KD + '", "x", condNuove())'); } catch (e) { err = String(e.message || e); }
+    ok(/manca un permesso: «D1 · Edit»/.test(err) && /Crea la chiave su Cloudflare/.test(err) && !E('telStato().cf') && !cf.sotto, 'crea l\'hub: con un permesso in meno si ferma subito, dice quale e come rifare la chiave, e non tocca niente');
+    { const inp = d.getElementById('imp-hub-chiave'); inp.value = KD; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+      for (let k = 0; k < 40 && !/D1/.test(d.getElementById('imp-hub-esito').textContent); k++) await settle(50);
+      ok(/manca un permesso: «D1 · Edit»/.test(d.getElementById('imp-hub-esito').textContent) && d.getElementById('imp-hub-esito').classList.contains('tel-avviso'),
+         'Impostazioni: appena incollata, la chiave si controlla da sola e sotto c\'è scritto quale permesso manca');
+      let avv = ''; const alPrima = w.alert; w.alert = m => { avv = String(m); };   /* qui avviso() passa da window.alert */
+      d.getElementById('imp-hub-crea').click(); await settle(60); w.alert = alPrima;
+      ok(!d.getElementById('cond-ok') && /D1 · Edit/.test(avv), 'Impostazioni: con la chiave sbagliata «Crea l\'hub» non apre le condizioni, ripete cosa manca');
+      inp.value = K; d.getElementById('imp-hub-controlla').click();
+      for (let k = 0; k < 40 && !/va bene/.test(d.getElementById('imp-hub-esito').textContent); k++) await settle(50);
+      ok(/La chiave va bene: apre l'account «Prova» e ha i tre permessi/.test(d.getElementById('imp-hub-esito').textContent) && d.getElementById('imp-hub-esito').classList.contains('hub-ok'),
+         'Impostazioni: con «Controlla» la chiave giusta dice che va bene, con il nome dell\'account'); }
     d.getElementById('imp-hub-chiave').value = ' ' + K + ' '; d.getElementById('imp-hub-nome').value = 'Ugo Personal!';
     d.getElementById('imp-hub-crea').click(); await settle(60);
     ok(d.getElementById('cond-ok') && /tuo account Cloudflare/.test(M().textContent) && d.getElementById('cond-accetta').textContent.includes('creo l'), 'crea l\'hub: prima le condizioni d\'uso');
@@ -7920,7 +7992,7 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
     ok(/altro account Cloudflare/.test(err) && !cf.programma, 'aggiornamento: con la chiave di un altro account non ripubblica niente, e lo dice');
     cf.sotto = 'ugo-personal';
     await E('impostazioniModal()'); await settle(30);
-    ok(d.getElementById('imp-hub-aggiorna') && /tms-hub\.ugo-personal\.workers\.dev · versione 2/.test(d.getElementById('imp-hub-stato').textContent), 'Impostazioni: «Il tuo hub» con indirizzo e versione, e «Aggiorna l\'hub»');
+    ok(d.getElementById('imp-hub-aggiorna') && new RegExp('tms-hub\\.ugo-personal\\.workers\\.dev · versione ' + E('HUB_VERSIONE')).test(d.getElementById('imp-hub-stato').textContent), 'Impostazioni: «Il tuo hub» con indirizzo e versione, e «Aggiorna l\'hub»');
     E('closeModal()'); delete w.tmsCloud; }
   /* collegamento attraverso l'hub */
   await E('telCollega("ugo").then(function(){ return telGiro(); })');

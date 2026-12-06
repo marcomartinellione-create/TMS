@@ -1,6 +1,6 @@
 # Training Monitor System (TMS) — documentazione per assistenti AI
 
-_Versione app: 1.20.0 (2026-12-06). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
+_Versione app: 1.21.0 (2026-12-06). File generato dall'app (tab Guida) — la copia online vive nel repo: docs/guida-ai.md. Caricalo nella chat di un assistente AI per farti aiutare a usare il TMS._
 
 ## Istruzioni per te, assistente AI
 
@@ -982,12 +982,16 @@ scaricate dal PC e cancellate dall'hub subito dopo il salvataggio, quelle mai ri
 Dal 06/12/2026 OGNI PERSONAL HA IL SUO HUB, sul SUO account Cloudflare gratuito, creato e aggiornato dal TMS
 stesso.
 Sul PC, in Impostazioni › Telefono collegato, quando questo TMS non è ancora personal: (1) una volta sola «Crea il
-tuo hub», in tre passi, solo nell'app installata sul PC (nella versione nel browser c'è scritto che l'hub lo crea
-l'app del PC, e c'è solo «Ho già un hub»): 1) «Apri Cloudflare» e si crea un account gratuito; 2) «Apri la pagina
-delle chiavi» e si crea una chiave (API token): «Create Token» › «Custom token» › «Get started»; in Permissions tre
-righe: Account · Workers Scripts · Edit, Account · D1 · Edit, Account · Account Settings · Read; in Account
-Resources: Include › il proprio account; «Continue to summary» › «Create Token» e si copia la chiave; 3) si incolla
-la chiave, si sceglie il nome dell'hub (diventa l'indirizzo tms-hub.<nome>.workers.dev; se l'account Cloudflare ha
+tuo hub», in quattro passi, solo nell'app installata sul PC (nella versione nel browser c'è scritto che l'hub lo crea
+l'app del PC, e c'è solo «Ho già un hub»): 1) si crea l'account Cloudflare gratuito; 2) «Crea la chiave su Cloudflare» apre la pagina delle chiavi
+di Cloudflare GIÀ COMPILATA (nome «TMS» e i tre permessi: Workers Scripts · Modifica/Edit, D1 · Modifica/Edit,
+Account Settings · Lettura/Read; tutti gli account): non si cambia niente, si preme «Continua al riepilogo» ›
+«Crea token» («Continue to summary» › «Create Token») e si copia la chiave; se la pagina non è compilata, la
+sezione chiudibile «La pagina di Cloudflare non è compilata?» spiega come farla a mano («Crea token» › «Inizia da
+zero», i tre permessi di tipo Account, il proprio account fra le risorse); 3) si incolla la chiave: il TMS la
+controlla subito (e col pulsante «Controlla») e dice se va bene («apre l'account … e ha i tre permessi») o cosa non
+va (chiave che Cloudflare non riconosce, disattivata o scaduta, account mancante, quale permesso manca); finché
+non va bene l'hub non si crea; 4) si sceglie il nome dell'hub (diventa l'indirizzo tms-hub.<nome>.workers.dev; se l'account Cloudflare ha
 già un sottodominio …workers.dev, si usa quello), si preme «Crea l'hub» e si leggono e accettano le condizioni
 d'uso. Il TMS crea da solo indirizzo, database (in Europa: giurisdizione EU, o Europa occidentale), tabelle,
 programma dell'hub e pulizia notturna, aspetta che l'hub risponda, si attiva (scrive un invito nel proprio
@@ -1046,8 +1050,16 @@ profili non aperti e salva pesate, foto, giorni della dieta e sedute della fasci
 alimentazione.json, foto/), senza aprirli: i valori dello Storico misure scritti a mano restano, un file
 illeggibile non si riscrive, e se nel frattempo si cambia profilo non si conferma niente (i file restano
 sull'hub e arrivano al giro dopo). La scheda di un cliente non aperto si unisce quando si apre il suo
-profilo. In Impostazioni › Telefono collegato c'è la panoramica dei clienti collegati (ultimo dal
-telefono, cosa è arrivato, «Apri»). Tutto quello che passa dall'hub è CIFRATO con AES-GCM, con
+profilo. In Impostazioni › Telefono collegato c'è la panoramica dei clienti collegati (un pallino per il
+telefono di ognuno, ultimo dal telefono, cosa è arrivato, «Apri»).
+INDICATORE DEL COLLEGAMENTO: PC e telefono funzionano solo se tutti e due raggiungono l'hub. In Impostazioni ›
+Telefono collegato e nella riga in cima ai Pesi c'è la catena «PC — hub — telefono»: verde quando si sentono,
+giallo se il telefono non si fa sentire da più di 7 giorni, rosso quando il PC non raggiunge l'hub o il telefono
+non si è ancora collegato; sotto, una frase dice cosa vuol dire e cosa fare. Sul telefono, Impostazioni › TMS sul
+PC, la stessa catena «telefono — hub — PC» (ocra se il PC del personal non si collega da più di 7 giorni) e il
+menu dice «collegamento da controllare» quando un tratto non va. L'ultimo contatto lo registra l'hub dalla sua
+versione 3 (tabella visti: solo l'ora, al massimo una scrittura ogni 5 minuti; il PC lo legge da GET /v1/legami, il
+telefono da GET /v1/io); con un hub più vecchio vale l'ultimo file arrivato. Tutto quello che passa dall'hub è CIFRATO con AES-GCM, con
 la chiave ricavata (HKDF-SHA256) dal codice di quel singolo cliente; dallo stesso codice nascono
 anche l'id del collegamento e il gettone d'accesso all'hub, che ne tiene solo l'impronta. L'hub
 vede solo file illeggibili, non vede mai codici né chiavi, e non ci sono nomi in chiaro; un file
@@ -1691,7 +1703,7 @@ la Bilancia, le Foto o l'Alimentazione.
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 
   Modifica parametri.
 - «Cambiare la fase alimentare (Bulk/Mant/Cut)» → Alimentazione → bottoni in cima al tab.
-- «Avere la scheda sul telefono» → Impostazioni › Telefono collegato («Crea il tuo hub» in tre passi, poi
+- «Avere la scheda sul telefono» → Impostazioni › Telefono collegato («Crea il tuo hub» in quattro passi, poi
   «Collega un telefono» sul profilo del cliente) e, sul telefono, Impostazioni › TMS sul PC dove si scrivono hub e codice (o si inquadra il QR). Da lì la
   scheda è la stessa sui due e quello che si scrive in palestra arriva da solo nei Pesi.
 - «Dare l'app a un cliente nuovo / informativa e consenso privacy» → Impostazioni › Telefono collegato, «Kit di

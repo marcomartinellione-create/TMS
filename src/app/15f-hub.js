@@ -17,10 +17,18 @@
 const HUB_NOME='tms-hub', HUB_CRON='17 3 * * *', HUB_COMPAT='2025-09-01';
 const HUB_CF_ISCRIZIONE='https://dash.cloudflare.com/sign-up';
 const HUB_CF_CHIAVI='https://dash.cloudflare.com/profile/api-tokens';
+/* la pagina della chiave già compilata da Cloudflare (modello per indirizzo, 06/12/2026: nome «TMS», i tre permessi, tutti
+   gli account; developers.cloudflare.com/fundamentals/api/how-to/account-owned-token-template): il personal preme solo
+   «Continua al riepilogo» e «Crea token». Un permesso che Cloudflare non riconoscesse più lo toglierebbe in silenzio: per
+   questo il TMS controlla la chiave appena incollata (hubControllaChiave) e dice quale permesso manca. */
+const HUB_CF_PERMESSI=[{key:'workers_scripts', type:'edit'}, {key:'d1', type:'edit'}, {key:'account_settings', type:'read'}];
+const HUB_CF_CHIAVE_NUOVA=HUB_CF_CHIAVI+'?permissionGroupKeys='+encodeURIComponent(JSON.stringify(HUB_CF_PERMESSI))+'&accountId=%2A&zoneId=all&name=TMS';
+const HUB_CF_P={workers:'Workers Scripts · Edit', d1:'D1 · Edit', account:'Account Settings · Read'};
 const HUB_PASSI=['Controllo la chiave', 'Indirizzo dell\'hub', 'Database', 'Tabelle', 'Programma dell\'hub e pulizia notturna', 'Aspetto che l\'hub risponda', 'Attivazione'];
 let _hubSalute=null;          /* {versione, quando}: l'ultima risposta dell'hub del personal */
 let _hubAggiornaIn=false, _hubErr='';
 let _hubScritto={chiave:'', nome:'', indirizzo:'', codice:''};   /* quello che si è scritto, se si torna alle Impostazioni */
+let _hubEsito=null;           /* {chiave, ok, testo}: l'ultimo controllo della chiave incollata */
 
 /* ── indirizzi ── */
 /* da quello che si scrive (nome corto, host o indirizzo intero) → «https://host»; '' se vuoto; null se non va bene.
@@ -74,10 +82,38 @@ async function hubCf(token, metodo, percorso, opz){
     : t('Cloudflare ha risposto con un errore')+' ('+(r? r.stato : '?')+(er.code? ' '+er.code : '')+(er.message? ': '+er.message : '')+')');
   e.stato=r? r.stato : 0; e.cf=er.code||0; throw e;
 }
-async function hubAccount(token){
-  const l=await hubCf(token, 'GET', '/accounts');
-  if(!Array.isArray(l) || !l.length || !l[0].id) throw new Error(t('La chiave non apre nessun account: crea la chiave scegliendo il tuo account in «Account Resources».'));
-  return String(l[0].id);   /* chi si iscrive ne ha uno solo */
+/* la chiave va bene? Valida e attiva, apre un account (chi si iscrive ne ha uno solo: il primo), ha i tre permessi.
+   Ogni permesso si prova con una lettura che chiede proprio quello. → {token, account, nome, mancano:[…], senzaAccount} */
+async function hubControllaChiave(chiave){
+  const token=hubChiavePulita(chiave), mancano=[];
+  let v;
+  try{ v=await hubCf(token, 'GET', '/user/tokens/verify'); }
+  catch(e){ if(e.stato===400 || hubNegata(e)) throw new Error(t('Cloudflare non riconosce questa chiave: copiala intera, oppure creane una nuova (passo 2).')); throw e; }
+  if(v && v.status && v.status!=='active') throw new Error(t('Questa chiave di Cloudflare è disattivata o scaduta: creane una nuova (passo 2).'));
+  let l=null;
+  try{ l=await hubCf(token, 'GET', '/accounts'); }catch(e){ if(!hubNegata(e)) throw e; }
+  if(!Array.isArray(l) || !l.length || !l[0].id) return {token:token, account:'', nome:'', mancano:[HUB_CF_P.account], senzaAccount:true};
+  const acc=String(l[0].id);
+  const prova=async(percorso, p)=>{ try{ await hubCf(token, 'GET', percorso); }catch(e){ if(hubNegata(e)) mancano.push(p); else if(e.stato!==404) throw e; } };
+  await prova('/accounts/'+acc, HUB_CF_P.account);
+  await prova('/accounts/'+acc+'/workers/subdomain', HUB_CF_P.workers);   /* 404: niente indirizzo …workers.dev ancora, va bene */
+  await prova('/accounts/'+acc+'/d1/database?name='+HUB_NOME, HUB_CF_P.d1);
+  return {token:token, account:acc, nome:String(l[0].name||''), mancano:mancano};
+}
+function hubTestoMancano(ck){
+  const rifai=t('Creane una nuova col pulsante «Crea la chiave su Cloudflare»: la pagina è già compilata, tu premi solo «Continua al riepilogo» e «Crea token».');
+  if(ck.senzaAccount) return t('La chiave non apre il tuo account Cloudflare.')+' '+rifai;
+  return (ck.mancano.length===1? t('Alla chiave manca un permesso:') : t('Alla chiave mancano dei permessi:'))+' '+ck.mancano.map(p=>'«'+p+'»').join(', ')+'. '+rifai;
+}
+/* un rifiuto di Cloudflare a metà strada: dice quale permesso serviva */
+function hubSenza(e, p){ if(hubNegata(e)) throw new Error(hubTestoMancano({mancano:[p]})); throw e; }
+/* il controllo per le Impostazioni: {chiave, ok, testo} */
+async function hubEsitoChiave(chiave){
+  const k=String(chiave||'').replace(/\s+/g,'');
+  try{ const ck=await hubControllaChiave(k);
+    return ck.mancano.length? {chiave:k, ok:false, testo:hubTestoMancano(ck)}
+      : {chiave:k, ok:true, testo:'✓ '+t('La chiave va bene: apre l\'account')+(ck.nome? ' «'+ck.nome+'»' : '')+' '+t('e ha i tre permessi.')}; }
+  catch(e){ return {chiave:k, ok:false, testo:String((e&&e.message)||e)}; }
 }
 /* il sottodominio …workers.dev dell'account: '' se non c'è ancora */
 async function hubSottodominio(token, acc){
@@ -129,13 +165,14 @@ async function hubCrea(chiave, nome, condizioni, passo, attesaMs){
   passo=passo||(()=>{});
   if(telPersonal()) return hubDelPersonal();
   const st=telStato(), token=hubChiavePulita(chiave || (st.cf && st.cf.token));
-  passo(0); const acc=await hubAccount(token);
-  passo(1); const sub=(await hubSottodominio(token, acc)) || (await hubCreaSottodominio(token, acc, nome));
+  passo(0); const ck=await hubControllaChiave(token); if(ck.mancano.length) throw new Error(hubTestoMancano(ck));
+  const acc=ck.account;
+  passo(1); let sub; try{ sub=(await hubSottodominio(token, acc)) || (await hubCreaSottodominio(token, acc, nome)); }catch(e){ hubSenza(e, HUB_CF_P.workers); }
   const url='https://'+HUB_NOME+'.'+sub+'.workers.dev';
-  passo(2); const db=await hubDatabase(token, acc, true);
+  passo(2); let db; try{ db=await hubDatabase(token, acc, true); }catch(e){ hubSenza(e, HUB_CF_P.d1); }
   st.cf={token:token, account:acc, db:db, sub:sub}; st.hubNuovo=url; telSalva();
-  passo(3); await hubTabelle(token, acc, db);
-  passo(4); await hubProgramma(token, acc, db);
+  passo(3); try{ await hubTabelle(token, acc, db); }catch(e){ hubSenza(e, HUB_CF_P.d1); }
+  passo(4); try{ await hubProgramma(token, acc, db); }catch(e){ hubSenza(e, HUB_CF_P.workers); }
   passo(5); const v=await hubAspetta(url, attesaMs==null? 120000 : attesaMs);
   if(!v) throw new Error(t('L\'hub è creato ma non risponde ancora: la prima volta Cloudflare può metterci qualche minuto. Riprova «Crea l\'hub» fra poco: riprende da qui.'));
   passo(6); await telAttiva(await hubInvito(token, acc, db), condizioni, url);
@@ -147,13 +184,15 @@ async function hubCrea(chiave, nome, condizioni, passo, attesaMs){
 async function hubAggiorna(chiave){
   const pe=telPersonal(); if(!pe) throw new Error(t('questo TMS non è ancora attivo come personal'));
   const st=telStato(), cf=st.cf||{}, token=hubChiavePulita(chiave || cf.token);
-  const acc=(cf.account && cf.token===token)? cf.account : await hubAccount(token);
-  const url=hubDelPersonal(), sub=await hubSottodominio(token, acc);
+  let acc=cf.account;
+  if(!acc || cf.token!==token){ const ck=await hubControllaChiave(token); if(ck.mancano.length) throw new Error(hubTestoMancano(ck)); acc=ck.account; }
+  const url=hubDelPersonal();
+  let sub; try{ sub=await hubSottodominio(token, acc); }catch(e){ hubSenza(e, HUB_CF_P.workers); }
   if(/\.workers\.dev$/.test(url) && hubNomeCorto(url)!==sub)
     throw new Error(t('Questa chiave è di un altro account Cloudflare: l\'hub di questo TMS è')+' '+url.replace(/^https:\/\//,''));
-  const db=(cf.db && cf.account===acc)? cf.db : await hubDatabase(token, acc, false);
-  await hubTabelle(token, acc, db);
-  await hubProgramma(token, acc, db);
+  let db; try{ db=(cf.db && cf.account===acc)? cf.db : await hubDatabase(token, acc, false); }catch(e){ hubSenza(e, HUB_CF_P.d1); }
+  try{ await hubTabelle(token, acc, db); }catch(e){ hubSenza(e, HUB_CF_P.d1); }
+  try{ await hubProgramma(token, acc, db); }catch(e){ hubSenza(e, HUB_CF_P.workers); }
   st.cf={token:token, account:acc, db:db, sub:sub}; telSalva();
   const v=await hubAspetta(url, 60000);
   _hubSalute={versione:v, quando:Date.now()}; _hubErr='';
@@ -191,17 +230,28 @@ function hubSezioneNuovo(intro){
   const S=_hubScritto, cf=telStato().cf, pc=hubPuoCreare(), a=(u,id,txt)=>`<button class="btn btn--sm" id="${id}" data-hub-url="${esc(u)}">${txt}</button>`;
   const ripresa=cf && cf.token && telStato().hubNuovo
     ? `<div class="lat-nota tel-avviso">${t('La creazione si era fermata a metà')} (${esc(String(telStato().hubNuovo).replace(/^https:\/\//,''))}): ${t('«Crea l\'hub» riprende da lì, anche senza riscrivere la chiave.')}</div>` : '';
+  const es=_hubEsito && _hubEsito.chiave===String(S.chiave||'').replace(/\s+/g,'')? _hubEsito : null;
   const crea=pc? `
-      <div class="lat-nota" style="margin:0 0 10px">${t('Per collegare i telefoni dei tuoi clienti ti serve il tuo hub: un piccolo programma gratuito sul tuo account Cloudflare, da dove passano (cifrati) i dati dei tuoi clienti. Lo crea e lo aggiorna il TMS, in tre passi.')}</div>
-      <div class="imp-riga"><span>1 · ${t('Un account Cloudflare (gratuito)')}</span>${a(HUB_CF_ISCRIZIONE,'imp-hub-iscrizione',t('Apri Cloudflare'))}</div>
-      <div class="imp-riga"><span>2 · ${t('Una chiave per il TMS')}</span>${a(HUB_CF_CHIAVI,'imp-hub-chiavi',t('Apri la pagina delle chiavi'))}</div>
+      <div class="lat-nota" style="margin:0 0 10px">${t('Per collegare i telefoni dei tuoi clienti ti serve il tuo hub: un piccolo programma gratuito sul tuo account Cloudflare, da dove passano (cifrati) i dati dei tuoi clienti. Lo crea e lo aggiorna il TMS: tu fai questi quattro passi, una volta sola.')}</div>
+      <div class="imp-riga"><span>1 · ${t('Crea il tuo account Cloudflare (gratuito)')}</span>${a(HUB_CF_ISCRIZIONE,'imp-hub-iscrizione',t('Apri Cloudflare'))}</div>
+      <div class="lat-nota hub-nota">${t('Iscriviti con la tua email e conferma il messaggio che Cloudflare ti manda. Se hai già un account, passa al 2.')}</div>
+      <div class="imp-riga"><span>2 · ${t('Crea la chiave per il TMS')}</span>${a(HUB_CF_CHIAVE_NUOVA,'imp-hub-chiavi',t('Crea la chiave su Cloudflare'))}</div>
       <ol class="lat-nota hub-passi">
-        <li>${t('«Create Token» › «Custom token» › «Get started»; come nome, per esempio, TMS.')}</li>
-        <li>${t('«Permissions», tre righe:')} <b>Account · Workers Scripts · Edit</b>, <b>Account · D1 · Edit</b>, <b>Account · Account Settings · Read</b>.</li>
-        <li>${t('«Account Resources»: Include › il tuo account. Poi «Continue to summary» › «Create Token» e copia la chiave.')}</li>
+        <li>${t('Si apre Cloudflare con la chiave già compilata: nome «TMS» e i tre permessi. Se ti chiede di entrare, entra e premi di nuovo il pulsante.')}</li>
+        <li>${t('Non cambiare niente: scorri in fondo alla pagina e premi «Continua al riepilogo», poi «Crea token».')} <span class="muted">${t('(in inglese: «Continue to summary» › «Create Token»)')}</span></li>
+        <li>${t('Copia la chiave che compare (accanto c\'è il pulsante per copiarla): Cloudflare la mostra una volta sola.')}</li>
       </ol>
-      <div class="imp-riga"><span>3 · ${t('Incolla la chiave')}</span><span class="gruppo"><input type="password" id="imp-hub-chiave" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="${cf && cf.token? esc(t('già salvata')) : ''}" value="${esc(S.chiave)}"></span></div>
-      <div class="imp-riga"><span>${t('Nome del tuo hub')}</span><span class="gruppo"><input type="text" id="imp-hub-nome" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="${esc(t('per esempio nome-cognome'))}" value="${esc(S.nome||hubNomeProposto())}"><button class="btn btn--sm btn--ember" id="imp-hub-crea">${t('Crea l\'hub')}</button></span></div>
+      <details class="anag-tit hub-gia hub-mano"><summary>${t('La pagina di Cloudflare non è compilata?')}</summary>
+        <div class="imp-riga"><span>${t('Pagina delle chiavi di Cloudflare')}</span>${a(HUB_CF_CHIAVI,'imp-hub-chiavi-mano',t('Apri la pagina delle chiavi'))}</div>
+        <ol class="lat-nota hub-passi">
+          <li>${t('Premi «Crea token», poi «Inizia da zero».')} <span class="muted">${t('(in inglese: «Create Token» › «Custom token»)')}</span></li>
+          <li>${t('Come nome scrivi TMS e aggiungi tre permessi, tutti di tipo «Account»:')} <b>Workers Scripts › ${t('Modifica')}</b>, <b>D1 › ${t('Modifica')}</b>, <b>Account Settings › ${t('Lettura')}</b>. <span class="muted">${t('(in inglese: Edit, Edit, Read)')}</span></li>
+          <li>${t('Fra le risorse scegli il tuo account (o tutti gli account), poi «Continua al riepilogo» › «Crea token» e copia la chiave.')}</li>
+        </ol>
+      </details>
+      <div class="imp-riga"><span>3 · ${t('Incolla qui la chiave')}</span><span class="gruppo"><input type="password" id="imp-hub-chiave" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="${cf && cf.token? esc(t('già salvata')) : ''}" value="${esc(S.chiave)}"><button class="btn btn--sm" id="imp-hub-controlla">${t('Controlla')}</button></span></div>
+      <div class="lat-nota${es? (es.ok? ' hub-ok' : ' tel-avviso') : ''}" id="imp-hub-esito">${es? esc(es.testo) : esc(t('Appena la incolli, il TMS controlla che vada bene e ti dice se manca qualcosa.'))}</div>
+      <div class="imp-riga"><span>4 · ${t('Scegli il nome del tuo hub')}</span><span class="gruppo"><input type="text" id="imp-hub-nome" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="${esc(t('per esempio nome-cognome'))}" value="${esc(S.nome||hubNomeProposto())}"><button class="btn btn--sm btn--ember" id="imp-hub-crea">${t('Crea l\'hub')}</button></span></div>
       <div class="lat-nota">${t('Il nome entra nell\'indirizzo dell\'hub (tms-hub.nome.workers.dev) e i tuoi clienti lo scrivono sul telefono: corto e riconoscibile. Se il tuo account Cloudflare ha già un indirizzo …workers.dev, si usa quello. Prima di creare leggi e accetti le condizioni d\'uso: per i dati dei tuoi clienti il titolare sei tu.')}</div>${ripresa}`
     : `<div class="lat-nota" style="margin:0 0 10px">${t('Per collegare i telefoni dei tuoi clienti ti serve il tuo hub, sul tuo account Cloudflare: lo crea l\'app per PC (il TMS installato). Qui puoi collegarti a un hub che hai già.')}</div>`;
   return `<div class="imp-sez" id="imp-tel">
@@ -218,9 +268,23 @@ function hubAggancia(riapri){
   const val=id=>{ const el=document.getElementById(id); return el? el.value : ''; };
   const ricorda=()=>{ _hubScritto={chiave:val('imp-hub-chiave'), nome:val('imp-hub-nome'), indirizzo:val('imp-hub-indirizzo'), codice:val('imp-hub-codice')}; };
   document.querySelectorAll('#imp-tel [data-hub-url]').forEach(b=>{ b.onclick=()=>{ try{ window.open(b.getAttribute('data-hub-url'), '_blank'); }catch(e){} }; });
+  /* la chiave si controlla appena incollata (o con «Controlla») */
+  { const inp=document.getElementById('imp-hub-chiave'), out=document.getElementById('imp-hub-esito'), bc=document.getElementById('imp-hub-controlla');
+    if(inp && out){
+      let tmo=0;
+      const controlla=async()=>{ const k=inp.value.replace(/\s+/g,'');
+        if(!k){ out.className='lat-nota tel-avviso'; out.textContent=t('Prima incolla la chiave che ti ha dato Cloudflare.'); return; }
+        out.className='lat-nota'; out.textContent=t('Controllo la chiave…');
+        const es=await hubEsitoChiave(k);
+        if(inp.value.replace(/\s+/g,'')!==k) return;   /* intanto è cambiata */
+        _hubEsito=es; out.className='lat-nota'+(es.ok? ' hub-ok' : ' tel-avviso'); out.textContent=es.testo; };
+      inp.addEventListener('input', ()=>{ clearTimeout(tmo); _hubEsito=null; if(/^[\w-]{20,200}$/.test(inp.value.replace(/\s+/g,''))) tmo=setTimeout(controlla, 500); });
+      if(bc) bc.onclick=()=>{ clearTimeout(tmo); controlla(); };
+    } }
   { const b=document.getElementById('imp-hub-crea'); if(b) b.onclick=()=>{ ricorda();
       const S=_hubScritto, cf=telStato().cf;
       try{ hubChiavePulita(S.chiave || (cf && cf.token)); }catch(e){ avviso(e.message); return; }
+      if(_hubEsito && !_hubEsito.ok && _hubEsito.chiave===String(S.chiave||'').replace(/\s+/g,'')){ avviso(_hubEsito.testo); return; }
       condModal({bottone:t('Accetto e creo l\'hub'), indietro:riapri, accetta:async c=>{
         hubAvanzamento(-1);
         await hubCrea(S.chiave, S.nome, c, hubAvanzamento);
@@ -246,10 +310,16 @@ function hubAggancia(riapri){
 /* la chiave di Cloudflare per aggiornare un hub (chi l'ha creato a mano, o su un PC nuovo) */
 function hubChiaveModal(indietro, poi){
   modal(`${croceModal()}<h3>${t('Aggiorna l\'hub')}</h3>
-    <p class="muted" style="font-size:13px">${t('Per ripubblicare il tuo hub il TMS ha bisogno di una chiave di Cloudflare del tuo account, coi tre permessi:')} <b>Account · Workers Scripts · Edit</b>, <b>Account · D1 · Edit</b>, <b>Account · Account Settings · Read</b>. ${t('I dati dei clienti restano dove sono.')}</p>
-    <div class="imp-riga"><span>${t('Chiave')}</span><span class="gruppo"><input type="password" id="hub-chiave-nuova" class="imp-tel-campo" autocomplete="off" spellcheck="false"><button class="btn btn--sm" data-hub-url="${esc(HUB_CF_CHIAVI)}" id="hub-chiave-pagina">${t('Apri la pagina delle chiavi')}</button></span></div>
+    <p class="muted" style="font-size:13px">${t('Per ripubblicare il tuo hub il TMS ha bisogno di una chiave di Cloudflare del tuo account. I dati dei clienti restano dove sono.')}</p>
+    <ol class="lat-nota hub-passi">
+      <li>${t('Premi «Crea la chiave su Cloudflare»: si apre la pagina già compilata, col nome «TMS» e i tre permessi.')}</li>
+      <li>${t('Non cambiare niente: scorri in fondo, premi «Continua al riepilogo», poi «Crea token», e copia la chiave.')}</li>
+      <li>${t('Incollala qui sotto e premi «Aggiorna l\'hub».')}</li>
+    </ol>
+    <div class="imp-riga"><span>${t('Chiave')}</span><button class="btn btn--sm" id="hub-chiave-pagina">${t('Crea la chiave su Cloudflare')}</button></div>
+    <div class="imp-riga"><span></span><span class="gruppo"><input type="password" id="hub-chiave-nuova" class="imp-tel-campo" autocomplete="off" spellcheck="false" placeholder="${esc(t('incolla qui la chiave'))}"></span></div>
     <div class="modal__actions"><button class="btn" id="hub-chiave-indietro">${ico('indietro','p')}${t('Torna alle Impostazioni')}</button><button class="btn btn--ember" id="hub-chiave-ok">${t('Aggiorna l\'hub')}</button></div>`);
-  document.getElementById('hub-chiave-pagina').onclick=()=>{ try{ window.open(HUB_CF_CHIAVI, '_blank'); }catch(e){} };
+  document.getElementById('hub-chiave-pagina').onclick=()=>{ try{ window.open(HUB_CF_CHIAVE_NUOVA, '_blank'); }catch(e){} };
   document.getElementById('hub-chiave-indietro').onclick=()=>indietro();
   document.getElementById('hub-chiave-ok').onclick=()=>{ const k=document.getElementById('hub-chiave-nuova').value;
     try{ hubChiavePulita(k); }catch(e){ avviso(e.message); return; } poi(k); };

@@ -33,3 +33,11 @@ CREATE TABLE IF NOT EXISTS file (
   PRIMARY KEY (lid, percorso, parte)
 );
 CREATE INDEX IF NOT EXISTS file_ora ON file (ora);
+
+-- l'ultimo contatto di ogni app con l'hub (06/12/2026, indicatore del collegamento): chi = 'p:'+pid (il PC del
+-- personal) o 'l:'+lid (il telefono di quel legame); ora = quando l'hub l'ha sentito l'ultima volta (si riscrive al
+-- massimo ogni 5 minuti). Un dato misurato dall'hub, non un calcolo.
+CREATE TABLE IF NOT EXISTS visti (
+  chi  TEXT PRIMARY KEY,
+  ora  INTEGER NOT NULL
+);

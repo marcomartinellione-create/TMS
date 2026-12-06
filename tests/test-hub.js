@@ -65,6 +65,24 @@ const gettone = n => 'g' + String(n).padEnd(42, 'x');
   { const r = await chiama('GET', '/v1/io', { tok: C1 }); ok(r.j.ruolo === 'cliente' && r.j.lid === LID1, 'io: il cliente si riconosce col suo legame'); }
   ok((await chiama('GET', '/v1/legami', { tok: C1 })).stato === 403, 'legami: il cliente non li elenca');
 
+  console.log('--- H3b: ultimo contatto (visti, v3) ---');
+  { const { VISTO_OGNI } = await import(pathToFileURL(path.join(__dirname, '..', 'hub', 'worker.js')).href);
+    const v = chi => { const r = sql.prepare('SELECT ora FROM visti WHERE chi = ?').get(chi); return r ? r.ora : null; };
+    const io = await chiama('GET', '/v1/io', { tok: C1 });
+    ok(typeof io.j.pc_visto === 'number' && io.j.pc_visto === v('p:' + PID1) && v('l:' + LID1) > 0, 'visti: l\'hub segna quando sente il PC e il telefono; il telefono sa quando ha sentito il PC del suo personal');
+    const l = await chiama('GET', '/v1/legami', { tok: P1 });
+    ok(l.j.legami[0].visto === v('l:' + LID1) && (await chiama('GET', '/v1/legami', { tok: P2 })).j.legami[0].visto === null, 'visti: il personal vede quando l\'hub ha sentito il telefono di ogni suo cliente (null: mai)');
+    sql.prepare('UPDATE visti SET ora = ? WHERE chi = ?').run(1000, 'l:' + LID1);
+    await chiama('GET', '/v1/io', { tok: C1 });
+    const dopo = v('l:' + LID1);
+    ok(dopo > 1000, 'visti: un contatto dopo tanto tempo riscrive l\'ora');
+    await chiama('GET', '/v1/io', { tok: C1 });
+    ok(v('l:' + LID1) === dopo && VISTO_OGNI === 300000, 'visti: si riscrive al massimo ogni 5 minuti (poche scritture col telefono aperto)');
+    sql.exec('DROP TABLE visti');
+    const senza = await chiama('GET', '/v1/io', { tok: C1 }), ls = await chiama('GET', '/v1/legami', { tok: P1 });
+    ok(senza.stato === 200 && senza.j.pc_visto === null && ls.stato === 200 && ls.j.legami[0].visto === null, 'visti: senza la tabella (hub a metà aggiornamento) tutto il resto funziona');
+    sql.exec('CREATE TABLE IF NOT EXISTS visti (chi TEXT PRIMARY KEY, ora INTEGER NOT NULL)'); }
+
   console.log('--- H4: file ---');
   const F = (lid, p) => '/v1/f/' + lid + (p ? '/' + p : '');
   ok((await chiama('PUT', F(LID1, 'dal-pc/scheda.json'), { tok: P1, testo: '{"cifrato":1}' })).stato === 200, 'personal: scrive in dal-pc');
@@ -111,12 +129,24 @@ const gettone = n => 'g' + String(n).padEnd(42, 'x');
     await pulizia(env.DB, adesso);
     ok(sql.prepare("SELECT COUNT(*) AS n FROM file WHERE percorso = 'dal-telefono/eventi/foto-1.json'").get().n === 0 &&
        sql.prepare("SELECT COUNT(*) AS n FROM file WHERE percorso = 'dal-pc/stato.json'").get().n === 1,
-       'pulizia: la foto mai ritirata dopo 30 giorni sparisce; i file di scambio restano'); }
+       'pulizia: la foto mai ritirata dopo 30 giorni sparisce; i file di scambio restano');
+    sql.prepare('INSERT OR REPLACE INTO visti (chi, ora) VALUES (?, ?)').run('l:dddddddddddddd99', 5);
+    sql.prepare('INSERT OR REPLACE INTO visti (chi, ora) VALUES (?, ?)').run('p:eeeeeeeeeeeeee99', 5);
+    await pulizia(env.DB, adesso);
+    ok(!sql.prepare("SELECT 1 FROM visti WHERE chi IN ('l:dddddddddddddd99', 'p:eeeeeeeeeeeeee99')").get() && sql.prepare('SELECT 1 FROM visti WHERE chi = ?').get('l:' + LID1),
+       'pulizia: i «visti» di legami e personal che non ci sono più spariscono, gli altri restano'); }
+  /* codice nuovo per lo stesso legame: il telefono di prima non entra più e il suo «visto» si toglie */
+  { const C1b = gettone('c1b');
+    ok(sql.prepare('SELECT 1 FROM visti WHERE chi = ?').get('l:' + LID2), 'visti: c\'è il contatto del telefono del secondo legame (prima del codice nuovo)');
+    await chiama('GET', '/v1/io', { tok: C2 });
+    ok((await chiama('PUT', '/v1/legami/' + LID2, { tok: P2, corpo: { th: await impronta(C1b), etichetta: 'ALTRA' } })).stato === 200 && !sql.prepare('SELECT 1 FROM visti WHERE chi = ?').get('l:' + LID2),
+       'visti: col codice nuovo il contatto del telefono di prima si toglie (il telefono nuovo non si è ancora collegato)'); }
   await chiama('PUT', F(LID1, 'dal-pc/scheda.json'), { tok: C1, testo: 'x' });
   ok((await chiama('DELETE', '/v1/legami/' + LID1, { tok: P2 })).stato === 409, 'legame: un altro personal non lo toglie');
   ok((await chiama('DELETE', '/v1/legami/' + LID1, { tok: P1 })).j.tolto === true, 'legame: il personal lo toglie');
   ok(sql.prepare('SELECT COUNT(*) AS n FROM file WHERE lid = ?').get(LID1).n === 0 && (await chiama('GET', '/v1/io', { tok: C1 })).stato === 401,
      'legame tolto: spariscono i suoi file e il telefono di quel cliente non entra più');
+  ok(!sql.prepare('SELECT 1 FROM visti WHERE chi = ?').get('l:' + LID1), 'legame tolto: sparisce anche il suo «visto»');
 
   console.log('RISULTATO: ' + okN + ' OK, ' + failN + ' FAIL');
   process.exit(failN ? 1 : 0);

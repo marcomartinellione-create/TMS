@@ -654,6 +654,8 @@ table.recu-sett td:first-child{white-space:nowrap}
 .imp-riga.imp-codice > span:first-child{flex:1 0 100%}
 .imp-riga.imp-codice .tel-codice{flex:0 1 auto; min-width:0; overflow-wrap:anywhere}
 .imp-riga.imp-codice .gruppo{margin-left:auto}
+/* sotto il codice del cliente: Kit di benvenuto | Nuovo codice · Stacca (06/12/2026: tutti insieme sulla stessa riga la finestra scorreva di lato) */
+.imp-riga.imp-codice-azioni{justify-content:flex-end; flex-wrap:wrap; gap:8px}
 /* l'hub del personal (15f-hub.js): i passi per crearlo e l'avanzamento */
 .hub-passi{margin:2px 0 12px; padding-left:18px}
 .hub-passi li{margin:3px 0}
@@ -662,6 +664,10 @@ table.recu-sett td:first-child{white-space:nowrap}
 .hub-passi-vivi li.fatto{color:var(--ink-2)}
 .hub-passi-vivi li.fatto::after{content:' ✓'; color:var(--ok)}
 .hub-gia{margin-top:14px}
+.hub-mano{margin:0 0 12px}
+.hub-mano .imp-riga{margin:8px 0 6px}
+.hub-nota{margin:-6px 0 12px}
+.lat-nota.hub-ok{color:var(--ok)}
 .imp-bk-percorso{font-size:12.5px; letter-spacing:0; word-break:break-all}
 /* panoramica dei clienti collegati (Impostazioni › Telefono collegato) */
 .tel-clienti{border:1px solid var(--border); border-radius:var(--r-sm); overflow:hidden; margin-bottom:6px}
@@ -670,6 +676,16 @@ table.recu-sett td:first-child{white-space:nowrap}
 .tel-cliente b{flex:0 0 auto; color:var(--ink); font-size:13px}
 .tel-cliente span{flex:1; min-width:0; color:var(--ink-3)}
 .tel-cliente em{font-style:normal; color:var(--ok); font-weight:600}
+/* indicatore del collegamento (06/12/2026): PC ● — ● hub — ● telefono, coi pallini .conn di sempre (verde, ambra, rosso) */
+.tel-catena{display:inline-flex; align-items:center; gap:6px; flex:none; flex-wrap:wrap}
+.tel-filo{display:inline-block; width:22px; height:2px; border-radius:1px; background:var(--border-2)}
+.tel-filo.is-on{background:var(--ok-b)}
+.tel-filo.is-err{background:var(--danger-b)}
+.tel-filo.is-warn{background:var(--warn)}
+.conn.is-warn .conn__dot{background:var(--warn); box-shadow:0 0 0 3px rgba(201,150,31,.25)}
+.tel-collegamento{margin:4px 0 6px}
+.tel-cliente b span{flex:none}
+.tel-cliente b .conn{display:inline-flex; vertical-align:middle; margin-right:7px}
 .tel-cliente.is-on{background:var(--gold-t)}
 .tel-qr{display:flex; justify-content:center; margin:6px 0 12px}
 .tel-qr .qr-svg{border-radius:var(--r-sm); box-shadow:var(--shadow); max-width:100%; height:auto}

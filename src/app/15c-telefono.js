@@ -631,7 +631,8 @@ function telPanoramicaHtml(){
     const ultimo=att? p.ultimoTelefono : (pan.ultimo || p.ultimoTelefono);
     const arr=pan.arrivati, pz=[];
     if(arr){ if(arr.pesate) pz.push(arr.pesate+' '+t(arr.pesate===1?'pesata':'pesate')); if(arr.foto) pz.push(arr.foto+' '+t('foto')); if(arr.dieta) pz.push(arr.dieta+' '+t(arr.dieta===1?'giorno della dieta':'giorni della dieta')); if(arr.cardio) pz.push(arr.cardio+' '+t(arr.cardio===1?'seduta cardio':'sedute cardio')); if(arr.recupero) pz.push(t('sonno e recupero dal bracciale')); }
-    return `<div class="tel-cliente${att?' is-on':''}"><b>${esc(x.nome||x.slug)}</b><span>${ultimo? t('ultimo dal telefono')+' '+esc(telOra(ultimo)) : t('il telefono non ha ancora scritto niente')}${pz.length? ' · '+t('arrivate')+' '+esc(pz.join(', ')) : ''}</span>
+    const cc=telCollegamento(p, ultimo), tit=cc.tel==='on'? t('Il telefono raggiunge l\'hub') : cc.tel==='warn'? t('Il telefono non si fa sentire da più di 7 giorni') : cc.tel==='err'? t('Il telefono non si è ancora collegato') : t('Dal telefono non è ancora arrivato niente');
+    return `<div class="tel-cliente${att?' is-on':''}"><b><span class="conn ${TEL_CONN[cc.tel]}" title="${esc(tit)}"><span class="conn__dot"></span></span>${esc(x.nome||x.slug)}</b><span>${ultimo? t('ultimo dal telefono')+' '+esc(telOra(ultimo)) : t('il telefono non ha ancora scritto niente')}${pz.length? ' · '+t('arrivate')+' '+esc(pz.join(', ')) : ''}</span>
       ${att? `<em>${t('aperto')}</em>` : `<button class="btn btn--sm" data-tel-apri="${esc(x.slug)}">${t('Apri')}</button>`}</div>`; }).join('');
   return `<div class="imp-etich" style="margin-top:10px">${t('Clienti collegati')}</div><div class="tel-clienti">${righe}</div>
     <div class="lat-nota">${t('Il TMS controlla anche i telefoni dei profili non aperti e ne salva pesate, foto, giorni della dieta e sedute cardio; le modifiche alla scheda si uniscono quando apri il profilo.')}</div>`;
@@ -650,6 +651,7 @@ async function telGiro(){
     const fs=telHash(JSON.stringify([+p.settimana||1, (p.ricevute||[]).slice(-400), profNome()]));
     if(fs!==p.firmaStato) await telScriviStato(slug, p);
     _telUltimoGiro=new Date(); _telErr=''; telSalva();
+    try{ await telVisti(); }catch(e){ logErrore('telefono/visti', e); }   /* l'ultimo contatto dei telefoni (indicatore del collegamento) */
     const pz=[];
     if(ev && ev.pesate && ev.pesate.nuove) pz.push(ev.pesate.nuove+' '+(ev.pesate.nuove===1?t('pesata nuova'):t('pesate nuove')));
     if(ev && ev.foto) pz.push(ev.foto+' '+t('foto nel tab Corpo'));
@@ -693,6 +695,51 @@ function telNotizia(testo){
 }
 function telOra(iso){ if(!iso) return ''; try{ const d=new Date(iso); return d.toLocaleString(LANG==='en'?'en-GB':'it-IT',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return String(iso); } }
 
+/* ── 🔗 INDICATORE DEL COLLEGAMENTO (Marco, 06/12/2026: «metti un indicatore chiaro quando sono collegati sia al server sia
+   fra di loro, senza non possono funzionare»): PC ● — ● hub — ● telefono. Il PC sa del suo giro con l'hub; del telefono sa
+   quando l'hub l'ha sentito l'ultima volta (/v1/legami, «visto», hub v3: un dato misurato dall'hub); con un hub più vecchio,
+   l'ultima volta che il telefono ha scritto. Verde: collegati. Ambra: il telefono non si fa sentire da più di 7 giorni (il
+   collegamento c'è, l'app non viene aperta). Rosso: il PC non raggiunge l'hub, o il telefono non si è mai collegato. ── */
+const TEL_SILENZIO=7*86400000;
+let _telVisti=null, _telVistiQuando=0;   /* {lid: ora} dall'hub; null: hub senza «visto» (più vecchio della v3) */
+async function telVisti(forza){
+  if(!forza && Date.now()-_telVistiQuando<60000) return;
+  _telVistiQuando=Date.now();
+  const r=await telHub('GET', '/v1/legami', {gettone:await telGettone()});
+  if(!r.ok) return;
+  const l=(await r.json()).legami||[];
+  if(l.length) _telVisti=l.every(x=>x && ('visto' in x))? Object.fromEntries(l.map(x=>[x.lid, x.visto])) : null;
+}
+/* lo stato dei due tratti: pc = PC ↔ hub, tel = telefono ↔ hub ('on' | 'warn' | 'err' | 'attesa'); ora = ultimo contatto */
+function telCollegamento(p, ultimo){
+  p=p||telProf();
+  const pc=_telErr? 'err' : _telUltimoGiro? 'on' : 'attesa';
+  const vh=(_telVisti && p && p.lid && +_telVisti[p.lid]) || 0;   /* l'hub ha sentito il telefono */
+  const u=ultimo || (p && p.ultimoTelefono), ut=(u && Date.parse(u)) || 0;   /* l'ultimo file arrivato dal telefono */
+  const ora=Math.max(vh, ut) || null;
+  const tel=ora? (Date.now()-ora>TEL_SILENZIO? 'warn' : 'on') : (_telVisti? 'err' : 'attesa');
+  return {pc:pc, tel:tel, ora:ora, daHub:!!vh};
+}
+const TEL_CONN={on:'is-on', warn:'is-warn', err:'is-err', attesa:''};
+function telCatenaHtml(p){
+  const c=telCollegamento(p), hubSt=(c.pc==='on' || c.tel==='on' || c.tel==='warn')? 'on' : c.pc;
+  const nodo=(st, txt, tit)=>`<span class="conn ${TEL_CONN[st]}" title="${esc(tit)}"><span class="conn__dot"></span>${esc(txt)}</span>`;
+  const filo=(st, tit)=>`<span class="tel-filo ${TEL_CONN[st]}" title="${esc(tit)}"></span>`;
+  const tPc=c.pc==='on'? t('Il PC raggiunge l\'hub') : c.pc==='err'? t('Il PC non raggiunge l\'hub') : t('Il PC non ha ancora controllato l\'hub');
+  const tTel=c.tel==='on'? t('Il telefono raggiunge l\'hub') : c.tel==='warn'? t('Il telefono non si fa sentire da più di 7 giorni') : c.tel==='err'? t('Il telefono non si è ancora collegato') : t('Dal telefono non è ancora arrivato niente');
+  return `<span class="tel-catena" aria-label="${esc(tPc+' · '+tTel)}">${nodo(c.pc,'PC',tPc)}${filo(c.pc,tPc)}${nodo(hubSt,'hub',t('L\'hub, da dove passano i dati'))}${filo(c.tel,tTel)}${nodo(c.tel,t('telefono'),tTel)}</span>`;
+}
+/* la frase sotto la catena: cosa vuol dire e, se manca qualcosa, cosa fare */
+function telCatenaFrase(p){
+  const c=telCollegamento(p), nome='«'+profNome()+'»', quando=c.ora? telOra(new Date(c.ora).toISOString()) : '';
+  if(c.pc==='err') return {cls:'tel-avviso', testo:t('Il PC non raggiunge l\'hub: finché non si ricollega, fra PC e telefono non passa niente. Controlla la connessione a internet.')+' ('+_telErr+')'};
+  if(c.tel==='err') return {cls:'tel-avviso', testo:t('Il telefono di')+' '+nome+' '+t('non si è ancora collegato: sul telefono, TMS Scheda › Impostazioni › «Inquadra il QR» (o scrivi hub e codice). Finché non lo fa, PC e telefono non si parlano.')};
+  if(c.tel==='warn') return {cls:'tel-avviso', testo:t('Il telefono di')+' '+nome+' '+t('non si fa sentire da')+' '+Math.floor((Date.now()-c.ora)/86400000)+' '+t('giorni')+' ('+quando+'): '+t('il collegamento c\'è, ma l\'app non viene aperta.')};
+  if(c.pc==='on' && c.tel==='on') return {cls:'hub-ok', testo:'✓ '+t('PC e telefono di')+' '+nome+' '+t('sono collegati all\'hub e fra loro: scheda, dieta, pesate e foto passano da sole.')+' '+(c.daHub? t('Ultimo contatto del telefono:') : t('Ultimo dal telefono:'))+' '+quando+'.'};
+  if(c.tel==='attesa' && c.pc==='on') return {cls:'', testo:t('Il telefono di')+' '+nome+' '+t('non ha ancora scritto niente: se non si è collegato, sul telefono TMS Scheda › Impostazioni › «Inquadra il QR».')};
+  return {cls:'', testo:t('Controllo il collegamento con l\'hub…')};
+}
+
 /* riga nel tab Pesi: la scheda è collegata al telefono */
 function telRigaPesi(){
   if(!telDisponibile()) return '';
@@ -700,7 +747,7 @@ function telRigaPesi(){
   const s=t('Scheda collegata al telefono')+' · '+t('settimana')+' <b>'+(+p.settimana||1)+'</b>'+
     ' · '+(p.ultimoTelefono? t('ultimo dal telefono')+' <b>'+esc(telOra(p.ultimoTelefono))+'</b>' : t('il telefono non ha ancora scritto niente'))+
     '<br><span class="muted">'+t('Quello che cambi qui o sul telefono si allinea da solo. «Salva nello Storico» chiude la settimana anche sul telefono; la scheda resta collegata per la settimana dopo.')+'</span>';
-  return `<div class="tel-riga no-print" id="tel-riga"><span>${s}</span></div>`;
+  return `<div class="tel-riga no-print" id="tel-riga"><span>${s}</span>${telCatenaHtml(p)}</div>`;
 }
 /* riga nella finestra di «Salva nello Storico»: quanto è fresco quello che è arrivato dal telefono */
 function telRigaSalva(){
@@ -711,11 +758,18 @@ function telRigaSalva(){
 function telAggiornaVista(){
   const r=document.getElementById('tel-riga');
   if(r){ const tmp=document.createElement('div'); tmp.innerHTML=telRigaPesi(); const nuovo=tmp.firstElementChild; if(nuovo) r.replaceWith(nuovo); }
-  const s=document.getElementById('imp-tel-stato'); if(s) s.innerHTML=telTestoStato();
+  const s=document.getElementById('imp-tel-stato'); if(s) s.innerHTML=telStatoHtml();
 }
 function telAggancia(){ /* la riga dei Pesi non ha più comandi: la scheda è sempre collegata */ }
 
 /* ── ⚙ Impostazioni › Telefono collegato ── */
+/* Impostazioni › Telefono collegato: la catena PC — hub — telefono, cosa vuol dire, e i dettagli */
+function telStatoHtml(){
+  const p=telProf();
+  if(!telCollegato(p)) return `<div class="lat-nota">${esc(t('Il profilo attivo non è collegato.'))}</div>`;
+  const f=telCatenaFrase(p);
+  return `<div class="tel-collegamento">${telCatenaHtml(p)}</div><div class="lat-nota${f.cls? ' '+f.cls : ''}" id="imp-tel-frase">${esc(f.testo)}</div><div class="lat-nota">${telTestoStato()}</div>`;
+}
 function telTestoStato(){
   const p=telProf();
   if(!telCollegato(p)) return t('Il profilo attivo non è collegato.');
@@ -724,8 +778,7 @@ function telTestoStato(){
   if(p.ultimaSalvata) pz.push(t('ultima settimana salvata il')+' '+telOra(p.ultimaSalvata.quando));
   if((p.ricevute||[]).length) pz.push((p.ricevute||[]).length+' '+t('pesate e foto ricevute'));
   if(_telUltimoGiro) pz.push(t('controllato alle')+' '+_telUltimoGiro.toLocaleTimeString(LANG==='en'?'en-GB':'it-IT',{hour:'2-digit',minute:'2-digit'}));
-  if(_telErr) pz.push(_telErr);
-  return t('Collegato')+' · '+esc(pz.join(' · '));
+  return esc(pz.join(' · '));
 }
 function telSezioneImpostazioni(){
   const intro=`<div class="lat-nota" style="margin:0 0 8px">${t('Il TMS (il personal) e l\'app TMS Scheda di ogni cliente condividono la scheda dei Pesi (si modifica da tutte e due le parti) e si passano dieta, pesate e foto attraverso l\'hub del TMS su internet. Ogni cliente ha il suo codice e i suoi file sono cifrati con quello: l\'hub vede solo file illeggibili e non tiene lo storico, che resta su questo PC.')}</div>`;
@@ -741,9 +794,10 @@ function telSezioneImpostazioni(){
     : `<div class="imp-riga"><span>${t('Condizioni d\'uso')}</span><span class="gruppo"><button class="btn btn--sm btn--ember" id="imp-tel-cond">${t('Leggi e accetta')}</button></span></div>
       <div class="lat-nota tel-avviso" id="imp-tel-cond-stato">${ca? t('Le condizioni d\'uso sono cambiate: leggi e accetta la versione nuova.') : t('Non le hai ancora accettate: per i dati dei tuoi clienti il titolare sei tu, e li informi tu.')}</div>`;
   const hubC=hubDelPersonal(), hubRiga=hubDiPrima(hubC)? '' : `<div class="imp-riga"><span>${t('Hub da scrivere sul telefono')}</span><code class="tel-codice" id="imp-tel-hub">${esc(hubNomeCorto(hubC))}</code></div>`;
-  const prof=telCollegato(p)? hubRiga+`<div class="imp-riga imp-codice"><span>${t('Codice del telefono di')} «${nome}»</span><code class="tel-codice" id="imp-tel-codice">${esc(telCodiceBello(p.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia">${t('Copia')}</button><button class="btn btn--sm" id="imp-tel-qr">${t('QR')}</button><button class="btn btn--sm btn--ember" id="imp-tel-kit">${t('Kit di benvenuto')}</button><button class="btn btn--sm" id="imp-tel-nuovo">${t('Nuovo codice')}</button><button class="btn btn--sm" id="imp-tel-togli">${t('Stacca')}</button></span></div>
+  const prof=telCollegato(p)? hubRiga+`<div class="imp-riga imp-codice"><span>${t('Codice del telefono di')} «${nome}»</span><code class="tel-codice" id="imp-tel-codice">${esc(telCodiceBello(p.codice))}</code><span class="gruppo"><button class="btn btn--sm" id="imp-tel-copia">${t('Copia')}</button><button class="btn btn--sm" id="imp-tel-qr">${t('QR')}</button></span></div>
+      <div class="imp-riga imp-codice-azioni"><span class="gruppo"><button class="btn btn--sm btn--ember" id="imp-tel-kit">${t('Kit di benvenuto')}</button></span><span class="gruppo"><button class="btn btn--sm" id="imp-tel-nuovo">${t('Nuovo codice')}</button><button class="btn btn--sm" id="imp-tel-togli">${t('Stacca')}</button></span></div>
       <div class="lat-nota">${t('Sul telefono del cliente: TMS Scheda › Impostazioni › «Inquadra il QR» (pulsante QR qui sopra) o scrivi questo codice. Si fa una volta sola.')} ${t('Il Kit di benvenuto mette tutto in un PDF da stampare o mandare: come si installa l\'app, il codice, l\'informativa e il consenso da firmare.')}</div>
-      <div class="lat-nota" id="imp-tel-stato">${telTestoStato()}</div>`
+      <div id="imp-tel-stato">${telStatoHtml()}</div>`
     : `<div class="imp-riga"><span>${t('Profilo')} «${nome}»</span><span class="gruppo"><button class="btn btn--sm btn--ember" id="imp-tel-prof">${t('Collega un telefono')}</button></span></div>
       <div class="lat-nota">${t('Crea il codice da scrivere sul telefono di questo cliente (o sul tuo, se il profilo è il tuo).')}</div>`;
   return `<div class="imp-sez" id="imp-tel">

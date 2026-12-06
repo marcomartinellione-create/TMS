@@ -12,7 +12,9 @@
                cifrata (la legge solo il personal: serve a ritrovare i clienti su un PC nuovo)
      file      i file in transito di ogni legame, CIFRATI dalle app (AES-GCM, chiave del singolo cliente,
                che l'hub non vede mai): dal-pc/* li scrive solo il personal, dal-telefono/* solo il cliente
-     inviti    i codici d'invito per i personal nuovi (li crea Marco con hub/invito.js)
+     inviti    i codici d'invito per i personal nuovi (li crea il TMS che crea l'hub, o hub/invito.js)
+     visti     quando ha sentito l'ultima volta il PC di ogni personal e il telefono di ogni legame (dal 06/12/2026, v3:
+               l'indicatore del collegamento su PC e telefono)
    Niente nomi, email, schede, pesate o foto in chiaro.
 
    Regole:
@@ -27,8 +29,8 @@
      GET    /v1/salute                         l'hub risponde (senza gettone): {ok, hub:'tms', versione}
      GET    /app/…                             rimanda alla web app per iPhone sul sito (prima stava qui)
      POST   /v1/personal      {pid, invito}    registra il personal (gettone nell'intestazione)
-     GET    /v1/io                             chi sono: {ruolo:'personal', pid} | {ruolo:'cliente', lid}
-     GET    /v1/legami                         (personal) i suoi legami con l'etichetta cifrata
+     GET    /v1/io                             chi sono: {ruolo:'personal', pid} | {ruolo:'cliente', lid, pc_visto}
+     GET    /v1/legami                         (personal) i suoi legami con l'etichetta cifrata e «visto»
      PUT    /v1/legami/<lid>  {th, etichetta}  (personal) crea o aggiorna un legame (th = impronta del
                                                gettone del cliente: il gettone vero l'hub non lo vede mai)
      DELETE /v1/legami/<lid>                   (personal) toglie il legame e i suoi file
@@ -38,12 +40,13 @@
      PUT    /v1/f/<lid>/<percorso>             scrive un file (corpo = testo)
      DELETE /v1/f/<lid>/<percorso>             toglie un file
 */
-const HUB_VERSIONE = 2;                     /* sale a ogni cambio di questo file o di schema.sql (il TMS ripubblica) */
+const HUB_VERSIONE = 3;                     /* sale a ogni cambio di questo file o di schema.sql (il TMS ripubblica) */
 const WEB_APP = 'https://marcomartinellione-create.github.io/TMS/APP/web/';   /* la web app per iPhone, sul sito */
 const PARTE = 1000000;                      /* caratteri per riga del database */
 const MAX_FILE = 25 * 1024 * 1024;          /* un file */
 const MAX_LEGAME = 300 * 1024 * 1024;       /* tutti i file di un legame insieme */
 const SCADENZA_EVENTI = 30 * 86400000;      /* pesate e foto non ritirate */
+const VISTO_OGNI = 5 * 60000;               /* l'ultimo contatto di un'app si riscrive al massimo ogni 5 minuti */
 const EVENTI = 'dal-telefono/eventi/';
 const RE_ID = /^[a-f0-9]{16}$/;
 const RE_TH = /^[a-f0-9]{64}$/;
@@ -84,6 +87,19 @@ async function suo(db, io, lid) {
   if (io.ruolo !== 'personal') return false;
   return !!(await db.prepare('SELECT 1 AS x FROM legami WHERE lid = ? AND pid = ?').bind(lid, io.pid).first());
 }
+/* l'ultimo contatto di un'app con l'hub (06/12/2026, v3: indicatore del collegamento su PC e telefono): il PC del personal
+   è 'p:'+pid, il telefono di un legame 'l:'+lid. Un dato misurato (quando l'hub li ha sentiti), riscritto al massimo ogni
+   VISTO_OGNI: con l'app aperta sono poche scritture all'ora. Se la tabella non c'è ancora (hub a metà aggiornamento) si salta. */
+const chiVisto = io => io.ruolo === 'personal' ? 'p:' + io.pid : 'l:' + io.lid;
+async function segnaVisto(db, io, adesso) {
+  try {
+    await db.prepare('INSERT INTO visti (chi, ora) VALUES (?, ?) ON CONFLICT(chi) DO UPDATE SET ora = excluded.ora WHERE visti.ora < ?')
+      .bind(chiVisto(io), adesso, adesso - VISTO_OGNI).run();
+  } catch (e) { /* tabella assente: niente «visto», il resto funziona */ }
+}
+async function visto(db, chi) {
+  try { const r = await db.prepare('SELECT ora FROM visti WHERE chi = ?').bind(chi).first(); return r ? r.ora : null; } catch (e) { return null; }
+}
 /* chi può scrivere o togliere cosa */
 function puoScrivere(io, percorso) { return io.ruolo === 'personal' ? percorso.startsWith('dal-pc/') : percorso.startsWith('dal-telefono/'); }
 function puoTogliere(io, percorso) { return io.ruolo === 'personal' ? (percorso.startsWith('dal-pc/') || percorso.startsWith(EVENTI)) : percorso.startsWith('dal-telefono/'); }
@@ -112,10 +128,15 @@ async function legami(req, db, io, lid) {
   if (lid == null) {
     if (req.method !== 'GET') return errore(405, 'metodo');
     const r = await db.prepare('SELECT lid, etichetta, creato FROM legami WHERE pid = ? ORDER BY creato').bind(io.pid).all();
-    return json({ legami: r.results || [] });
+    const elenco = r.results || [];
+    /* quando l'hub ha sentito l'ultima volta il telefono di ogni legame (null: mai, col codice di adesso) */
+    let visti = new Map();
+    try { const v = await db.prepare("SELECT v.chi, v.ora FROM visti v JOIN legami l ON v.chi = 'l:' || l.lid WHERE l.pid = ?").bind(io.pid).all();
+      visti = new Map((v.results || []).map(x => [x.chi, x.ora])); } catch (e) { /* tabella assente */ }
+    return json({ legami: elenco.map(x => Object.assign({}, x, { visto: visti.has('l:' + x.lid) ? visti.get('l:' + x.lid) : null })) });
   }
   if (!RE_ID.test(lid)) return errore(400, 'lid');
-  const es = await db.prepare('SELECT pid FROM legami WHERE lid = ?').bind(lid).first();
+  const es = await db.prepare('SELECT pid, th FROM legami WHERE lid = ?').bind(lid).first();
   if (es && es.pid !== io.pid) return errore(409, 'lid');
   if (req.method === 'PUT') {
     const b = await corpoJson(req); if (!b) return errore(400, 'corpo');
@@ -124,13 +145,18 @@ async function legami(req, db, io, lid) {
     if (et.length > 8000) return errore(400, 'etichetta');
     const altro = await db.prepare('SELECT lid FROM legami WHERE th = ?').bind(th).first();
     if ((altro && altro.lid !== lid) || await db.prepare('SELECT 1 AS x FROM personal WHERE th = ?').bind(th).first()) return errore(409, 'th');
-    if (es) await db.prepare('UPDATE legami SET th = ?, etichetta = ? WHERE lid = ?').bind(th, et, lid).run();
+    if (es) {
+      await db.prepare('UPDATE legami SET th = ?, etichetta = ? WHERE lid = ?').bind(th, et, lid).run();
+      /* codice nuovo: il telefono di prima non entra più, quindi il suo «visto» non vale per quello nuovo */
+      if (es.th !== th) try { await db.prepare('DELETE FROM visti WHERE chi = ?').bind('l:' + lid).run(); } catch (e) { /* tabella assente */ }
+    }
     else await db.prepare('INSERT INTO legami (lid, pid, th, etichetta, creato) VALUES (?, ?, ?, ?, ?)').bind(lid, io.pid, th, et, Date.now()).run();
     return json({ ok: true }, es ? 200 : 201);
   }
   if (req.method === 'DELETE') {
     if (!es) return json({ ok: true, tolto: false });
     await db.batch([db.prepare('DELETE FROM file WHERE lid = ?').bind(lid), db.prepare('DELETE FROM legami WHERE lid = ?').bind(lid)]);
+    try { await db.prepare('DELETE FROM visti WHERE chi = ?').bind('l:' + lid).run(); } catch (e) { /* tabella assente */ }
     return json({ ok: true, tolto: true });
   }
   return errore(405, 'metodo');
@@ -193,7 +219,9 @@ async function gestisci(req, env) {
   const io = await chi(req, db);
   if (pz[1] === 'personal' && pz.length === 2 && req.method === 'POST') return registraPersonal(req, db, io);
   if (!io || !io.ruolo) return errore(401, 'gettone');
-  if (pz[1] === 'io' && pz.length === 2) return json(io.ruolo === 'personal' ? { ruolo: 'personal', pid: io.pid } : { ruolo: 'cliente', lid: io.lid });
+  await segnaVisto(db, io, Date.now());
+  /* al cliente anche quando l'hub ha sentito l'ultima volta il PC del suo personal (null: mai, o hub senza la tabella) */
+  if (pz[1] === 'io' && pz.length === 2) return json(io.ruolo === 'personal' ? { ruolo: 'personal', pid: io.pid } : { ruolo: 'cliente', lid: io.lid, pc_visto: await visto(db, 'p:' + io.pid) });
   if (pz[1] === 'legami' && pz.length <= 3) return legami(req, db, io, pz.length === 3 ? pz[2] : null);
   if (pz[1] === 'f' && pz.length >= 3) {
     const lid = pz[2];
@@ -208,6 +236,8 @@ async function gestisci(req, env) {
 /* pulizia notturna (Cron Trigger): pesate e foto mai ritirate */
 async function pulizia(db, adesso) {
   await db.prepare('DELETE FROM file WHERE substr(percorso, 1, ?) = ? AND ora < ?').bind(EVENTI.length, EVENTI, adesso - SCADENZA_EVENTI).run();
+  /* e i «visti» di legami e personal che non ci sono più */
+  try { await db.prepare("DELETE FROM visti WHERE (substr(chi, 1, 2) = 'l:' AND substr(chi, 3) NOT IN (SELECT lid FROM legami)) OR (substr(chi, 1, 2) = 'p:' AND substr(chi, 3) NOT IN (SELECT pid FROM personal))").run(); } catch (e) { /* tabella assente */ }
 }
 
 export default {
@@ -218,4 +248,4 @@ export default {
   },
   async scheduled(ev, env) { await pulizia(env.DB, Date.now()); }
 };
-export { pulizia, PARTE, SCADENZA_EVENTI, HUB_VERSIONE, WEB_APP };
+export { pulizia, PARTE, SCADENZA_EVENTI, VISTO_OGNI, HUB_VERSIONE, WEB_APP };

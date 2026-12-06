@@ -20,6 +20,9 @@ La web app per iPhone non sta più qui: è sul sito (`docs/APP/web/`, `prepara-a
 - Pesate e foto le toglie il PC appena le ha salvate. Quelle mai ritirate spariscono dopo 30 giorni,
   con la pulizia notturna.
 - Lo storico vero sta solo sul PC del personal.
+- Dalla versione 3 ricorda **quando** ha sentito l'ultima volta il PC e il telefono di ogni legame (tabella `visti`: solo l'ora,
+  al massimo una scrittura ogni 5 minuti): serve all'indicatore del collegamento. Il PC lo legge da `GET /v1/legami`
+  (`visto` di ogni legame), il telefono da `GET /v1/io` (`pc_visto`). Un codice nuovo o un legame tolto lo cancellano.
 
 **Cosa non vede mai:** codici, chiavi, nomi o contenuti. Ogni file è cifrato (AES-GCM) con la chiave
 del singolo cliente, ricavata dal suo codice. Dei personal e dei legami l'hub conosce solo un numero
@@ -28,7 +31,7 @@ e l'impronta SHA-256 del gettone d'accesso.
 | file | cosa |
 |---|---|
 | `worker.js` | l'hub: API, regole d'accesso, file spezzati in più righe, pulizia notturna |
-| `schema.sql` | le tabelle D1 (`personal`, `inviti`, `legami`, `file`) |
+| `schema.sql` | le tabelle D1 (`personal`, `inviti`, `legami`, `file`, `visti`) |
 | `wrangler.toml` | la configurazione di Cloudflare (nome `tms-hub`, database, pulizia alle 3:17 UTC) |
 | `pubblica-hub.cjs` | mette online l'hub A MANO, con wrangler (la prima volta crea anche database e primo invito) |
 | `invito.cjs` | un codice d'invito nuovo per un personal |

@@ -1,6 +1,31 @@
 /* ════════════════ MODAL ════════════════ */
-function modal(html){ const bk=document.getElementById('modal-bk'); const m=document.getElementById('modal'); m.innerHTML=html; delete m.dataset.esc; bk.classList.remove('hidden'); }
-function closeModal(){ const m=document.getElementById('modal'); if(m){ const vid=m.querySelector('video'); if(vid){ vid.pause(); vid.currentTime=0; } m.style.maxWidth=''; delete m.dataset.esc; } document.getElementById('modal-bk').classList.add('hidden'); }
+function modal(html){ const bk=document.getElementById('modal-bk'); const m=document.getElementById('modal');
+  if(m.dataset.allargata!=null){ m.style.maxWidth=m.dataset.allargata; m.style.width=''; delete m.dataset.allargata; }
+  m.innerHTML=html; delete m.dataset.esc; bk.classList.remove('hidden'); modalControllaLarghezza(); }
+function closeModal(){ const m=document.getElementById('modal'); if(m){ const vid=m.querySelector('video'); if(vid){ vid.pause(); vid.currentTime=0; } m.style.maxWidth=''; m.style.width=''; delete m.dataset.allargata; delete m.dataset.esc; } document.getElementById('modal-bk').classList.add('hidden'); }
+/* nessuna finestra scorre di lato (Marco, 06/12/2026: «non deve capitare, al massimo fallo più largo, questa regola vale
+   per tutto»). Le righe vanno impaginate perché stiano nella larghezza normale; se qualcosa resta più largo della finestra
+   (o di una sua tabella .tbl-wrap), la finestra si allarga quanto basta, fino al 96 % dello schermo. Si ricontrolla dopo
+   ogni modal() e quando il contenuto cambia (righe nuove, un «details» aperto). */
+let _modalLargoT=0, _modalOss=null;
+function modalControllaLarghezza(){
+  const m=document.getElementById('modal'); if(!m) return;
+  if(!_modalOss && window.MutationObserver){ _modalOss=new MutationObserver(()=>modalControllaLarghezza());
+    _modalOss.observe(m, {childList:true, subtree:true, attributes:true, attributeFilter:['open','hidden']}); }
+  if(_modalLargoT) return; _modalLargoT=1;
+  (window.requestAnimationFrame || (f=>setTimeout(f,16)))(()=>{ _modalLargoT=0; modalAllarga(); });
+}
+function modalAllarga(){
+  const m=document.getElementById('modal'), bk=document.getElementById('modal-bk');
+  if(!m || !bk || bk.classList.contains('hidden') || !m.clientWidth) return;
+  let extra=m.scrollWidth-m.clientWidth;
+  m.querySelectorAll('.tbl-wrap').forEach(x=>{ if(x.clientWidth) extra=Math.max(extra, x.scrollWidth-x.clientWidth); });
+  if(extra<=1) return;
+  const ora=m.getBoundingClientRect().width, max=Math.floor(window.innerWidth*0.96);
+  if(ora>=max-1) return;
+  if(m.dataset.allargata==null) m.dataset.allargata=m.style.maxWidth||'';
+  m.style.width='96%'; m.style.maxWidth=Math.min(max, Math.ceil(ora+extra+4))+'px';
+}
 /* finestre «da consultare» (Impostazioni e QR del telefono, 25/11/2026): niente pulsante «Chiudi», ma la ✕ in
    alto a destra (resta a vista mentre si scorre) ed Esc. Le altre finestre hanno moduli da compilare: lì Esc
    non chiude, per non perdere quello che si è scritto. */
