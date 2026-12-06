@@ -15,8 +15,11 @@ const VERIFICA = process.argv.includes('--verifica');
 
 function ferma(msg) { console.error('genera-hub-incorporato: ' + msg); process.exit(1); }
 
-const worker = fs.readFileSync(path.join(ROOT, 'hub', 'worker.js'), 'utf8');
-const schema = fs.readFileSync(path.join(ROOT, 'hub', 'schema.sql'), 'utf8')
+/* a capo sempre come LF: git su Windows può riscrivere i file con CRLF, e il risultato non deve cambiare */
+const CR = String.fromCharCode(13);
+const LF = s => s.split(CR).join('');
+const worker = LF(fs.readFileSync(path.join(ROOT, 'hub', 'worker.js'), 'utf8'));
+const schema = LF(fs.readFileSync(path.join(ROOT, 'hub', 'schema.sql'), 'utf8'))
   .split('\n').map(r => r.replace(/--.*$/, '').trimEnd()).filter(r => r.trim()).join('\n') + '\n';
 const m = /^const HUB_VERSIONE = (\d+);/m.exec(worker);
 if (!m) ferma('non trovo «const HUB_VERSIONE = <numero>;» in hub/worker.js');
@@ -32,7 +35,7 @@ const testo = '/* GENERATO da tools/genera-hub-incorporato.js (da hub/worker.js 
   'const HUB_SCHEMA=' + str(schema) + ';\n';
 
 if (VERIFICA) {
-  const ora = fs.existsSync(DEST) ? fs.readFileSync(DEST, 'utf8') : '';
+  const ora = fs.existsSync(DEST) ? LF(fs.readFileSync(DEST, 'utf8')) : '';
   if (ora !== testo) ferma('src/dati/07-hub.js non è allineato a hub/worker.js e hub/schema.sql: lancia npm run build');
   console.log('Hub incorporato: OK (versione ' + m[1] + ', allineato a hub/worker.js)');
 } else {

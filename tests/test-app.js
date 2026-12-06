@@ -7898,7 +7898,7 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
        'crea l\'hub: il TMS crea indirizzo, database, tabelle e programma, si attiva da solo e mostra il codice di recupero; chiave e numeri dell\'account restano per gli aggiornamenti');
     ok(cf.sotto === 'ugo-personal' && J(cf.dbCrea) === J({ name: 'tms-hub', jurisdiction: 'eu' }) && cf.query >= 6 && J(cf.cron) === J([{ cron: '17 3 * * *' }]) &&
        cf.programma.metadata.main_module === 'worker.js' && J(cf.programma.metadata.bindings) === J([{ type: 'd1', name: 'DB', database_id: 'db-uuid-1' }]) &&
-       cf.programma.moduli.length === 1 && cf.programma.moduli[0].nome === 'worker.js' && cf.programma.moduli[0].testo === fs.readFileSync(path.join(ROOT, 'hub', 'worker.js'), 'utf8'),
+       cf.programma.moduli.length === 1 && cf.programma.moduli[0].nome === 'worker.js' && cf.programma.moduli[0].testo === fs.readFileSync(path.join(ROOT, 'hub', 'worker.js'), 'utf8').split(String.fromCharCode(13)).join(''),
        'crea l\'hub: sottodominio col nome scelto, database in giurisdizione UE, pulizia notturna e il programma dell\'hub così com\'è in hub/worker.js, col database collegato');
     ok(H.sql.prepare("SELECT COUNT(*) AS n FROM inviti WHERE codice <> 'INVITOPROVA1' AND usato IS NOT NULL").get().n === 1 && !H.sql.prepare("SELECT usato FROM inviti WHERE codice = 'INVITOPROVA1'").get().usato,
        'crea l\'hub: l\'invito lo scrive il TMS nel database appena creato e lo usa subito');
