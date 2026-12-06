@@ -911,6 +911,8 @@ tr[data-exrow]{cursor:pointer}
 .panel .card:not(:is(.rep-pagine,.rep-doc,.comp-pg) *) .card__k::before{content:''; flex:none; width:8px; height:8px; border-radius:50%; background:var(--gold)}
 .panel .card.k--ember .card__k::before{background:var(--orange)} .panel .card.k--ok .card__k::before{background:var(--ok-b)}
 .panel .card.k--danger .card__k::before{background:var(--danger-b)} .panel .card.k--violet .card__k::before{background:var(--violet)}
+/* grigio «spento / non serve» (tessere del profilo), lo stesso dei pallini .conn senza stato */
+.card.k--neutro::before{background:var(--ink-4)} .panel .card.k--neutro .card__k::before{background:var(--ink-4)}
 .card__v small{font-size:13px; color:var(--ink-3); font-family:var(--font-body)}
 .card__sub{font-size:11.5px; color:var(--ink-4); margin-top:2px}
 .pr-card{text-align:center; padding:15px 12px}
