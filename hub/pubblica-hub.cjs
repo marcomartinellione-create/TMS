@@ -32,6 +32,9 @@ if (/database_id = "DA-RIEMPIRE"/.test(toml)) {
 if (!wrangler(['d1', 'execute', 'tms-hub', '--remote', '--file', 'schema.sql']).ok) ferma('tabelle non create');
 
 console.log('\n── 3/4 · pubblicazione ──');
+/* la web app per iPhone (hub/sito/app/): si prepara dalla pagina del telefono e parte insieme al worker */
+{ const r = require('child_process').spawnSync(process.execPath, [path.join(QUI, 'prepara-app.cjs')], { cwd: QUI, stdio: 'inherit' });
+  if (r.status !== 0) ferma('web app per iPhone non preparata (messaggio qui sopra)'); }
 const dep = wrangler(['deploy']);
 if (!dep.ok) ferma('pubblicazione non riuscita');
 const url = (/https:\/\/tms-hub\.[a-z0-9-]+\.workers\.dev/i.exec(dep.out) || [])[0] || '';

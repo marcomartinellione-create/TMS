@@ -1361,6 +1361,7 @@
   <div class="box bil-live"><div class="bil-stato" id="bil-stato"></div><div class="bil-peso" id="bil-peso">—</div><div class="bil-stato" id="bil-sotto"></div>
     <button type="button" class="btn-lite" id="bil-riprova" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Riprova</span></button></div>
   <div id="bil-ris"></div>
+  <div class="box" id="bil-mano"></div>
   <div id="bil-and"></div>
   <div class="box"><div class="pick-title"><span id="bil-tit" data-i18n>Le tue pesate</span></div><div id="bil-lista"></div></div>
   <div class="fine" data-i18n-html>Le pesate restano su <b>questo telefono</b> e arrivano da sole sul PC: nel TMS la media di ogni settimana va da sola nello Storico misure.</div>
@@ -1410,6 +1411,7 @@
   <div class="box" id="sal-fc-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Battito di oggi</span><small id="sal-fc-n"></small><button type="button" class="info-b" data-info="br-battito" aria-label="Spiegazione">i</button></div><div id="sal-fc"></div></div>
   <div class="box" id="sal-st-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Stress di oggi</span><small id="sal-st-n"></small><button type="button" class="info-b" data-info="br-stress" aria-label="Spiegazione">i</button></div><div id="sal-st"></div></div>
   <button type="button" class="btn-big" id="sal-aggiorna" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Aggiorna</span></button>
+  <div id="sal-ap"></div>
   <div class="bil-stato" id="sal-stato"></div>
   <div class="fine" data-i18n-html>I colori confrontano ogni misura col <b>tuo solito</b> (le ultime due settimane): <b>verde</b> nella norma, <b>ocra</b> da tenere d’occhio, <b>rosso</b> lontano dal solito. I dati restano su <b>questo telefono</b>; al PC del tuo personal vanno il sonno e il riassunto di ogni giorno (Corpo › Recupero).</div>
 </div>
@@ -1481,6 +1483,17 @@
     <button type="button" class="btn-big" id="hc-consenti"><svg class="ic"><use href="#i-lucchetto"/></svg><span data-i18n>Consenti in Health Connect</span></button>
     <button type="button" class="btn-lite" id="hc-leggi" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Leggi adesso</span></button>
     <button type="button" class="btn-lite quieto" id="hc-apri" hidden data-i18n>Apri Health Connect</button>
+    </div>
+  </div>
+  <div class="box imp-box" id="ap-box" hidden>
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-strati"/></svg></span><span class="imp-tit"><span data-i18n>Salute di Apple</span><small data-i18n>sonno, battito, passi e peso da iPhone e Apple Watch</small></span><span class="imp-pill" id="ap-pill"></span></div>
+    <p class="col-spieg" data-i18n-html>L’Apple Watch e le app dei tuoi dispositivi scrivono in <b>Salute</b>; il comando <b>«TMS Salute»</b> dell’app Comandi li legge e li passa al TMS, qui sul telefono, che li manda al tuo personal cifrati.</p>
+    <div class="bil-stato" id="ap-stato"></div>
+    <div class="imp-azioni">
+    <button type="button" class="btn-lite" id="ap-comando" hidden><svg class="ic"><use href="#i-link"/></svg><span data-i18n>Aggiungi il comando «TMS Salute»</span></button>
+    <div class="fine" id="ap-senza-link" data-i18n>Il link del comando «TMS Salute» te lo dà il tuo personal: aprilo una volta e tocca «Aggiungi comando».</div>
+    <button type="button" class="btn-big" id="ap-leggi"><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Aggiorna da Salute</span></button>
+    <div id="ap-incolla-box"></div>
     </div>
   </div>
   <div class="box imp-box" id="sempre-box" hidden>
@@ -2218,6 +2231,14 @@ const TT={en:{
   /* pisolini (S1, 06/12/2026) */
   'Pisolini':'Naps', 'Pisolino':'Nap', 'Ieri':'Yesterday', 'sonno delle 24 ore':'24-hour sleep', 'pisolini':'naps', 'dal dispositivo':'from the device',
   'Nessun pisolino oggi o ieri.':'No naps today or yesterday.', 'Nuovo pisolino':'New nap', 'Modifica il pisolino':'Edit the nap', 'Dalle':'From', 'Alle':'To',
+  'Salute di Apple':'Apple Health', 'sonno, battito, passi e peso da iPhone e Apple Watch':'sleep, heart rate, steps and weight from iPhone and Apple Watch',
+  'L’Apple Watch e le app dei tuoi dispositivi scrivono in <b>Salute</b>; il comando <b>«TMS Salute»</b> dell’app Comandi li legge e li passa al TMS, qui sul telefono, che li manda al tuo personal cifrati.':'Apple Watch and your devices’ apps write to <b>Health</b>; the <b>«TMS Salute»</b> shortcut in the Shortcuts app reads them and hands them to TMS, here on the phone, which sends them encrypted to your personal trainer.',
+  'Aggiungi il comando «TMS Salute»':'Add the «TMS Salute» shortcut', 'Il link del comando «TMS Salute» te lo dà il tuo personal: aprilo una volta e tocca «Aggiungi comando».':'Your personal trainer gives you the link to the «TMS Salute» shortcut: open it once and tap «Add Shortcut».',
+  'Aggiorna da Salute':'Update from Health', 'Incolla i dati di Salute':'Paste the Health data', 'Leggo i dati di Salute…':'Reading the Health data…', 'Letto da Salute':'Read from Health',
+  'Fatto il comando? Tocca «Incolla i dati di Salute».':'Shortcut done? Tap «Paste the Health data».', 'Ultimo aggiornamento':'Last update', 'Non ancora letto: tocca «Aggiorna da Salute».':'Not read yet: tap «Update from Health».',
+  'Incolla qui i dati del comando':'Paste the shortcut data here', 'Usa questi dati':'Use this data', 'da provare':'to try', 'pesata':'weigh-in', 'pesate':'weigh-ins',
+  'Pesata a mano':'Manual weigh-in', 'Peso (kg)':'Weight (kg)', 'Salva la pesata':'Save the weigh-in', 'Scrivi un peso fra 20 e 300 kg.':'Enter a weight between 20 and 300 kg.',
+  'Senza bilancia collegata scrivi il peso: va al tuo personal come le altre pesate.':'Without a connected scale enter your weight: it goes to your personal trainer like the other weigh-ins.',
   'Togli il pisolino':'Remove the nap', 'Vuoi togliere questo pisolino?':'Remove this nap?', 'pisolini compresi':'naps included',
   'Scrivi l’ora d’inizio e quella di fine.':'Enter the start and end times.', 'La fine deve venire dopo l’inizio.':'The end must come after the start.',
   'Un pisolino dura da 5 minuti a 3 ore.':'A nap lasts from 5 minutes to 3 hours.', 'Non può finire più tardi di adesso.':'It cannot end later than now.',
@@ -5533,6 +5554,138 @@ function hcRender(){
   const l=$('hc-leggi'); if(l){ l.hidden=!ok; l.disabled=HC.inCorso; }
   const ap=$('hc-apri'); if(ap) ap.hidden=!(HC.info && HC.info.ok); }
 
+/* ════ SALUTE DI APPLE per la web app su iPhone (06/12/2026) ════
+   Marco: «e se facessimo una soluzione che si collega all'app di salute di apple, dato che di solito chi ha l'iphone ha
+   tutto l'ecosistema?», poi «procediamo» (studio in Doc/coordinamento/IPHONE.md). Una pagina web non legge Salute
+   (HealthKit): lo fa il comando «TMS Salute» dell'app Comandi (Doc/coordinamento/IPHONE_COMANDO.md, come si crea).
+   Il giro: «Aggiorna da Salute» apre il comando (shortcuts://run-shortcut, col giorno da cui leggere), il comando copia i
+   dati negli appunti; tornati qui, «Incolla i dati di Salute» li legge (un tocco: Safari chiede il permesso per gli
+   appunti) e li passa a hcUnisci, come quelli di Health Connect su Android: da lì in avanti la strada è la stessa
+   (zpPreparaEventi, eventi cifrati verso il PC). I dati non passano mai da un indirizzo web in chiaro.
+   Il testo del comando: prima riga «TMS-SALUTE 1», poi una riga per campione «tipo;inizio;fine;valore;unità;fonte»,
+   date ISO 8601; tipi fc, rip, passi, sonno (valore = la fase, in inglese o in italiano), spo2, resp, peso, grasso.
+   L'HRV di Salute è SDNN, non RMSSD come quella del TMS: non si prende (da decidere con Marco).
+   Si salvano solo i campioni come arrivano (regola dei dati grezzi); il peso e il grasso della bilancia vanno nelle
+   pesate, come misure del dispositivo. */
+const AP_COMANDO='TMS Salute';
+const AP_COMANDO_URL='';   /* il link di iCloud del comando, quando Marco l'avrà creato (IPHONE_COMANDO.md) */
+const AP_ATTESA_KEY='tms-apple-attesa', AP_BUCO=45*60000, AP_GIORNI=7, AP_GIORNI_DOPO=3;
+const AP={stato:'', motivo:'', esito:null, pronto:false, inCorso:false, mano:false};
+function apIos(){ try{ const u=navigator.userAgent||''; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && (navigator.maxTouchPoints||0)>1); }catch(e){ return false; } }
+function apPuo(){ return !window.TMS_APK_VERSIONE && apIos(); }
+/* i numeri come li scrive l'iPhone nella lingua del telefono: «72,4» o «72.4»; con tutti e due i segni l'ultimo è la
+   virgola dei decimali («1.234,5»); i passi (sempre interi) anche col separatore delle migliaia («1.200», «1,200», «1 200») */
+function apNum(s, intero){
+  let x=String(s==null? '' : s).replace(/[\s\u00a0\u202f']/g, '');
+  if(intero && /^\d{1,3}(?:[.,]\d{3})+(?![.,]?\d)/.test(x)) x=x.replace(/^[\d.,]+/, q=>q.replace(/[.,]/g, ''));
+  else { const g=x.match(/^-?\d{1,3}(?:([.,])\d{3})+([.,])\d/); if(g && g[1]!==g[2]) x=x.replace(/^-?[\d.,]+/, q=>{ const d=q.lastIndexOf(g[2]); return q.slice(0, d).replace(/[.,]/g, '')+'.'+q.slice(d+1); }); }
+  const m=x.match(/-?\d+(?:[.,]\d+)?/); return m? parseFloat(m[0].replace(',', '.')) : NaN; }
+/* le date: solo ISO 8601 con l'ora («2026-12-06T09:00:00+01:00»; anche «+0100»), come le scrive «Formatta data» del comando */
+function apData(s){
+  const x=String(s||'').trim(); if(!/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(x)) return NaN;
+  const t=Date.parse(x.replace(' ', 'T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2')); return isFinite(t)? t : NaN; }
+/* la fase del sonno di Salute → il codice di Health Connect (1 sveglio, 2 sonno senza fase, 4 leggero, 5 profondo, 6 REM);
+   «a letto» non è sonno */
+const AP_FASI=[[/bed|letto/i, 0], [/awake|svegli/i, 1], [/rem/i, 6], [/deep|profond/i, 5], [/core|principal|light|legger/i, 4], [/asleep|sonno|dorm|unspec|non spec/i, 2]];
+function apFase(v){ const s=String(v||''); for(const x of AP_FASI){ if(x[0].test(s)) return x[1]; } return -1; }
+function apLeggiTesto(testo){
+  const righe=String(testo||'').replace(/\r/g, '').split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!righe.length || !/^TMS-SALUTE\b/i.test(righe[0])) return null;
+  const r={fc:[], passi:[], sonno:[], rip:[], spo2:[], resp:[]}, fasi={}, pes={}, gra=[]; let lette=0, scartate=0;
+  righe.slice(1).forEach(l=>{
+    const c=l.split(';'), tipo=String(c[0]||'').trim().toLowerCase(), s=apData(c[1]), e0=apData(c[2]), v=apNum(c[3], tipo==='passi');
+    const u=String(c[4]||'').trim().toLowerCase(), f=c.slice(5).join(';').trim()||'Salute', e=isFinite(e0)? e0 : s;
+    let ok=isFinite(s);
+    if(ok && tipo==='fc') ok=v>=25 && v<=250 && !!r.fc.push([s, v, f]);
+    else if(ok && tipo==='rip') ok=v>=25 && v<=150 && !!r.rip.push([s, v, f]);
+    else if(ok && tipo==='passi') ok=v>0 && v<100000 && !!r.passi.push([s, Math.max(e, s+1), v, f]);
+    else if(ok && tipo==='spo2'){ const p=v<=1? v*100 : v; ok=p>=50 && p<=100 && !!r.spo2.push([s, p, f]); }
+    else if(ok && tipo==='resp') ok=v>=4 && v<=60 && !!r.resp.push([s, v, f]);
+    else if(ok && tipo==='sonno'){ const k=apFase(c[3]); ok=k>=0 && e>s; if(ok && k>0) (fasi[f]=fasi[f]||[]).push([s, e, k]); }
+    else if(ok && tipo==='peso'){ const kg=/lb/.test(u)? v*0.45359237 : v; ok=kg>=10 && kg<=400; if(ok) pes[s]={t:s, peso:kg}; }
+    else if(ok && tipo==='grasso'){ const p=v<=1? v*100 : v; ok=p>=1 && p<=75 && !!gra.push([s, p]); }
+    else ok=false;
+    if(ok) lette++; else scartate++; });
+  /* il sonno arriva una fase per riga: le fasi vicine (meno di 45 minuti fra l'una e l'altra) fanno un sonno solo */
+  Object.keys(fasi).forEach(f=>{ let cur=null;
+    fasi[f].sort((x,y)=>x[0]-y[0]).forEach(x=>{ if(cur && x[0]-cur[1]<=AP_BUCO){ cur[1]=Math.max(cur[1], x[1]); cur[2].push(x); }
+      else { if(cur) r.sonno.push([cur[0], cur[1], cur[2], f]); cur=[x[0], x[1], [x]]; } });
+    if(cur) r.sonno.push([cur[0], cur[1], cur[2], f]); });
+  /* le pesate: col grasso della stessa misura (entro 2 minuti) */
+  const pesate=Object.keys(pes).map(k=>{ const p=pes[k], g=gra.find(x=>Math.abs(x[0]-p.t)<=120000), d=new Date(p.t);
+    const o={id:'ap|'+new Date(p.t).toISOString(), data:dataLoc(d), ora:d.toTimeString().slice(0, 8), peso:+p.peso.toFixed(2)};
+    if(g) o.grasso=+g[1].toFixed(1); return o; });
+  return {r:r, pesate:pesate, lette:lette, scartate:scartate}; }
+/* da quando leggere: 7 giorni la prima volta, poi gli ultimi 3 (Salute è la fonte: dentro la finestra si rifà tutto) */
+function apDa(adesso){ const a=adesso||Date.now(); return a-((ZPD && ZPD.fonte==='apple' && ZPD.ultima)? AP_GIORNI_DOPO : AP_GIORNI)*86400000; }
+function apAttesa(){ try{ const o=JSON.parse(localStorage.getItem(AP_ATTESA_KEY)||'null'); return (o && o.da>0 && Date.now()-o.t<30*60000)? o : null; }catch(e){ return null; } }
+async function apAvvia(){
+  if(!apPuo() || AP.inCorso) return;
+  try{ ZPD=null; await zpdCarica(); }catch(e){}
+  const a=Date.now(), da=apDa(a);
+  try{ localStorage.setItem(AP_ATTESA_KEY, JSON.stringify({da:da, t:a})); }catch(e){}
+  AP.pronto=true; AP.stato=''; apRender();
+  location.href='shortcuts://run-shortcut?name='+encodeURIComponent(AP_COMANDO)+'&input=text&text='+encodeURIComponent(new Date(da).toISOString()); }
+/* tornati dal comando: i dati sono negli appunti */
+async function apIncolla(){
+  if(!(navigator.clipboard && navigator.clipboard.readText)){ AP.mano=true; apRender(); return; }
+  let testo='';
+  try{ testo=await navigator.clipboard.readText(); }catch(e){ AP.mano=true; AP.stato='errore'; AP.motivo='appunti'; apRender(); return; }
+  return apImporta(testo); }
+async function apImporta(testo){
+  const L=apLeggiTesto(testo);
+  if(!L){ AP.stato='errore'; AP.motivo='formato'; AP.mano=true; apRender(); return null; }
+  if(zpLockPreso()){ AP.stato='errore'; AP.motivo='inCorso'; apRender(); return null; }
+  AP.inCorso=true; zpLock(true); let esito=null;
+  try{
+    ZPD=null; await zpdCarica();
+    const at=apAttesa(), a=Date.now(), tutti=[].concat(L.r.fc, L.r.passi, L.r.rip, L.r.spo2, L.r.resp).map(x=>x[0]).concat(L.r.sonno.map(x=>x[0]));
+    const da=at? at.da : (tutti.length? Math.min.apply(null, tutti) : a);
+    esito=hcUnisci(L.r, da, a, null); ZPD.fonte='apple';
+    zpPota(); esito.nuovi=zpPreparaEventi(); ZPD.ultima=Date.now(); ZPD.esito=esito; await zpdSalva();
+    let np=0; L.pesate.forEach(p=>{ if(!PESATE.some(x=>x.id===p.id)){ PESATE.push(p); np++; } });
+    if(np) await pesSalva();
+    esito.pesate=np; esito.lette=L.lette; esito.scartate=L.scartate;
+    AP.stato='ok'; AP.esito=esito; AP.pronto=false; AP.mano=false;
+    try{ localStorage.removeItem(AP_ATTESA_KEY); }catch(e){}
+  }catch(e){ AP.stato='errore'; AP.motivo='lettura'; }
+  finally{ AP.inCorso=false; zpLock(false); }
+  if(esito){ colPresto(); try{ bilAggiornaMenu(); }catch(e){} try{ if(!$('sal').hidden) renderSal(); }catch(e){} }
+  apRender(); return esito; }
+const AP_TESTI={formato:{it:'Negli appunti non ci sono i dati del comando «TMS Salute». Riprova «Aggiorna da Salute».', en:'The clipboard does not hold the data of the «TMS Salute» shortcut. Try «Update from Health» again.'},
+  appunti:{it:'Il telefono non ha dato gli appunti: incollali qui sotto.', en:'The phone did not give the clipboard: paste the data below.'},
+  inCorso:{it:'Un’altra lettura è in corso: riprova fra poco.', en:'Another reading is in progress: try again shortly.'},
+  lettura:{it:'Lettura non riuscita: riprova.', en:'Reading failed: try again.'}};
+function apTestoStato(){
+  if(AP.inCorso) return tt('Leggo i dati di Salute…');
+  if(AP.stato==='errore') return L2(AP_TESTI[AP.motivo]||AP_TESTI.lettura);
+  if(AP.stato==='ok' && AP.esito){ const e=AP.esito;
+    return tt('Letto da Salute')+': '+e.notti+' '+tt(e.notti===1? 'notte' : 'notti')+', '+e.minuti+' '+tt('minuti con passi o battito')+(e.spo2? ', SpO2' : '')+(e.pesate? ', '+e.pesate+' '+tt(e.pesate===1? 'pesata' : 'pesate') : '')+'.'; }
+  if(AP.pronto) return tt('Fatto il comando? Tocca «Incolla i dati di Salute».');
+  const u=ZPD && ZPD.fonte==='apple' && ZPD.ultima;
+  return u? tt('Ultimo aggiornamento')+': '+giornoBreve(dataLoc(new Date(u)))+' '+new Date(u).toTimeString().slice(0, 5) : tt('Non ancora letto: tocca «Aggiorna da Salute».'); }
+function apIncollaHtml(){
+  if(!AP.pronto && !AP.mano) return '';
+  return (AP.pronto? '<button type="button" class="btn-big" data-ap="incolla">'+ico('check')+'<span>'+esc(tt('Incolla i dati di Salute'))+'</span></button>' : '')+
+    (AP.mano? '<label class="col-lab">'+esc(tt('Incolla qui i dati del comando'))+'</label><textarea class="col-in" data-ap="testo" rows="3"></textarea>'+
+      '<button type="button" class="btn-lite" data-ap="usa">'+ico('check')+'<span>'+esc(tt('Usa questi dati'))+'</span></button>' : ''); }
+function apAggancia(box){ if(!box) return;
+  box.querySelectorAll('[data-ap="incolla"]').forEach(b=>{ b.onclick=()=>{ apIncolla(); }; });
+  box.querySelectorAll('[data-ap="usa"]').forEach(b=>{ b.onclick=()=>{ const t=box.querySelector('[data-ap="testo"]'); apImporta(t? t.value : ''); }; }); }
+function apRender(){
+  const si=apPuo();
+  const box=$('ap-box');
+  if(box){ box.hidden=!si;
+    const pl=$('ap-pill'), u=ZPD && ZPD.fonte==='apple' && ZPD.ultima; if(pl){ pl.textContent=u? tt('collegato') : tt('da provare'); pl.classList.toggle('si', !!u); }
+    const st=$('ap-stato'); if(st) st.textContent=si? apTestoStato() : '';
+    const cm=$('ap-comando'); if(cm){ cm.hidden=!AP_COMANDO_URL; cm.onclick=()=>{ try{ window.open(AP_COMANDO_URL, '_blank'); }catch(e){} }; }
+    const sl=$('ap-senza-link'); if(sl) sl.hidden=!!AP_COMANDO_URL;
+    const lg=$('ap-leggi'); if(lg){ lg.disabled=AP.inCorso; lg.onclick=()=>{ apAvvia(); }; }
+    const ib=$('ap-incolla-box'); if(ib){ ib.innerHTML=si? apIncollaHtml() : ''; apAggancia(ib); } }
+  const sa=$('sal-ap'); if(sa){ sa.innerHTML=si && (AP.pronto || AP.mano || AP.stato)? '<div class="bil-stato">'+esc(apTestoStato())+'</div>'+apIncollaHtml() : ''; apAggancia(sa); } }
+/* tornando alla pagina dopo il comando: il tasto per incollare */
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && apPuo() && apAttesa()){ AP.pronto=true; apRender(); } });
+
 /* ── la scheda «Il tuo dispositivo» in Impostazioni e quali riquadri mostrare ── */
 function dispRender(){
   const box=$('disp-box'); if(!box) return;
@@ -5546,7 +5699,7 @@ function dispRender(){
   /* i riquadri dei modi: senza scelta si vedono tutti, come prima */
   const si=m=>!d || d.modi.indexOf(m)>=0;
   { const f=$('fc-imp'); if(f) f.hidden=!window.tmsBLE || !si('battito'); }
-  zpRender(); sempreRender(); hcRender(); }
+  zpRender(); sempreRender(); hcRender(); apRender(); }
 const DISP_MODO_NOME={zepp:'collegamento completo', battito:'battito in diretta', hc:'Health Connect'};
 /* in Impostazioni: categoria, simbolo e i dati che arrivano (solo quelli sì o forse) */
 function dispDatiBreveHtml(d){
@@ -5931,7 +6084,7 @@ function salBpm(){
   const st=SEMPRE.st; return (st && st.collegato && st.bpm>0)? st.bpm : null; }
 function salAggiornaMenu(){
   notifAggiorna();
-  const v=$('vai-sal'); if(v) v.hidden=!(window.tmsBLE && SCHEDA);
+  const v=$('vai-sal'); if(v) v.hidden=!((window.tmsBLE || apPuo()) && SCHEDA);
   try{ malMenu(); }catch(e){}   /* C14: la riga nello spazio avvisi del menu */
   const m=$('meta-sal'); if(!m) return;
   const b=salBpm(), p=salPassiOggi();
@@ -6140,7 +6293,7 @@ function salZoomVivo(forza){
   if(forza || f!==SAL.zoomF){ SAL.zoomF=f; const p=ov.querySelector('.info-panel'), y=p? p.scrollTop : 0; c.innerHTML=salHtmlZoom(k); if(p) p.scrollTop=y; return; }
   const o=$('sal-zoom-ora'); if(o) o.innerHTML=salZoomOra(); }
 /* da dove arrivano sonno e dati del giorno: il bracciale con la chiave (Zepp OS) o Health Connect */
-function salFonte(){ return ZP.chiave? 'zepp' : (dispHa('hc') && hcPuo())? 'hc' : ''; }
+function salFonte(){ return ZP.chiave? 'zepp' : (dispHa('hc') && hcPuo())? 'hc' : apPuo()? 'apple' : ''; }
 /* il sonno, nei 4 livelli come le app professionali (ipnogramma): sveglio in alto, profondo in basso */
 function salIpnogramma(fasi, tot, inizio, fine){
   const W=320, rh=17, top=2, H=top+4*rh+2, riga={sveglio:0, rem:1, leggero:2, profondo:3};
@@ -6377,7 +6530,7 @@ function pisSalvaGiorno(d, lista){
 /* c'è un dispositivo che registra il sonno? Il bracciale con la chiave, o Health Connect con almeno una notte arrivata
    (non tutti gli orologi gli passano il sonno). Senza, il sonno non si registra: niente riquadro dei pisolini né «＋ Pisolino»
    (Marco, 06/12/2026: «se non si ha un dispositivo che monitora il sonno il sonno in generale non viene registrato») */
-function pisSensore(){ const f=salFonte(); return f==='zepp' || (f==='hc' && sonNottiVere().length>0); }
+function pisSensore(){ const f=salFonte(); return f==='zepp' || ((f==='hc' || f==='apple') && sonNottiVere().length>0); }
 function pisAppenaFinito(adesso){
   if(!pisSensore()) return null;
   adesso=adesso||new Date(); const g=pisGiorniTel()[dataLoc(adesso)], ora=adesso.getTime(); if(!g) return null;
@@ -6551,7 +6704,7 @@ function renderSal(){
   const ag=$('sal-aggiorna'); if(ag){ ag.hidden=!salFonte(); ag.disabled=(ZP.inCorso || HC.inCorso) && !SAL_LIVE.on; }
   const ss=$('sal-stato');
   if(ss) ss.textContent=salFonte()==='hc'? hcTestoStato() : (ZP.inCorso && !SAL_LIVE.on)? tt('Scarico sonno e dati del giorno…') : (ZP.stato==='errore'? tt(ZP_TESTI[ZP.motivo]||ZP_TESTI.errore) : zpSincTesto()); }
-function salVaiChiave(){ colApri('sens'); const zb=$('disp-box'); if(zb){ try{ zb.scrollIntoView({block:'start'}); }catch(e){} } }
+function salVaiChiave(){ colApri('sens'); const zb=$(apPuo()? 'ap-box' : 'disp-box'); if(zb){ try{ zb.scrollIntoView({block:'start'}); }catch(e){} } }
 async function salApri(){
   navEntra(); mostra('sal');
   if(!ZP.inCorso){ ZPD=null; try{ await zpdCarica(); }catch(e){} }
@@ -6566,6 +6719,7 @@ async function salApri(){
     salVivo(); }, 1000);
   setTimeout(()=>{ if(!$('sal').hidden) salLiveAvvia(); }, 400); }
 async function salAggiorna(){
+  if(salFonte()==='apple'){ apAvvia(); return; }
   if(salFonte()==='hc'){ await hcSincronizza(true); ZPD=null; try{ await zpdCarica(); }catch(e){} renderSal(); salAggiornaMenu(); return; }
   if(!ZP.chiave) return;
   await salLiveFerma();
@@ -7209,14 +7363,35 @@ function pesContate(lista){ const g={}; lista.slice().sort((a,b)=>(a.data+a.ora)
 function lunediDi(data){ const d=new Date(data+'T12:00:00'); d.setDate(d.getDate()-((d.getDay()+6)%7)); return dataLoc(d); }
 function pesMedia(lista,k){ const v=lista.map(p=>p[k]).filter(x=>x!=null&&isFinite(x)); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; }
 function bilAggiornaMenu(){
-  const vb=$('vai-bil'); if(vb) vb.hidden=!(window.tmsBLE && SCHEDA);
+  const vb=$('vai-bil'); if(vb) vb.hidden=!((window.tmsBLE || window.TMS_WEB_VERSIONE || apPuo()) && SCHEDA);   /* senza bilancia: le pesate a mano */
   try{ salAggiornaMenu(); }catch(e){}
   const mb=$('meta-bil'); if(!mb) return;
   const sett=lunediDi(dataLoc(new Date())), n=pesContate(PESATE.filter(p=>lunediDi(p.data)===sett)).length;
   mb.textContent=n? (n+' '+(n===1?tt('pesata questa settimana'):tt('pesate questa settimana'))) : (PESATE.length? tt('nessuna pesata questa settimana') : tt('pesati e il peso va al coach'));
 }
+/* la PESATA A MANO (06/12/2026, per chi non ha la bilancia collegata, iPhone compreso): solo il peso, con data e ora di
+   adesso; va al PC come le altre (tms-pesata, senza impedenze: il PC tiene il peso) */
+const BILM={aperta:false, err:''};
+function bilManoRender(){
+  const b=$('bil-mano'); if(!b) return;
+  b.innerHTML='<div class="pick-title"><span>'+esc(tt('Pesata a mano'))+'</span></div>'+(BILM.aperta?
+      '<label class="col-lab" for="bil-mano-kg">'+esc(tt('Peso (kg)'))+'</label><input id="bil-mano-kg" class="col-in" type="text" inputmode="decimal" autocomplete="off" placeholder="70,5">'+
+      (BILM.err? '<div class="bil-stato bil-avv">'+esc(tt(BILM.err))+'</div>' : '')+
+      '<button type="button" class="btn-big" id="bil-mano-salva">'+ico('check')+'<span>'+esc(tt('Salva la pesata'))+'</span></button>'+
+      '<button type="button" class="btn-lite quieto" id="bil-mano-no">'+esc(tt('Annulla'))+'</button>'
+    : '<p class="col-spieg">'+esc(tt('Senza bilancia collegata scrivi il peso: va al tuo personal come le altre pesate.'))+'</p>'+
+      '<button type="button" class="btn-lite" id="bil-mano-apri">'+ico('piu')+'<span>'+esc(tt('Pesata a mano'))+'</span></button>');
+  const ap=$('bil-mano-apri'); if(ap) ap.onclick=()=>{ BILM.aperta=true; BILM.err=''; bilManoRender(); const i=$('bil-mano-kg'); if(i) try{ i.focus(); }catch(e){} };
+  const no=$('bil-mano-no'); if(no) no.onclick=()=>{ BILM.aperta=false; BILM.err=''; bilManoRender(); };
+  const sv=$('bil-mano-salva'); if(sv) sv.onclick=async()=>{ const i=$('bil-mano-kg'), kg=apNum(i? i.value : '');
+    if(!(kg>=20 && kg<=300)){ BILM.err='Scrivi un peso fra 20 e 300 kg.'; bilManoRender(); return; }
+    const d=new Date(), data=dataLoc(d), ora=d.toTimeString().slice(0, 8), peso=+kg.toFixed(2);
+    PESATE.push({id:'m|'+data+'T'+ora+'|'+peso, data:data, ora:ora, peso:peso}); await pesSalva();
+    BILM.aperta=false; BILM.err=''; renderBil(); colPresto(); }; }
 function renderBil(){
   bilAggiornaMenu();
+  { const lv=document.querySelector('#bil .bil-live'); if(lv) lv.hidden=!window.tmsBLE; }
+  bilManoRender();
   const chi=$('bil-chi'); if(!chi) return;
   const c=(SCHEDA&&SCHEDA.corpo)||{}, nome=((SCHEDA&&SCHEDA.profilo)||{}).nome||'';
   chi.innerHTML=tt('Pesata per')+' <b>'+esc(nome)+'</b>'+((+c.altezza>=100&&+c.eta)? ' · '+(+c.altezza)+' cm · '+(+c.eta)+' '+tt('anni')+(c.sesso?' · '+esc(c.sesso):'')
@@ -7718,7 +7893,8 @@ function colConf(){ try{ const o=JSON.parse(localStorage.getItem(COL_KEY)||'{}')
 function colSalvaConf(o){ try{ localStorage.setItem(COL_KEY, JSON.stringify(o||{})); }catch(e){} }
 function colHubUrl(){ return String(window.TMS_HUB||COL_HUB||'').replace(/\/+$/,''); }
 /* il collegamento c'è solo nell'APK, con l'hub configurato */
-function colPuo(){ return !!(window.TMS_APK_VERSIONE && colHubUrl() && typeof fetch==='function' && window.crypto && crypto.subtle); }
+/* l'APK, o la web app per iPhone servita dall'hub (hub/prepara-app.cjs scrive TMS_WEB_VERSIONE) */
+function colPuo(){ return !!((window.TMS_APK_VERSIONE || window.TMS_WEB_VERSIONE) && colHubUrl() && typeof fetch==='function' && window.crypto && crypto.subtle); }
 function colAttivo(){ const c=colConf(); return !!(colPuo() && c.codice && c.lid); }
 function colPulito(c){ return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
 /* dal codice: id del legame, gettone d'accesso all'hub e chiave AES-GCM. Identico al TMS (src/app/15c-telefono.js). */
@@ -8165,11 +8341,11 @@ function palRender(){
       alto; «Indietro» torna all'elenco. Lingua e «Seguici» restano sotto l'elenco. ── */
 let IMP_SEZ='', IMP_DIRETTO=false;   /* diretto: sotto-pagina aperta da un'altra parte dell'app (Indietro ci torna) */
 const IMP_VOCI=[['pc','TMS sul PC'], ['sens','Smart band e orologi'], ['pal','La mia palestra'], ['avv','Promemoria']];
-function impDisponibile(k){ try{ return k==='pc'? !!colPuo() : k==='sens'? !!window.tmsBLE : k==='avv'? !!window.tmsAvvisi : true; }catch(e){ return k==='pal'; } }
+function impDisponibile(k){ try{ return k==='pc'? !!colPuo() : k==='sens'? !!(window.tmsBLE || apPuo()) : k==='avv'? !!window.tmsAvvisi : true; }catch(e){ return k==='pal'; } }
 function impMeta(k){
   try{
     if(k==='pc') return colAttivo()? tt('collegato al PC')+(COL.ultimo? ' · '+tt('controllato alle')+' '+colOraBreve(COL.ultimo) : '') : tt('non collegato');
-    if(k==='sens'){ const d=dispScelto(); return d? dispNome(d) : tt('nessun dispositivo'); }
+    if(k==='sens'){ if(apPuo()) return tt('Salute di Apple'); const d=dispScelto(); return d? dispNome(d) : tt('nessun dispositivo'); }
     if(k==='pal'){ const p=palDalCoach(); return p? (p.nome||tt('dal tuo coach')) : tt('valori di serie'); }
     if(k==='avv'){ const c=avvConf(); return (c.on || c.dieta)? tt('ogni sera alle')+' '+c.ora : tt('spenti'); }
   }catch(e){}

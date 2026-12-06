@@ -954,7 +954,7 @@ TMS Scheda si installa la prima volta toccando il file APK, scaricato dalle Rele
 (https://github.com/marcomartinellione-create/TMS/releases, allegato TMS-Scheda-x.y.z.apk)
 oppure passato dal coach via WhatsApp, email o cavo; fuori dal Play Store va consentita
 l'installazione da quella fonte. Dopo, gli aggiornamenti li trova da solo su GitHub, anche
-senza collegamento (vedi sotto). Solo Android.
+senza collegamento (vedi sotto). Solo Android; per l'iPhone c'è la WEB APP (vedi «IPHONE» più sotto).
 
 **COLLEGAMENTO** (TMS sul PC: modulo 15c-telefono.js; telefono: blocco «SCHEDA COLLEGATA» della
 PWA): ci sono due ruoli, il PERSONAL (usa il TMS sul PC) e il CLIENTE (usa l'APK). Ogni personal ha
@@ -1198,7 +1198,7 @@ la notifica «Recupero finito» al secondo giusto: sveglia esatta, permesso USE_
 possono **aggiungere/eliminare/modificare** esercizi (il nome si sceglie dal catalogo del coach:
 nel TMS si possono usare solo quelli; si salva il nome esatto) e segnare i **test del massimale
 (stella)**.
-**BILANCIA** (solo nell'APK, serve il Bluetooth): bilance a 8 elettrodi della famiglia
+**BILANCIA** (solo nell'APK, serve il Bluetooth; senza, la voce Bilancia ha solo la PESATA A MANO, vedi «IPHONE»): bilance a 8 elettrodi della famiglia
 FitDays/iComon (Healthkeep FG2001B-A, Fitdays FG2202WB…). La bilancia manda solo peso e 10
 impedenze (tronco, braccia, gambe a 20 e 100 kHz); la composizione la calcola l'app con la formula
 WLA25 ricostruita da openScale (riscritta da zero), usando l'altezza che arriva dal PC (età e sesso
@@ -1300,7 +1300,7 @@ profilo; barra divisa in metabolismo, vita quotidiana, movimento, digestione), S
 punteggio del bracciale accanto). I numeri li prepara la pagina (widgetAggiorna:
 dopo ogni sincronizzazione, anche quella dei 30 minuti ad app chiusa, all'avvio e uscendo dall'app); il servizio del
 «sempre collegato» aggiorna il battito al più una volta al minuto. Toccandolo si apre la Salute.
-**SALUTE** (APK 1.9.0, voce «Salute» del menu del telefono, solo nell'APK; fatta come le app professionali; dalla 1.11.0 ogni
+**SALUTE** (APK 1.9.0, voce «Salute» del menu del telefono, nell'APK e nella web app per iPhone con Salute di Apple; fatta come le app professionali; dalla 1.11.0 ogni
 misura ha il tasto «i» con la spiegazione, gli stessi testi dei «?» del Recupero sul PC, e sotto le calorie di oggi il
 suggerimento di quante calorie mangiare per la fase, con lo stesso calcolo del PC; la fase, l'esperienza, il metabolismo
 basale e il livello di attività arrivano dal PC con la scheda; i passi e il battito al minuto restano sul telefono 16
@@ -1333,7 +1333,7 @@ notte appena passata; le «notti» che sono pisolini non contano) col punteggio 
 riga del bisogno e del debito di sonno degli ultimi 7 giorni (stessi calcoli del PC, nota br-sonno-bisogno); i PISOLINI (S1)
 di oggi e di ieri, dai dispositivi e scritti a mano con «＋ Pisolino» (Dalle/Alle, Oggi o Ieri, da 5 minuti a 3 ore, non
 nel futuro, non sopra un altro scritto; la matita li modifica o li toglie con conferma; il riquadro c'è solo con un dispositivo
-che registra il sonno, pisSensore: il bracciale con la chiave, o Health Connect con almeno una notte arrivata; salvati sul telefono per profilo come
+che registra il sonno, pisSensore: il bracciale con la chiave, o Health Connect o Salute di Apple con almeno una notte arrivata; salvati sul telefono per profilo come
 i giorni della dieta e mandati al PC come tms-pisolini), col sonno delle 24 ore e, per 30 minuti dopo un pisolino di più di
 30 minuti, il consiglio di aspettare prima di allenarsi; il battito di
 oggi minuto per minuto (dalle registrazioni del bracciale) e lo stress di oggi a mezz'ore coi colori dei livelli. «Aggiorna»
@@ -1381,6 +1381,28 @@ ogni settimana va da sola nello Storico misure, vedi la voce «Pesate della bila
 fronte/lato/retro, con un id che evita i doppioni), le segna fra le «ricevute» e sul telefono
 compare «al PC». Le SEDUTE DELLA FASCIA CARDIO viaggiano allo stesso modo (file 'tms-cardio', una
 seduta per file) ed entrano nel tab Cardio; una seduta già fra le ricevute non si importa di nuovo.
+**IPHONE: LA WEB APP** (06/12/2026; l'utente: niente app iOS a pagamento, «rimaniamo sulla web app», poi «si collega
+all'app di salute di apple»; studio in Doc/coordinamento/IPHONE.md). È la stessa pagina dell'APK, servita dall'HUB
+come file statici all'indirizzo <hub>/app/ (hub/prepara-app.cjs copia app-android/web in hub/sito/app/, cartella
+generata fuori da git, e scrive window.TMS_WEB_VERSIONE = versione dell'app del telefono, che abilita il collegamento
+col codice anche nel browser; la pubblica hub/pubblica-hub.cjs, lanciato anche da PUBBLICA.bat quando cambia il
+telefono). Il cliente la apre in Safari, la aggiunge alla schermata Home e la usa da lì (i dati di una web app sulla
+schermata Home sono separati da quelli di Safari). Fuori: tutto ciò che passa dal Bluetooth (Safari non ha Web
+Bluetooth: niente bilancia, fascia, bracciale), la seduta in primo piano a schermo spento, il widget. SALUTE DI APPLE
+(solo su iPhone, apPuo: user agent iPhone/iPad e non nell'APK): una pagina web non legge HealthKit, lo fa il comando
+«TMS Salute» dei Comandi rapidi (come crearlo: Doc/coordinamento/IPHONE_COMANDO.md; il link di iCloud va in
+AP_COMANDO_URL, finché è vuoto la pagina dice che il link lo dà il personal). Impostazioni › Salute di Apple (o
+«Aggiorna» nella Salute): «Aggiorna da Salute» apre shortcuts://run-shortcut col giorno da cui leggere (7 giorni la
+prima volta, poi 3), il comando copia negli appunti un testo «TMS-SALUTE 1» + righe «tipo;inizio;fine;valore;unità;
+fonte» (date ISO 8601 con l'ora; tipi fc, rip, passi, sonno con la fase in inglese o italiano, spo2, resp, peso,
+grasso; numeri con virgola o punto, migliaia solo nei passi); tornati, «Incolla i dati di Salute» li legge
+(navigator.clipboard, se no una casella per incollarli) e apLeggiTesto li passa a hcUnisci come quelli di Health
+Connect (le fasi vicine meno di 45 minuti fanno un sonno, una sola fonte per dato), poi zpPreparaEventi: verso il PC
+gli stessi eventi di Health Connect (il PC non cambia). L'HRV di Salute è SDNN, non RMSSD: NON si importa. Peso e
+grasso della bilancia letti da Salute diventano pesate (id «ap|<ora ISO>», il grasso conta come misura del
+dispositivo, senza impedenze). Il battito delle sedute arriva all'aggiornamento, non in diretta. PESATA A MANO (voce
+Bilancia senza bilancia collegata, iPhone compreso): solo il peso, 20-300 kg, con data e ora di adesso (id «m|…»),
+salvato e mandato al PC come le altre pesate (tms-pesata; il PC tiene il peso anche senza impedenze).
 **AGGIORNAMENTO DELL'APK** (dalla 1.2.6): l'app legge scheda/versione.json dal sito su GitHub
 Pages (https://marcomartinellione-create.github.io/TMS/scheda/versione.json: versione, file,
 sha256 e url dell'allegato della Release; lo scrive «PUBBLICA.bat») all'avvio e poi al massimo

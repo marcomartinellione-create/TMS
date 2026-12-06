@@ -6256,6 +6256,124 @@ console.log('--- T17c2: S1 · pisolini (telefono: scritti, conti, pallini, invio
   dom.window.close();
 }
 
+console.log('--- T17c3: iPhone · web app collegata, Salute di Apple coi Comandi rapidi, pesata a mano ---');
+{
+  /* 06/12/2026 (Doc/coordinamento/IPHONE.md): la web app sull'hub si collega come l'APK; il comando «TMS Salute» passa i dati di
+     Salute alla pagina con gli appunti; la pagina li unisce come quelli di Health Connect; peso e grasso della bilancia nelle pesate */
+  const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const z2 = n => String(n).padStart(2, '0');
+  const loc = ms => { const d = new Date(ms); return d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate()) + 'T' + z2(d.getHours()) + ':' + z2(d.getMinutes()) + ':00'; };
+  const ymd = ms => loc(ms).slice(0, 10);
+  const oggi0 = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); })(), H = 3600000, M = 60000;
+  const ieri0 = oggi0 - 24 * H, prima0 = oggi0 - 48 * H;
+  /* una notte con le fasi in inglese (fino a stamattina) e una in italiano (fino a ieri mattina), come le scrive l'Apple Watch */
+  const fase = (da, a, v) => 'sonno;' + new Date(da).toISOString() + ';' + new Date(a).toISOString() + ';' + v + ';;Apple Watch di Pia';
+  /* notti finite ieri e l'altro ieri, campioni del giorno di ieri: la prova vale a ogni ora */
+  const N1 = ieri0 - 1 * H, N2 = prima0 - 1 * H, G = ieri0;   /* 23:00 della sera prima */
+  const TESTO = ['TMS-SALUTE 1',
+    fase(N1 - 15 * M, N1 + 7 * H, 'In Bed'), fase(N1, N1 + 2 * H, 'Core'), fase(N1 + 2 * H, N1 + 3 * H, 'Deep'), fase(N1 + 3 * H, N1 + 3 * H + 10 * M, 'Awake'),
+    fase(N1 + 3 * H + 10 * M, N1 + 5 * H, 'REM'), fase(N1 + 5 * H, N1 + 7 * H, 'Core'),
+    fase(N2, N2 + 3 * H, 'Principale'), fase(N2 + 3 * H, N2 + 4 * H, 'Profondo'), fase(N2 + 4 * H, N2 + 6 * H + 30 * M, 'REM'), fase(N2 + 6 * H + 30 * M, N2 + 6 * H + 40 * M, 'Sveglio'),
+    'fc;' + new Date(G + 9 * H).toISOString() + ';' + new Date(G + 9 * H).toISOString() + ';72;count/min;Apple Watch di Pia',
+    'fc;' + new Date(G + 9 * H + 5 * M).toISOString() + ';;118,5;conteggio/min;Apple Watch di Pia',
+    'rip;' + new Date(G + 8 * H).toISOString() + ';;54;count/min;Apple Watch di Pia',
+    'passi;' + new Date(G + 9 * H).toISOString() + ';' + new Date(G + 9 * H + 10 * M).toISOString() + ';1.200;count;Apple Watch di Pia',
+    'passi;' + new Date(G + 10 * H).toISOString() + ';' + new Date(G + 10 * H + 10 * M).toISOString() + ';900;count;Apple Watch di Pia',
+    'passi;' + new Date(G + 9 * H).toISOString() + ';' + new Date(G + 9 * H + 10 * M).toISOString() + ';1100;count;iPhone di Pia',
+    'spo2;' + new Date(N1 + 2 * H).toISOString() + ';;0.96;%;Apple Watch di Pia',
+    'spo2;' + new Date(N1 + 4 * H).toISOString() + ';;97 %;%;Apple Watch di Pia',
+    'resp;' + new Date(N1 + 4 * H).toISOString() + ';;14,5;count/min;Apple Watch di Pia',
+    'peso;' + new Date(G + 7 * H).toISOString() + ';;72,4;kg;Bilancia',
+    'grasso;' + new Date(G + 7 * H + 30000).toISOString() + ';;0.181;%;Bilancia',
+    'peso;' + new Date(prima0 + 7 * H).toISOString() + ';;160;lb;Bilancia',
+    'hrv;' + new Date(G + 8 * H).toISOString() + ';;45;ms;Apple Watch di Pia',
+    'fc;6 dic 2026, 09:00;;70;count/min;Apple Watch di Pia'].join('\n');
+
+  const scheda = { tipo: 'tms-scheda', versione: 1, app: '1.1.51', modificabile: false, rpe: false, profilo: { slug: 'pia', nome: 'Pia' }, esportata: ymd(oggi0),
+    corpo: { altezza: 170, sesso: 'F', eta: 36 }, riscaldamento: [], ultima: {}, video: {}, dieta: null,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 40, rest: '2:00', rir: null, test: false, note: '', video: '' }] };
+  const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda)); win.scrollTo = () => {}; } });
+  await settle(300);
+  const sw = sub.window, sd = sw.document, Tp = id => ((sd.getElementById(id) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  const terrori = []; sw.addEventListener('error', e => terrori.push(String(e.message)));
+
+  /* fuori dall'iPhone niente di tutto questo; il collegamento solo nell'APK o nella web app */
+  ok(sw.eval('apPuo()') === false && sw.eval('salFonte()') === '' && sd.getElementById('ap-box').hidden && sw.eval('impDisponibile("sens")') === false,
+     'fuori dall’iPhone: niente Salute di Apple (riquadro nascosto, nessuna fonte del sonno)');
+  const puoCol = sw.eval('!!(colHubUrl() && typeof fetch==="function" && window.crypto && crypto.subtle)');
+  ok(sw.eval('colPuo()') === false && sw.eval('window.TMS_WEB_VERSIONE="1.19.0"; colPuo()') === puoCol,
+     'il collegamento all’hub: nella pagina pura no, nella web app (TMS_WEB_VERSIONE, scritto da hub/prepara-app.cjs) come nell’APK');
+  sw.eval('delete window.TMS_WEB_VERSIONE');   /* il resto senza hub: niente rete nella prova */
+
+  /* il testo del comando */
+  const L = JSON.parse(sw.eval('JSON.stringify(apLeggiTesto(' + J(TESTO) + '))'));
+  const s1 = L.r.sonno.find(x => x[0] === N1), s2 = L.r.sonno.find(x => x[0] === N2);
+  ok(L && L.r.sonno.length === 2 && s1 && s1[1] === N1 + 7 * H && J(s1[2].map(f => f[2])) === '[4,5,1,6,4]' && s2 && J(s2[2].map(f => f[2])) === '[4,5,6,1]' && s2[3] === 'Apple Watch di Pia',
+     'Salute di Apple: le fasi una per riga diventano due notti (fasi in inglese e in italiano; «a letto» non è sonno)');
+  ok(L.r.fc.length === 2 && L.r.fc[1][1] === 118.5 && L.r.passi.length === 3 && L.r.passi[0][2] === 1200 && L.r.spo2.length === 2 && L.r.spo2[0][1] === 96 && L.r.spo2[1][1] === 97 &&
+     L.r.resp[0][1] === 14.5 && L.r.rip[0][1] === 54,
+     'Salute di Apple: battito, passi («1.200»), SpO2 (0,96 e «97 %»), respirazione e battito a riposo letti anche con la virgola');
+  ok(sw.eval('apNum("1.200", true)===1200 && apNum("1,200", true)===1200 && apNum("1 200", true)===1200 && apNum("72,4")===72.4 && apNum("72.4")===72.4 && apNum("1.234,5")===1234.5 && apNum("1,234.5")===1234.5 && apNum("97 %")===97 && apNum("1,5", true)===1.5') &&
+     sw.eval('apData("2026-12-06T09:00:00+0100")===Date.parse("2026-12-06T09:00:00+01:00") && isNaN(apData("6 dic 2026, 09:00")) && isNaN(apData("2026-12-06"))'),
+     'Salute di Apple: numeri con la virgola o col punto (migliaia solo nei passi), date solo ISO con l’ora');
+  ok(L.pesate.length === 2 && L.pesate.some(p => p.peso === 72.4 && p.grasso === 18.1 && p.data === ymd(G)) && L.pesate.some(p => Math.abs(p.peso - 72.57) < 0.01 && p.grasso === undefined),
+     'Salute di Apple: le pesate col grasso della stessa misura (0,181 → 18,1 %), le libbre in kg');
+  ok(L.scartate === 2 && sw.eval('apLeggiTesto("ciao")') === null,
+     'Salute di Apple: scartate l’HRV (è SDNN, non RMSSD) e la riga con la data non ISO; senza «TMS-SALUTE» non è il comando');
+
+  /* sull'iPhone */
+  sw.eval('apIos=function(){ return true; }; dispRender(); salAggiornaMenu(); bilAggiornaMenu()');
+  ok(sw.eval('apPuo()') && sw.eval('salFonte()') === 'apple' && !sd.getElementById('ap-box').hidden && sw.eval('impDisponibile("sens")') && sw.eval('impMeta("sens")') === 'Salute di Apple' &&
+     !sd.getElementById('vai-sal').hidden && !sd.getElementById('vai-bil').hidden && /Non ancora letto/.test(Tp('ap-stato')) && !sd.getElementById('ap-senza-link').hidden,
+     'iPhone: Salute di Apple è la fonte; riquadro in Impostazioni, Salute e pesate nel menu, «Non ancora letto»');
+  ok(sw.eval('pisSensore()') === false, 'iPhone: senza notti arrivate niente pisolini (nessun dispositivo che registra il sonno)');
+  ok(Math.abs(sw.eval('apDa(' + oggi0 + ')') - (oggi0 - 7 * 24 * H)) < 1, 'la prima volta si leggono 7 giorni');
+
+  /* il ritorno dal comando: tasto per incollare; poi l'importazione */
+  sw.eval('localStorage.setItem("tms-apple-attesa", JSON.stringify({da:' + (prima0 - 24 * H) + ', t:Date.now()})); AP.pronto=true; apRender()');
+  ok(!!sd.querySelector('#ap-incolla-box [data-ap="incolla"]') && !!sd.querySelector('#sal-ap [data-ap="incolla"]') && /Tocca «Incolla i dati di Salute»/.test(Tp('ap-stato')),
+     'tornati dal comando: «Incolla i dati di Salute» in Impostazioni e in Salute');
+  await sw.eval('apImporta("ciao")');
+  ok(sw.eval('AP.stato') === 'errore' && /non ci sono i dati del comando/.test(Tp('ap-stato')) && !!sd.querySelector('#ap-incolla-box [data-ap="testo"]'),
+     'appunti sbagliati: lo dice e apre la casella per incollare a mano');
+  sd.querySelector('#ap-incolla-box [data-ap="testo"]').value = TESTO;
+  sd.querySelector('#ap-incolla-box [data-ap="usa"]').click();
+  for (let k = 0; k < 40 && sw.eval('AP.stato') !== 'ok'; k++) await settle(25);
+  const Z = JSON.parse(sw.eval('JSON.stringify({fonte:ZPD.fonte, notti:ZPD.notti, s1:ZPD.s[1], s58:ZPD.s[58], s37:ZPD.s[37], s38:ZPD.s[38], s56:ZPD.s[56], s73:ZPD.s[73], passi:ZPD.passi, ev:Object.keys(ZPD.eventi||{})})'));
+  const nOggi = Z.notti[ymd(ieri0)], nIeri = Z.notti[ymd(prima0)];
+  ok(sw.eval('AP.stato') === 'ok' && Z.fonte === 'apple' && nOggi && J(nOggi.fasi.map(f => f[2])) === J(['leggero', 'profondo', 'sveglio', 'rem', 'leggero']) && nOggi.fasi[1][0] === 120 &&
+     nIeri && nIeri.fasi.length === 4 && sw.eval('localStorage.getItem("tms-apple-attesa")') === null,
+     'importati: le due notti con le fasi (leggero, profondo, sveglio, REM) e l’attesa chiusa');
+  const m9 = Z.s1.find(x => x[0] === G + 9 * H), m10 = Z.s1.find(x => x[0] === G + 10 * H);
+  ok(m9 && m9[2] === 72 && m9[1] === 120 && m10 && m10[1] === 90 && Z.s58.some(x => x[1] === 54) && Z.s37.length === 2 && Z.s38.length === 2 && Z.s56.some(x => x[1] === 14.5) && !Z.s73.length,
+     'importati: battito e passi al minuto (una fonte sola per i passi: l’orologio, non anche l’iPhone), battito a riposo, SpO2 anche della notte, respirazione; HRV no');
+  ok(Z.ev.some(k => /^sonno\|/.test(k)) && Z.ev.some(k => /^bracciale\|/.test(k)), 'importati: pronti gli eventi per il PC, come per Health Connect (sonno e campioni del giorno)');
+  const P1 = JSON.parse(sw.eval('JSON.stringify(PESATE)'));
+  ok(P1.length === 2 && P1.some(p => /^ap\|/.test(p.id) && p.peso === 72.4 && p.grasso === 18.1) && /2 pesate/.test(Tp('ap-stato')) && /2 notti/.test(Tp('ap-stato')),
+     'importate le 2 pesate di Salute; la riga dice cosa è arrivato');
+  await sw.eval('apImporta(' + J(TESTO) + ')');
+  ok(sw.eval('PESATE.length') === 2 && Object.keys(JSON.parse(sw.eval('JSON.stringify(ZPD.notti)'))).length === 2, 'rifatto lo stesso aggiornamento: niente doppioni');
+  ok(sw.eval('pisSensore()') === true && Math.abs(sw.eval('apDa(' + oggi0 + ')') - (oggi0 - 3 * 24 * H)) < 1 && /Ultimo aggiornamento/.test(Tp('ap-stato')) === false,
+     'con le notti di Salute: pisolini possibili; i prossimi aggiornamenti leggono 3 giorni');
+
+  /* la pesata a mano */
+  sw.eval('renderBil()');
+  ok(sd.querySelector('#bil .bil-live').hidden && !!sd.getElementById('bil-mano-apri'), 'senza bilancia collegata: niente riquadro della bilancia, c’è «Pesata a mano»');
+  sd.getElementById('bil-mano-apri').click();
+  sd.getElementById('bil-mano-kg').value = '5'; sd.getElementById('bil-mano-salva').click(); await settle(20);
+  ok(/fra 20 e 300 kg/.test(Tp('bil-mano')) && sw.eval('PESATE.length') === 2, 'pesata a mano: un peso impossibile non si salva');
+  sd.getElementById('bil-mano-kg').value = '71,3'; sd.getElementById('bil-mano-salva').click(); await settle(30);
+  const pm = JSON.parse(sw.eval('JSON.stringify(PESATE.find(function(p){ return /^m\\|/.test(p.id); }) || null)'));
+  ok(pm && pm.peso === 71.3 && pm.data === ymd(Date.now()) && /^\d\d:\d\d:\d\d$/.test(pm.ora) && !('imp' in pm) && !sd.getElementById('bil-mano-kg'),
+     'pesata a mano: salvato solo il peso, con data e ora; va al PC come le altre (tms-pesata)');
+  ok(['Salute di Apple', 'Aggiorna da Salute', 'Incolla i dati di Salute', 'Letto da Salute', 'Pesata a mano', 'Peso (kg)', 'Salva la pesata', 'pesate', 'Usa questi dati',
+      'Il link del comando «TMS Salute» te lo dà il tuo personal: aprilo una volta e tocca «Aggiungi comando».', 'Senza bilancia collegata scrivi il peso: va al tuo personal come le altre pesate.'].every(k => typeof sw.eval('TT.en[' + J(k) + ']') === 'string'),
+     'iPhone: i testi nuovi hanno la traduzione inglese');
+  ok(terrori.length === 0, 'iPhone: nessun errore' + (terrori.length ? ' -> ' + terrori.join(' | ') : ''));
+  sub.window.close();
+}
+
 console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo del Profilo, telefono) ---');
 {
   /* 02/12/2026, C14 dell'elenco di Marco (fatta in autonomia, valori da confermare): battito a riposo, pelle e respirazione sopra

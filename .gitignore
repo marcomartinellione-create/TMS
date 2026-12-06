@@ -27,5 +27,8 @@ Desktop.ini
 CLAUDE.md
 HANDOFF.md
 
+# web app per iPhone: generata da hub/prepara-app.cjs prima di pubblicare l'hub
+hub/sito/
+
 # pubblicazione locale (lanciata da Marco)
 PUBBLICA.bat

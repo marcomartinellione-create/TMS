@@ -4,6 +4,11 @@ main = "worker.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
 
+# la WEB APP per iPhone (06/12/2026): i file di sito/ (generati da prepara-app.cjs, fuori da git) si servono così come
+# sono, all'indirizzo <hub>/app/ ; tutto il resto (/v1/…) va a worker.js
+[assets]
+directory = "./sito"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "tms-hub"

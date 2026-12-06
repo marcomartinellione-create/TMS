@@ -205,8 +205,17 @@ try {
 } catch (e) {
   ferma('Il push è fatto, ma la release v' + NUOVA + ' su GitHub non è riuscita.\nPer riprovare: ' + cmdRelease);
 }
+/* la web app per iPhone (06/12/2026) sta sull'hub di Cloudflare: con la pagina del telefono cambiata si ripubblica l'hub
+   (hub/pubblica-hub.cjs prepara hub/sito/app/ e pubblica). Se non riesce, il resto è già fatto: lo si dice e basta. */
+let webOk = null;
+if (tel) {
+  try { execSync('node pubblica-hub.cjs', { cwd: P('hub'), stdio: 'inherit' }); webOk = true; }
+  catch (e) { webOk = false; }
+}
 console.log('\n═══ Fatto: v' + NUOVA + ' pubblicata su GitHub (' + cosa + ') ═══');
 console.log('Release: https://github.com/' + REPO + '/releases/tag/v' + NUOVA);
 if (apkNuovo) console.log('TMS Scheda ' + NUOVA + ': i telefoni la trovano da soli (docs/scheda/versione.json).');
+if (webOk === true) console.log('Web app per iPhone ' + NUOVA + ': online sull\'hub (indirizzo/app/).');
+if (webOk === false) console.log('ATTENZIONE: la web app per iPhone non si è aggiornata. Per riprovare, dalla cartella hub: node pubblica-hub.cjs');
 if (pc) console.log('L\'app per PC, al prossimo avvio, propone di scaricare e installare la v' + NUOVA + '.');
 else console.log('L\'app per PC resta alla v' + VER_PC + ' (nessun aggiornamento proposto).');
