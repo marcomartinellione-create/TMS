@@ -4,6 +4,23 @@
 
 ---
 
+### 2026-12-07 — TMS v1.24.0 e TMS Scheda 1.24.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.23.0 (PC e telefono)
+**Descrizione**:
+- Il tuo profilo: foto accanto ai pallini del collegamento, titoli e competenze dichiarati, uso per sé o coi clienti
+- Telefono: «i» sul piano alimentare (cos'è il piano e chi in Italia può fare una dieta su misura), I miei record con Pesi | Cardio (corsa e vogatore dentro Cardio), Titano e Olimpico spiegati come gioco nelle note delle leghe
+- Cambio di telefono: «Riprendi i miei dati dal personal» sul telefono nuovo, pannello per il telefono vecchio, «Nuovo codice» solo per telefoni persi
+- Simbolo del collegamento più piccolo e asciutto, fisso nell'angolo in alto a destra della fila delle schede
+- Simbolo o-o-o del collegamento nella fila delle schede, con lo schema al clic; finestre e menù che non si accorciano
+- Modelli di programma: 33 inclusi per categoria (dalle schede pubblicate), modelli del coach e copia da un altro cliente
+- Spunta degli esercizi sul telefono sempre al suo posto e niente spostamenti alla selezione
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-07)
+
+---
+
 ### 2026-12-07 — TMS v1.23.0 e TMS Scheda 1.23.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.22.0 (PC e telefono)
