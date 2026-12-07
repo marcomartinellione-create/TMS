@@ -1006,6 +1006,7 @@ async function apri(opz = {}) {
        /android.intent.action.BOOT_COMPLETED/.test(man1) && /android.intent.action.MY_PACKAGE_REPLACED/.test(man1) && /foregroundServiceType="connectedDevice\|location"/.test(man1) &&
        /FOREGROUND_SERVICE_CONNECTED_DEVICE/.test(man1), 'patch-android: permesso RECEIVE_BOOT_COMPLETED, ricevitore dell\'accensione e dell\'aggiornamento, servizio connectedDevice|location' + (errore ? ' (' + errore.slice(0, 200) + ')' : ''));
     ok(man1 && man1 === man2 && man1.split('TmsAvvioReceiver').length === 2, 'patch-android: rilanciato non duplica niente');
+    ok(/android:allowBackup="false"/.test(man1) && !/allowBackup="true"/.test(man1), 'patch-android: backup di Android spento (la chiave del bracciale non va nel backup Google)');
     ok(/FOREGROUND_SERVICE_LOCATION/.test(man1) && /<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" \/>/.test(man1) && !/ACCESS_FINE_LOCATION" android:maxSdkVersion/.test(man1) &&
        /BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/.test(man1) && /android.hardware.location.gps" android:required="false"/.test(man1),
        'patch-android: GPS delle attività all\'aperto (posizione anche da Android 12, servizio «location»); la ricerca Bluetooth resta senza posizione');

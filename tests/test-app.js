@@ -9784,6 +9784,201 @@ if (scenario('T33', "--- T33: modelli di programma (inclusi, del coach, da un al
   r2.dom.window.close();
 }
 
+if (scenario('T34', "--- T34: cambio di telefono (stesso codice, storia rimandata dal PC, Nuovo codice) ---"))
+{
+  /* 07/12/2026, decisione 9 di OPINIONI (Marco: «Fai la B»): 15h-cambio-telefono.js sul PC, «Cambio di telefono» nell'app.
+     Autosufficiente: PC personal sull'hub finto (hub/worker.js vero, v4), un telefono vecchio che manda la sua storia, un
+     telefono nuovo con lo stesso codice che la riprende. */
+  const J = o => JSON.stringify(o);
+  const PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const H = await makeHub();
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'mia', nome: 'Mia', creato: '2026-01-01' }, { slug: 'altro', nome: 'Altro', creato: '2026-01-01' }], active: 'mia' }));
+  for (const slug of ['mia', 'altro']) {
+    await fsmem.writeFile('TMS_Dati/' + slug + '/scheda.json', J({ settimanale: [{ uid: 'u1', giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 80, rir: null, rest: '2:00' }], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + slug + '/storico.json', '[]');
+    await fsmem.writeFile('TMS_Dati/' + slug + '/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+    await fsmem.writeFile('TMS_Dati/' + slug + '/corpo.json', J({ dati_utente: { nome: slug, sesso: 'F', nascita: '1992-01-01', altezza: 168, peso: 62 } }));
+  }
+  const pc = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true, hub: H.URL, fetch: H.fetchSolo });
+  await settleConnect(pc.dom, fsmem); await settle(200);
+  const w = pc.dom.window, d = w.document, E = x => w.eval(x), EJ = x => JSON.parse(E('JSON.stringify(' + x + ')'));
+  w.alert = () => {}; w.confirm = () => true;
+
+  /* pure: richieste valide e pezzi (tetto per gli hub più vecchi della v4) */
+  ok(E('ripIdOk("rip-mk3x9a2b4c")') && !E('ripIdOk("rip-../x")') && !E('ripIdOk("pesata-1")') && !E('ripIdOk(5)'), 'PC: solo richieste col nome giusto (rip-…)');
+  { const X = n => 'x'.repeat(n);
+    const dati = { pesate: [{ id: 'p1' }], notti: [], pisolini: {}, report: [],
+      bracciale: ['2026-12-01', '2026-12-03', '2026-12-02'].map(dd => ({ data: dd, att: X(400000) })),
+      foto: [{ id: 'f1', tag: 'fronte', img: X(700000) }, { id: 'f2', tag: 'lato', img: X(700000) }],
+      cardio: [0, 1, 2, 3, 4].map(k => ({ id: 's' + k, fix: X(300000) })) };
+    const tutti = EJ('ripPezzi(' + J(dati) + ')'), pochi = EJ('ripPezzi(' + J(dati) + ', 2000000)');
+    const conta = l => l.reduce((a, p) => a + p.bracciale.length + p.foto.length + p.cardio.length, 0), dim = l => l.reduce((a, p) => a + J(p).length, 0);
+    ok(tutti.length >= 4 && conta(tutti) === 10 && tutti.every(p => J(p).length < 1000000 + 400000) && tutti[0].pesate.length === 1 && tutti[0].bracciale[0].data === '2026-12-03',
+       'PC: senza tetto (hub v4) c\'è tutto, a pezzi di circa 1 MB; le cose piccole e il giorno del bracciale più recente nel primo');
+    ok(dim(pochi) <= 2000000 + 2000 && pochi.reduce((a, p) => a + p.bracciale.length, 0) === 3 && pochi.reduce((a, p) => a + p.foto.length, 0) === 1 && pochi.reduce((a, p) => a + p.cardio.length, 0) === 0,
+       'PC: con un hub più vecchio la storia sta in circa 2 MB (bracciale, poi foto e sedute finché ci stanno)'); }
+
+  /* personal sull'hub, «Mia» collegata */
+  await E('telAttiva("INVITOPROVA1")');
+  const giroPC = () => E('(async function(){ clearTimeout(_telModT); while(_telGiroIn) await new Promise(function(r){ setTimeout(r,20); }); await telGiro(); })()');
+  const altriPC = () => E('(async function(){ clearTimeout(_telModT); while(_telGiroIn) await new Promise(function(r){ setTimeout(r,20); }); await telGiroAltri(); })()');
+  await E('telCollega("mia")'); await giroPC();
+  const P = EJ('telProf("mia")'), LID = P.lid, CODICE = P.codice;
+  const erroriTel = [];
+  const telefono = async () => {
+    const t = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+      beforeParse(win){ conCrypto(win); win.localStorage.setItem('tms-scheda-lang', 'it'); win.scrollTo = () => {}; win.confirm = () => true; win.alert = () => {};
+        win.addEventListener('error', e => erroriTel.push(String(e.message || e)));
+        win.localStorage.setItem('tms-col', J({ codice: CODICE, lid: LID, slug: 'mia', nome: 'Mia' }));
+        win.TMS_APK_VERSIONE = '1.23.0'; win.TMS_HUB = H.URL; win.fetch = (u, i) => String(u).startsWith(H.URL) ? H.fetch(u, i) : Promise.reject(new Error('offline')); } });
+    for (let k = 0; k < 60 && !t.window.eval('!!(SCHEDA&&SCHEDA.collegata)'); k++) await settle(100);
+    return t; };
+  const giroT = sw => sw.eval('(async function(){ clearTimeout(COL.modT); while(COL.inCorso) await new Promise(function(r){ setTimeout(r,20); }); await colGiro(); })()');
+
+  /* ── il telefono vecchio: una storia di ogni tipo ── */
+  const t1 = await telefono(), s1 = t1.window, d1 = s1.document, S1 = x => s1.eval(x);
+  ok(S1('!!(SCHEDA && SCHEDA.collegata)'), 'telefono vecchio: collegato, ha la scheda');
+  const loc = ms => S1('dataLoc(new Date(' + ms + '))');
+  const Yd = loc(Date.now() - 86400000), Pd = loc(Date.now() - 2 * 86400000);
+  const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
+  const PES = [{ id: Pd + 'T07:30:00|61.8', data: Pd, ora: '07:30:00', peso: 61.8 }, { id: Yd + 'T07:31:00|61.5', data: Yd, ora: '07:31:00', peso: 61.5, bpm: 64 }];
+  const T0 = S1('new Date(' + J(Yd + 'T18:00:00') + ').getTime()');
+  const FIX = []; for (let k = 0; k < 120; k++) FIX.push([k * 5000, 43771000 + k * 100, 11250000, 500 + (k % 7), 50, 280, null]);
+  const GR = { hr: S1('fcHrB64(' + J(Array.from({ length: 600 }, (_, i) => 120 + (i % 25))) + ')'), fix: FIX };
+  const SG = { id: Yd + 'T18:00:00|fc', data: Yd, ora: '18:00:00', tipo: 'Corsa', durata: 10, durataSec: 600, rpe: 7, dispositivo: 'Polar H10', disc: 'Corsa', variante: 'All’aperto', inizio: T0, grezzo: 1 };
+  const SV = { id: Pd + 'T18:00:00|fc', data: Pd, ora: '18:00:00', tipo: 'Bici', durata: 30, rpe: 6, fcMedia: 130, fcPicco: 150, dispositivo: 'Polar H10' };
+  const N = { id: Yd, inizio: Pd + 'T23:18', fine: Yd + 'T06:52', fasi: [[0, 12, 'sveglio'], [12, 52, 'leggero'], [52, 97, 'profondo'], [97, 133, 'rem'], [133, 454, 'leggero']], punteggio: 82 };
+  await S1('(async function(){ PESATE.push.apply(PESATE, ' + J(PES) + '); await pesSalva(); FOTO.fronte={id:"fvecchio1", img:' + J(IMG) + ', data:' + J(Pd) + '}; await fotoSalva();' +
+    ' var s=' + J(SG) + ', g=' + J(GR) + '; await fcScriviKv(fcGrezzoKey(s.id), g); SEDUTE_FC.push(fcAttacca(s, fcDaGrezzo(s, g))); SEDUTE_FC.push(' + J(SV) + '); await fcSalva();' +
+    ' await zpdCarica(); var n=' + J(N) + '; n._da=new Date(n.inizio).getTime(); n._a=new Date(n.fine).getTime(); ZPD.notti[n.id]=n;' +
+    ' var y0=new Date(' + J(Yd + 'T00:00:00') + ').getTime(), mi=function(m){ return y0+m*60000; }; ZPD.s[1]=[]; ZPD.s[19]=[]; ZPD.s[46]=[];' +
+    ' for(var k=0;k<60;k++) ZPD.s[1].push([mi(540+k), 100, 110]); for(var k=0;k<30;k++) ZPD.s[1].push([mi(1080+k), 0, 150]);' +
+    ' for(var k=0;k<4;k++) ZPD.s[19].push([mi(600+k), 20+10*k]); for(var k=0;k<3;k++) ZPD.s[46].push([mi(180+k), 33.5+0.1*k]); ZPD.s[46].push([mi(200), -1.25]);' +
+    ' ZPD.s[73]=[[mi(120)+7000,45],[mi(240),51]]; ZPD.s[37]=[[mi(200),97]]; ZPD.s[58]=[[mi(420),54]]; ZPD.passi[' + J(Yd) + ']=6000; ZPD.batt[' + J(Yd) + ']=71;' +
+    ' zpPreparaEventi(); await zpdSalva();' +
+    ' pisSalvaGiorno(' + J(Yd) + ', [{inizio:' + J(Yd + 'T14:00') + ', fine:' + J(Yd + 'T14:30') + '}]);' +
+    ' repcliScrivi({lista:[{id:"rc-1", ora:new Date().toISOString(), data:' + J(Yd) + ', chiesto:"", energia:4, fame:2, sonno:3, stress:2, testo:"bene"}]});' +
+    ' ZP.chiave="00112233445566778899aabbccddeeff"; colRender(); })()');
+  const vecchio = { g: S1('JSON.stringify(zpGiornoGrezzo(' + J(Yd) + '))'), v: S1('JSON.stringify(zpGiornoValori(' + J(Yd) + '))'), n: S1('JSON.stringify(zpNotteValori(ZPD.notti[' + J(Yd) + ']))'),
+    d: S1('(function(s){ return s.distanza; })(SEDUTE_FC[0])') };
+  ok(vecchio.d > 0 && S1('ZPD.eventi["bracciale|' + Yd + '"].pc===false'), 'telefono vecchio: storia pronta (corsa col grezzo di ' + vecchio.d + ' km, sonno, bracciale, pesate, foto, pisolino, report)');
+  /* «Cambio di telefono»: cosa non è ancora partito, la chiave del bracciale, i passi */
+  ok(!d1.getElementById('col-cambio').hidden, 'telefono: in Impostazioni › TMS sul PC c\'è «Cambio di telefono»');
+  d1.getElementById('col-cambio').click();
+  for (let k = 0; k < 30 && /Controllo/.test(d1.getElementById('rip-conta').textContent); k++) await settle(30);
+  { const c = d1.getElementById('rip-conta').textContent, f = d1.getElementById('foglio-corpo').textContent;
+    ok(/Non ancora partito: 2 pesate, 1 foto, 2 sedute cardio, 1 giorno di sonno e bracciale, 2 altre cose/.test(c) && /Manda adesso/.test(c),
+       'pannello: conta quello che non è ancora partito (' + c.split('\n')[0] + ')');
+    ok(/Sul telefono nuovo/.test(f) && /stesso QR/.test(f) && /Riprendi i miei dati dal personal/.test(f) && /Telefono perso o rubato/.test(f) && /Zepp/.test(f),
+       'pannello: i passi per il telefono nuovo, l\'avvertimento su Zepp e cosa fare col telefono perso'); }
+  { const ch = d1.getElementById('rip-chiave'); d1.getElementById('rip-mostra').click(); await settle(30);
+    ok(!ch.hidden && ch.textContent === '0x00112233445566778899aabbccddeeff' && /Nascondi la chiave|Chiave copiata/.test(d1.getElementById('rip-mostra').textContent),
+       'pannello: «Mostra la chiave del bracciale» la mostra intera per ricopiarla');
+    d1.getElementById('rip-mostra').click(); await settle(10);
+    ok(ch.hidden && ch.textContent === '', 'pannello: e la nasconde di nuovo'); }
+  d1.getElementById('rip-manda').click();
+  for (let k = 0; k < 80 && (d1.getElementById('rip-manda').disabled || !/Partito/.test(d1.getElementById('rip-conta').textContent)); k++) await settle(50);
+  { const c = d1.getElementById('rip-conta').textContent;
+    ok(!/Non ancora partito/.test(c) && /Partito, aspetta il PC del tuo personal sull'hub: 2 pesate, 1 foto, 2 sedute cardio/.test(c) && /anche se cambi telefono/.test(c),
+       'pannello: «Manda adesso» fa un giro, e dice cosa aspetta il PC sull\'hub'); }
+  await giroPC(); await settle(300);
+  { const co = JSON.parse(fsmem._files.get('TMS_Dati/mia/corpo.json'));
+    ok(co.pesate.length === 2 && co.cardio.length === 2 && co.report_cliente.length === 1 && co.foto.length === 1 && co.recupero && JSON.stringify(co.recupero).indexOf(Yd) >= 0,
+       'PC: la storia del telefono vecchio è arrivata (pesate, sedute, foto, report, sonno)'); }
+  await giroT(s1);
+  await S1('ripConta()');
+  ok(/✓ Tutto quello che hai registrato qui è arrivato al tuo personal/.test(d1.getElementById('rip-conta').textContent), 'pannello: quando il PC ha preso tutto, lo dice');
+  S1('foglioChiudi()');
+
+  /* ── il telefono nuovo: stesso codice, niente storia ── */
+  const t2 = await telefono(), s2 = t2.window, d2 = s2.document, S2 = x => s2.eval(x);
+  const st2 = () => JSON.parse(s2.localStorage.getItem('tms-ripristino') || 'null');
+  ok(S2('!!(SCHEDA && SCHEDA.collegata) && PESATE.length===0 && SEDUTE_FC.length===0') && !d2.getElementById('col-cambio').hidden && d2.getElementById('rip-stato').hidden,
+     'telefono nuovo: con lo stesso codice la scheda arriva da sola; la storia no');
+  d2.getElementById('col-cambio').click(); await settle(60);
+  d2.getElementById('rip-chiedi').click(); await settle(30);
+  const RID = (st2() || {}).id;
+  ok(/^rip-[a-z0-9]{4,30}$/.test(RID || '') && d2.getElementById('rip-chiedi').disabled && /Richiesta mandata/.test(d2.getElementById('rip-stato-f').textContent) && /Richiesta mandata/.test(d2.getElementById('rip-stato').textContent),
+     'telefono nuovo: «Riprendi i miei dati dal personal» registra la richiesta e lo dice (pulsante spento finché non arriva)');
+  S2('foglioChiudi()');
+  await giroT(s2);
+  const evRich = H.nomi(LID, 'dal-telefono/eventi/').filter(k => k.indexOf('ripristino-' + RID) >= 0);
+  ok(evRich.length === 1 && !/rip-/.test(H.file(LID, evRich[0]).replace(/"tms"/, '')), 'telefono nuovo: la richiesta va sull\'hub, cifrata');
+  /* il PC prepara la storia (profilo aperto) */
+  await giroPC(); await settle(200);
+  const RP = EJ('telProf("mia").rip || null'), nomiRip = H.nomi(LID, 'dal-pc/rip/');
+  ok(RP && RP.id === RID && nomiRip.length === RP.nomi.length && nomiRip.length >= 2 && nomiRip.indexOf('dal-pc/rip/' + RID + '.json') >= 0 &&
+     nomiRip.every(k => !/Polar|61\.5|Corsa|fronte/.test(H.file(LID, k))) && !H.nomi(LID, 'dal-telefono/eventi/').some(k => /ripristino-/.test(k)),
+     'PC: prepara la storia in dal-pc/rip/ (indice e pezzi, cifrati), se la segna e toglie la richiesta');
+  /* il telefono la legge e la unisce */
+  await giroT(s2); await settle(200);
+  const s = st2();
+  ok(s.pc && s.fatto && s.k === s.pezzi && s.conta && s.conta.pesate === 2 && s.conta.cardio === 2 && s.conta.foto === 1 && s.conta.notti === 1 && s.conta.bracciale >= 1 && s.conta.report === 1 && s.lettoEv,
+     'telefono nuovo: legge l\'indice e tutti i pezzi, poi dice al PC che li ha letti');
+  ok(S2('PESATE.length===2 && PESATE.every(function(p){ return p.pc===true; }) && PESATE[1].bpm===64') && J(JSON.parse(S2('JSON.stringify(PESATE.map(function(p){ return p.id; }))'))) === J(PES.map(p => p.id)),
+     'telefono nuovo: le pesate tornano (segnate «al PC»)');
+  ok(S2('FOTO.fronte && FOTO.fronte.pc===true && FOTO.fronte.data===' + J(Pd)) && S2('FOTO.fronte.img') === IMG, 'telefono nuovo: torna l\'ultima foto di fronte (la «foto di prima»), uguale');
+  { const sg = JSON.parse(S2('JSON.stringify(SEDUTE_FC.find(function(x){ return x.id===' + J(SG.id) + '; }))')), sv = JSON.parse(S2('JSON.stringify(SEDUTE_FC.find(function(x){ return x.id===' + J(SV.id) + '; }))'));
+    const kv = await s2.eval('fcLeggiKv(fcGrezzoKey(' + J(SG.id) + '))');
+    ok(sg && sg.grezzo === 1 && sg.pc === true && sg.inizio === T0 && !('distanza' in sg) && kv && kv.hr === GR.hr && J(kv.fix) === J(FIX) &&
+       S2('(function(s){ return s.distanza; })(SEDUTE_FC.find(function(x){ return x.id===' + J(SG.id) + '; }))') === vecchio.d,
+       'telefono nuovo: la corsa torna col suo grezzo (battito e GPS) e la stessa distanza calcolata (' + vecchio.d + ' km): record e leghe come prima');
+    ok(sv && sv.fcMedia === 130 && sv.fcPicco === 150 && sv.pc === true, 'telefono nuovo: la seduta di prima (senza grezzo) torna coi valori di allora'); }
+  ok(S2('JSON.stringify(zpGiornoGrezzo(' + J(Yd) + '))') === vecchio.g && S2('JSON.stringify(zpGiornoValori(' + J(Yd) + '))') === vecchio.v && S2('JSON.stringify(zpNotteValori(ZPD.notti[' + J(Yd) + ']))') === vecchio.n,
+     'telefono nuovo: sonno e campioni del bracciale di ieri uguali a quelli del telefono vecchio (anche passi, HRV, pelle e batteria)');
+  ok(S2('zpPreparaEventi()') === 0 && S2('ZPD.eventi["sonno|' + Yd + '"].pc===true && ZPD.eventi["bracciale|' + Yd + '"].pc===true'), 'telefono nuovo: notte e giorno ripresi risultano già «al PC» (non ripartono)');
+  ok(J(JSON.parse(S2('JSON.stringify(pisLeggi().giorni[' + J(Yd) + '])'))) === J([{ inizio: Yd + 'T14:00', fine: Yd + 'T14:30' }]) && S2('(function(o){ return o.pc[' + J(Yd) + ']===o.mod[' + J(Yd) + ']; })(pisLeggi())') &&
+     S2('repcliLeggi().lista.length===1 && repcliLeggi().lista[0].pc===true && repcliLeggi().lista[0].testo==="bene"'), 'telefono nuovo: tornano anche pisolini e report');
+  ok(H.nomi(LID, 'dal-telefono/eventi/').length === 1 && H.nomi(LID, 'dal-telefono/eventi/')[0].indexOf('ripletto-' + RID) >= 0,
+     'telefono nuovo: dopo la ripresa parte solo la conferma di lettura (niente rimandato al PC)');
+  ok(/✓ Dati ripresi dal tuo personal/.test(d2.getElementById('rip-stato').textContent) && /2 pesate/.test(d2.getElementById('rip-stato').textContent) && !d2.getElementById('rip-stato').hidden,
+     'telefono nuovo: lo stato del collegamento dice cosa è tornato');
+  /* il PC toglie i file */
+  await giroPC(); await settle(100);
+  ok(H.nomi(LID, 'dal-pc/rip/').length === 0 && !E('telProf("mia").rip') && H.nomi(LID, 'dal-telefono/eventi/').length === 0, 'PC: letta la storia, la toglie dall\'hub');
+  await giroT(s2);
+  ok(st2().lettoPc, 'telefono nuovo: vede che il PC ha tolto i file');
+  { const co = JSON.parse(fsmem._files.get('TMS_Dati/mia/corpo.json'));
+    ok(co.pesate.length === 2 && co.cardio.length === 2 && co.report_cliente.length === 1 && co.foto.length === 1, 'PC: niente doppioni nei dati del cliente'); }
+
+  /* di nuovo, col profilo chiuso sul PC: risponde il giro degli altri clienti; il telefono non raddoppia niente */
+  await E('switchProfile("altro")'); await settle(150);
+  S2('ripChiedi()'); const RID2 = st2().id; await giroT(s2);
+  await altriPC(); await settle(150);
+  ok(E('telProf("mia").rip && telProf("mia").rip.id') === RID2 && H.nomi(LID, 'dal-pc/rip/').indexOf('dal-pc/rip/' + RID2 + '.json') >= 0,
+     'PC: col profilo del cliente chiuso la storia si prepara lo stesso');
+  const n1 = S2('ZPD.s[1].length');
+  await giroT(s2); await settle(150);
+  ok(st2().fatto && S2('PESATE.length') === 2 && S2('SEDUTE_FC.length') === 2 && S2('ZPD.s[1].length') === n1 && S2('repcliLeggi().lista.length') === 1, 'telefono nuovo: chiesta di nuovo, niente doppioni');
+  await altriPC(); await settle(100);
+  ok(H.nomi(LID, 'dal-pc/rip/').length === 0 && !E('telProf("mia").rip'), 'PC: anche col profilo chiuso, letta la storia la toglie');
+  /* una storia che nessuno legge: dopo un giorno se ne va, e il telefono può chiederla di nuovo */
+  S2('ripChiedi()'); const RID3 = st2().id; await giroT(s2); await altriPC(); await settle(100);
+  ok(H.nomi(LID, 'dal-pc/rip/').length >= 2, 'PC: terza richiesta preparata');
+  E('telProf("mia").rip.ora=Date.now()-2*86400000'); await E('ripScadenza(telProf("mia"))');
+  ok(H.nomi(LID, 'dal-pc/rip/').length === 0 && !E('telProf("mia").rip'), 'PC: la storia non letta entro un giorno si toglie dall\'hub');
+  await giroT(s2);
+  ok(st2().id === RID3 && st2().perso && !st2().fatto && /non sono più sull'hub/.test(d2.getElementById('rip-stato').textContent) && S2('ripSalta().length') === 0,
+     'telefono nuovo: i file non ci sono più → lo dice, e si può chiedere di nuovo');
+
+  /* «Nuovo codice» (telefono perso o rubato): prima un giro, così arriva quello che il telefono vecchio ha già lasciato sull'hub */
+  await E('switchProfile("mia")'); await settle(150);
+  await S1('(async function(){ PESATE.push({id:' + J(loc(Date.now()) + 'T08:00:00|61.2') + ', data:' + J(loc(Date.now())) + ', ora:"08:00:00", peso:61.2}); await pesSalva(); await colEventi(); })()');
+  ok(H.nomi(LID, 'dal-telefono/eventi/').some(k => /pesata-/.test(k)), 'telefono vecchio: una pesata nuova aspetta sull\'hub');
+  let testoConf = ''; w.confirm = m => { testoConf = String(m); return true; };
+  await E('impostazioniModal()'); await settle(60);
+  d.getElementById('imp-tel-nuovo').click();
+  for (let k = 0; k < 60 && E('telProf("mia").lid') === LID; k++) await settle(50);
+  await settle(200);
+  ok(/Per un telefono nuovo non serve un codice nuovo/.test(testoConf) && /perso o rubato/.test(testoConf), 'Nuovo codice: la conferma spiega che per un telefono nuovo basta lo stesso QR, e che serve per uno perso o rubato');
+  ok(E('telProf("mia").lid') !== LID && JSON.parse(fsmem._files.get('TMS_Dati/mia/corpo.json')).pesate.length === 3 && H.nomi(LID, '').length === 0,
+     'Nuovo codice: la pesata lasciata sull\'hub arriva prima che il legame vecchio sparisca coi suoi file');
+  E('closeModal()');
+  ok(pc.errors.length === 0 && erroriTel.length === 0, 'cambio di telefono: nessun errore runtime' + (pc.errors.length || erroriTel.length ? ' -> ' + pc.errors.concat(erroriTel).join(' | ') : ''));
+  t1.window.close(); t2.window.close(); pc.dom.window.close();
+}
+
 console.log('');
 console.log('RISULTATO: ' + pass + ' OK, ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

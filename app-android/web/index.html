@@ -941,6 +941,11 @@
  .col-stato.ok{background:var(--ok-t);color:#1f5434}
  .col-stato.err{background:var(--err-t);color:var(--err)}
  .col-stato.warn{background:var(--ocra-t);color:var(--ocra)}
+ /* cambio di telefono (07/12/2026): passi per il telefono nuovo e chiave del bracciale da ricopiare */
+ .rip-passi{margin:4px 0 12px;padding-left:20px;font-size:13.5px;color:var(--ink-2);line-height:1.55}
+ .rip-passi li{margin:0 0 6px}
+ .rip-chiave{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:.06em;font-variant-numeric:tabular-nums;word-break:break-all;color:var(--ink);background:var(--carta-2);border:1px solid var(--filo);border-radius:var(--r-xs);padding:10px 12px;margin:8px 0 0;user-select:all;-webkit-user-select:all}
+ .info-panel .rip-nota{margin-top:14px;padding-top:10px;border-top:1px solid var(--filo);font-size:12.5px;color:var(--ink-3)}
  /* la catena del collegamento: telefono — hub — PC (pallino verde: si sentono; ocra: da troppi giorni; rosso: no) */
  .col-catena{display:flex;align-items:center;flex-wrap:wrap;gap:6px 0;margin:12px 0 0;font-size:13px;color:var(--ink-3)}
  .col-catena + .col-stato{margin-top:8px}
@@ -1453,6 +1458,7 @@
     <p class="col-spieg" data-i18n-html>La scheda arriva dal tuo personal; allenamenti, pesate e foto gli tornano da soli. Tutto viaggia <b>cifrato</b> col tuo codice.</p>
     <div class="col-catena" id="col-catena" role="img" hidden></div>
     <div class="col-stato" id="col-stato"></div>
+    <div class="col-stato" id="rip-stato" hidden></div>
     <div class="imp-azioni">
     <div id="col-codice-box"><button type="button" class="btn-big" id="col-qr" hidden><svg class="ic"><use href="#i-camera"/></svg><span data-i18n>Inquadra il QR</span></button>
       <div class="col-oppure" id="col-oppure" hidden data-i18n>oppure scrivi il codice</div>
@@ -1462,6 +1468,7 @@
       <input id="col-codice" class="col-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
       <button type="button" class="btn-big" id="col-collega"><svg class="ic"><use href="#i-link"/></svg><span data-i18n>Collega</span></button></div>
     <button type="button" class="btn-lite" id="col-ora" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Controlla adesso</span></button>
+    <button type="button" class="btn-lite" id="col-cambio" hidden><svg class="ic"><use href="#i-sposta"/></svg><span data-i18n>Cambio di telefono</span></button>
     <button type="button" class="btn-lite quieto" id="col-stacca" hidden data-i18n>Scollega</button>
     </div>
   </div>
@@ -1636,7 +1643,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.32';
+const CVER='5.33';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2321,6 +2328,30 @@ const TT={en:{
   'Un pisolino dura da 5 minuti a 3 ore.':'A nap lasts from 5 minutes to 3 hours.', 'Non può finire più tardi di adesso.':'It cannot end later than now.',
   'Si sovrappone a un altro pisolino scritto.':'It overlaps another nap you entered.',
   'Pisolino finito da poco: prima di allenarti aspetta almeno mezz’ora.':'Nap just over: wait at least half an hour before training.',
+  /* cambio di telefono (07/12/2026) */
+  'Cambio di telefono':'Changing phone', 'Riprendi i miei dati dal personal':'Get my data back from my coach', 'Manda adesso':'Send now', 'Mando…':'Sending…',
+  'Controllo…':'Checking…', 'Prima di lasciare questo telefono':'Before leaving this phone', 'Sul telefono nuovo':'On the new phone',
+  'Lo stesso codice vale anche sul telefono nuovo: la scheda arriva da sola. Quello che hai registrato qui ce l\'ha il tuo personal, e il telefono nuovo lo riprende da lui.':'The same code works on the new phone too: the plan arrives by itself. What you recorded here is with your coach, and the new phone gets it back from them.',
+  'La chiave del bracciale sta solo su questo telefono: copiala e scrivila sul telefono nuovo, in Impostazioni › Smart band e orologi. Se ricolleghi il bracciale all\'app Zepp o lo azzeri, la chiave cambia e va presa di nuovo.':'The band’s key is only on this phone: copy it and enter it on the new phone, in Settings › Smart bands and watches. If you pair the band with the Zepp app again or reset it, the key changes and must be taken again.',
+  'Mostra la chiave del bracciale':'Show the band’s key', 'Chiave copiata: nascondila':'Key copied: hide it', 'Nascondi la chiave':'Hide the key',
+  'Installa TMS Scheda come la prima volta (la pagina per scaricarla te la dà il tuo personal).':'Install TMS Scheda as the first time (your coach gives you the download page).',
+  'In Impostazioni › TMS sul PC tocca «Inquadra il QR» e inquadra lo stesso QR di questo telefono: il codice non cambia (se non ce l\'hai, chiedilo al tuo personal).':'In Settings › TMS on the PC tap “Scan the QR” and scan the same QR as this phone: the code does not change (if you do not have it, ask your coach).',
+  'Nella stessa pagina apri «Cambio di telefono» e tocca «Riprendi i miei dati dal personal»: tornano sedute cardio (con record e leghe), sonno e bracciale degli ultimi giorni, pesate, foto e report.':'On the same page open “Changing phone” and tap “Get my data back from my coach”: cardio sessions (with records and leagues), sleep and band data of the last days, weigh-ins, photos and check-ins come back.',
+  'Rifai le scelte di questo telefono: cosa vedi nel menu, promemoria, bilancia, fascia cardio e bracciale.':'Make this phone’s choices again: what you see in the menu, reminders, scale, heart rate strap and band.',
+  'Telefono perso o rubato? Chiedi al tuo personal un codice nuovo: quello vecchio smette di funzionare, e quello che non era ancora partito resta lì.':'Phone lost or stolen? Ask your coach for a new code: the old one stops working, and whatever had not been sent yet stays there.',
+  'Tutto quello che hai registrato qui è arrivato al tuo personal.':'Everything you recorded here has reached your coach.',
+  'Non ancora partito:':'Not sent yet:', 'Tocca «Manda adesso» con la rete accesa.':'Tap “Send now” with the network on.',
+  'Partito, aspetta il PC del tuo personal sull\'hub:':'Sent, waiting for your coach’s PC on the hub:', 'Gli arriva quando apre il TMS, anche se cambi telefono.':'It reaches them when they open TMS, even if you change phone.',
+  'Il collegamento non va: riprova con la rete accesa.':'The link is not working: try again with the network on.',
+  'Dati ripresi dal tuo personal':'Data got back from your coach',
+  'I dati preparati dal tuo personal non sono più sull\'hub (ci restano un giorno): chiedili di nuovo.':'The data your coach prepared are no longer on the hub (they stay one day): ask for them again.',
+  'Il tuo personal ha preparato i tuoi dati: li sto riprendendo':'Your coach prepared your data: getting them back',
+  'Richiesta mandata':'Request sent', 'I dati arrivano quando il PC del tuo personal è acceso col TMS aperto: può volerci un po\'.':'The data arrive when your coach’s PC is on with TMS open: it may take a while.',
+  'i dati preparati dal tuo personal non si leggono':'the data prepared by your coach cannot be read',
+  'seduta cardio':'cardio session', 'sedute cardio':'cardio sessions', 'seduta coi pesi (battito)':'weights session (heart rate)', 'sedute coi pesi (battito)':'weights sessions (heart rate)',
+  'giorno di sonno e bracciale':'day of sleep and band data', 'giorni di sonno e bracciale':'days of sleep and band data',
+  'giorno di pisolini':'day of naps', 'giorni di pisolini':'days of naps',
+  'altra cosa (dieta, pisolini, report, giorni fatti)':'other item (diet, naps, check-ins, done days)', 'altre cose (dieta, pisolini, report, giorni fatti)':'other items (diet, naps, check-ins, done days)',
 }};
 function tt(s){ if(LANGP==='it'||s==null) return s; const v=TT.en[String(s)]; return v==null?s:v; }
 /* icone disegnate (simboli in cima al <body>): ico('check'), ico('timer','p') = piccola */
@@ -8143,7 +8174,8 @@ async function colScrivi(percorso, testo){ const r=await colHub('PUT', '/v1/f/'+
 async function colLeggi(percorso){ const r=await colHub('GET', '/v1/f/'+colConf().lid+'/'+percorso); if(r.status===404) return null; if(!r.ok) throw colErrHub(r); return await r.text(); }
 /* stato e scheda del PC in una chiamata sola (il video a parte, solo quando cambia) */
 async function colListaPc(codice, lid){
-  const r=await colHub('GET', '/v1/f/'+(lid||colConf().lid)+'?dir=dal-pc/&testo=1&salta=video.json', undefined, codice);
+  const salta=['video.json'].concat(codice? [] : ripSalta()).map(encodeURIComponent).join(',');   /* la storia per un telefono nuovo: un file alla volta */
+  const r=await colHub('GET', '/v1/f/'+(lid||colConf().lid)+'?dir=dal-pc/&testo=1&salta='+salta, undefined, codice);
   if(!r.ok) throw colErrHub(r);
   const j=await r.json(); return Array.isArray(j.file)? j.file : [];
 }
@@ -8168,7 +8200,9 @@ async function colGiro(){
     { const c=colConf(), pr=st.profilo||{};
       if((pr.nome && pr.nome!==c.nome) || (pr.slug && pr.slug!==c.slug)){ c.nome=pr.nome||c.nome; c.slug=pr.slug||c.slug; colSalvaConf(c); } }
     await colRicevute(st);
+    const giaScheda=colCollegata();   /* la storia si unisce quando pesate, foto e sedute di questo profilo sono già caricate */
     await colSincronizza(lista);
+    if(giaScheda) await ripLeggi(lista);
     await colEventi();
   }catch(e){ COL.stato='errore'; COL.errore=String((e&&e.message)||e); }
   finally{ COL.inCorso=false; colRender(); }
@@ -8237,6 +8271,10 @@ async function colRicevute(st){
   if(SCHEDA){ const o=allenLeggi(); let ca=false;   /* G34: giorni fatti arrivati al PC */
     Object.keys(o.e).forEach(k=>{ const x=o.e[k]; if(x && o.pc[k]!==x.t && ric.has(allenId(k, x.t))){ o.pc[k]=x.t; ca=true; } });
     if(ca) allenScrivi(o); }
+  { const s=ripStato(); let cr=false;   /* cambio di telefono: il PC ha preparato la storia / ha visto che è stata letta */
+    if(s && !s.pc && ric.has(s.id)){ s.pc=new Date().toISOString(); cr=true; }
+    if(s && s.fatto && !s.lettoPc && ric.has(s.id+'-letto')){ s.lettoPc=new Date().toISOString(); cr=true; }
+    if(cr) ripSalvaStato(s); }
 }
 
 /* ── SCHEDA COLLEGATA: funzioni pure (le stesse del TMS, col prefisso tel) ── */
@@ -8497,6 +8535,14 @@ async function colEventi(){
       await colScrivi(dir+colNomeFile('allen', id), await colCifra({tipo:'tms-allenamento', id, chiave:k, s:x.s, g:x.g, d:x.d, p:x.p, v:x.v, ora:x.t}));
       partiti.push([k, x.t, new Date().toISOString()]); }
     if(partiti.length){ const f=allenLeggi(); partiti.forEach(([k, t, ora])=>{ if(f.e[k] && f.e[k].t===t) f.ev[k]=ora; }); allenScrivi(f); } }
+  /* cambio di telefono: la richiesta della storia e, quando è letta, la conferma (il PC toglie i file) */
+  { const s=ripStato();
+    if(s && !s.pc && !s.fatto && !s.perso && daMandare({ev:s.ev})){
+      await colScrivi(dir+colNomeFile('ripristino', s.id), await colCifra({tipo:'tms-ripristino', id:s.id}));
+      const f=ripStato(); if(f && f.id===s.id){ f.ev=new Date().toISOString(); ripSalvaStato(f); } }
+    if(s && s.fatto && !s.lettoPc && daMandare({ev:s.lettoEv})){
+      await colScrivi(dir+colNomeFile('ripletto', s.id), await colCifra({tipo:'tms-ripristino-letto', id:s.id}));
+      const f=ripStato(); if(f && f.id===s.id){ f.lettoEv=new Date().toISOString(); ripSalvaStato(f); } } }
 }
 /* ── LA MIA PALESTRA (B6 e P1, 01/12/2026, elenco di Marco; posto deciso in Doc/coordinamento/PIANO_MIGLIORIE_UI.md).
       La scrive il COACH nel TMS sul PC (Marco: «le palestre vivono all'interno dell'app del coach e non del cliente»)
@@ -8790,6 +8836,232 @@ function colStacca(){
 function colApri(sez){ try{ fcStato(FC.stato); zpRender(); dispRender(); if(dispHa('hc')) hcControlla(); palRender(); }catch(e){} navEntra();
   IMP_DIRETTO=(typeof sez==='string' && !!sez); impMostra(typeof sez==='string'? sez : ''); if(!SCHEDA){ $('benvenuto').hidden=true; ['menu','home','alim','foto','bil','fc','sal'].forEach(x=>{ $(x).hidden=true; }); $('col').hidden=false; } else mostra('col'); colRender(); avvRender(); colPresto(); }
 function colEsci(){ if(SCHEDA){ aggiornaStato(); mostra('menu'); } else { $('col').hidden=true; avvia(); } }
+/* ── CAMBIO DI TELEFONO (07/12/2026, decisione 9 di OPINIONI, Marco: «Fai la B»). Lo stesso codice vale su più telefoni:
+      sul telefono nuovo il cliente inquadra lo stesso QR e la scheda arriva da sola. Quello che il telefono vecchio aveva
+      registrato (pesate, foto, sedute cardio, sonno e campioni del bracciale, report) sta sul PC del personal, e il telefono
+      nuovo lo riprende da lì: «Riprendi i miei dati dal personal» lascia sull'hub l'evento tms-ripristino {id}; il PC, al
+      giro di questo cliente, scrive i pezzi dal-pc/rip/<id>-<k>.json e l'indice dal-pc/rip/<id>.json
+      (src/app/15h-cambio-telefono.js) e conferma la richiesta; qui si leggono uno alla volta (dalla v4 l'hub non li mette
+      nell'elenco), si uniscono senza doppioni (gli id) e parte tms-ripristino-letto {id}: il PC toglie i file (se nessuno
+      li legge, li toglie lui dopo un giorno). Quello che arriva è segnato «arrivato al PC» (pc): non riparte. Sono i dati
+      grezzi che il PC aveva ricevuto da un telefono: la regola dei dati grezzi non cambia.
+      Stato in localStorage RIP_KEY = {id, lid, chiesto, ev, pc, pezzi, k, conta, fatto, perso, errore, lettoEv, lettoPc}.
+      Il pannello «Cambio di telefono» dice anche, sul telefono vecchio, cosa non è ancora partito e mostra la chiave del
+      bracciale da ricopiare (sta solo su questo telefono). Il backup automatico di Android è spento (allowBackup=false):
+      i dati di un telefono nuovo tornano così, dal personal. ── */
+const RIP_KEY='tms-ripristino';
+function ripStato(){ try{ const o=JSON.parse(localStorage.getItem(RIP_KEY)||'null'); return (o && typeof o==='object' && o.id && o.lid && o.lid===colConf().lid)? o : null; }catch(e){ return null; } }
+function ripSalvaStato(o){ try{ if(o) localStorage.setItem(RIP_KEY, JSON.stringify(o)); else localStorage.removeItem(RIP_KEY); }catch(e){} }
+function ripChiedi(){
+  const s={id:'rip-'+Date.now().toString(36)+(Math.random().toString(36)+'000000').slice(2, 8), lid:colConf().lid, chiesto:new Date().toISOString()};
+  ripSalvaStato(s); colRender(); colPresto(); return s; }
+/* i nomi dei file della richiesta: fuori dall'elenco di ogni giro (un hub più vecchio della v4 ce li metterebbe col contenuto) */
+function ripSalta(){ const s=ripStato(); if(!s || s.lettoPc || s.perso) return [];
+  const n=['rip/'+s.id+'.json']; for(let k=0;k<(+s.pezzi||60);k++) n.push('rip/'+s.id+'-'+k+'.json'); return n; }
+/* al giro: la storia preparata dal PC (lista = l'elenco di dal-pc/ di questo giro). Un pezzo alla volta: se il giro si
+   interrompe si riparte dal pezzo dopo l'ultimo unito */
+async function ripLeggi(lista){
+  const s=ripStato(); if(!s || !s.pc || s.fatto || s.perso || !colCollegata()) return;
+  if(window.TmsServizio) return;                       /* la pagina invisibile del servizio no: la fa l'app aperta */
+  const perso=()=>{ s.perso=new Date().toISOString(); ripSalvaStato(s); colRender(); };
+  /* il PC conferma la richiesta solo dopo aver scritto i file: se non ci sono più, li ha tolti lui (un giorno) */
+  if(!(lista||[]).some(f=>f && f.nome==='rip/'+s.id+'.json')){ perso(); return; }
+  if(ZP.inCorso || zpLockPreso()) return;              /* il bracciale sta scaricando: al giro dopo */
+  try{
+    zpLock(true);
+    const ti=await colLeggi('dal-pc/rip/'+s.id+'.json'); if(ti==null){ perso(); return; }
+    const ind=await colDecifra(ti);
+    if(!ind || ind.tipo!=='tms-ripristino' || ind.id!==s.id || !(+ind.pezzi>0)) throw new Error(tt('i dati preparati dal tuo personal non si leggono'));
+    s.pezzi=+ind.pezzi; s.conta=(ind.conta && typeof ind.conta==='object')? ind.conta : null; ripSalvaStato(s);
+    for(let k=+s.k||0;k<s.pezzi;k++){
+      zpLock(true);
+      const t=await colLeggi('dal-pc/rip/'+s.id+'-'+k+'.json'); if(t==null){ perso(); return; }
+      const pz=await colDecifra(t);
+      if(!pz || pz.tipo!=='tms-ripristino-pezzo' || pz.id!==s.id || +pz.k!==k) throw new Error(tt('i dati preparati dal tuo personal non si leggono'));
+      await ripImporta(pz);
+      s.k=k+1; ripSalvaStato(s); ripStatoRender(); }
+    s.fatto=new Date().toISOString(); delete s.errore; ripSalvaStato(s);
+    ripRidisegna();
+  }catch(e){ s.errore=String((e&&e.message)||e); ripSalvaStato(s); }
+  finally{ zpLock(false); ripStatoRender(); } }
+function ripRidisegna(){
+  try{ SAL.cache=null; renderSal(); }catch(e){}
+  try{ renderBil(); bilAggiornaMenu(); }catch(e){}
+  try{ renderFoto(); }catch(e){}
+  try{ fcAggiornaMenu(); if(!$('fc').hidden) renderFc(); }catch(e){}
+  try{ repcliMenu(); }catch(e){} }
+/* un pezzo della storia dentro i dati di questo telefono: quello che c'è già (stesso id, stessa vista, stesso giorno) resta */
+async function ripImporta(pz){
+  const lista=k=>Array.isArray(pz[k])? pz[k] : [];
+  /* pesate: quelle salvate e quelle in memoria, più quelle nuove */
+  if(lista('pesate').length){
+    let sal=null; try{ sal=await pesLeggi(); }catch(e){}
+    const l=PESATE.filter(Boolean), ids=new Set(l.map(p=>String(p.id)));
+    (Array.isArray(sal)? sal : []).forEach(p=>{ if(p && !ids.has(String(p.id))){ if(p.imp) pesComponi(p); l.push(p); ids.add(String(p.id)); } });
+    lista('pesate').forEach(p=>{ if(!p || !p.id || !(+p.peso>0) || !/^\d{4}-\d\d-\d\d$/.test(String(p.data||'')) || ids.has(String(p.id))) return;
+      const x=Object.assign({}, p, {pc:true}); delete x.ev; if(x.imp) pesComponi(x); l.push(x); ids.add(String(x.id)); });
+    l.sort((a,b)=>(String(a.data)+'T'+String(a.ora||'')).localeCompare(String(b.data)+'T'+String(b.ora||'')));
+    PESATE=l; await pesSalva(); }
+  /* foto: l'ultima di ogni vista, solo dove qui non ce n'è una (è la «foto di prima» della fotocamera) */
+  if(lista('foto').length){
+    let f=null; try{ f=await fotoLeggi(); }catch(e){} f=(f && typeof f==='object')? f : {};
+    FOTO_VISTE.forEach(v=>{ if(!FOTO[v] && f[v]) FOTO[v]=f[v]; });   /* quelle salvate e non ancora in memoria restano */
+    let cambia=false;
+    lista('foto').forEach(x=>{ const v=x && x.tag;
+      if(FOTO_VISTE.indexOf(v)<0 || FOTO[v] || !/^data:image\//.test(String(x.img||''))) return;
+      FOTO[v]={id:String(x.id||''), img:x.img, data:String(x.data||'').slice(0, 10), pc:true}; cambia=true; });
+    if(cambia) await fotoSalva(); }
+  /* sedute cardio: il grezzo nella sua voce (come le registra questo telefono), le sedute di prima coi valori di allora */
+  if(lista('cardio').length){
+    let l=null; try{ l=await fcLeggiKv(fcKey()); }catch(e){} l=Array.isArray(l)? l : [];
+    const ids=new Set(l.map(x=>x && String(x.id)).concat(SEDUTE_FC.map(x=>x && String(x.id)))), nuove=[];
+    for(const s of lista('cardio')){
+      if(!s || !s.id || !/\|fc$/.test(String(s.id)) || !s.data || ids.has(String(s.id))) continue;
+      const x={id:String(s.id), data:s.data, ora:s.ora||'', tipo:s.tipo, durata:s.durata, rpe:(s.rpe==null? '' : s.rpe), pc:true};
+      ['durataSec','dispositivo','disc','variante','distanzaScritta'].forEach(k=>{ if(s[k]!=null && s[k]!=='') x[k]=s[k]; });
+      if(s.inizio!=null && (typeof s.hr==='string' || Array.isArray(s.fix))){ x.inizio=s.inizio; x.grezzo=1;
+        await fcScriviKv(fcGrezzoKey(x.id), {hr:typeof s.hr==='string'? s.hr : '', fix:Array.isArray(s.fix)? s.fix : []}); }
+      else FC_CALCOLATI.forEach(k=>{ if(s[k]!=null) x[k]=s[k]; });
+      nuove.push(x); ids.add(x.id); }
+    if(nuove.length){
+      /* in memoria subito (una seduta salvata intanto non le perde), poi salvate e ricaricate coi valori calcolati */
+      const qui=new Set(SEDUTE_FC.map(x=>x && String(x.id)));
+      l.forEach(x=>{ if(x && !qui.has(String(x.id))){ SEDUTE_FC.push(x); qui.add(String(x.id)); } });
+      nuove.forEach(x=>SEDUTE_FC.push(x));
+      SEDUTE_FC.sort((a,b)=>(String(a.data)+String(a.ora||'')).localeCompare(String(b.data)+String(b.ora||'')));
+      await fcSalva(); await fcCarica(); } }
+  /* pisolini e report: dove qui non c'è niente */
+  if(pz.pisolini && typeof pz.pisolini==='object' && SCHEDA){
+    const o=pisLeggi(); let cambia=false;
+    Object.keys(pz.pisolini).forEach(d=>{ const v=pz.pisolini[d];
+      if(!/^\d{4}-\d\d-\d\d$/.test(d) || !v || !Array.isArray(v.l) || o.giorni[d]!==undefined || o.mod[d]) return;
+      o.giorni[d]=v.l.filter(z=>z && z.inizio && z.fine).map(z=>({inizio:String(z.inizio), fine:String(z.fine)}));
+      o.mod[d]=String(v.t||'') || new Date(0).toISOString(); o.pc[d]=o.mod[d]; cambia=true; });
+    if(cambia) pisScrivi(o); }
+  if(lista('report').length && SCHEDA){
+    const o=repcliLeggi(), ids=new Set(o.lista.map(x=>x && String(x.id))); let cambia=false;
+    lista('report').forEach(r=>{ if(!r || !r.id || ids.has(String(r.id))) return; o.lista.push(Object.assign({}, r, {pc:true})); ids.add(String(r.id)); cambia=true; });
+    if(cambia){ o.lista.sort((a,b)=>String((a&&a.ora)||'').localeCompare(String((b&&b.ora)||''))); repcliScrivi(o); } }
+  /* sonno e campioni del bracciale: dentro i dati del bracciale, segnati come già arrivati al PC */
+  if(lista('notti').length || lista('bracciale').length){
+    if(!ZP.inCorso) ZPD=null; await zpdCarica();
+    const ora=new Date().toISOString(), giorni=[];
+    lista('notti').forEach(x=>{ if(!x || !/^\d{4}-\d\d-\d\d$/.test(String(x.id)) || !x.inizio || !x.fine || ZPD.notti[x.id]) return;
+      const da=new Date(x.inizio).getTime(), a=new Date(x.fine).getTime(); if(!(a>da)) return;
+      const n={id:x.id, inizio:x.inizio, fine:x.fine, fasi:Array.isArray(x.fasi)? x.fasi : [], _da:da, _a:a};
+      if(x.punteggio!=null && x.punteggio!=='') n.punteggio=x.punteggio; if(Array.isArray(x.sonnellini) && x.sonnellini.length) n.sonnellini=x.sonnellini;
+      ZPD.notti[x.id]=n;
+      const k='sonno|'+x.id, dati=zpNotteEvento(n), f=zpFirma(dati);
+      if(!ZPD.eventi[k]) ZPD.eventi[k]={id:k+'|'+f, tipo:'tms-sonno', dati:dati, firma:f, ev:ora, pc:true}; });
+    lista('bracciale').forEach(g=>{ if(g && /^\d{4}-\d\d-\d\d$/.test(String(g.data)) && +g.n>0){ ripGiornoInZpd(g); giorni.push(g.data); } });
+    zpPota();
+    giorni.forEach(d=>{ const k='bracciale|'+d; if(ZPD.eventi[k]) return; const g=zpGiornoGrezzo(d); if(!g) return; const f=zpFirma(g);
+      ZPD.eventi[k]={id:k+'|'+f, tipo:'tms-bracciale', dati:null, firma:f, ev:ora, pc:true}; });
+    await zpdSalva(); try{ SAL.cache=null; }catch(e){} } }
+/* un giorno del bracciale come lo manda il telefono (zpGiornoGrezzo) → campioni nelle serie di ZPD. Ci va solo quello che
+   questo telefono terrebbe (zpPota); un minuto che c'è già (stessa ora, o stesso minuto per le serie al minuto) resta */
+function ripGiornoInZpd(g){
+  const d0=new Date(g.data+'T00:00:00').getTime(), n=+g.n||0, ora=Date.now(), lim={19:10, 46:32, 1:16};
+  const metti=(tipo, voci, alMinuto)=>{ voci=voci.filter(v=>ora-v[0]<(lim[tipo]||45)*86400000); if(!voci.length) return 0;
+    const l=ZPD.s[tipo]||(ZPD.s[tipo]=[]), ch=t=>alMinuto? Math.floor(t/60000) : t, gia=new Set(l.map(v=>ch(v[0]))); let k=0;
+    voci.forEach(v=>{ if(gia.has(ch(v[0]))) return; l.push(v); gia.add(ch(v[0])); k++; });
+    if(k) l.sort((a,b)=>a[0]-b[0]); return k; };
+  if(typeof g.att==='string'){ const u=fcHrDa64(g.att), v=[];
+    for(let k=0;k<n && 3*k+2<u.length;k++){ const p=u[3*k]|(u[3*k+1]<<8), hr=u[3*k+2];
+      if(p===0xFFFF || (!p && !hr)) continue; v.push([d0+k*60000, p, hr||null]); }
+    const tot=v.reduce((a,x)=>a+x[1], 0);
+    if(metti(1, v, true) && ZPD.passi[g.data]!=null) ZPD.passi[g.data]=Math.max(ZPD.passi[g.data], (ZPD.s[1]||[]).filter(x=>zpGiornoDi(x[0])===g.data).reduce((a,x)=>a+(+x[1]||0), 0));
+    if(ZPD.passi[g.data]==null && v.length) ZPD.passi[g.data]=tot; }
+  if(typeof g.str==='string'){ const u=fcHrDa64(g.str), v=[];
+    for(let k=0;k<n && k<u.length;k++) if(u[k]!==0xFF && u[k]<=100) v.push([d0+k*60000, u[k]]);
+    metti(19, v, true); }
+  if(typeof g.pel==='string'){ const u=fcHrDa64(g.pel), v=[];
+    for(let k=0;k<n && 2*k+1<u.length;k++){ const w=u[2*k]|(u[2*k+1]<<8); if(w===0x7FFF) continue; v.push([d0+k*60000, (w>32767? w-65536 : w)/100]); }
+    metti(46, v, true); }
+  [['s18',18],['hrv',73],['sdnn',78],['spo',37],['spn',38],['res',56],['rip',58]].forEach(c=>{ if(!Array.isArray(g[c[0]])) return;
+    metti(c[1], g[c[0]].filter(x=>Array.isArray(x) && isFinite(+x[0]) && isFinite(+x[1])).map(x=>[d0+Math.round(+x[0])*1000, +x[1]]), false); });
+  if(g.bat!=null && isFinite(+g.bat) && ZPD.batt[g.data]==null) ZPD.batt[g.data]=+g.bat; }
+/* cosa non è ancora arrivato al PC: [non partito, sull'hub ad aspettare il PC] per tipo */
+async function ripInSospeso(){
+  const c={pesate:[0,0], foto:[0,0], cardio:[0,0], sedute:[0,0], bracciale:[0,0], altro:[0,0]};
+  const conta=(k, x)=>{ if(x && !x.pc) c[k][x.ev? 1 : 0]++; };
+  PESATE.forEach(p=>conta('pesate', p));
+  FOTO_VISTE.forEach(v=>{ const f=FOTO[v]; if(f && f.img) conta('foto', f); });
+  SEDUTE_FC.forEach(x=>conta('cardio', x));
+  SEDUTE_PESI_FC.forEach(x=>conta('sedute', x));
+  try{ if(!ZP.inCorso) ZPD=null; await zpdCarica();
+    const gg=[{}, {}]; Object.keys(ZPD.eventi).forEach(k=>{ const e=ZPD.eventi[k]; if(e && !e.pc) gg[e.ev? 1 : 0][k.split('|')[1]]=1; });
+    c.bracciale=[Object.keys(gg[0]).length, Object.keys(gg[1]).length]; }catch(e){}
+  { const pa=palLeggi(); if(pa && pa.id) conta('altro', pa); }
+  if(SCHEDA){
+    [dietaLeggi(), pisLeggi()].forEach(o=>Object.keys(o.mod).forEach(d=>{ if(o.pc[d]!==o.mod[d]) c.altro[o.ev[d]? 1 : 0]++; }));
+    repcliLeggi().lista.forEach(x=>conta('altro', x));
+    { const o=allenLeggi(); Object.keys(o.e).forEach(k=>{ const x=o.e[k]; if(x && o.pc[k]!==x.t) c.altro[o.ev[k]? 1 : 0]++; }); } }
+  return c; }
+const RIP_NOMI={pesate:['pesata','pesate'], foto:['foto','foto','photo','photos'], cardio:['seduta cardio','sedute cardio'], sedute:['seduta coi pesi (battito)','sedute coi pesi (battito)'],
+  bracciale:['giorno di sonno e bracciale','giorni di sonno e bracciale'], notti:['notte','notti'], pisolini:['giorno di pisolini','giorni di pisolini'],
+  report:['report','report','check-in','check-ins'], altro:['altra cosa (dieta, pisolini, report, giorni fatti)','altre cose (dieta, pisolini, report, giorni fatti)']};
+/* le parole uguali al singolare e al plurale in italiano hanno l'inglese a parte (terzo e quarto posto) */
+function ripElenco(c){ return Object.keys(RIP_NOMI).filter(k=>+c[k]>0).map(k=>{ const n=RIP_NOMI[k], i=+c[k]===1? 0 : 1;
+  return c[k]+' '+((LANGP==='en' && n[2])? n[2+i] : tt(n[i])); }).join(', '); }
+/* lo stato della richiesta, in Collegamento e nel pannello: [testo, classe] o null */
+function ripStatoTesto(){
+  const s=ripStato(); if(!s) return null;
+  if(s.fatto){ if(Date.now()-Date.parse(s.fatto)>7*86400000) return null;
+    const el=s.conta? ripElenco(s.conta) : '';
+    return ['✓ '+tt('Dati ripresi dal tuo personal')+' ('+colQuando(s.fatto)+')'+(el? ': '+el+'.' : '.'), 'ok']; }
+  if(s.perso) return [tt('I dati preparati dal tuo personal non sono più sull\'hub (ci restano un giorno): chiedili di nuovo.'), 'warn'];
+  if(s.pc) return [tt('Il tuo personal ha preparato i tuoi dati: li sto riprendendo')+(s.pezzi? ' ('+(+s.k||0)+'/'+s.pezzi+')' : '')+'…'+(s.errore? '\n'+s.errore : ''), s.errore? 'warn' : ''];
+  return [tt('Richiesta mandata')+' ('+colQuando(s.chiesto)+'). '+tt('I dati arrivano quando il PC del tuo personal è acceso col TMS aperto: può volerci un po\'.'), '']; }
+function ripStatoRender(){
+  const r=ripStatoTesto();
+  ['rip-stato','rip-stato-f'].forEach(id=>{ const el=$(id); if(!el) return; el.hidden=!r;
+    if(r){ el.className='col-stato'+(r[1]? ' '+r[1] : ''); el.textContent=r[0]; } });
+  const b=$('rip-chiedi'); if(b){ const s=ripStato(); b.disabled=!colAttivo() || !!(s && !s.fatto && !s.perso); } }
+/* il pannello «Cambio di telefono» */
+async function ripConta(){
+  const el=$('rip-conta'); if(!el) return;
+  const c=await ripInSospeso(), da={}, hub={}; Object.keys(c).forEach(k=>{ da[k]=c[k][0]; hub[k]=c[k][1]; });
+  const a=ripElenco(da), b=ripElenco(hub), r=[];
+  if(!a && !b) r.push('✓ '+tt('Tutto quello che hai registrato qui è arrivato al tuo personal.'));
+  if(a) r.push(tt('Non ancora partito:')+' '+a+'. '+tt('Tocca «Manda adesso» con la rete accesa.'));
+  if(b) r.push(tt('Partito, aspetta il PC del tuo personal sull\'hub:')+' '+b+'. '+tt('Gli arriva quando apre il TMS, anche se cambi telefono.'));
+  el.textContent=r.join('\n'); el.style.whiteSpace='pre-line'; }
+async function ripFoglio(){
+  const chiave=ZP.chiave;
+  const html='<h3>'+esc(tt('Cambio di telefono'))+'</h3>'+
+    '<p class="info-abs">'+esc(tt('Lo stesso codice vale anche sul telefono nuovo: la scheda arriva da sola. Quello che hai registrato qui ce l\'ha il tuo personal, e il telefono nuovo lo riprende da lui.'))+'</p>'+
+    '<h4>'+esc(tt('Prima di lasciare questo telefono'))+'</h4>'+
+    '<p id="rip-conta">'+esc(tt('Controllo…'))+'</p>'+
+    '<button type="button" class="btn-lite" id="rip-manda">'+ico('ricarica')+'<span>'+esc(tt('Manda adesso'))+'</span></button>'+
+    (chiave? '<p>'+esc(tt('La chiave del bracciale sta solo su questo telefono: copiala e scrivila sul telefono nuovo, in Impostazioni › Smart band e orologi. Se ricolleghi il bracciale all\'app Zepp o lo azzeri, la chiave cambia e va presa di nuovo.'))+'</p>'+
+      '<div class="rip-chiave" id="rip-chiave" hidden></div>'+
+      '<button type="button" class="btn-lite" id="rip-mostra">'+ico('lucchetto')+'<span>'+esc(tt('Mostra la chiave del bracciale'))+'</span></button>' : '')+
+    '<h4>'+esc(tt('Sul telefono nuovo'))+'</h4>'+
+    '<ol class="rip-passi"><li>'+esc(tt('Installa TMS Scheda come la prima volta (la pagina per scaricarla te la dà il tuo personal).'))+'</li>'+
+    '<li>'+esc(tt('In Impostazioni › TMS sul PC tocca «Inquadra il QR» e inquadra lo stesso QR di questo telefono: il codice non cambia (se non ce l\'hai, chiedilo al tuo personal).'))+'</li>'+
+    '<li>'+esc(tt('Nella stessa pagina apri «Cambio di telefono» e tocca «Riprendi i miei dati dal personal»: tornano sedute cardio (con record e leghe), sonno e bracciale degli ultimi giorni, pesate, foto e report.'))+'</li>'+
+    '<li>'+esc(tt('Rifai le scelte di questo telefono: cosa vedi nel menu, promemoria, bilancia, fascia cardio e bracciale.'))+'</li></ol>'+
+    '<div class="col-stato" id="rip-stato-f" hidden></div>'+
+    '<button type="button" class="btn-big" id="rip-chiedi">'+ico('nuvola')+'<span>'+esc(tt('Riprendi i miei dati dal personal'))+'</span></button>'+
+    '<p class="rip-nota">'+esc(tt('Telefono perso o rubato? Chiedi al tuo personal un codice nuovo: quello vecchio smette di funzionare, e quello che non era ancora partito resta lì.'))+'</p>';
+  foglioApri(html, c=>{
+    const m=c.querySelector('#rip-manda');
+    if(m) m.onclick=async()=>{ m.disabled=true; const sp=m.querySelector('span'); if(sp) sp.textContent=tt('Mando…');
+      try{ for(let k=0;k<300 && COL.inCorso;k++) await new Promise(r=>setTimeout(r, 100)); COL.msg=''; await colGiro(); }catch(e){}
+      m.disabled=false; if(sp) sp.textContent=tt('Manda adesso');
+      if(COL.stato && COL.stato!=='ok'){ const el=$('rip-conta'); if(el){ await ripConta(); el.textContent+='\n'+tt('Il collegamento non va: riprova con la rete accesa.')+(COL.errore? ' ('+COL.errore+')' : ''); } }
+      else await ripConta(); };
+    const mo=c.querySelector('#rip-mostra'), ch=c.querySelector('#rip-chiave');
+    if(mo && ch) mo.onclick=async()=>{
+      if(ch.hidden){ ch.textContent='0x'+String(ZP.chiave||''); ch.hidden=false;
+        let ok=false; try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(ch.textContent); ok=true; } }catch(e){}
+        const sp=mo.querySelector('span'); if(sp) sp.textContent=tt(ok? 'Chiave copiata: nascondila' : 'Nascondi la chiave'); }
+      else { ch.hidden=true; ch.textContent=''; const sp=mo.querySelector('span'); if(sp) sp.textContent=tt('Mostra la chiave del bracciale'); } };
+    const q=c.querySelector('#rip-chiedi');
+    if(q) q.onclick=()=>{ if(q.disabled) return; ripChiedi(); ripStatoRender(); };
+  });
+  ripStatoRender(); await ripConta(); }
 function colRender(){
   notifAggiorna();
   const P=colPuo(), conf=colConf(), att=colAttivo();
@@ -8831,7 +9103,8 @@ function colRender(){
   { const ca=$('col-catena'); if(ca){ ca.hidden=!att; if(att){ const cc=colCollegamento(); ca.innerHTML=colCatenaHtml(cc); ca.setAttribute('aria-label', colCatenaDetta(cc)||tt('Controllo il collegamento…')); } } }
   const cb=$('col-codice-box'); if(cb) cb.hidden=att;
   { const q=$('col-qr'), o=$('col-oppure'), si=!att && qrPuo(); if(q) q.hidden=!si; if(o) o.hidden=!si; }
-  ['col-ora','col-stacca'].forEach(id=>{ const b=$(id); if(b) b.hidden=!att; });
+  ['col-ora','col-stacca','col-cambio'].forEach(id=>{ const b=$(id); if(b) b.hidden=!att; });
+  ripStatoRender();
 }
 
 /* ── 🔔 PROMEMORIA della sera (il trasporto window.tmsAvvisi sta in nativo.js): ogni sera la
@@ -9056,6 +9329,7 @@ $('col-collega').onclick=colCollega;
 $('col-qr').onclick=qrApri;
 $('qrscan-x').onclick=qrChiudi;
 $('col-ora').onclick=()=>{ COL.msg=''; colGiro(); };
+$('col-cambio').onclick=()=>{ ripFoglio(); };
 $('col-stacca').onclick=async()=>{ if(confirm(tt('Il telefono smette di scambiare dati col PC (quelli già arrivati restano). Continuo?'))) colStacca(); };
 $('avv-on').onchange=avvCambia; $('avv-ora').onchange=avvCambia; $('avv-dieta').onchange=avvCambia;
 

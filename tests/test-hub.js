@@ -117,6 +117,24 @@ const gettone = n => 'g' + String(n).padEnd(42, 'x');
   { const r = await chiama('GET', F(LID1) + '?dir=dal-telefono/eventi/', { tok: P1 });
     ok(r.j.file.map(f => f.nome).join(',') === 'foto-1.json,pesata-1.json' && r.j.file.every(f => f.testo === undefined), 'elenco senza contenuto: solo nomi, ore e grandezze'); }
   ok((await chiama('GET', F(LID1) + '?dir=../', { tok: P1 })).stato === 400, 'elenco: cartella strana rifiutata');
+  /* v4: la storia per un telefono nuovo (dal-pc/rip/) non entra nell'elenco col contenuto, si legge un file alla volta */
+  { const pezzo = 'R'.repeat(PARTE + 50);
+    await chiama('PUT', F(LID1, 'dal-pc/rip/rip-abcd1234-0.json'), { tok: P1, testo: pezzo });
+    await chiama('PUT', F(LID1, 'dal-pc/rip/rip-abcd1234.json'), { tok: P1, testo: 'INDICE' });
+    const r = await chiama('GET', F(LID1) + '?dir=dal-pc/&testo=1&salta=video.json', { tok: C1 });
+    const per = Object.fromEntries(r.j.file.map(f => [f.nome, f]));
+    ok(r.j.file.length === 5 && per['stato.json'].testo === 'S' && per['scheda.json'].testo === '{"cifrato":2}' &&
+       per['rip/rip-abcd1234.json'].testo === undefined && per['rip/rip-abcd1234-0.json'].testo === undefined && per['rip/rip-abcd1234-0.json'].dim === PARTE + 50,
+       'v4: la storia per un telefono nuovo (dal-pc/rip/) è nell\'elenco solo col nome e la grandezza, il resto col contenuto');
+    const tutto = await chiama('GET', F(LID1) + '?testo=1', { tok: C1 });
+    ok(tutto.j.file.filter(f => /^dal-pc\/rip\//.test(f.nome)).every(f => f.testo === undefined) && tutto.j.file.find(f => f.nome === 'dal-pc/stato.json').testo === 'S',
+       'v4: anche l\'elenco di tutto il legame la lascia fuori');
+    const dentro = await chiama('GET', F(LID1) + '?dir=dal-pc/rip/&testo=1', { tok: C1 });
+    ok(dentro.j.file.length === 2 && dentro.j.file.find(f => f.nome === 'rip-abcd1234.json').testo === 'INDICE', 'v4: chiedendo proprio quella cartella il contenuto c\'è');
+    ok((await chiama('GET', F(LID1, 'dal-pc/rip/rip-abcd1234-0.json'), { tok: C1 })).t === pezzo, 'v4: un pezzo si legge da solo, ricomposto uguale');
+    ok((await chiama('DELETE', F(LID1, 'dal-pc/rip/rip-abcd1234-0.json'), { tok: C1 })).stato === 403 &&
+       (await chiama('DELETE', F(LID1, 'dal-pc/rip/rip-abcd1234-0.json'), { tok: P1 })).j.tolto === true &&
+       (await chiama('DELETE', F(LID1, 'dal-pc/rip/rip-abcd1234.json'), { tok: P1 })).j.tolto === true, 'v4: la storia la toglie il personal, il telefono no'); }
   /* togliere */
   ok((await chiama('DELETE', F(LID1, 'dal-telefono/eventi/pesata-1.json'), { tok: P1 })).j.tolto === true, 'personal: toglie la pesata dopo averla salvata');
   ok((await chiama('DELETE', F(LID1, 'dal-telefono/scheda.json'), { tok: P1 })).stato === 403, 'personal: la scheda del telefono non la toglie');

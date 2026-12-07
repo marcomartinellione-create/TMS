@@ -6,7 +6,7 @@
       che un .bat lanciato col doppio clic può non vedere);
    2. sorgenti nativi (MainActivity + plugin TmsFile, TmsCartella e TmsSeduta + servizio TmsSedutaService +
       ricevitore TmsAvvioReceiver + widget TmsWidget) da nativo/;
-   3. AndroidManifest: permesso di vibrare (timer), niente più «Apri con» per i .json,
+   3. AndroidManifest: backup di Android spento, permesso di vibrare (timer), niente più «Apri con» per i .json,
       fotocamera visibile all'app (per «Scatta una foto»), Bluetooth della bilancia senza posizione,
       installazione dell'APK nuovo dalla cartella condivisa; icona bianca dei promemoria;
    4. stile: barra di stato scura come la PWA, schermata d'avvio nera con la stella
@@ -67,6 +67,14 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
      tolgono, così TMS Scheda non compare più fra le app che aprono i .json */
   { const a = s.indexOf('            <!-- TMS: apri con -->'), fine = '            <!-- TMS: fine -->\n', b = s.indexOf(fine);
     if (a >= 0 && b > a) s = s.slice(0, a) + s.slice(b + fine.length); }
+  /* backup di Android spento (07/12/2026, cambio di telefono): con allowBackup="true" (il valore di serie di Capacitor)
+     Android può mettere i dati dell'app nel backup Google del cliente, chiave del bracciale compresa. Così la chiave resta
+     davvero solo sul telefono; i dati di un telefono nuovo tornano dal personal («Riprendi i miei dati dal personal») */
+  if (s.includes('android:allowBackup="true"')) s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"');
+  else if (!s.includes('android:allowBackup=')) {
+    if (s.split('    <application').length !== 2) { console.error('patch-android: AndroidManifest inatteso (<application>)'); process.exit(1); }
+    s = s.replace('    <application', '    <application\n        android:allowBackup="false"');
+  }
   if (!s.includes('android.permission.VIBRATE')) {
     s = s.replace('<uses-permission android:name="android.permission.INTERNET" />',
       '<uses-permission android:name="android.permission.INTERNET" />\n    <!-- TMS: vibrazione a fine recupero (timer) -->\n    <uses-permission android:name="android.permission.VIBRATE" />');

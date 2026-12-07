@@ -23,6 +23,10 @@ La web app per iPhone non sta più qui: è sul sito (`docs/APP/web/`, `prepara-a
 - Dalla versione 3 ricorda **quando** ha sentito l'ultima volta il PC e il telefono di ogni legame (tabella `visti`: solo l'ora,
   al massimo una scrittura ogni 5 minuti): serve all'indicatore del collegamento. Il PC lo legge da `GET /v1/legami`
   (`visto` di ogni legame), il telefono da `GET /v1/io` (`pc_visto`). Un codice nuovo o un legame tolto lo cancellano.
+- Dalla versione 4 i file di `dal-pc/rip/` (la storia che il PC rimanda a un telefono nuovo dello stesso cliente:
+  pesate, foto, sedute cardio, sonno e bracciale; può pesare decine di MB) non entrano nell'elenco col contenuto: il
+  telefono li legge uno alla volta. Il PC li toglie appena il telefono dice di averli letti, o dopo un giorno. Con un
+  hub più vecchio il PC manda una storia ridotta (al massimo circa 2 MB), per non appesantire l'elenco.
 
 **Cosa non vede mai:** codici, chiavi, nomi o contenuti. Ogni file è cifrato (AES-GCM) con la chiave
 del singolo cliente, ricavata dal suo codice. Dei personal e dei legami l'hub conosce solo un numero

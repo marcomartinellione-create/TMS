@@ -1076,13 +1076,27 @@ il nome dell'hub: i collegamenti dei profili tornano senza ricollegare i clienti
 l'ultima scheda unita riprese dall'hub (i dati vanno portati prima con Backup e Ripristina; se il backup ha la password, i collegamenti tornano già con quello); (2) per ogni profilo
 cliente «Collega un telefono» crea il CODICE DI QUEL CLIENTE (20 caratteri, a gruppi di 4) da
 scrivere una volta sul suo telefono insieme all'hub (accanto a «Codice del telefono di …» c'è la riga «Hub da
-scrivere sul telefono» col nome breve dell'hub). Pulsanti: Copia; «Nuovo codice» (il vecchio telefono smette di
-funzionare finché non si scrive il nuovo; settimana e dati restano); «Stacca» (scollega: l'hub
+scrivere sul telefono» col nome breve dell'hub). Pulsanti: Copia; «Nuovo codice» (per un telefono perso o
+rubato: il vecchio smette di funzionare, settimana e dati restano; prima di cambiarlo il TMS fa un giro, così arriva
+quello che il telefono vecchio aveva già lasciato sull'hub; per un telefono nuovo basta lo stesso codice); «Stacca» (scollega: l'hub
 cancella i file di quel cliente); «QR» mostra hub e codice come QR. Sul
 telefono: «Impostazioni» › «TMS sul PC», campi «Hub del tuo personal» e «Codice di collegamento» → «Collega»;
 «Inquadra il QR» (lettore di codici di Android, BarcodeDetector) li riempie tutti e due e il collegamento parte da
 solo. Il nome breve (senza punti) vale tms-hub.<nome>.workers.dev; va bene anche un indirizzo intero. A collegamento
 fatto lo stato dice «Hub: <nome>».
+CAMBIO DI TELEFONO (07/12/2026, src/app/15h-cambio-telefono.js): lo stesso codice vale su più telefoni. Sul telefono,
+«Impostazioni» › «TMS sul PC» › «Cambio di telefono»: cosa non è ancora partito e cosa aspetta sull'hub il PC
+(«Manda adesso» fa un giro), la chiave del bracciale da ricopiare a mano («Mostra la chiave del bracciale»: sta solo
+su quel telefono; ricollegando il bracciale all'app Zepp o azzerandolo cambia), i passi per il telefono nuovo
+(installare l'app, inquadrare lo stesso QR, rifare le scelte) e «Riprendi i miei dati dal personal». Quel pulsante
+lascia sull'hub l'evento tms-ripristino; al giro di quel cliente (anche col profilo chiuso) il PC scrive in
+dal-pc/rip/ la storia cifrata, a pezzi da 1 MB: sedute cardio registrate col telefono (id «data T ora|fc») col grezzo
+dal file del profilo (battito e GPS: record e leghe), notti e pisolini degli ultimi 70 giorni, campioni del bracciale
+degli ultimi 32 giorni (dai file dei mesi), pesate, l'ultima foto di fronte, lato e retro, gli ultimi 12 report. Il
+telefono la legge un pezzo alla volta, la unisce senza doppioni (tutto segnato «arrivato al PC», non riparte) e manda
+tms-ripristino-letto: il PC toglie i file (dopo un giorno li toglie comunque). Dalla versione 4 l'hub non mette
+dal-pc/rip/ nell'elenco col contenuto; con un hub più vecchio la storia è ridotta a circa 2 MB. L'APK ha il backup di
+Android spento (allowBackup false): la chiave del bracciale non va nel backup Google.
 CONDIZIONI D'USO (06/12/2026, versione 2): «Crea l'hub» apre prima le condizioni d'uso del TMS e dell'hub; «Accetto» si
 accende solo spuntando «Ho letto e accetto». Dicono che per i dati dei suoi clienti il
 TITOLARE del trattamento è il personal (dà l'informativa, raccoglie il consenso scritto, anche di un genitore per i

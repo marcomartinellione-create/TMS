@@ -1920,7 +1920,8 @@ const EN={
   "Personal ritrovato:":"Personal trainer recovered:",
   "profili ricollegati":"profiles relinked",
   "Personal ritrovato.":"Personal trainer recovered.",
-  "Con un codice nuovo il telefono di questo cliente smette di funzionare finché non ci scrivi il codice nuovo. Continuo?":"With a new code this client's phone stops working until you type the new code on it. Continue?",
+  "Per un telefono nuovo non serve un codice nuovo: sul telefono nuovo il cliente inquadra lo stesso QR e con «Riprendi i miei dati dal personal» ritrova sedute, sonno, pesate e foto.":"A new phone does not need a new code: on the new phone the client scans the same QR and with «Get my data back from my coach» finds sessions, sleep, weigh-ins and photos again.",
+  "Il codice nuovo serve se il telefono è perso o rubato: quello vecchio smette di funzionare e quello che non aveva ancora mandato resta lì. Continuo?":"A new code is for a lost or stolen phone: the old one stops working and whatever it had not sent yet stays there. Continue?",
   "La scheda di questo profilo non è più collegata al telefono: l'hub cancella i suoi file e quello che il telefono manda non arriva più. Continuo?":"This profile's program is no longer linked to the phone: the hub deletes its files and what the phone sends no longer arrives. Continue?",
   "Telefono collegato":"Linked phone",
   "Nuovo codice":"New code",
@@ -2084,6 +2085,7 @@ const EN={
   "Scritta dal cliente sul telefono":"Written by the client on the phone", "Scritte dal cliente sul telefono":"Written by the client on the phone",
   "Cliente:":"Client:", "Note del cliente:":"Client's notes:", "chiesto una volta":"asked once", "vedi i report":"see the check-ins",
   "un report del cliente":"a client check-in", "report del cliente":"client check-ins",
+  "la sua storia mandata al telefono nuovo":"their history sent to the new phone",
   "una nota del cliente nella scheda":"a client note in the plan", "note del cliente nella scheda":"client notes in the plan",
   /* cosa vede il cliente sul telefono (07/12/2026) */
   "Mostra le <b>kcal della dieta</b> nell’app del telefono (piano, pasti e dieta suggerita)":"Show the <b>diet kcal</b> in the phone app (plan, meals and suggested diet)",

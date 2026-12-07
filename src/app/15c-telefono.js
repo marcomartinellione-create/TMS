@@ -217,13 +217,15 @@ async function telTogliLegame(lid){
   if(!r.ok && r.status!==404) throw await telErrHub(r);
 }
 /* collega il profilo a un telefono (codice nuovo). Con un collegamento già fatto è «Nuovo codice»: il telefono
-   vecchio smette di funzionare, settimana, ombra e ricevute restano. */
+   vecchio smette di funzionare, settimana, ombra e ricevute restano. Per un telefono NUOVO non serve (lo stesso codice
+   vale su più telefoni): serve per un telefono perso o rubato. Chi lo chiama fa prima un giro (impostazioni), così
+   quello che il telefono vecchio aveva già lasciato sull'hub arriva prima che il legame vecchio sparisca coi suoi file. */
 async function telCollega(slug){
   slug=slug||activeProfile;
   const st=telStato(), vecchio=st.profili[slug]||null, lidVecchio=vecchio? vecchio.lid : '', codice=telNuovoCodice(TEL_LUNGO_CLIENTE);
   const lid=await telRegistraLegame(slug, codice);
   const p=st.profili[slug]=Object.assign(vecchio||{ricevute:[], settimana:1}, {codice:codice, lid:lid, firmaScheda:'', firmaStato:'', videoFirma:'', dal:new Date().toISOString()});
-  delete p.ultimoTelefono;
+  delete p.ultimoTelefono; delete p.rip;   /* i file del cambio di telefono stavano sul legame vecchio: se ne vanno con lui */
   telSalva();
   if(lidVecchio && lidVecchio!==lid){ try{ await telTogliLegame(lidVecchio); }catch(e){ logErrore('telefono/legame-vecchio', e); } }
   return p;
@@ -482,7 +484,7 @@ function telSettimanaSalvata(code){
 /* i file arrivati dal telefono (pesate, foto, giorni della dieta, sedute della fascia cardio), decifrati;
    quelli illeggibili restano sull'hub */
 async function telEventi(p, lista){
-  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], allen=[], pisolini=[], repcli=[], fatti=[];
+  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], allen=[], pisolini=[], repcli=[], rip=[], ripLetti=[], fatti=[];
   const arrivati=(lista||[]).filter(x=>/^eventi\//.test(x.nome) && typeof x.testo==='string');
   for(const f of arrivati.slice().sort((a,b)=>a.nome<b.nome?-1:1)){
     let ev; try{ ev=await telDecifra(f.testo, p.codice); }catch(e){ continue; }   /* illeggibile: si lascia */
@@ -505,8 +507,11 @@ async function telEventi(p, lista){
     else if(ev && ev.tipo==='tms-allenamento' && ev.id && pulisciFatto(ev)){ allen.push(ev); fatti.push({nome:f.nome, id:String(ev.id), soloAperto:true}); }
     /* il report che il personal ha chiesto al cliente (15g-report-cliente.js): va in corpo.json, anche coi profili non aperti */
     else if(ev && ev.tipo==='tms-report-cliente' && pulisciRepcli(ev.report)){ repcli.push(ev.report); fatti.push({nome:f.nome, id:String(ev.report.id)}); }
+    /* cambio di telefono (15h-cambio-telefono.js): il telefono nuovo chiede la sua storia, e poi dice di averla letta */
+    else if(ev && ev.tipo==='tms-ripristino' && ripIdOk(ev.id)){ rip.push(ev.id); fatti.push({nome:f.nome, id:ev.id, rip:ev.id}); }
+    else if(ev && ev.tipo==='tms-ripristino-letto' && ripIdOk(ev.id)){ ripLetti.push(ev.id); fatti.push({nome:f.nome, id:ev.id+'-letto'}); }
   }
-  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, repcli, fatti};
+  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, repcli, rip, ripLetti, fatti};
 }
 /* arrivati e salvati: il telefono li vede «al PC» e dall'hub se ne vanno */
 async function telConfermaEventi(slug, p, fatti){
@@ -515,7 +520,7 @@ async function telConfermaEventi(slug, p, fatti){
   for(const f of fatti){ try{ await telTogli(p, 'dal-telefono/'+f.nome); }catch(e){ logErrore('telefono/togli', e); } }
 }
 async function telLeggiEventi(slug, p, lista){
-  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, repcli, fatti:arrivati}=await telEventi(p, lista);
+  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, repcli, rip, ripLetti, fatti:arrivati}=await telEventi(p, lista);
   let fatti=arrivati;
   if(!fatti.length || activeProfile!==slug) return null;
   const pd=profileDir;
@@ -540,6 +545,11 @@ async function telLeggiEventi(slug, p, lista){
   /* salvataggio VERO su disco prima di togliere qualcosa dall'hub */
   clearTimeout(saveTimer); await flushSaves();
   if(activeProfile!==slug) return null;
+  /* il telefono nuovo ha chiesto la sua storia (o l'ha letta): una richiesta non servita resta sull'hub */
+  let nRip=0;
+  if(rip.length || ripLetti.length){ const r=await ripRispondi(slug, p, rip, ripLetti, corpoFile(DOC), pd); nRip=r.fatti;
+    if(r.falliti.size) fatti=fatti.filter(f=>!(f.rip && r.falliti.has(f.rip)));
+    if(activeProfile!==slug) return null; }
   await telConfermaEventi(slug, p, fatti);                    /* il telefono vedrà ✔ «arrivata al PC» */
   if(curTab==='corpo') renderCorpo();
   if(nDieta && curTab==='alimentazione') renderAlimentazione();
@@ -548,7 +558,7 @@ async function telLeggiEventi(slug, p, lista){
   if(nSedFc && curTab==='storico') renderStorico();
   if(nRec && curTab==='corpo') renderCorpo();
   if(nRepcli && curTab==='profilo') renderProfilo();
-  return {pesate:rp, foto:nFoto, dieta:nDieta, cardio:nCardio, sedFc:nSedFc, recupero:nRec, allenamento:nAllen, repcli:nRepcli};
+  return {pesate:rp, foto:nFoto, dieta:nDieta, cardio:nCardio, sedFc:nSedFc, recupero:nRec, allenamento:nAllen, repcli:nRepcli, rip:nRip};
 }
 /* «dieta seguita» segnata dal cliente sul telefono: DOC.alimentazione.aderenza = {data: {v:'si'|'no'|'', t:ora
    del cambio}}. Vince il cambio più recente (uno più vecchio arrivato dopo non torna indietro); un giorno
@@ -605,6 +615,7 @@ async function telGiroAltri(){
   _telGiroIn=true;
   try{
     const lista=await telLista(p);
+    try{ await ripScadenza(p); }catch(e){ logErrore('telefono/ripristino-scade', e); }
     const pan=TEL_PANORAMICA[slug]=TEL_PANORAMICA[slug]||{};
     pan.controllato=new Date().toISOString();
     const ore=lista.map(x=>+x.ora||0).filter(Boolean); if(ore.length) pan.ultimo=new Date(Math.max(...ore)).toISOString();
@@ -641,6 +652,10 @@ async function telGiroAltri(){
     if(rp.nuove || nFoto || nCardio || rRec.notti+rRec.giorni || nPis || nPal || nRepcli) await writeJson(pd, FILES.corpo, co);
     if(nDieta) await writeJson(pd, FILES.alimentazione, al);
     if(profiloCambi!==cambi || activeProfile===slug) return;         /* aperto mentre scrivevo: si rifà dopo */
+    let nRip=0;   /* il telefono nuovo ha chiesto la sua storia (15h-cambio-telefono.js) */
+    if(ev.rip.length || ev.ripLetti.length){ const r=await ripRispondi(slug, p, ev.rip, ev.ripLetti, co, pd); nRip=r.fatti;
+      if(r.falliti.size) fatti=fatti.filter(f=>!(f.rip && r.falliti.has(f.rip)));
+      if(profiloCambi!==cambi || activeProfile===slug) return; }
     await telConfermaEventi(slug, p, fatti);
     pan.arrivati={ora:new Date().toISOString(), pesate:rp.nuove, foto:nFoto, dieta:nDieta, cardio:nCardio, recupero:nRec};
     const pz=[];
@@ -650,6 +665,7 @@ async function telGiroAltri(){
     if(nCardio) pz.push(nCardio===1? t('una seduta cardio') : nCardio+' '+t('sedute cardio'));
     if(nRec) pz.push(t('sonno e recupero dal bracciale'));
     if(nRepcli){ pz.push(nRepcli===1? t('un report del cliente') : nRepcli+' '+t('report del cliente')); if(typeof cruscottoInvalida==='function') cruscottoInvalida(); }
+    if(nRip) pz.push(t('la sua storia mandata al telefono nuovo'));
     const nome=(profili.find(x=>x.slug===slug)||{}).nome||slug;
     if(pz.length) telNotizia(t('Dal telefono di')+' '+nome+': '+pz.join(' · '));
   }catch(e){ logErrore('telefono/altri', e); }
@@ -689,6 +705,7 @@ async function telGiro(){
   _telGiroIn=true; _telSporco=false;   /* una modifica fatta durante il giro lo rimette a true */
   try{
     const lista=await telLista(p);
+    try{ await ripScadenza(p); }catch(e){ logErrore('telefono/ripristino-scade', e); }
     const ev=await telLeggiEventi(slug, p, lista);
     const sc=await telSincronizza(slug, p, lista);
     const fs=telHash(JSON.stringify([+p.settimana||1, (p.ricevute||[]).slice(-400), profNome()]));
@@ -703,6 +720,7 @@ async function telGiro(){
     if(ev && ev.sedFc) pz.push(ev.sedFc===1? t('il battito di una seduta') : ev.sedFc+' '+t('battiti di sedute'));
     if(ev && ev.recupero) pz.push(t('sonno e recupero dal bracciale'));
     if(ev && ev.repcli) pz.push(ev.repcli===1? t('un report del cliente') : ev.repcli+' '+t('report del cliente'));
+    if(ev && ev.rip) pz.push(t('la sua storia mandata al telefono nuovo'));
     if(sc && _telNoteNuove) pz.push(_telNoteNuove===1? t('una nota del cliente nella scheda') : _telNoteNuove+' '+t('note del cliente nella scheda'));
     else if(sc) pz.push(t('scheda aggiornata dal telefono'));
     if(pz.length) telNotizia(t('Dal telefono:')+' '+pz.join(' · '));
@@ -941,7 +959,11 @@ function telAgganciaImpostazioni(riapri){
   su('imp-tel-copia-rec', async()=>{ try{ await navigator.clipboard.writeText(telCodiceBello(telPersonal().codice)); telNotizia(t('Codice copiato.')); }catch(e){} });
   su('imp-tel-prof', async()=>{ await telCollega(activeProfile); await telGiro(); if(curTab==='allenamento') renderAllenamento(); });
   su('imp-tel-nuovo', async()=>{
-    if(!await conferma(t('Con un codice nuovo il telefono di questo cliente smette di funzionare finché non ci scrivi il codice nuovo. Continuo?'))) return;
+    if(!await conferma(t('Per un telefono nuovo non serve un codice nuovo: sul telefono nuovo il cliente inquadra lo stesso QR e con «Riprendi i miei dati dal personal» ritrova sedute, sonno, pesate e foto.')+' '+
+      t('Il codice nuovo serve se il telefono è perso o rubato: quello vecchio smette di funzionare e quello che non aveva ancora mandato resta lì. Continuo?'))) return;
+    /* prima si prende quello che il telefono vecchio ha già lasciato sull'hub: col legame vecchio se ne andrebbe */
+    while(_telGiroIn) await new Promise(r=>setTimeout(r, 50));
+    try{ await telGiro(); }catch(e){ logErrore('telefono/nuovo-codice', e); }
     await telCollega(activeProfile); await telGiro(); });
   su('imp-tel-copia', async()=>{ try{ await navigator.clipboard.writeText(telCodiceBello(telProf().codice)); telNotizia(t('Codice copiato.')); }catch(e){} });
   su('imp-tel-togli', async()=>{ if(!await conferma(t('La scheda di questo profilo non è più collegata al telefono: l\'hub cancella i suoi file e quello che il telefono manda non arriva più. Continuo?'))) return;

@@ -15,6 +15,9 @@
      inviti    i codici d'invito per i personal nuovi (li crea il TMS che crea l'hub, o hub/invito.js)
      visti     quando ha sentito l'ultima volta il PC di ogni personal e il telefono di ogni legame (dal 06/12/2026, v3:
                l'indicatore del collegamento su PC e telefono)
+     rip       (dal 07/12/2026, v4) dal-pc/rip/* è la storia che il PC rimanda a un telefono NUOVO dello stesso cliente
+               (cambio di telefono, src/app/15h-cambio-telefono.js): può pesare decine di MB, quindi nell'elenco col
+               contenuto c'è solo il nome e il telefono la legge un file alla volta
    Niente nomi, email, schede, pesate o foto in chiaro.
 
    Regole:
@@ -35,14 +38,15 @@
                                                gettone del cliente: il gettone vero l'hub non lo vede mai)
      DELETE /v1/legami/<lid>                   (personal) toglie il legame e i suoi file
      GET    /v1/f/<lid>?dir=…&testo=1&salta=a,b  elenco dei file sotto dir (col contenuto se testo=1,
-                                               tranne quelli in salta)
+                                               tranne quelli in salta e, da fuori, quelli di dal-pc/rip/)
      GET    /v1/f/<lid>/<percorso>             un file (404 se non c'è)
      PUT    /v1/f/<lid>/<percorso>             scrive un file (corpo = testo)
      DELETE /v1/f/<lid>/<percorso>             toglie un file
 */
-const HUB_VERSIONE = 3;                     /* sale a ogni cambio di questo file o di schema.sql (il TMS ripubblica) */
+const HUB_VERSIONE = 4;                     /* sale a ogni cambio di questo file o di schema.sql (il TMS ripubblica) */
 const WEB_APP = 'https://marcomartinellione-create.github.io/TMS/APP/web/';   /* la web app per iPhone, sul sito */
 const PARTE = 1000000;                      /* caratteri per riga del database */
+const RIP = 'dal-pc/rip/';                  /* la storia per un telefono nuovo: mai nell'elenco col contenuto (v4) */
 const MAX_FILE = 25 * 1024 * 1024;          /* un file */
 const MAX_LEGAME = 300 * 1024 * 1024;       /* tutti i file di un legame insieme */
 const SCADENZA_EVENTI = 30 * 86400000;      /* pesate e foto non ritirate */
@@ -171,9 +175,14 @@ async function elenco(url, db, lid) {
     .bind(lid, dir.length, dir).all();
   const file = (r.results || []).map(x => ({ nome: x.percorso.slice(dir.length), ora: x.ora, dim: x.dim }));
   if (conTesto) {
-    const voglio = file.filter(f => !salta.has(f.nome));
+    /* i file della storia per un telefono nuovo restano fuori (pesano: il telefono li legge uno alla volta), a meno di
+       chiedere proprio la loro cartella */
+    const senzaRip = !dir.startsWith(RIP);
+    const voglio = file.filter(f => !salta.has(f.nome) && !(senzaRip && (dir + f.nome).startsWith(RIP)));
     if (voglio.length) {
-      const t = await db.prepare('SELECT percorso, testo FROM file WHERE lid = ? AND substr(percorso, 1, ?) = ? ORDER BY percorso, parte').bind(lid, dir.length, dir).all();
+      const t = await db.prepare('SELECT percorso, testo FROM file WHERE lid = ? AND substr(percorso, 1, ?) = ?' +
+        (senzaRip ? ' AND substr(percorso, 1, ?) <> ?' : '') + ' ORDER BY percorso, parte')
+        .bind(...(senzaRip ? [lid, dir.length, dir, RIP.length, RIP] : [lid, dir.length, dir])).all();
       const testi = new Map();
       (t.results || []).forEach(x => { const n = x.percorso.slice(dir.length); if (salta.has(n)) return; testi.set(n, (testi.get(n) || '') + x.testo); });
       voglio.forEach(f => { f.testo = testi.has(f.nome) ? testi.get(f.nome) : null; });
