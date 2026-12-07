@@ -4,6 +4,27 @@
 
 ---
 
+### 2026-12-07 — TMS v1.23.0 e TMS Scheda 1.23.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.22.0 (PC e telefono)
+**Descrizione**:
+- Novità per il personal e per il cliente: «Chiudi le settimane» nel Profilo salva la settimana di più clienti in una volta; piano e fatto: il previsto del personal resta a vista, il cliente segna «Fatto» su ogni esercizio sul telefono e quelli non segnati restano fuori dallo Storico; dialogo col cliente: note del cliente separate da quelle del personal e report chiesto dal personal (una volta o ogni settimana); il cliente sceglie sul telefono cosa vedere (leghe, colori del peso, Stato, avviso di malattia, andature, suoni), il personal solo le kcal della dieta; il semaforo avvisa dei clienti in silenzio da 7 giorni; il telefono ricorda al cliente l’informativa privacy finché il personal non la registra; nel Profilo il pallino compare solo quando manca qualcosa; numeri onesti (stime a 50 kcal con la forbice, livello di attività stimato, «non è un dispositivo medico» a vista) e condizioni d’uso da accettare al primo avvio.
+- Chiudi le settimane: dal tab Profilo si salva nello Storico la settimana di più clienti in una volta
+- Piano e fatto: il previsto del personal resta a vista, il cliente segna «Fatto» sul telefono e gli esercizi non segnati restano fuori dallo Storico
+- Cosa vedi: il cliente sceglie sul telefono leghe, colori del peso, Stato, avviso di malattia, andature e suoni; il personal solo le kcal della dieta
+- Prove: la suite dell'app gira in parallelo (circa 1 minuto invece di 4 e mezzo), con le stesse prove e lo stesso conto
+- Dialogo col cliente: note del cliente separate da quelle del personal e report chiesto dal personal (una volta o ogni settimana)
+- Profilo: nelle tessere il pallino c'è solo se manca qualcosa (rosso); quando è tutto a posto nessun pallino
+- Profilo: i pallini delle tessere dicono lo stato (verde dato scritto, rosso dato che manca, grigio opzione spenta)
+- Clienti che tacciono: il semaforo guarda quello che fa il cliente, non solo il telefono
+- Informativa privacy: il telefono del cliente ricorda di firmarla e riportarla finché il personal non la registra
+- Numeri onesti: stime a 50 kcal con la forbice sul PC, livello di attività stimato, grasso intero, «non è un dispositivo medico» a vista; condizioni d'uso da leggere e accettare al primo avvio
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-07)
+
+---
+
 ### 2026-12-06 — TMS v1.22.0 e TMS Scheda 1.22.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.21.0 (PC e telefono)
