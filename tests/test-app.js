@@ -3280,7 +3280,7 @@ if (scenario('T11', '--- T11: pesate della bilancia (dal telefono collegato) ---
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga,consenso,reportCliente' && (c.consenso === null || typeof c.consenso === 'object') && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga,consenso,reportCliente,kcalDieta' && c.kcalDieta === true && (c.consenso === null || typeof c.consenso === 'object') && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
@@ -4051,8 +4051,8 @@ if (scenario('T12d', '--- T12d: bracciale Zepp OS con la chiave (canale cifrato;
       ok(!/00112233|0011 2233|00 11 22 33 44 55/.test(dg) && !/[0-9a-f]{2}( [0-9a-f]{2}){20}/.test(dg), 'la diagnosi non contiene la chiave né blocchi lunghi di byte (niente chiave di sessione o segreto)');
       ok(a.sd.getElementById('zp-diag').hidden === false && /Prova collegamento/.test(a.sd.getElementById('zp-diag-testo').textContent) && a.sd.getElementById('zp-diag-copia'),
          'Impostazioni › Bracciale: «Dettagli tecnici dell’ultimo collegamento» con «Copia i dettagli»'); }
-    ok(a.sd.getElementById('zp-pill').textContent === 'collegato' && a.sd.getElementById('zp-pill').classList.contains('si') && a.sd.querySelectorAll('#col .imp-sez').length === 5 && a.sd.getElementById('imp-sez-pal') &&
-       a.sd.querySelectorAll('#imp-lingua button').length === 2 && a.sd.querySelector('#imp-lingua button.on').textContent === 'Italiano', 'Impostazioni in sezioni (con «La mia palestra»): stato «collegato» accanto al Bracciale, lingua come interruttore Italiano | English');
+    ok(a.sd.getElementById('zp-pill').textContent === 'collegato' && a.sd.getElementById('zp-pill').classList.contains('si') && a.sd.querySelectorAll('#col .imp-sez').length === 6 && a.sd.getElementById('imp-sez-pal') && a.sd.getElementById('imp-sez-vista') &&
+       a.sd.querySelectorAll('#imp-lingua button').length === 2 && a.sd.querySelector('#imp-lingua button.on').textContent === 'Italiano', 'Impostazioni in sezioni (con «La mia palestra» e «Cosa vedi»): stato «collegato» accanto al Bracciale, lingua come interruttore Italiano | English');
     ok(a.B.staccati.length === 1 && a.sw.localStorage.getItem('tms-bracciale-id') === 'C8:0F:10:00:00:09', 'dopo la prova il bracciale si stacca e si ricorda');
     /* trasferimento dello storico (START / TRANSFER / ACK) */
     await sw.eval('(async()=>{ const S=zpSessione("C8", (c,b)=>window.tmsBLE.scrivi("C8",c,b,ZP_FEE0)); let coda=Promise.resolve();' +
@@ -4694,7 +4694,7 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
     w.eval('delete DOC.dati_utente.consenso; anagraficaModal()');
     const h4 = [...d.querySelectorAll('#modal .anag h4')].map(x => x.textContent);
     ok(J(h4) === J(['Anagrafica', 'Pesi e calcoli', 'Cardio · frequenza cardiaca', 'Obiettivi e recupero', 'Palestra', 'Report del cliente', 'Privacy']) &&
-       ['m-nome', 'm-sesso', 'm-altezza', 'm-nascita', 'm-esperienza', 'm-e1rm', 'm-userir', 'm-userpe', 'm-fcrip', 'm-fcmax', 'm-andtel', 'm-pesobj', 'm-sonno', 'm-palestra-id', 'm-repcli', 'm-consenso', 'm-consenso-mio'].every(id => d.getElementById(id)),
+       ['m-nome', 'm-sesso', 'm-altezza', 'm-nascita', 'm-esperienza', 'm-e1rm', 'm-userir', 'm-userpe', 'm-fcrip', 'm-fcmax', 'm-kcaltel', 'm-pesobj', 'm-sonno', 'm-palestra-id', 'm-repcli', 'm-consenso', 'm-consenso-mio'].every(id => d.getElementById(id)),
        'Modifica parametri: tutte le voci di prima, a gruppi (Anagrafica, Pesi e calcoli, Cardio, Obiettivi e recupero, Palestra, Report del cliente, Privacy)');
     ok(/Mario Rossi PT/.test(d.getElementById('m-tit-sint').textContent) && d.getElementById('m-tit-nome').value === 'Mario Rossi PT' && /non ancora caricato/.test(d.getElementById('m-cons-file').textContent) && d.getElementById('m-cons-carica') && !d.getElementById('m-cons-apri'),
        'Privacy: i dati del titolare già scritti, il foglio firmato non ancora caricato');
@@ -7093,7 +7093,7 @@ if (scenario('T17g', '--- T17g: C20 · forma e andature, tempo nelle zone (PC e 
   const pan = () => d.querySelector('#panel-cardio .pag__side').textContent.replace(/\s+/g, ' ');
   ok(/Forma e andature/.test(pan()) && /VO2max stimato \(VDOT\) ?50,0/.test(pan()) && /Soglia \(T\) ?4:15/.test(pan()) && /gara 10 km in 41:20/.test(pan()) && /Previsioni di gara/.test(pan()) && /Maratona ?3:10:/.test(pan()),
      'Cardio › pannello: «Forma e andature» con VO2max 50,0, le andature (soglia 4:15) e le previsioni nel riquadro che si apre');
-  ok(/Nel telefono le andature sono nascoste/.test(pan()), 'pannello: dice che nel telefono le andature sono spente');
+  ok(/Il cliente vede le andature nel telefono collegato \(le spegne lui in Impostazioni › Cosa vedi\)/.test(pan()), 'pannello: dice che il cliente vede le andature nel telefono e le spegne lui');
   ok(/Tempo nelle zone/.test(pan()) && /115 · 40′/.test(pan()) && /Col battito 1 attività su/.test(pan()) && d.querySelectorAll('#panel-cardio .lat-barra span[title^="Zona"]').length === 3,
      'pannello: «Tempo nelle zone» con TRIMP 115 e 40 minuti, la barra divisa nelle 3 zone toccate');
   { const b = d.querySelector('#panel-cardio [data-spieg="cardio-forma"]'); if (b) b.click(); await settle(30);
@@ -7122,12 +7122,12 @@ if (scenario('T17g', '--- T17g: C20 · forma e andature, tempo nelle zone (PC e 
     d.getElementById('dlg-si').click(); await settle(400);
     ok(E('cfTestList().length') === 1 && E('cfTestUsato().id') === 't1', 'confermato: resta la gara'); E('closeModal()'); }
   /* l'interruttore del telefono (Profilo › Modifica parametri) e la scheda per il telefono */
-  ok(JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)')).andature === null, 'scheda per il telefono: senza interruttore nessuna prova');
-  E('anagraficaModal()'); await settle(30);
-  ok(d.getElementById('m-andtel').checked === false, 'Modifica parametri: «Mostra le andature di corsa» spento');
-  d.getElementById('m-andtel').checked = true; d.getElementById('m-ok').click(); await settle(500);
+  /* 07/12/2026: le andature le spegne il cliente sul telefono (Impostazioni › Cosa vedi), non più il personal */
   const corpoTel = JSON.parse(E('JSON.stringify(costruisciSchedaJSON({}, false).corpo)'));
-  ok(E('DOC.dati_utente.andature_tel') === true && J(corpoTel.andature) === J({ data: fa(10), tipo: 'gara', m: 10000, sec: 2480 }), 'acceso: va al telefono la prova più recente (data, tipo, metri, secondi)');
+  ok(J(corpoTel.andature) === J({ data: fa(10), tipo: 'gara', m: 10000, sec: 2480 }), 'scheda per il telefono: va sempre la prova più recente (data, tipo, metri, secondi)');
+  E('anagraficaModal()'); await settle(30);
+  ok(!d.getElementById('m-andtel') && /le spegne lui/.test(E('cfPannelloForma()')), 'Modifica parametri: niente interruttore delle andature; il pannello dice che le spegne il cliente');
+  E('closeModal()'); await settle(20);
   /* modificare una seduta del telefono col grezzo: i valori calcolati si vedono ma non si scrivono; i campi del telefono restano */
   { const ir = E('DOC.cardio.findIndex(function(x){ return x.id==="raw1"; })');
     E('sgAttacca(DOC.cardio[' + ir + '], {distanza:4.1, quota:12, fcMedia:140, fcPicco:160, fc:[120,140,160], fcPasso:5})');
@@ -9131,6 +9131,122 @@ if (scenario('T29', "--- T29: clienti che tacciono (il semaforo guarda il client
   sw.eval('colScrittaAzzera()'); await scrivi();
   ok(sw.eval('window.__scritti.length') === 4, 'telefono: con un collegamento nuovo la scheda si rimanda subito');
   sub.window.close();
+}
+
+if (scenario('T30', "--- T30: cosa vede il cliente sul telefono (interruttori del cliente) e kcal della dieta (scelta del personal) ---"))
+{
+  /* 07/12/2026, Marco: «voglio che il controllo sia dalla parte del cliente e non del coach; unico controllo del coach è sulle
+     kcal della dieta; di base però parte sempre tutto acceso». Autosufficiente. */
+  const PWA = path.join(ROOT, 'app-android', 'web', 'index.html'), J = o => JSON.stringify(o);
+  const dieta = { label: 'Definizione', fase: 'cut', tot: { kcal: 2100, proteine: 160, grassi: 60, carboidrati: 220 },
+    righe: [{ pasto: 'Colazione', alimento: 'Avena', grammi: 80, kcal: 300 }, { pasto: 'Pranzo', alimento: 'Riso', grammi: 100, kcal: 350 }] };
+  const scheda = corpo => ({ tipo: 'tms-scheda', versione: 1, app: '1.22.0', modificabile: false, rpe: false, profilo: { slug: 'cli', nome: 'Cli' }, esportata: '2026-12-07',
+    corpo: Object.assign({ altezza: 178, sesso: 'M', eta: 30, peso: 80, andature: { data: '2026-11-27', tipo: 'gara', m: 10000, sec: 2480 } }, corpo || {}),
+    riscaldamento: [], ultima: {}, video: {}, dieta: dieta,
+    righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] });
+  const apri = async (corpo, lang) => { const s = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', lang || 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda(corpo))); win.scrollTo = () => {};
+      win.HTMLMediaElement.prototype.play = function(){ return Promise.resolve(); }; win.HTMLMediaElement.prototype.pause = function(){}; } });
+    await settle(250); return s; };
+  let s = await apri();
+  let w = s.window, d = w.document;
+  const E = x => w.eval(x);
+  const spegni = async (k, on) => { const c = d.querySelector('#vista-box [data-vista="' + k + '"]'); c.checked = !!on; c.dispatchEvent(new w.Event('change')); await settle(20); };
+  /* di serie tutto acceso */
+  E('impMostra("vista")'); await settle(20);
+  const caselle = [...d.querySelectorAll('#vista-box [data-vista]')];
+  ok(caselle.length === 6 && caselle.every(c => c.checked) && J(caselle.map(c => c.dataset.vista)) === J(['gioco', 'peso', 'stato', 'malattia', 'andature', 'suoni']) && !d.querySelector('[data-imp="vista"]').hidden,
+     'telefono: Impostazioni › Cosa vedi, sei interruttori del cliente, tutti accesi di serie');
+  ok(E('IMP_VOCI.some(function(v){ return v[0]==="vista"; })') && E('impMeta("vista")') === 'tutto acceso' && !/nascoste/.test(d.getElementById('vista-nota').textContent),
+     'telefono: la voce «Cosa vedi» nell\'elenco dice «tutto acceso»; con le kcal accese nessuna nota del personal');
+  /* leghe, coppe, feste e serie */
+  E('colCollegata=function(){ return true; }; renderSerie();');
+  ok(E('legaBox({i:3, punti:420}, true)').length > 0 && E('recVetrina({i:3, punti:420}, false)').length > 0 && d.getElementById('serie-cost').hidden === false,
+     'telefono: acceso, i record hanno coppa e lega e la carta Allenamento la serie di costanza');
+  await spegni('gioco', false);
+  ok(J(JSON.parse(w.localStorage.getItem('tms-vista'))) === J({ gioco: false }) && E('impMeta("vista")') === '1 spento', 'telefono: si salva solo lo spento (tms-vista) e l\'elenco dice «1 spento»');
+  ok(E('legaBox({i:3, punti:420}, true)') === '' && E('recVetrina({i:3, punti:420}, false)') === '' && d.getElementById('serie-cost').hidden === true && d.getElementById('serie-riga').hidden === true,
+     'telefono: leghe spente, niente coppa, lega né serie di costanza');
+  await spegni('gioco', true);
+  ok(w.localStorage.getItem('tms-vista') === '{}' && d.getElementById('serie-cost').hidden === false, 'telefono: riacceso, tutto torna (tms-vista vuoto)');
+  /* colori del peso e obiettivo */
+  ok(E('pesTono(-1, 80).buono') === true, 'telefono: acceso, in definizione il peso che scende è verde');
+  await spegni('peso', false);
+  ok(E('pesTono(-1, 80).buono') === null && E('pesTono(1, 80).buono') === null, 'telefono: colori del peso spenti, ogni variazione è neutra');
+  await spegni('peso', true);
+  /* Stato in Salute */
+  E('document.getElementById("sal").hidden=false; try{ renderSal(); }catch(e){}');
+  ok(d.getElementById('sal-misure-box').hidden === false, 'telefono: acceso, in Salute il riquadro Stato');
+  await spegni('stato', false);
+  ok(d.getElementById('sal-misure-box').hidden === true, 'telefono: Stato spento, il riquadro sparisce subito');
+  await spegni('stato', true);
+  E('document.getElementById("sal").hidden=true');
+  /* avviso di possibile malattia */
+  E('ZPD={ultima:5}; MAL.cache={k:"5|"+dataLoc(new Date()), v:{acceso:true, recente:true, segnali:[], giorni:[dataLoc(new Date())], mancano:[]}}');
+  ok(!!E('malTel()') && /Possibile inizio di malattia/.test(E('salHtmlMalattia()')), 'telefono: acceso, l\'avviso di possibile malattia si vede');
+  await spegni('malattia', false);
+  ok(E('malTel()') === null && E('salHtmlMalattia()') === '', 'telefono: avviso spento, niente riquadro (né riga del menu e pallino, che guardano lo stesso segnale)');
+  await spegni('malattia', true);
+  E('ZPD=null; MAL.cache=null');
+  /* andature di corsa */
+  E('fcDiscCorrente=function(){ return "Corsa"; }; fcRenderAndature()');
+  ok(d.getElementById('fc-and').innerHTML.length > 0, 'telefono: accese, nella corsa il riquadro delle andature');
+  await spegni('andature', false);
+  ok(d.getElementById('fc-and').innerHTML === '', 'telefono: andature spente, il riquadro sparisce subito');
+  await spegni('andature', true);
+  /* musica, fanfara e vibrazioni */
+  E('window.__vib=[]; navigator.vibrate=function(p){ window.__vib.push(p); return true; }; festaVibra(50, 0)'); await settle(20);
+  E('scanMusica(true)');
+  ok(E('window.__vib.length') === 1 && E('SCAN.audio!==null'), 'telefono: accesi, le feste vibrano e la pesata ha la musica');
+  E('scanMusica(false)');
+  await spegni('suoni', false);
+  E('festaVibra(50, 0)'); await settle(20);
+  E('scanMusica(true)');
+  ok(E('window.__vib.length') === 1 && E('SCAN.audio===null && !SCAN.synth'), 'telefono: suoni spenti, niente vibrazione delle feste né musica della pesata');
+  await spegni('suoni', true);
+  /* le kcal della dieta: le decide il personal (senza la chiave, da un PC vecchio, si vedono) */
+  E('renderAlim(); alimMeta();');
+  ok(d.querySelectorAll('#alim-body .al-kcal').length === 4 && d.querySelector('#alim-body .alim-kcal') && /kcal\/giorno/.test(d.getElementById('meta-alim').textContent),
+     'telefono: senza la scelta del personal le kcal della dieta si vedono (totale, pasti, alimenti, riga del menu)');
+  E('SCHEDA.corpo.kcalDieta=false; renderAlim(); alimMeta(); vistaRender();');
+  ok(d.querySelectorAll('#alim-body .al-kcal').length === 0 && !d.querySelector('#alim-body .alim-kcal') && d.querySelector('#alim-body .alim-macro') && /80 g/.test(d.getElementById('alim-body').textContent) &&
+     !/kcal/.test(d.getElementById('meta-alim').textContent), 'telefono: kcal spente dal personal, restano grammi e macronutrienti, niente kcal');
+  ok(E('dsPerTel=function(){ throw new Error("non doveva"); }; salHtmlDieta()') === '', 'telefono: kcal spente, niente dieta suggerita né consumo reale in Salute');
+  ok(/Le kcal della dieta le ha nascoste il tuo personal/.test(d.getElementById('vista-nota').textContent), 'telefono: in Cosa vedi la nota che le kcal le ha nascoste il personal');
+  E('SCHEDA.corpo.kcalDieta=true; renderAlim();');
+  ok(d.querySelectorAll('#alim-body .al-kcal').length === 4, 'telefono: kcal riaccese dal personal, tornano');
+  s.window.close();
+  /* in inglese */
+  s = await apri(null, 'en'); w = s.window; d = w.document;
+  E('impMostra("")'); await settle(20);
+  ok(/What you see/.test(d.getElementById('imp-voci').textContent) && /all on/.test(d.getElementById('imp-voci').textContent), 'telefono EN: la voce «What you see», «all on»');
+  E('impMostra("vista")'); await settle(20);
+  ok(/Leagues, cups, celebrations and streak/.test(d.getElementById('vista-box').textContent) && /disappears only from this phone/.test(d.getElementById('vista-nota').textContent), 'telefono EN: interruttori e nota tradotti');
+  s.window.close();
+  /* PC: l'unica scelta del personal, «Mostra le kcal della dieta», accesa di serie */
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'leo', nome: 'Leo', creato: '2026-01-01' }], active: 'leo' }));
+  await fsmem.writeFile('TMS_Dati/leo/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/leo/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/leo/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  await fsmem.writeFile('TMS_Dati/leo/corpo.json', J({ dati_utente: { nome: 'Leo', sesso: 'M', nascita: '1990-01-01', altezza: 178 } }));
+  const pc = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(pc.dom, fsmem); await settle(200);
+  const pw = pc.dom.window, pd = pw.document, P = x => pw.eval(x); pw.alert = () => {}; pw.confirm = () => true;
+  const corpoPC = () => JSON.parse(P('JSON.stringify(costruisciSchedaJSON({}, false).corpo)'));
+  ok(corpoPC().kcalDieta === true, 'PC: di serie la scheda dice al telefono di mostrare le kcal della dieta');
+  P('anagraficaModal()'); await settle(30);
+  ok(pd.getElementById('m-kcaltel') && pd.getElementById('m-kcaltel').checked === true && !pd.getElementById('m-andtel') && /Cosa vedi/.test(pd.getElementById('modal').textContent),
+     'PC: Modifica parametri › Obiettivi e recupero, «Mostra le kcal della dieta» acceso; il resto lo sceglie il cliente (Cosa vedi)');
+  pd.getElementById('m-kcaltel').checked = false; pd.getElementById('m-ok').click(); await settle(700);
+  const co = JSON.parse(await fsmem.readFile('TMS_Dati/leo/corpo.json'));
+  ok(P('DOC.dati_utente.kcalDietaTel') === false && corpoPC().kcalDieta === false && co.dati_utente.kcalDietaTel === false, 'PC: spento, si salva kcalDietaTel:false e la scheda dice al telefono di nasconderle');
+  P('anagraficaModal()'); await settle(30);
+  ok(pd.getElementById('m-kcaltel').checked === false, 'PC: riaprendo la finestra resta spento');
+  pd.getElementById('m-kcaltel').checked = true; pd.getElementById('m-ok').click(); await settle(500);
+  ok(P('"kcalDietaTel" in DOC.dati_utente') === false && corpoPC().kcalDieta === true, 'PC: riacceso, la voce si toglie (di serie acceso)');
+  ok(pc.errors.length === 0, 'PC: nessun errore' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
+  pw.close();
 }
 
 console.log('');

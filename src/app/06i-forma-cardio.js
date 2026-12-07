@@ -4,8 +4,9 @@
       · cardio_test = [{id, data, tipo:'gara'|'cooper', m (metri), sec (secondi), nota}] — una gara o una prova a tempo
         corsa a tutta, o il test di Cooper (metri in 12 minuti: sec = 720);
       · voga_test = [{id, data, sec, nota}] — i 2000 m al vogatore, solo per le leghe del vogatore (G34, 08c-leghe-corsa.js);
-      · andature_tel = true → il test più recente va al telefono con la scheda (corpo.andature) e il cliente vede le sue
-        andature nella pagina Cardio, quando sceglie la corsa.
+      Il test più recente va sempre al telefono con la scheda (corpo.andature) e il cliente vede le sue andature nella
+        pagina Cardio, quando sceglie la corsa; le spegne lui, se vuole, in Impostazioni › Cosa vedi (07/12/2026, Marco:
+        «il controllo dalla parte del cliente»). Il vecchio interruttore del coach (andature_tel) non conta più.
       VO2max, VDOT, andature, previsioni e tempo nelle zone NON si salvano: si ricalcolano a ogni vista (regola dei dati
       grezzi), così un cambio di formula aggiorna tutto insieme.
    ── FORMULE ──
@@ -116,7 +117,7 @@ function cfZoneSettimane(n){
 
 /* ── riquadri del pannello laterale del Cardio ── */
 function cfPannelloForma(){
-  const x=cfTestUsato(), u=DOC.dati_utente||{}, tel=!!u.andature_tel;
+  const x=cfTestUsato();
   const testa=`<h4>${t('Forma e andature')} <span class="muted">${t('corsa')}</span>${spiegaBtn('cardio-forma')}</h4>`;
   const btn=`<div style="margin-top:9px"><button class="btn btn--sm" id="cardio-test">${t('Test e gare')}</button></div>`;
   if(!x) return `<div class="lat">${testa}<div class="empty">${t('Scrivi una gara o un test di Cooper: qui vedrai il VO2max stimato, le andature di allenamento e le previsioni di gara.')}</div>${btn}</div>`;
@@ -127,7 +128,7 @@ function cfPannelloForma(){
       <div class="lat-nota" style="margin-top:2px">ml/kg/min · ${t('da')}: ${esc(cfNomeTest(x))} ${t('del')} ${esc(cfData(x.data))}${f.giorni>CF_VECCHIO? ' · <b>'+t('più di 4 mesi fa: un test nuovo dà andature più giuste')+'</b>' : ''}</div>
       <div style="margin-top:8px">${CF_AND.map(d=>`<div class="lat-num"><span>${t(d.n)} <span class="muted">(${d.k})</span></span><b>${cfAndTesto(a, d.k)} <span class="muted" style="font-weight:400">/km</span></b></div>`).join('')}</div>
       <details class="rif-det"><summary>${t('Previsioni di gara')}</summary>${f.previsioni.map(p=>`<div class="lat-num"><span>${t(p.n)}</span><b>${cfDurata(p.sec)} <span class="muted" style="font-weight:400">${cfFmtPasso(p.sec/(p.m/1000))}/km</span></b></div>`).join('')}</details>
-      <div class="lat-nota">${tel? t('Il cliente vede le andature nel telefono (Profilo › Modifica parametri).') : t('Nel telefono le andature sono nascoste: si accendono in Profilo › Modifica parametri.')}</div>${btn}</div>`;
+      <div class="lat-nota">${t('Il cliente vede le andature nel telefono collegato (le spegne lui in Impostazioni › Cosa vedi).')}</div>${btn}</div>`;
 }
 function cfPannelloZone(){
   const W=cfZoneSettimane(8), testa=`<h4>${t('Tempo nelle zone')} <span class="muted">${t('battito')}</span>${spiegaBtn('cardio-zone')}</h4>`;
@@ -189,4 +190,4 @@ function cfTestModal(){
 }
 function cfBind(){ const b=document.getElementById('cardio-test'); if(b) b.onclick=()=>cfTestModal(); }
 /* per il telefono, con la scheda: il test che conta, solo se il coach ha acceso le andature */
-function cfPerTelefono(){ const u=DOC.dati_utente||{}; if(!u.andature_tel) return null; const x=cfTestUsato(); return x? {data:x.data, tipo:x.tipo, m:x.m, sec:x.sec} : null; }
+function cfPerTelefono(){ const x=cfTestUsato(); return x? {data:x.data, tipo:x.tipo, m:x.m, sec:x.sec} : null; }

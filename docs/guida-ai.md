@@ -108,7 +108,8 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   quando è tutto a posto nessun pallino. (La fase del piano alimentare NON è più qui: si sceglie direttamente nel tab
   Alimentazione.) «Modifica parametri» apre una finestra a gruppi, su due colonne quando c'è posto: Anagrafica (nome,
   sesso, altezza, data di nascita, esperienza), Pesi e calcoli (formula 1RM, RIR, Session-RPE), Cardio (FC a riposo e
-  massima, andature nel telefono), Obiettivi e recupero (peso obiettivo, bisogno di sonno), Palestra e Privacy. Nella
+  massima), Obiettivi e recupero (peso obiettivo, bisogno di sonno, kcal della dieta nel telefono), Palestra, Report del
+  cliente e Privacy. Nella
   Privacy: il giorno in cui il cliente ha firmato il consenso (dati_utente.consenso = {data, versione}; oppure «Non serve:
   è il mio profilo», {mio:true}). Al telefono va solo lo stato, nella scheda (corpo.consenso = {data, versione}, {mio:true}
   o null se manca): con null l'app del cliente mostra in cima al menu una riga, col pallino blu «Da fare», che gli
@@ -472,10 +473,10 @@ Due modi per registrare una seduta:
   VO2max di Cooper (metri − 504,9) ÷ 44,73 e il VDOT degli stessi 12 minuti, tutti e due; le andature al km: facile 59–74 %
   del VDOT, maratona = passo della maratona prevista, soglia 88 %, intervalli 97,5 %, ripetute 105 % (riproducono le
   tabelle di Daniels: VDOT 50 → soglia 4:15, intervalli 3:55); in un riquadro che si apre le previsioni di gara (5 km,
-  10 km, mezza, maratona) per bisezione. Valori scelti in autonomia, da confermare con Marco. Con «Mostra le andature di
-  corsa» in Profilo › Modifica parametri (dati_utente.andature_tel) la prova più recente va al telefono con la scheda
-  (corpo.andature = {data, tipo, m, sec}, null se spento) e il cliente vede il riquadro «Le tue andature» nella pagina
-  Cardio quando la disciplina è la corsa, con gli stessi calcoli del PC (andProva, andAndature) e la «i» della stessa nota.
+  10 km, mezza, maratona) per bisezione. Valori scelti in autonomia, da confermare con Marco. La prova più recente va
+  sempre al telefono con la scheda (corpo.andature = {data, tipo, m, sec}, null senza prove) e il cliente vede il
+  riquadro «Le tue andature» nella pagina Cardio quando la disciplina è la corsa, con gli stessi calcoli del PC
+  (andProva, andAndature) e la «i» della stessa nota; le spegne lui in Impostazioni › Cosa vedi del telefono.
 - **Tempo nelle zone** (pannello laterale): per le ultime 8 settimane con attività col battito (traccia ogni 5 s, dalla
   fascia o da un file) i minuti nelle 5 zone (50/60/70/80/90 % della FC max, come il telefono; FC max dal Profilo, dall'età
   o dal picco della seduta) in una barra divisa per zona, col TRIMP di Edwards = Σ minuti in zona × numero della zona.
@@ -1761,6 +1762,18 @@ la Bilancia, le Foto o l'Alimentazione.
   giorni fa», in arancio da 2 giorni (REPCLI_ATTESA); clic = elenco dei report. Tessera «Report del cliente» nel profilo
   (ogni quanto, «vedi i report», senza pallino). L'informativa del kit (versione 3) nomina «come ti senti (energia,
   fame, sonno, stress)» se il personal lo chiede.
+  COSA VEDE IL CLIENTE SUL TELEFONO (07/12/2026, Marco: «il controllo dalla parte del cliente e non del coach; unico
+  controllo del coach sulle kcal della dieta; di base tutto acceso»). Sul telefono, Impostazioni › Cosa vedi: interruttori
+  del cliente, tutti accesi di serie, salvati solo sul telefono (localStorage tms-vista = {chiave:false} per le spente) e
+  mai mandati al PC: gioco (leghe, coppe, feste e serie di costanza; i record restano coi numeri), peso (colori verde e
+  rosso dell'andamento del peso e la parte dell'obiettivo nella riga della tendenza), stato (il riquadro Stato di
+  Salute), malattia (l'avviso di possibile malattia: riquadro, riga del menu e pallino rosso), andature (il riquadro
+  della corsa), suoni (musica, fanfara e vibrazione della pesata e vibrazioni delle feste; il timer di recupero suona
+  sempre). Spegnere nasconde soltanto: i dati si raccolgono e arrivano al PC come prima, e il PC mostra tutto al personal.
+  L'unica scelta del personal: «Mostra le kcal della dieta» in Profilo › Modifica parametri › Obiettivi e recupero
+  (dati_utente.kcalDietaTel = false solo se spento; nella scheda corpo.kcalDieta): spento, il telefono non mostra le kcal
+  del piano (totale, pasti, alimenti e riga del menu) né la dieta suggerita e il consumo reale in Salute; grammi e
+  macronutrienti restano. Un telefono vecchio ignora corpo.kcalDieta; senza la chiave (PC vecchio) le kcal si vedono.
 - «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
   di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 

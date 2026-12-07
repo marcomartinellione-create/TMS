@@ -2056,6 +2056,10 @@ const EN={
   "Cliente:":"Client:", "Note del cliente:":"Client's notes:", "chiesto una volta":"asked once", "vedi i report":"see the check-ins",
   "un report del cliente":"a client check-in", "report del cliente":"client check-ins",
   "una nota del cliente nella scheda":"a client note in the plan", "note del cliente nella scheda":"client notes in the plan",
+  /* cosa vede il cliente sul telefono (07/12/2026) */
+  "Mostra le <b>kcal della dieta</b> nell’app del telefono (piano, pasti e dieta suggerita)":"Show the <b>diet kcal</b> in the phone app (plan, meals and suggested diet)",
+  "Spento: il cliente vede grammi e macronutrienti, non le kcal. Il resto lo sceglie il cliente sul telefono, in Impostazioni › Cosa vedi.":"Off: the client sees grams and macronutrients, not the kcal. Everything else is chosen by the client on the phone, in Settings › What you see.",
+  "Il cliente vede le andature nel telefono collegato (le spegne lui in Impostazioni › Cosa vedi).":"The client sees the paces on the linked phone (they can turn them off in Settings › What you see).",
 };
 const I18N={en:EN};
 /* t(s): traduce una stringa d'interfaccia (chiave = italiano). */

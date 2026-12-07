@@ -1426,7 +1426,7 @@
   </div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-passi"/></svg><span data-i18n>Passi, ultimi 7 giorni</span><button type="button" class="info-b" data-info="br-passi" aria-label="Spiegazione">i</button></div><div id="sal-sett"></div></div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Calorie di oggi</span><small data-i18n>stima</small><button type="button" class="info-b" data-info="br-calorie" aria-label="Spiegazione">i</button></div><div id="sal-kcal"></div></div>
-  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Stato</span><small id="sal-rec-n"></small></div><div id="sal-misure"></div></div>
+  <div class="box" id="sal-misure-box"><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Stato</span><small id="sal-rec-n"></small></div><div id="sal-misure"></div></div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-calendario"/></svg><span id="sal-sonno-tit" data-i18n>Ultimo riposo</span><button type="button" class="info-b" data-info="br-sonno" aria-label="Spiegazione">i</button></div><div id="sal-sonno"></div></div>
   <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-timer"/></svg><span id="sal-pis-tit" data-i18n>Pisolini</span><button type="button" class="info-b" data-info="br-pisolini" aria-label="Spiegazione">i</button></div><div id="sal-pis"></div></div>
   <div class="box" id="sal-fc-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Battito di oggi</span><small id="sal-fc-n"></small><button type="button" class="info-b" data-info="br-battito" aria-label="Spiegazione">i</button></div><div id="sal-fc"></div></div>
@@ -1544,6 +1544,11 @@
     <div class="fine" id="avv-stato"></div>
     <div class="fine notif-leg" data-i18n-html>Nell’app, accanto alle voci: <span class="notif-pt rosso"></span>importante (possibile malattia) · <span class="notif-pt blu"></span>da fare (pesata, foto, seduta da chiudere) · <span class="notif-pt giallo"></span>da sapere (sonno sotto il bisogno, pisolino appena finito). Si spengono da soli.</div>
   </div>
+  </div>
+  <div class="imp-pag" data-imp="vista" hidden>
+  <div class="imp-sez" id="imp-sez-vista" data-i18n>Cosa vedi</div>
+  <div class="box imp-box" id="vista-box"></div>
+  <div class="fine" id="vista-nota"></div>
   </div>
   <div id="imp-app">
   <div class="imp-sez" data-i18n>App</div>
@@ -2189,6 +2194,13 @@ const TT={en:{
   'Da fare: firma l\'informativa privacy del tuo personal':'To do: sign your personal trainer’s privacy notice',
   /* dialogo col personal (07/12/2026): note del cliente e report */
   'Nota per il tuo personal':'Note for your personal trainer', 'com’è andata la giornata?':'how did the day go?',
+  'Cosa vedi':'What you see', 'tutto acceso':'all on', 'Leghe, coppe, feste e serie':'Leagues, cups, celebrations and streak', 'i record restano, coi numeri':'records stay, with the numbers',
+  'Colori del peso e obiettivo':'Weight colours and target', 'la linea del peso resta, neutra':'the weight line stays, neutral', 'Stato in Salute':'Status in Health',
+  'HRV, battito a riposo, SpO2, pelle, respirazione e stress':'HRV, resting heart rate, SpO2, skin, breathing and stress', 'Avviso di possibile malattia':'Possible illness warning',
+  'dai dati del bracciale':'from the band data', 'Andature di corsa':'Running paces', 'dalla prova scritta dal tuo personal':'from the test written by your personal trainer',
+  'Musica, fanfara e vibrazioni':'Music, fanfare and vibration', 'della pesata e delle feste; il timer di recupero suona sempre':'of weigh-ins and celebrations; the rest timer always sounds',
+  'Spegni quello che non ti serve: sparisce solo da questo telefono. I dati arrivano al tuo personal come prima.':'Turn off what you don’t need: it disappears only from this phone. Your data reaches your personal trainer as before.',
+  'Le kcal della dieta le ha nascoste il tuo personal.':'Your personal trainer has hidden the diet kcal.',
   'Il tuo personal ti chiede un report: come stai andando?':'Your personal trainer asks for a check-in: how are you doing?', 'Rispondi':'Answer',
   'Da fare: il tuo personal ti chiede un report':'To do: your personal trainer asks for a check-in',
   'Report per il tuo personal':'Check-in for your personal trainer',
@@ -2603,12 +2615,12 @@ function renderAlim(){
   D.righe.forEach(r=>{ const m=(r.pasto||'').trim()||'Piano'; if(!byP[m]){ byP[m]=[]; pasti.push(m); } byP[m].push(r); });
   const mac=(v,n)=>'<span><b>'+(+v||0)+' <small>g</small></b><i>'+tt(n)+'</i></span>';
   let h='<div class="box alim-sint"><div class="alim-piano">'+tt('Piano')+'<b>'+esc(tt(D.label||D.fase||''))+'</b></div>'+
-    (D.tot?('<div class="alim-kcal"><b>'+(D.tot.kcal||0)+'</b><span>'+tt('kcal/giorno')+'</span></div>'+
+    (D.tot?((kcalDieta()? '<div class="alim-kcal"><b>'+(D.tot.kcal||0)+'</b><span>'+tt('kcal/giorno')+'</span></div>' : '')+   /* le kcal: le nasconde il personal */
       '<div class="alim-macro">'+mac(D.tot.proteine,'Proteine')+mac(D.tot.grassi,'Grassi')+mac(D.tot.carboidrati,'Carboidrati')+'</div>'):'')+
     '<div class="alim-nota">'+tt('Segui i grammi indicati: è il piano della tua fase attuale (lo cambia il coach).')+'</div></div>';
   pasti.forEach(m=>{ const rs=byP[m]; const kc=Math.round(rs.reduce((a,r)=>a+(+r.kcal||0),0));
-    h+='<div class="box"><div class="pasto-t"><span class="ex-nm">'+esc(m)+'</span><span class="al-kcal">'+kc+' kcal</span></div>'+
-      rs.map(r=>'<div class="al-row"><span class="al-nome">'+esc(r.alimento)+'</span><span class="al-g">'+(+r.grammi||0)+' g</span><span class="al-kcal">'+Math.round(+r.kcal||0)+' kcal</span></div>').join('')+'</div>'; });
+    h+='<div class="box"><div class="pasto-t"><span class="ex-nm">'+esc(m)+'</span>'+(kcalDieta()? '<span class="al-kcal">'+kc+' kcal</span>' : '')+'</div>'+
+      rs.map(r=>'<div class="al-row"><span class="al-nome">'+esc(r.alimento)+'</span><span class="al-g">'+(+r.grammi||0)+' g</span>'+(kcalDieta()? '<span class="al-kcal">'+Math.round(+r.kcal||0)+' kcal</span>' : '')+'</div>').join('')+'</div>'; });
   const adesso=new Date();
   box.innerHTML=dietaDomanda(adesso)+h+dietaCalendario(adesso);
   box.querySelectorAll('[data-dq]').forEach(b=>{ b.onclick=()=>{ dietaSegna(b.getAttribute('data-dd'), b.getAttribute('data-dq')); }; });
@@ -2708,7 +2720,7 @@ function alimMeta(){
   const mt=$('meta-alim'); if(!mt) return;
   if(!haDietaScheda()){ mt.textContent=tt('non inclusa in questo file'); return; }
   const D=SCHEDA.dieta, d=dietaDaChiedere(new Date());
-  mt.textContent=tt(D.label||D.fase||'piano')+(D.tot?(' · '+(D.tot.kcal||0)+' '+tt('kcal/giorno')):'')+
+  mt.textContent=tt(D.label||D.fase||'piano')+((D.tot && kcalDieta())?(' · '+(D.tot.kcal||0)+' '+tt('kcal/giorno')):'')+
     (d? ' · '+tt(d===dataLoc(new Date())? 'segna la dieta di oggi' : 'segna la dieta di ieri') : ''); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden || !SCHEDA) return; alimMeta(); if(!$('alim').hidden) renderAlim(); });
 
@@ -3055,7 +3067,7 @@ const SERIE_TAPPE=[1,4,13,26,52];
 function serieImg(n){ return LEGHE_IMG.manubrio[SERIE_TAPPE.filter(x=>n>=x).length]; }
 function renderSerie(){
   const el=$('serie-cost'), r=$('serie-riga'); if(!el) return 0;
-  const on=colCollegata(); el.hidden=!on; if(r) r.hidden=!on; if(!on) return 0;
+  const on=colCollegata(), vis=on && vistaOn('gioco'); el.hidden=!vis; if(r) r.hidden=!vis; if(!on) return 0;   /* Cosa vedi: la serie si conta, nascosta */
   const n=serieCostanza().settimane, sett=k=>k+' '+tt(k===1? 'settimana' : 'settimane');
   $('serie-img').src=serieImg(n);
   if(SERIE_VISTA!=null && n>SERIE_VISTA){ el.classList.remove('sale'); void el.offsetWidth; el.classList.add('sale'); }   /* la serie è salita: il manubrio fa un «curl» */
@@ -3095,7 +3107,7 @@ function fxScintille(n, rit){ const P=[[26,30],[70,24],[60,62],[32,66],[50,14]];
   for(let i=0;i<Math.min(n, P.length);i++) h+='<span class="fx-scint" style="left:'+P[i][0]+'%;top:'+P[i][1]+'%;animation-delay:'+(rit+i*230)+'ms">✦</span>';
   return h; }
 function festaFermo(){ try{ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
-function festaVibra(p, dopo){ setTimeout(()=>{ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }, dopo||0); }
+function festaVibra(p, dopo){ if(!vistaOn('suoni')) return; setTimeout(()=>{ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }, dopo||0); }
 /* le leghe salite coi giorni appena completati: prima = storia + le altre righe della settimana, dopo = anche quelle del giorno */
 function festaLeghe(giorni){
   const sett=recSettimana(), rid=new Set(), nomi=new Set();
@@ -3113,7 +3125,7 @@ function festeControlla(n){
   const modo=FESTA_MODO; if(modo==='attendi') return;   /* fatica o durata mentre si scrive: si guarda quando il campo si lascia */
   const fatti=GIORNI.map((g,gi)=>giornoCompletato(gi)), chiave=GIORNI.join('|')+'#'+(+((SCHEDA.sync||{}).settimana)||0);
   const p=FESTA_PRIMA; FESTA_PRIMA={fatti:fatti, n:+n||0, chiave:chiave};
-  if(modo!=='subito' || !p || p.chiave!==chiave) return;
+  if(modo!=='subito' || !p || p.chiave!==chiave || !vistaOn('gioco')) return;   /* Cosa vedi: niente feste */
   const nuovi=fatti.map((f,gi)=>(f && !p.fatti[gi])? gi : -1).filter(gi=>gi>=0); if(!nuovi.length) return;
   const leghe=festaLeghe(nuovi).filter(x=>!FESTE_FATTE.has('lega|'+x.n+'|'+x.a));
   leghe.forEach(x=>{ FESTE_FATTE.add('lega|'+x.n+'|'+x.a); REC_NUOVE[x.n]={da:x.da, a:x.a}; });
@@ -3303,6 +3315,7 @@ function coppaHtml(i){
     '<path class="cp-c" d="M25.2 31H30.8L30 38H26Z"/><rect class="cp-c" x="23" y="37.5" width="10" height="2.6" rx="1.2"/>'+
     '<path class="cp-b" d="M19 41H37L38.5 47H17.5Z"/><rect class="cp-b" x="16" y="47" width="24" height="5" rx="1.2"/></svg>'; }
 function legaBox(L, grande){
+  if(!vistaOn('gioco')) return '';   /* Cosa vedi: i record senza leghe */
   if(!L || L.no) return '<span class="lega-c'+(grande? ' grande' : '')+'">'+coppaHtml(-1)+'<span class="lega nd">'+(grande? esc(tt('senza lega')) : '—')+'</span></span>';
   return '<span class="lega-c'+(grande? ' grande' : '')+'">'+coppaHtml(L.i)+'<span class="lega l'+L.i+'">'+esc(tt(LEGHE_NOMI[L.i]))+(grande? '<small>'+L.punti+'</small>' : '')+'</span></span>'; }
 function nfR(v, d){ return (+v).toLocaleString(LANGP==='en'? 'en-GB' : 'it-IT', {minimumFractionDigits:d||0, maximumFractionDigits:d||0}); }
@@ -3321,7 +3334,7 @@ function renderRecCard(){
   const sel=recScelti(), sett=recSettimana(), modo=recModoTel(); let top=null;
   sel.forEach(n=>{ const b=recMigliore(recPunti(n, sett, modo), modo); if(!b) return; const L=recLega(n, b, modo); if(L && !L.no && (!top || L.i>top.i)) top=L; });
   corsaRecordTutti().forEach(L=>{ if(L && !L.no && (!top || L.i>top.i)) top=L; });
-  m.textContent=sel.length? sel.length+' '+tt(sel.length===1? 'esercizio' : 'esercizi')+(top? ' · '+tt('lega migliore')+' '+tt(LEGHE_NOMI[top.i]) : '') : tt('scegli gli esercizi da seguire');
+  m.textContent=sel.length? sel.length+' '+tt(sel.length===1? 'esercizio' : 'esercizi')+(top && vistaOn('gioco')? ' · '+tt('lega migliore')+' '+tt(LEGHE_NOMI[top.i]) : '') : tt('scegli gli esercizi da seguire');
 }
 function recApri(){ REC_SEL=''; REC_SCEGLI=false; REC_CERCA=''; REC_CORSA='';
   const nk=Object.keys(REC_NUOVE); if(nk.length) recVistaScrivi(nk.includes('corsa|'+VOGA_RIGA.k)? 'voga' : nk.some(k=>k.indexOf('corsa|')===0)? 'corsa' : 'pesi');   /* una lega nuova: si apre dove è salita */
@@ -3364,6 +3377,7 @@ function recFonte(){ return '<p class="rec-fonte">'+esc(tt('Leghe e punteggi com
       (recVola), passa un riflesso, escono le stelline, il punteggio conta fino al suo valore e le righe salgono. Con «riduci
       animazioni» si vede subito l'immagine finale. Niente si salva. ── */
 function recVetrina(L, an){
+  if(!vistaOn('gioco')) return '';
   const con=!!(L && !L.no), src=con? LEGHE_IMG.coppe[L.i] : '', fx=fxLega(con? L.i : 0), fa=an && con;   /* più alta la lega, più ricco l'effetto */
   return '<span class="lega-c grande rv-c"><span class="rv-scena lv'+(con? L.i : 0)+(fa && fx.x? ' fx-scossa" style="animation-delay:470ms' : '')+'">'+
     (con && L.i>0? '<span class="rv-alone"></span>' : '')+(con && fx.r? '<span class="rv-raggi"></span>' : '')+(con && fx.r>=2? '<span class="rv-raggi b"></span>' : '')+(fa? fxAnelli(fx.a, 470) : '')+
@@ -3389,7 +3403,8 @@ function renderRecDettaglio(box, nome){
   const testa=modo==='max'? '<span class="rec-n">'+esc(recKg(b))+'</span><span class="rec-m">× '+b.rip+(b.rir!=null? ' · RIR '+b.rir : '')+' · 1RM '+nfR(b.m)+' kg</span>'
     : '<span class="rec-n">1RM '+nfR(b.m)+' kg</span><span class="rec-m">'+esc(recTesto(b))+'</span>';
   h+='<div class="rec-testa rec-vetrina'+(an? ' anima' : '')+'">'+recVetrina(L, an)+'<div class="rec-l">'+testa+'<span class="rec-m">'+esc(recQuandoTesto(b))+'</span></div></div>';
-  if(L && !L.no){ h+='<p class="rec-pop">'+esc(recPopTesto(L))+'</p>';
+  if(!vistaOn('gioco')){ /* Cosa vedi: niente leghe */ }
+  else if(L && !L.no){ h+='<p class="rec-pop">'+esc(recPopTesto(L))+'</p>';
     if(L.prossima){ const base=L.i>0? legaKgPer(L.alz, L.sesso, L.peso, LEGHE_MOD.soglie[L.i]) : 0, quota=Math.min(1, Math.max(0.04, (v-base)/((L.prossima-base)||1)));
       h+='<p class="rec-pop">'+esc(tt(LEGHE_NOMI[L.i+1]))+' '+esc(tt('da'))+' <b>'+nfR(L.prossima)+' kg</b> '+esc(tt('di massimale'))+' ('+esc(tt('mancano'))+' '+nfR(Math.max(0.5, L.prossima-v), 1)+' kg)</p>'+
         '<div class="rv-barra"><span class="rv-traccia l'+L.i+'"><i style="--a2:'+Math.round(quota*100)+'%"></i></span><span class="rv-barra-r"><span>'+esc(tt(LEGHE_NOMI[L.i]))+'</span><span>'+esc(tt(LEGHE_NOMI[L.i+1]))+'</span></span></div>'; } }
@@ -3407,7 +3422,7 @@ function renderRecDettaglio(box, nome){
 function recGrafico(p, b, L, modo, tit){
   const V=x=>recV(x, modo);
   const W=320, H=150, t=x=>Date.parse(lunediCodice(x.c)+'T12:00:00Z'), t0=t(p[0]), t1=Math.max(t(p[p.length-1]), t0+86400000);
-  const sog=(L && !L.no && L.prossima && L.prossima<=V(b)*1.25)? L.prossima : 0;
+  const sog=(vistaOn('gioco') && L && !L.no && L.prossima && L.prossima<=V(b)*1.25)? L.prossima : 0;
   const ys=p.map(V).concat(sog? [sog] : []), y0=Math.min(...ys)*0.96, y1=Math.max(...ys)*1.03;
   const X=x=>(8+(t(x)-t0)/(t1-t0)*(W-16)).toFixed(1), Y=v=>(H-18-(v-y0)/(y1-y0||1)*(H-30)).toFixed(1);
   let h='<svg class="rec-graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(tit||tt('Andamento del massimale'))+'">';
@@ -3570,7 +3585,8 @@ function renderCorsaDettaglio(box, k){
   const L=corsaLega(r, b, corsaSesso()), ok=L && !L.no, an=!!(A && A.n==='corsa|'+k) && !festaFermo(), Lx={r:r, best:b};
   h+='<div class="rec-testa rec-vetrina'+(an? ' anima' : '')+'">'+recVetrina(ok? L : null, an)+'<div class="rec-l"><span class="rec-n">'+esc(corsaValoreTel(Lx))+'</span>'+
     '<span class="rec-m">'+esc(corsaPassoTel(Lx))+(L && L.V!=null? (voga? ' · VO2max '+nfR(L.V, 1)+' · '+nfR(L.kg, 1)+' kg' : ' · VDOT '+nfR(L.V, 1)) : '')+'</span><span class="rec-m">'+esc(corsaFonteTel(b))+'</span></div></div>';
-  if(ok){ h+='<p class="rec-pop">'+esc(corsaPopTel(L))+'</p>';
+  if(!vistaOn('gioco')){ /* Cosa vedi: niente leghe */ }
+  else if(ok){ h+='<p class="rec-pop">'+esc(corsaPopTel(L))+'</p>';
     if(L.prossima) h+='<p class="rec-pop">'+esc(tt(LEGHE_NOMI[L.i+1]))+' '+esc(tt('da'))+' <b>'+esc(corsaSogliaTel(L, L.prossima))+'</b> ('+esc(tt('mancano'))+' '+esc(corsaMancaTel(L))+')</p>'+
       '<div class="rv-barra"><span class="rv-traccia l'+L.i+'"><i style="--a2:'+Math.round(corsaQuotaBarra(L)*100)+'%"></i></span><span class="rv-barra-r"><span>'+esc(tt(LEGHE_NOMI[L.i]))+'</span><span>'+esc(tt(LEGHE_NOMI[L.i+1]))+'</span></span></div>';
     else h+='<p class="rec-pop">'+esc(tt('la lega più alta'))+'</p>'; }
@@ -4464,7 +4480,7 @@ function andHtml(){
     '<div class="sal-kc-leg">'+AND_LISTA.map(d=>'<span>'+esc(tt(d.n))+' <small>('+d.k+')</small></span><b>'+esc(val(d.k))+'</b>').join('')+'</div>'+
     '<div class="sal-kc-nota">'+esc(tt('Dalla prova del'))+' '+esc(giornoBreve(p.data))+': '+esc(da)+' · '+esc(tt('VO2max stimato'))+' '+nfP(p.vo2max, 1)+'</div></div>'; }
 function fcRenderAndature(){ const box=$('fc-and'); if(!box) return;
-  box.innerHTML=(fcDiscCorrente()==='Corsa')? andHtml() : ''; }
+  box.innerHTML=(fcDiscCorrente()==='Corsa' && vistaOn('andature'))? andHtml() : ''; }
 function fcRenderReg(soloTempo){
   if(soloTempo){ fcAggiornaTempo(); return; }
   const box=$('fc-reg'); if(!box) return;
@@ -6418,7 +6434,7 @@ function malSegnale(M, ultimo, oggi){
 /* l'ultimo giorno coi dati del bracciale e il segnale; ricalcolato solo quando i dati cambiano */
 const MAL={cache:null};
 function malTel(){
-  if(!ZPD) return null;
+  if(!ZPD || !vistaOn('malattia')) return null;   /* Cosa vedi: spento, niente avviso né pallino */
   const oggi=dataLoc(new Date()), chiave=(ZPD.ultima)+'|'+oggi;
   if(MAL.cache && MAL.cache.k===chiave) return MAL.cache.v;
   const M=malMappa(oggi), date=Object.keys(M).filter(d=>{ const x=M[d]; return Object.keys(x.g).length>1 || x.n; }).sort();
@@ -6828,6 +6844,7 @@ function renderSal(){
   const tre=$('sal-tre'); if(tre) tre.dataset.f='';
   salVivo(); salRenderObi();
   const av=$('sal-avviso'); if(av) av.innerHTML=salHtmlMalattia();   /* C14: l'avviso di possibile malattia, in cima */
+  const sm=$('sal-misure-box'); if(sm) sm.hidden=!vistaOn('stato');   /* Cosa vedi */
   const sett=$('sal-sett'); if(sett) sett.innerHTML=salHtmlSett();
   const kc=$('sal-kcal'); if(kc) kc.innerHTML=salHtmlKcal();
   const mis=$('sal-misure');
@@ -7068,6 +7085,7 @@ function dsPerTel(){
   if(s){ s.fonte=cons.fonte; s.giorni=cons.giorni; }
   return s; }
 function salHtmlDieta(){
+  if(!kcalDieta()) return '';   /* la dieta suggerita e il consumo reale: kcal della dieta, le nasconde il personal */
   const s=dsPerTel(); if(!s) return '';
   const D=SCHEDA && SCHEDA.dieta, kd=D && D.tot && +D.tot.kcal, r=s.kgSett, kg=x=>(x>0? '+' : x<0? '−' : '±')+salDec(Math.abs(x), 1);
   const ritmo=s.fase==='mant'? tt('peso stabile') : (s.fase==='cut'? kg(r[2])+' / '+kg(r[0]) : (r[0]===r[2]? kg(r[1]) : kg(r[0])+' / '+kg(r[2])))+' kg '+tt('a settimana')+
@@ -7406,8 +7424,7 @@ function scanFine(){
     (u.grasso!=null? '<div class="sal-kc-nota">'+esc(tt('stima della bilancia, non un esame clinico'))+'</div>' : '') : '';
   ['scan-dati','scan-dati-sx'].forEach(id=>{ const x=$(id); if(x) x.innerHTML=''; });
   scanMusica(false);
-  scanFanfara();
-  try{ if(navigator.vibrate) navigator.vibrate([90,60,90,60,260]); }catch(e){}
+  if(vistaOn('suoni')){ scanFanfara(); try{ if(navigator.vibrate) navigator.vibrate([90,60,90,60,260]); }catch(e){} }   /* Cosa vedi */
   try{ if(window.tmsAvvisi && window.tmsAvvisi.subito) window.tmsAvvisi.subito(tt('⚖ Pesata finita'),
     (u.peso? nfP(u.peso,1)+' kg' : '')+(u.grasso!=null? ' · '+tt('grasso')+' '+nfP(u.grasso,1)+' %' : '')).catch(()=>{}); }catch(e){}
   clearTimeout(SCAN.chiudiT); SCAN.chiudiT=setTimeout(scanChiudi, 15000);
@@ -7429,6 +7446,7 @@ function scanMusica(on){
     if(SCAN.synth){ clearInterval(SCAN.synth.t); try{ SCAN.synth.out.gain.setTargetAtTime(0, SCAN.ctx.currentTime, 0.05); }catch(e){} SCAN.synth=null; }
     return; }
   scanMusica(false);
+  if(!vistaOn('suoni')) return;   /* Cosa vedi: la pesata senza musica */
   if(SCAN_MUSICA && typeof Audio!=='undefined'){
     try{ const a=new Audio(SCAN_MUSICA); a.loop=true; a.volume=0.8; SCAN.audio=a;
       const p=a.play(); if(p && p.catch) p.catch(()=>{ if(SCAN.audio===a){ SCAN.audio=null; scanChip(); } }); return; }catch(e){ SCAN.audio=null; } }
@@ -7580,6 +7598,7 @@ const BIL_PERIODI=[[7,'7 g'],[30,'1 m'],[90,'3 m'],[0,'Tutto']];
 function pesVerso(){ return (((SCHEDA&&SCHEDA.dieta)||{}).fase==='cut')? -1 : 1; }
 /* tono di una variazione: buono (true · false · null = ferma) e intensità da 0,35 a 1 (piena da 1 %) */
 function pesTono(delta, base){
+  if(!vistaOn('peso')) return {buono:null, a:0};   /* Cosa vedi: niente verde e rosso */
   if(!(base>0) || !isFinite(delta) || Math.abs(delta)<0.05) return {buono:null, a:0};
   return {buono:delta*pesVerso()>0, a:Math.min(1, 0.35+Math.abs(delta)/base*100*0.65)}; }
 function pesColore(t, a){
@@ -7675,7 +7694,7 @@ function renderAndamento(){
     '<div class="and-testa"><b class="and-peso">'+esc(nfP(ul.peso,1))+' kg</b>'+pill(t1, pesVar(ul.peso-pr.peso, pr.peso))+
     '<span class="and-rif">'+tt('rispetto a')+' '+esc(giornoBreve(pr.data))+'</span></div>'+
     '<div class="and-per">'+BIL_PERIODI.map(([g,l])=>'<button type="button" data-bp="'+g+'"'+(g===BIL_PERIODO?' class="on"':'')+'>'+esc(tt(l))+'</button>').join('')+'</div>';
-  const tend=pesTendenza(pesPuntiTendenza()), riga=pesRigaTendenza(pesRitmo(tend, ((SCHEDA&&SCHEDA.corpo)||{}).peso_obiettivo, dataLoc(oggi)));
+  const tend=pesTendenza(pesPuntiTendenza()), riga=pesRigaTendenza(pesRitmo(tend, vistaOn('peso')? ((SCHEDA&&SCHEDA.corpo)||{}).peso_obiettivo : 0, dataLoc(oggi)));
   if(punti.length<2) h+='<div class="fine">'+tt('In questo periodo c’è una pesata sola: scegli un periodo più lungo.')+'</div>';
   else {
     const a=punti[0], b=punti[punti.length-1], tp=pesTono(b.peso-a.peso, a.peso);
@@ -7687,7 +7706,8 @@ function renderAndamento(){
   }
   if(riga) h+='<div class="fine bil-tend-riga" style="margin:6px 0 0">'+esc(riga)+' '+infoBtn('peso-tendenza')+'</div>';
   const fase=((SCHEDA&&SCHEDA.dieta)||{}).fase;
-  h+='<div class="fine" style="margin:8px 0 0">'+tt(fase==='cut'? 'Verde quando il peso scende: sei in definizione.' : fase==='bulk'? 'Verde quando il peso sale: sei in massa.' : 'Verde quando il peso sale, rosso quando scende, come in borsa.')+'</div></div>';
+  if(vistaOn('peso')) h+='<div class="fine" style="margin:8px 0 0">'+tt(fase==='cut'? 'Verde quando il peso scende: sei in definizione.' : fase==='bulk'? 'Verde quando il peso sale: sei in massa.' : 'Verde quando il peso sale, rosso quando scende, come in borsa.')+'</div>';
+  h+='</div>';
   box.innerHTML=h;
   box.querySelectorAll('[data-bp]').forEach(b=>{ b.onclick=()=>{ BIL_PERIODO=+b.getAttribute('data-bp'); renderAndamento(); }; });
 }
@@ -8556,7 +8576,7 @@ function palRender(){
       del Cardio: nome, una riga sotto, freccia); toccandone una si apre solo quella sezione, col titolo nella barra in
       alto; «Indietro» torna all'elenco. Lingua e «Seguici» restano sotto l'elenco. ── */
 let IMP_SEZ='', IMP_DIRETTO=false;   /* diretto: sotto-pagina aperta da un'altra parte dell'app (Indietro ci torna) */
-const IMP_VOCI=[['pc','TMS sul PC'], ['sens','Smart band e orologi'], ['pal','La mia palestra'], ['avv','Promemoria']];
+const IMP_VOCI=[['pc','TMS sul PC'], ['sens','Smart band e orologi'], ['pal','La mia palestra'], ['avv','Promemoria'], ['vista','Cosa vedi']];
 function impDisponibile(k){ try{ return k==='pc'? !!colPuo() : k==='sens'? !!(window.tmsBLE || apPuo()) : k==='avv'? !!window.tmsAvvisi : true; }catch(e){ return k==='pal'; } }
 function impMeta(k){
   try{
@@ -8564,6 +8584,7 @@ function impMeta(k){
     if(k==='sens'){ if(apPuo()) return tt('Salute di Apple'); const d=dispScelto(); return d? dispNome(d) : tt('nessun dispositivo'); }
     if(k==='pal'){ const p=palDalCoach(); return p? (p.nome||tt('dal tuo coach')) : tt('valori di serie'); }
     if(k==='avv'){ const c=avvConf(); return (c.on || c.dieta)? tt('ogni sera alle')+' '+c.ora : tt('spenti'); }
+    if(k==='vista'){ const n=VISTA_VOCI.filter(v=>!vistaOn(v[0])).length; return n? n+' '+tt(n===1? 'spento' : 'spenti') : tt('tutto acceso'); }
   }catch(e){}
   return '';
 }
@@ -8579,8 +8600,35 @@ function impMostra(k){
   IMP_SEZ=k||'';
   document.querySelectorAll('#col .imp-pag').forEach(p=>{ p.hidden=(p.getAttribute('data-imp')!==IMP_SEZ); });
   const v=$('imp-voci'), a=$('imp-app'); if(v) v.hidden=!!IMP_SEZ; if(a) a.hidden=!!IMP_SEZ;
-  if(!IMP_SEZ) impVoci(); else if(IMP_SEZ==='pal') palRender();
+  if(!IMP_SEZ) impVoci(); else if(IMP_SEZ==='pal') palRender(); else if(IMP_SEZ==='vista') vistaRender();
   try{ barraAggiorna(); window.scrollTo(0,0); }catch(e){}
+}
+/* ── COSA VEDI (07/12/2026, Marco: «voglio che il controllo sia dalla parte del cliente e non del coach; unico controllo
+      del coach è sulle kcal delle diete; di base però parte sempre tutto acceso»). In Impostazioni › Cosa vedi il cliente
+      spegne da sé le parti che non vuole: leghe, coppe, feste e serie; colori del peso e obiettivo; Stato in Salute;
+      avviso di possibile malattia; andature di corsa; musica, fanfara e vibrazioni. Si salva solo la scelta, per il
+      telefono (localStorage tms-vista: {chiave:false} per le spente; senza = acceso), e non va al PC. Spegnere nasconde
+      e basta: i dati si raccolgono e arrivano al PC come prima. Le kcal della dieta (piano, pasti, dieta suggerita) le
+      decide il personal: SCHEDA.corpo.kcalDieta === false le nasconde (senza la chiave, da un PC vecchio, si vedono). ── */
+const VISTA_VOCI=[['gioco','Leghe, coppe, feste e serie','i record restano, coi numeri'], ['peso','Colori del peso e obiettivo','la linea del peso resta, neutra'],
+  ['stato','Stato in Salute','HRV, battito a riposo, SpO2, pelle, respirazione e stress'], ['malattia','Avviso di possibile malattia','dai dati del bracciale'],
+  ['andature','Andature di corsa','dalla prova scritta dal tuo personal'], ['suoni','Musica, fanfara e vibrazioni','della pesata e delle feste; il timer di recupero suona sempre']];
+function vistaConf(){ try{ const o=JSON.parse(localStorage.getItem('tms-vista')||'{}'); return (o && typeof o==='object' && !Array.isArray(o))? o : {}; }catch(e){ return {}; } }
+function vistaOn(k){ return vistaConf()[k]!==false; }
+function vistaSegna(k, on){ const o=vistaConf(); if(on) delete o[k]; else o[k]=false; try{ localStorage.setItem('tms-vista', JSON.stringify(o)); }catch(e){} }
+function kcalDieta(){ return !(SCHEDA && SCHEDA.corpo && SCHEDA.corpo.kcalDieta===false); }
+function vistaRender(){
+  const box=$('vista-box'); if(!box) return;
+  box.innerHTML=VISTA_VOCI.map(v=>'<label class="col-riga"><input type="checkbox" data-vista="'+v[0]+'"'+(vistaOn(v[0])? ' checked' : '')+'><span>'+esc(tt(v[1]))+
+    '<br><small class="fine">'+esc(tt(v[2]))+'</small></span></label>').join('');
+  box.querySelectorAll('[data-vista]').forEach(c=>{ c.onchange=()=>{ vistaSegna(c.getAttribute('data-vista'), c.checked); vistaApplica(); }; });
+  const n=$('vista-nota'); if(n) n.innerHTML=esc(tt('Spegni quello che non ti serve: sparisce solo da questo telefono. I dati arrivano al tuo personal come prima.'))+
+    (kcalDieta()? '' : ' '+esc(tt('Le kcal della dieta le ha nascoste il tuo personal.')));
+}
+/* dopo un cambio: si ridisegna quello che c'è a vista (le pagine chiuse si disegnano quando si aprono) */
+function vistaApplica(){
+  [()=>renderSerie(), ()=>renderRecCard(), ()=>{ if(!$('rec').hidden) renderRec(); }, ()=>renderAndamento(), ()=>malMenu(), ()=>renderSal(),
+   ()=>fcRenderAndature(), ()=>notifAggiorna()].forEach(f=>{ try{ f(); }catch(e){} });
 }
 function colSegnoPesata(p){
   if(!colAttivo()) return '';

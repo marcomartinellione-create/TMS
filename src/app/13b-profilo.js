@@ -158,13 +158,14 @@ function anagraficaModal(){
       <div class="row"><div class="field"><label for="m-fcrip">${t('FC a riposo (bpm)')}</label><input id="m-fcrip" type="number" min="0" value="${u.fcRiposo??''}" placeholder="60"></div>
         <div class="field"><label for="m-fcmax">${t('FC max (bpm)')}</label><input id="m-fcmax" type="number" min="0" value="${u.fcMax??''}" placeholder="${fcStimata}"></div></div>
       ${nota(t('Migliorano il TRIMP delle attività cardio. FC max vuota = stimata dall’età.'))}
-      ${chk('m-andtel', u.andature_tel, t('Mostra le <b>andature di corsa</b> nell’app del telefono (dalla prova più recente di Cardio › Forma e andature)'))}
     </section>
     <section class="imp-sez"><h4>${t('Obiettivi e recupero')}</h4>
       <div class="row"><div class="field"><label for="m-pesobj">${t('Peso obiettivo (kg)')}</label><input id="m-pesobj" type="number" step="0.1" min="30" max="300" value="${(+u.peso_obiettivo>0)? u.peso_obiettivo : ''}"></div>
         <div class="field"><label for="m-sonno">${t('Bisogno di sonno (ore)')}</label><input id="m-sonno" type="number" step="0.25" min="4" max="12" value="${(+u.sonno_bisogno>0)? u.sonno_bisogno : ''}" placeholder="${sonnoBisogno(etaOf(u), '').ore}"></div></div>
       ${nota(t('Peso obiettivo vuoto = nessuno; nel grafico del peso il Corpo dice quando ci si arriva.'))}
       ${nota(t('Sonno vuoto = quello per l’età; il Recupero dice il debito degli ultimi 7 giorni.'))}
+      ${chk('m-kcaltel', u.kcalDietaTel!==false, t('Mostra le <b>kcal della dieta</b> nell’app del telefono (piano, pasti e dieta suggerita)'))}
+      ${nota(t('Spento: il cliente vede grammi e macronutrienti, non le kcal. Il resto lo sceglie il cliente sul telefono, in Impostazioni › Cosa vedi.'))}
     </section>
     <section class="imp-sez anag-largo"><h4>${t('Palestra')}</h4>
       <div class="field"><label for="m-palestra-id">${t('Decide i kg che si caricano e gli esercizi che si vedono')}</label>
@@ -196,9 +197,10 @@ function anagraficaModal(){
     { const el=document.getElementById('m-pesobj'), v=el? el.value : '', n=+v, prima=+u.peso_obiettivo||0;
       if(v!=='' && n>=30 && n<=300) u.peso_obiettivo=Math.round(n*10)/10; else delete u.peso_obiettivo;
       if((+u.peso_obiettivo||0)!==prima) perTelefono=true; }
-    /* C20: le andature di corsa nel telefono (scelta del coach); va al telefono con la scheda */
-    { const el=document.getElementById('m-andtel'), prima=!!u.andature_tel; if(el && el.checked) u.andature_tel=true; else delete u.andature_tel;
-      if(!!u.andature_tel!==prima) perTelefono=true; }
+    /* le kcal della dieta nel telefono (07/12/2026): l'unica cosa del telefono che sceglie il personal; di serie accese.
+       Si salva solo lo spento (kcalDietaTel:false) e va al telefono con la scheda (corpo.kcalDieta) */
+    { const el=document.getElementById('m-kcaltel'), prima=u.kcalDietaTel!==false; if(el && !el.checked) u.kcalDietaTel=false; else delete u.kcalDietaTel;
+      if((u.kcalDietaTel!==false)!==prima) perTelefono=true; }
     /* C17: il bisogno di sonno personale (scritto dal coach; vuoto = quello per l'età); va al telefono con la scheda */
     { const el=document.getElementById('m-sonno'), v=el? el.value : '', n=+v, prima=+u.sonno_bisogno||0;
       if(v!=='' && n>=SONNO_MIN && n<=SONNO_MAX) u.sonno_bisogno=Math.round(n*4)/4; else delete u.sonno_bisogno;
