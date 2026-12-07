@@ -689,6 +689,40 @@ table.recu-sett td:first-child{white-space:nowrap}
 .tel-filo.is-warn{background:var(--warn)}
 .conn.is-warn .conn__dot{background:var(--warn); box-shadow:0 0 0 3px rgba(201,150,31,.25)}
 .tel-collegamento{margin:4px 0 6px}
+/* il simbolo o-o-o del collegamento (15c-telefono.js, 07/12/2026): in fondo a destra nella fila delle schede, pallini e
+   tratti coi colori di .conn; cambia solo il colore, mai la misura. Col clic lo schema (.tel-schema) */
+.tel-simbolo{display:inline-flex; align-items:center; flex:none; align-self:center; margin:0 0 0 auto; padding:7px 10px; border:1px solid transparent;
+  border-radius:var(--r-pill); background:none; cursor:pointer; transition:background var(--rapida), border-color var(--rapida)}
+.tel-simbolo[hidden]{display:none}
+.tel-simbolo:hover,.tel-simbolo.is-aperto{background:var(--paper-3); border-color:var(--border)}
+.tel-simbolo:focus-visible{outline:none; border-color:var(--orange); box-shadow:0 0 0 3px rgba(194,80,10,.14)}
+.tel-simbolo__p{display:inline-block; flex:none; width:9px; height:9px; border-radius:50%; background:var(--ink-4); box-shadow:0 0 0 3px rgba(168,150,122,.2)}
+.tel-simbolo__p.is-on{background:var(--ok-b); box-shadow:0 0 0 3px rgba(67,196,99,.25)}
+.tel-simbolo__p.is-warn{background:var(--warn); box-shadow:0 0 0 3px rgba(201,150,31,.25)}
+.tel-simbolo__p.is-err{background:var(--danger-b); box-shadow:0 0 0 3px rgba(224,82,79,.25)}
+.tel-simbolo__f{display:inline-block; flex:none; width:14px; height:2px; border-radius:1px; background:var(--border-2)}
+.tel-simbolo__f.is-on{background:var(--ok-b)}
+.tel-simbolo__f.is-warn{background:var(--warn)}
+.tel-simbolo__f.is-err{background:var(--danger-b)}
+.tel-schema{position:fixed; z-index:92; box-sizing:border-box; width:min(390px, calc(100vw - 16px)); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+  padding:14px 16px 12px; background:var(--paper); border:1px solid var(--border-2); border-radius:var(--r-md); box-shadow:var(--shadow-lg);
+  font-size:12.5px; line-height:1.45; color:var(--ink-2); animation:tnd-entra .12s ease-out}
+.tel-schema::-webkit-scrollbar{display:none}
+@media (prefers-reduced-motion:reduce){ .tel-schema{animation:none} }
+.tel-schema h4{margin:0 0 10px; font-family:var(--font-disp); font-size:15px; color:var(--ember-2)}
+.tel-schema__diag{display:flex; align-items:flex-start; justify-content:center; padding:12px 8px 10px; margin:0 0 10px;
+  background:var(--paper-2); border:1px solid var(--border); border-radius:var(--r-md)}
+.tel-schema__nodo{display:flex; flex-direction:column; align-items:center; gap:7px; flex:none; width:64px; font-size:12px; font-weight:600; color:var(--ink-2)}
+.tel-schema__nodo .tel-simbolo__p{width:14px; height:14px; position:relative; z-index:1}
+.tel-schema__filo{flex:1 1 auto; max-width:96px; height:3px; margin:5.5px -25px 0}
+.tel-schema ul{list-style:none; margin:0 0 10px; padding:0; display:flex; flex-direction:column; gap:5px}
+.tel-schema li{display:flex; align-items:flex-start; gap:9px}
+.tel-schema li > .tel-simbolo__p{margin-top:5px}
+.tel-schema__stati b{color:var(--ink); font-weight:600}
+.tel-schema__tit{font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-4); margin:2px 0 6px}
+.tel-schema__testo{margin:0 0 10px}
+.tel-schema .lat-nota{margin:0 0 10px}
+.tel-schema__piede{display:flex; justify-content:flex-end}
 .tel-cliente b span{flex:none}
 .tel-cliente b .conn{display:inline-flex; vertical-align:middle; margin-right:7px}
 .tel-cliente.is-on{background:var(--gold-t)}
@@ -1312,6 +1346,17 @@ svg.graf-lin.g-entra .g-clip{animation:grafEntra .95s cubic-bezier(.3,.75,.25,1)
 .modal-x .ic{width:16px; height:16px}
 .modal > .modal__actions{position:sticky; bottom:0; z-index:2; margin:18px -26px 0; padding:14px 26px 22px;
   background:linear-gradient(to bottom, transparent, var(--sup) 14px)}
+/* finestre di misura fissa (modal(html, {fissa:true}); Marco, 07/12/2026: «il menù resta sempre grande uguale al massimo,
+   al massimo mostra il vuoto»): stessa altezza in ogni scheda e vista, scorre solo la parte .modal__corpo (o l'elenco),
+   i pulsanti restano in fondo; la ✕ sta dove la mette la finestra normale */
+.modal.modal--fissa{display:flex; flex-direction:column; height:min(860px, calc(100vh - 40px)); position:relative; overflow:hidden}
+html.barra-finestra .modal.modal--fissa{height:min(860px, calc(100vh - var(--barra-h) - 40px))}
+.modal--fissa > *{flex:none}
+.modal--fissa > .modal-x{position:absolute; top:14px; right:14px; margin:0}
+.modal--fissa > h3{padding-right:30px}
+.modal--fissa > .modal__corpo{flex:1 1 auto; min-height:0; display:flex; flex-direction:column}
+.modal--fissa > .modal__corpo > *{flex:none}
+.modal--fissa > .modal__corpo > .mod-lista{flex:1 1 auto}
 /* riquadro «Training Set e gruppi» (06-allenamento.js, tsGruppiModal): ricerca, filtro e un
    blocco per gruppo con i suoi set; l'elenco scorre dentro il riquadro */
 /* in alto e non al centro: cercando, l'elenco cambia altezza e il riquadro centrato saltava su e giù */
@@ -1346,7 +1391,8 @@ svg.graf-lin.g-entra .g-clip{animation:grafEntra .95s cubic-bezier(.3,.75,.25,1)
 .tsm-vuoto{font-size:12.5px; color:var(--ink-3); padding:6px 0}
 /* modelli di programma (06k-modelli.js): schede Inclusi · I miei · Altri clienti, filtri a pillole, voci a riquadro,
    anteprima coi giorni come i gruppi dei Training Set; tutto va a capo, niente scorrimento di lato */
-.modal:has(.mod-lista){align-self:flex-start; margin-top:7vh}
+.modal:has(.mod-lista):not(.modal--fissa){align-self:flex-start; margin-top:7vh}
+.modal--fissa .mod-lista{flex:1 1 auto; min-height:0; max-height:none}
 .mod-nota{font-size:12.5px; margin:-4px 0 10px; line-height:1.45}
 .mod-schede{margin:0 0 10px}
 .mod-n{font-family:var(--font-num); font-size:11px; color:var(--ink-4); font-variant-numeric:lining-nums tabular-nums}

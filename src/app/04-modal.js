@@ -1,8 +1,37 @@
 /* ════════════════ MODAL ════════════════ */
-function modal(html){ const bk=document.getElementById('modal-bk'); const m=document.getElementById('modal');
+/* opz (facoltativo): {chiave} = le viste di una stessa finestra (per esempio i modelli: elenco e anteprima hanno titoli
+   diversi ma sono la stessa finestra); {fissa:true} = misura fissa, scorre solo l'elenco (.modal--fissa) */
+function modal(html, opz){ const bk=document.getElementById('modal-bk'); const m=document.getElementById('modal');
+  const prima=bk.classList.contains('hidden')? '' : modalChiave(m);
   if(m.dataset.allargata!=null){ m.style.maxWidth=m.dataset.allargata; m.style.width=''; delete m.dataset.allargata; }
-  m.innerHTML=html; delete m.dataset.esc; bk.classList.remove('hidden'); modalControllaLarghezza(); }
-function closeModal(){ const m=document.getElementById('modal'); if(m){ const vid=m.querySelector('video'); if(vid){ vid.pause(); vid.currentTime=0; } m.style.maxWidth=''; m.style.width=''; delete m.dataset.allargata; delete m.dataset.esc; } document.getElementById('modal-bk').classList.add('hidden'); }
+  m.innerHTML=html; delete m.dataset.esc;
+  if(opz && opz.chiave) m.dataset.chiave=opz.chiave; else delete m.dataset.chiave;
+  m.classList.toggle('modal--fissa', !!(opz && opz.fissa));
+  if(!prima || prima!==modalChiave(m)){ _modalAlt=0; m.style.paddingBottom=''; }   /* un'altra finestra: misura sua */
+  bk.classList.remove('hidden'); modalControllaLarghezza(); }
+function closeModal(){ const m=document.getElementById('modal'); if(m){ const vid=m.querySelector('video'); if(vid){ vid.pause(); vid.currentTime=0; } m.style.maxWidth=''; m.style.width=''; m.style.paddingBottom=''; m.classList.remove('modal--fissa'); delete m.dataset.allargata; delete m.dataset.esc; delete m.dataset.chiave; } _modalAlt=0; document.getElementById('modal-bk').classList.add('hidden'); }
+/* nessuna finestra si accorcia mentre resta aperta (Marco, 07/12/2026: «il menù resta sempre grande uguale al massimo, al
+   massimo mostra il vuoto ad indicare che non c'è nulla, ma l'effetto fisarmonica è molto fastidioso», da nessuna parte).
+   Finché è aperta la stessa finestra (stesso titolo, o la stessa chiave data a modal) tiene l'altezza più grande che ha
+   avuto: se il contenuto si accorcia (un'altra scheda, una ricerca, un filtro) lo spazio in più resta vuoto sopra i
+   pulsanti in fondo, che restano al loro posto. Le finestre a più viste hanno anche una misura fissa (.modal--fissa). */
+let _modalAlt=0;
+function modalChiave(m){ if(!m) return ''; if(m.dataset.chiave) return 'k:'+m.dataset.chiave;
+  const h=m.querySelector('h3'); return h? 't:'+h.textContent.trim() : ''; }
+function modalTieniAltezza(){
+  const m=document.getElementById('modal'), bk=document.getElementById('modal-bk');
+  if(!m || !bk || bk.classList.contains('hidden')) return;
+  const az=m.querySelector(':scope > .modal__actions');
+  if(az) az.style.marginTop=''; m.style.paddingBottom='';
+  if(m.classList.contains('modal--fissa')){ _modalAlt=0; return; }   /* misura fissa già dal foglio di stile */
+  const alt=m.offsetHeight; if(!alt) return;   /* finestra non disegnata (prove senza impaginazione) */
+  if(alt>=_modalAlt-0.5){ _modalAlt=alt; return; }
+  const extra=_modalAlt-alt;
+  if(az) az.style.marginTop=((parseFloat(getComputedStyle(az).marginTop)||0)+extra)+'px';
+  else m.style.paddingBottom=((parseFloat(getComputedStyle(m).paddingBottom)||0)+extra)+'px';
+}
+/* cambiata la finestra del programma: si riparte dall'altezza che serve adesso */
+window.addEventListener('resize', ()=>{ if(!_modalAlt) return; _modalAlt=0; modalControllaLarghezza(); });
 /* nessuna finestra scorre di lato (Marco, 06/12/2026: «non deve capitare, al massimo fallo più largo, questa regola vale
    per tutto»). Le righe vanno impaginate perché stiano nella larghezza normale; se qualcosa resta più largo della finestra
    (o di una sua tabella .tbl-wrap), la finestra si allarga quanto basta, fino al 96 % dello schermo. Si ricontrolla dopo
@@ -13,7 +42,7 @@ function modalControllaLarghezza(){
   if(!_modalOss && window.MutationObserver){ _modalOss=new MutationObserver(()=>modalControllaLarghezza());
     _modalOss.observe(m, {childList:true, subtree:true, attributes:true, attributeFilter:['open','hidden']}); }
   if(_modalLargoT) return; _modalLargoT=1;
-  (window.requestAnimationFrame || (f=>setTimeout(f,16)))(()=>{ _modalLargoT=0; modalAllarga(); });
+  (window.requestAnimationFrame || (f=>setTimeout(f,16)))(()=>{ _modalLargoT=0; modalAllarga(); modalTieniAltezza(); });
 }
 function modalAllarga(){
   const m=document.getElementById('modal'), bk=document.getElementById('modal-bk');
@@ -235,7 +264,7 @@ function tendinaApri(btn, cfg){
   document.body.appendChild(pop);
   _tnd={btn, cfg, pop, cerca:'', att:-1};
   btn.setAttribute('aria-expanded','true'); btn.classList.add('is-aperto');
-  _tndDisegna(); _tndPosiziona();
+  _tndDisegna(); _tndPosiziona(); _tndTieni();
   pop.onkeydown=_tndTasti;
   pop.addEventListener('focusout', e=>{ if(_tnd && _tnd.pop===pop && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget!==btn) tendinaChiudi(false); });
   const inp=pop.querySelector('.tnd-cerca input');
@@ -288,6 +317,15 @@ function _tndDisegna(){
   P.querySelectorAll('[data-tnd-v]').forEach(b=>{ b.onclick=()=>_tndScegli(b.dataset.tndV); });
   chips.querySelectorAll('[data-tnd-gr]').forEach(b=>{ b.onclick=()=>{ if(!_tnd) return; c.onGruppo(b.dataset.tndGr); _tnd.att=-1; _tndDisegna();
     const inp=P.querySelector('.tnd-cerca input'); try{ (inp||b).focus({preventScroll:true}); }catch(e){} }; });
+  if(T.alt) _tndTieni();
+}
+/* il riquadro non si accorcia né si stringe mentre resta aperto (Marco, 07/12/2026: niente «effetto fisarmonica»): cercando
+   o scegliendo un gruppo tiene la misura più grande che ha avuto; l'elenco resta vuoto sotto, le azioni in fondo stanno ferme */
+function _tndTieni(){
+  const T=_tnd; if(!T) return; const P=T.pop, a=P.offsetHeight, l=P.offsetWidth; if(!a) return;
+  T.alt=Math.max(T.alt||0, a); T.larg=Math.max(T.larg||0, l);
+  const mx=parseFloat(P.style.maxHeight)||T.alt;
+  P.style.minHeight=Math.min(T.alt, mx)+'px'; P.style.minWidth=T.larg+'px';
 }
 function _tndScegli(v){ const T=_tnd; if(!T) return; tendinaChiudi(true); try{ T.cfg.onScegli(v); }catch(e){ logErrore('tendina', e); } }
 function _tndTasti(e){

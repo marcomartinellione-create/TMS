@@ -1121,10 +1121,15 @@ illeggibile non si riscrive, e se nel frattempo si cambia profilo non si conferm
 sull'hub e arrivano al giro dopo). La scheda di un cliente non aperto si unisce quando si apre il suo
 profilo. In Impostazioni › Telefono collegato c'è la panoramica dei clienti collegati (un pallino per il
 telefono di ognuno, ultimo dal telefono, cosa è arrivato, «Apri»).
-INDICATORE DEL COLLEGAMENTO: PC e telefono funzionano solo se tutti e due raggiungono l'hub. In Impostazioni ›
-Telefono collegato e nella riga in cima ai Pesi c'è la catena «PC — hub — telefono»: verde quando si sentono,
-giallo se il telefono non si fa sentire da più di 7 giorni, rosso quando il PC non raggiunge l'hub o il telefono
-non si è ancora collegato; sotto, una frase dice cosa vuol dire e cosa fare. Sul telefono, Impostazioni › TMS sul
+INDICATORE DEL COLLEGAMENTO: PC e telefono funzionano solo se tutti e due raggiungono l'hub. In fondo a destra
+nella fila delle schede c'è il simbolo o-o-o (15c-telefono.js, telSimboloAggiorna; solo se il profilo aperto è
+collegato): primo pallino il PC, in mezzo l'hub, ultimo il telefono, ogni tratto col colore del collegamento fra
+i due; cambia solo il colore, mai la misura. Cliccandolo si apre uno schema (#tel-schema: stato di ogni tratto con
+l'ultimo contatto, la frase su cosa fare quando qualcosa non va, i colori, come funziona; Esc o clic fuori lo
+chiudono). In Impostazioni › Telefono collegato la stessa catena coi nomi «PC — hub — telefono». Verde quando si
+sentono, giallo se il telefono non si fa sentire da più di 7 giorni, rosso quando il PC non raggiunge l'hub o il
+telefono non si è ancora collegato, grigio finché non è stato controllato; sotto la catena delle Impostazioni una
+frase dice cosa vuol dire e cosa fare. La riga in cima ai Pesi dice solo settimana e ultimo arrivo dal telefono. Sul telefono, Impostazioni › TMS sul
 PC, la stessa catena «telefono — hub — PC» (ocra se il PC del personal non si collega da più di 7 giorni) e il
 menu dice «collegamento da controllare» quando un tratto non va. L'ultimo contatto lo registra l'hub dalla sua
 versione 3 (tabella visti: solo l'ora, al massimo una scrittura ogni 5 minuti; il PC lo legge da GET /v1/legami, il

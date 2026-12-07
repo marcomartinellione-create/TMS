@@ -180,6 +180,9 @@ function modKgOpzioni(v, chi){ return `<option value="pct"${v==='pct'?' selected
 
 /* ════════ «Nuovo da un modello…»: Inclusi · I miei · Altri clienti, poi l'anteprima e «Crea il Training Set» ════════ */
 let _mod=null;
+/* elenco e anteprima sono la stessa finestra, di misura fissa: cambiando scheda, filtro o vista non si allunga né si
+   accorcia (Marco, 07/12/2026: «l'effetto fisarmonica è molto fastidioso»); scorre solo l'elenco */
+const MOD_FINESTRA={chiave:'modelli', fissa:true};
 /* opz: {nome, gruppo} già scritti in «Nuovo Training Set» */
 function modelliModal(opz){ opz=opz||{};
   _mod={scheda:_mod && _mod.scheda || 'inclusi', cat:'', gg:0, sel:null, cliente:'', dati:{}, kg:'pct', nome:opz.nome||'', gruppo:opz.gruppo, letti:{}};
@@ -194,8 +197,8 @@ function modDisegna(){
       `<button type="button" class="btn${_mod.scheda==='inclusi'?' is-on':''}" data-mod-sch="inclusi">${t('Inclusi')} <span class="mod-n">${modInclusi().length}</span></button>`+
       `<button type="button" class="btn${_mod.scheda==='miei'?' is-on':''}" data-mod-sch="miei">${t('I miei')} <span class="mod-n">${nMiei}</span></button>`+
       `<button type="button" class="btn${_mod.scheda==='clienti'?' is-on':''}" data-mod-sch="clienti">${t('Altri clienti')} <span class="mod-n">${altri.length}</span></button></span></div>
-    <div id="mod-corpo"></div>
-    <div class="modal__actions"><button class="btn" id="mod-chiudi">${t('Annulla')}</button></div>`);
+    <div id="mod-corpo" class="modal__corpo"></div>
+    <div class="modal__actions"><button class="btn" id="mod-chiudi">${t('Annulla')}</button></div>`, MOD_FINESTRA);
   const m=document.getElementById('modal'); if(m) m.style.maxWidth='720px';
   modalChiudibile();
   m.querySelectorAll('[data-mod-sch]').forEach(b=>b.onclick=()=>{ _mod.scheda=b.dataset.modSch; modDisegna(); });
@@ -288,7 +291,7 @@ function modDisegnaAnteprima(){
       <div class="field"><label>${t('Gruppo (facoltativo)')}</label><select id="mod-gr">${tsOpzioniGruppo(_mod.gruppo!=null && _mod.gruppo!=='__nuovo__'? _mod.gruppo : modGruppoProposto())}</select>
         <input id="mod-gr-nuovo" placeholder="${t('Nome del gruppo nuovo, es. Corpo libero')}" style="width:100%;margin-top:6px" hidden></div>
     </div>
-    <div class="modal__actions"><button class="btn" id="mod-indietro">${ico('indietro')}${t('Indietro')}</button><span class="spacer"></span><button class="btn btn--ember" id="mod-ok">${t('Crea il Training Set')}</button></div>`);
+    <div class="modal__actions"><button class="btn" id="mod-indietro">${ico('indietro')}${t('Indietro')}</button><span class="spacer"></span><button class="btn btn--ember" id="mod-ok">${t('Crea il Training Set')}</button></div>`, MOD_FINESTRA);
   const m=document.getElementById('modal'); if(m) m.style.maxWidth='720px';
   modalChiudibile();
   const kg=document.getElementById('mod-kg');

@@ -2169,6 +2169,20 @@ const EN={
   "Salva come modello…":"Save as template…",
   "Da un modello o da un altro cliente…":"From a template or another client…",
   "i modelli":"the templates",
+  /* il simbolo o-o-o del collegamento nella fila delle schede e il suo schema (07/12/2026, 15c-telefono.js) */
+  "Collegamento PC, hub e telefono":"PC, hub and phone connection",
+  "Collegamento con il telefono di":"Connection with the phone of",
+  "PC e hub":"PC and hub",
+  "Telefono e hub":"Phone and hub",
+  "ultimo contatto":"last contact",
+  "I colori":"The colours",
+  "verde: si sentono, i dati passano da soli":"green: they hear each other, the data passes on its own",
+  "giallo: il telefono non si fa sentire da più di 7 giorni (il collegamento c'è, l'app non viene aperta)":"yellow: the phone has not been heard from for more than 7 days (the link is there, the app is not being opened)",
+  "rosso: il PC non raggiunge l'hub, o il telefono non si è mai collegato":"red: the PC cannot reach the hub, or the phone has never connected",
+  "grigio: non ancora controllato":"grey: not checked yet",
+  "Come funziona":"How it works",
+  "Il primo pallino è questo PC, quello in mezzo l'hub (su internet, da dove passano scheda, dieta, pesate e foto, cifrate), l'ultimo il telefono del cliente. Ogni tratto ha il colore del collegamento fra i due pallini. Il PC controlla l'hub ogni 20 secondi mentre è aperto il profilo del cliente; il telefono ogni minuto mentre l'app è aperta, e l'hub segna quando l'ha sentito l'ultima volta.":"The first dot is this PC, the middle one the hub (on the internet, where the plan, diet, weigh-ins and photos pass through, encrypted), the last one the client's phone. Each line has the colour of the connection between its two dots. The PC checks the hub every 20 seconds while the client's profile is open; the phone every minute while the app is open, and the hub notes when it last heard from it.",
+  "Impostazioni › Telefono collegato":"Settings › Linked phone",
 };
 const I18N={en:EN};
 /* t(s): traduce una stringa d'interfaccia (chiave = italiano). */

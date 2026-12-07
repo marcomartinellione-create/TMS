@@ -4575,7 +4575,7 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
   w.eval('localStorage.removeItem("tms-telefono"); TEL=null;');
   /* attivazione come personal */
   w.eval('showTab("allenamento")');
-  ok(!d.getElementById('tel-riga'), 'tab Pesi: finché il profilo non è collegato, nessuna riga del telefono');
+  ok(!d.getElementById('tel-riga') && d.getElementById('tel-simbolo') && d.getElementById('tel-simbolo').hidden, 'tab Pesi: finché il profilo non è collegato, nessuna riga del telefono e nessun simbolo del collegamento');
   await w.eval('impostazioniModal()'); await settle(30);
   ok(d.getElementById('imp-hub-indirizzo') && d.getElementById('imp-hub-codice') && d.getElementById('imp-hub-collega') && !d.getElementById('imp-hub-crea') && /lo crea l'app per PC/.test(d.getElementById('imp-tel').textContent) &&
      !d.getElementById('imp-tel-prof') && !/Google Drive|cartella/i.test(d.getElementById('imp-tel').textContent),
@@ -4800,6 +4800,20 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
        d.querySelector('#imp-tel-stato .tel-catena .conn.is-on') && d.querySelector('#imp-tel-stato .tel-catena .conn.is-err'),
        'collegamento: il PC raggiunge l\'hub (verde), il telefono non si è ancora collegato (rosso) e la frase dice cosa fare sul telefono');
     w.eval('closeModal()');
+    { const b = d.getElementById('tel-simbolo'), pp = b ? [...b.querySelectorAll('.tel-simbolo__p')] : [];
+      ok(b && !b.hidden && pp.length === 3 && b.querySelectorAll('.tel-simbolo__f').length === 2 && pp[0].classList.contains('is-on') && pp[2].classList.contains('is-err') &&
+         /telefono non si è ancora collegato/.test(b.getAttribute('aria-label')) && !d.querySelector('#tel-riga .tel-catena'),
+         'simbolo o-o-o in fondo alla fila delle schede: PC verde, telefono rosso finché non si collega; la riga dei Pesi non ha più la catena');
+      b.click(); await settle(20);
+      const sc = d.getElementById('tel-schema');
+      ok(sc && /Collegamento con il telefono di/.test(sc.textContent) && sc.querySelectorAll('.tel-schema__diag .tel-simbolo__p').length === 3 &&
+         /non si è ancora collegato/.test(sc.textContent) && /Inquadra il QR/.test(sc.textContent) && /Come funziona/.test(sc.textContent) &&
+         sc.querySelectorAll('.tel-schema__leg li').length === 4 && b.getAttribute('aria-expanded') === 'true',
+         'clic sul simbolo: lo schema coi tre pallini, cosa dice ognuno adesso e cosa fare, i colori e come funziona');
+      d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await settle(10);
+      ok(!d.getElementById('tel-schema') && b.getAttribute('aria-expanded') === 'false', 'Esc chiude lo schema');
+      b.click(); await settle(10); d.body.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true })); await settle(10);
+      ok(!d.getElementById('tel-schema'), 'un clic fuori chiude lo schema'); }
     ok(w.eval('(function(){ var v=_telVisti; _telVisti=null; var c=telCollegamento({lid:"x"}); _telVisti=v; return c.tel; })()') === 'attesa',
        'collegamento: con un hub più vecchio (senza «visto») e niente dal telefono, il PC non dà per staccato il telefono: aspetta');
     ok(w.eval('(function(){ var e=_telErr; _telErr="rete"; var c=telCollegamento(), f=telCatenaFrase(); _telErr=e; return c.pc==="err" && /connessione a internet/.test(f.testo) && f.cls==="tel-avviso"; })()'),
@@ -4838,6 +4852,8 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
        d.querySelectorAll('#imp-tel-stato .tel-catena .conn.is-on').length === 3,
        'collegamento: col telefono collegato PC — hub — telefono sono verdi e la frase dice «collegati all\'hub e fra loro» (l\'ultimo contatto lo sa l\'hub)');
     w.eval('closeModal()');
+    ok(d.querySelectorAll('#tel-simbolo .tel-simbolo__p.is-on').length === 3 && d.querySelectorAll('#tel-simbolo .tel-simbolo__f.is-on').length === 2,
+       'col telefono collegato il simbolo o-o-o è tutto verde');
     sw.eval('COL.ioQuando=0'); await giroTel(); await settle(20);
     const tc = JSON.parse(sw.eval('JSON.stringify(colCollegamento())')), ca = sd.getElementById('col-catena');
     ok(tc.tel === 'on' && tc.pc === 'on' && sw.eval('COL.pcHub') === true && sw.eval('Date.now()-COL.pcVisto') < 120000 &&
@@ -9654,7 +9670,14 @@ if (scenario('T33', "--- T33: modelli di programma (inclusi, del coach, da un al
   ok(E('activeProfile') === 'lia' && E('modelliCoach().length') === 1, 'i modelli sono del coach: si vedono anche aprendo un altro cliente');
   E('modelliModal()'); await settle(30);
   ok(M().querySelectorAll('[data-mod-sch]').length === 3 && M().querySelector('[data-mod-sch="inclusi"]').classList.contains('is-on'), 'Nuovo da un modello: tre schede (Inclusi, I miei, Altri clienti), si parte dagli inclusi');
-  M().querySelector('[data-mod-sch="miei"]').click(); await settle(30);
+  { const fissa = () => M().classList.contains('modal--fissa') && M().dataset.chiave === 'modelli';
+    const v = [fissa()];
+    M().querySelector('[data-mod-sch="clienti"]').click(); await settle(300); v.push(fissa());
+    M().querySelector('[data-mod-sch="miei"]').click(); await settle(30); v.push(fissa() && !!M().querySelector('#mod-corpo.modal__corpo'));
+    M().querySelector('[data-mod-mio]').click(); await settle(30); v.push(fissa());
+    d.getElementById('mod-indietro').click(); await settle(30); v.push(fissa());
+    ok(v.every(Boolean) && E("modalChiave(document.getElementById('modal'))") === 'k:modelli',
+       'la finestra dei modelli ha misura fissa e la stessa chiave in ogni scheda e nell\'anteprima: niente «effetto fisarmonica»'); }
   M().querySelector('[data-mod-mio]').click(); await settle(30);
   ok(/Forza 3 giorni/.test(M().querySelector('h3').textContent) && /Per chi ha già un anno di palestra/.test(M().textContent) && M().querySelectorAll('.mod-anteprima .tsm-gr').length === 2,
      'anteprima del modello: nome, descrizione e i due giorni');
@@ -9680,6 +9703,10 @@ if (scenario('T33', "--- T33: modelli di programma (inclusi, del coach, da un al
   ok(/righe perdono i kg/.test(d.getElementById('mod-kg-nota').textContent) && !/\d kg/.test(M().querySelector('.mod-anteprima').textContent.replace(/72,5 %/, '')), '«senza kg»: l\'anteprima si rifà senza kg');
   d.getElementById('mod-kg').value = 'pct'; d.getElementById('mod-kg').dispatchEvent(new w.Event('change')); await settle(30);
   ok(d.getElementById('mod-nome').value === 'Forza', 'il nome proposto è quello del Training Set di partenza');
+  { const fu = E("(function(){ var m=document.getElementById('modal'); closeModal(); var a=m.classList.contains('modal--fissa') || !!m.dataset.chiave; modal('<h3>Altra</h3>'); var b=m.classList.contains('modal--fissa'), k=modalChiave(m); closeModal(); return !a && !b && k==='t:Altra'; })()");
+    ok(fu, 'chiusa la finestra dei modelli, le altre finestre tornano normali (niente misura fissa, la chiave è il loro titolo)');
+    E('modelliModal()'); await settle(30); M().querySelector('[data-mod-sch="clienti"]').click(); await settle(300);
+    M().querySelector('[data-mod-set="Forza"]').click(); await settle(50); }
   d.getElementById('mod-nome').value = 'Da Ugo'; d.getElementById('mod-ok').click(); await settle(400);
   { const s = EJ('DOC.scheda'), sq = s.settimanale.find(r => r.esercizio === 'Squat con bilanciere'), mxL = E('massimaleRif("Squat con bilanciere").kg'), cu = s.settimanale.find(r => r.esercizio === 'Curl con manubri');
     ok(s.setAttivo === 'Da Ugo' && sq.pct > 0 && sq.peso === E('pctKg("Squat con bilanciere", ' + sq.pct + ').kg') && sq.peso < 100 && mxL < 100,

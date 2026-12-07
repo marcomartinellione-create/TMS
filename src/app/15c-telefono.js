@@ -766,13 +766,18 @@ function telCollegamento(p, ultimo){
   return {pc:pc, tel:tel, ora:ora, daHub:!!vh};
 }
 const TEL_CONN={on:'is-on', warn:'is-warn', err:'is-err', attesa:''};
-function telCatenaHtml(p){
-  const c=telCollegamento(p), hubSt=(c.pc==='on' || c.tel==='on' || c.tel==='warn')? 'on' : c.pc;
-  const nodo=(st, txt, tit)=>`<span class="conn ${TEL_CONN[st]}" title="${esc(tit)}"><span class="conn__dot"></span>${esc(txt)}</span>`;
-  const filo=(st, tit)=>`<span class="tel-filo ${TEL_CONN[st]}" title="${esc(tit)}"></span>`;
+/* i tre pallini e i due tratti: lo stato di ognuno e la frase che lo dice */
+function telStati(p){
+  const c=telCollegamento(p), hub=(c.pc==='on' || c.tel==='on' || c.tel==='warn')? 'on' : c.pc;
   const tPc=c.pc==='on'? t('Il PC raggiunge l\'hub') : c.pc==='err'? t('Il PC non raggiunge l\'hub') : t('Il PC non ha ancora controllato l\'hub');
   const tTel=c.tel==='on'? t('Il telefono raggiunge l\'hub') : c.tel==='warn'? t('Il telefono non si fa sentire da più di 7 giorni') : c.tel==='err'? t('Il telefono non si è ancora collegato') : t('Dal telefono non è ancora arrivato niente');
-  return `<span class="tel-catena" aria-label="${esc(tPc+' · '+tTel)}">${nodo(c.pc,'PC',tPc)}${filo(c.pc,tPc)}${nodo(hubSt,'hub',t('L\'hub, da dove passano i dati'))}${filo(c.tel,tTel)}${nodo(c.tel,t('telefono'),tTel)}</span>`;
+  return {pc:c.pc, hub:hub, tel:c.tel, ora:c.ora, daHub:c.daHub, tPc:tPc, tTel:tTel};
+}
+function telCatenaHtml(p){
+  const S=telStati(p);
+  const nodo=(st, txt, tit)=>`<span class="conn ${TEL_CONN[st]}" title="${esc(tit)}"><span class="conn__dot"></span>${esc(txt)}</span>`;
+  const filo=(st, tit)=>`<span class="tel-filo ${TEL_CONN[st]}" title="${esc(tit)}"></span>`;
+  return `<span class="tel-catena" aria-label="${esc(S.tPc+' · '+S.tTel)}">${nodo(S.pc,'PC',S.tPc)}${filo(S.pc,S.tPc)}${nodo(S.hub,'hub',t('L\'hub, da dove passano i dati'))}${filo(S.tel,S.tTel)}${nodo(S.tel,t('telefono'),S.tTel)}</span>`;
 }
 /* la frase sotto la catena: cosa vuol dire e, se manca qualcosa, cosa fare */
 function telCatenaFrase(p){
@@ -785,6 +790,79 @@ function telCatenaFrase(p){
   return {cls:'', testo:t('Controllo il collegamento con l\'hub…')};
 }
 
+/* ── 🔗 IL SIMBOLO o-o-o NELLA FILA DELLE SCHEDE (Marco, 07/12/2026: «lo stato di connessione pc-hub-telefono spostiamolo
+   (come solo simbolo) nella zona cerchiata e il simbolo è o-o-o dove i pallini si illuminano di vari colori a seconda dello
+   stato della connessione; se ci clicco sopra si apre un piccolo diagramma di cosa indica e di come funziona
+   l'indicatore»). In fondo a destra nella fila delle schede, solo se il profilo aperto è collegato a un telefono: primo
+   pallino il PC, in mezzo l'hub, ultimo il telefono; ogni tratto ha il colore del collegamento che unisce i due pallini.
+   Cambia solo il colore: la misura resta quella. Col clic, lo schema (#tel-schema) sotto il simbolo. ── */
+function telSimboloHtml(S){
+  const p=st=>`<i class="tel-simbolo__p ${TEL_CONN[st]}"></i>`, f=st=>`<i class="tel-simbolo__f ${TEL_CONN[st]}"></i>`;
+  return p(S.pc)+f(S.pc)+p(S.hub)+f(S.tel)+p(S.tel);
+}
+function telSimboloAggiorna(){
+  const b=document.getElementById('tel-simbolo'); if(!b) return;
+  let p=null; try{ p=telDisponibile()? telProf() : null; }catch(e){ p=null; }
+  if(!telCollegato(p)){ b.hidden=true; b.innerHTML=''; telSchemaChiudi(); return; }
+  const S=telStati(p), tit=t('Collegamento PC, hub e telefono')+': '+S.tPc+' · '+S.tTel;
+  b.innerHTML=telSimboloHtml(S); b.title=tit; b.setAttribute('aria-label', tit); b.hidden=false;
+  if(!b.onclick) b.onclick=e=>{ e.stopPropagation(); if(document.getElementById('tel-schema')) telSchemaChiudi(); else telSchemaApri(); };
+  if(document.getElementById('tel-schema')) telSchemaDisegna();
+}
+/* lo schema: i tre pallini grandi coi nomi, cosa dice ognuno adesso, cosa vogliono dire i colori, come funziona */
+function telSchemaHtml(){
+  const p=telProf(), S=telStati(p), f=telCatenaFrase(p), quando=S.ora? telOra(new Date(S.ora).toISOString()) : '';
+  const giro=_telUltimoGiro? ' ('+t('controllato alle')+' '+_telUltimoGiro.toLocaleTimeString(LANG==='en'?'en-GB':'it-IT',{hour:'2-digit',minute:'2-digit'})+')' : '';
+  const nodo=(st, lab)=>`<span class="tel-schema__nodo"><i class="tel-simbolo__p ${TEL_CONN[st]}"></i><span>${esc(lab)}</span></span>`;
+  const filo=st=>`<i class="tel-schema__filo tel-simbolo__f ${TEL_CONN[st]}"></i>`;
+  const riga=(st, txt)=>`<li><i class="tel-simbolo__p ${TEL_CONN[st]}"></i><span>${txt}</span></li>`;
+  return `<h4>${esc(t('Collegamento con il telefono di'))} ${esc(profNome())}</h4>
+    <div class="tel-schema__diag">${nodo(S.pc,'PC')}${filo(S.pc)}${nodo(S.hub,'hub')}${filo(S.tel)}${nodo(S.tel,t('telefono'))}</div>
+    <ul class="tel-schema__stati">${riga(S.pc, '<b>'+esc(t('PC e hub'))+'</b> · '+esc(S.tPc+giro))}${riga(S.tel, '<b>'+esc(t('Telefono e hub'))+'</b> · '+esc(S.tTel)+(quando? ' · '+esc(t('ultimo contatto'))+' '+esc(quando) : ''))}</ul>
+    ${f.cls==='tel-avviso'? `<div class="lat-nota tel-avviso">${esc(f.testo)}</div>` : ''}
+    <div class="tel-schema__tit">${esc(t('I colori'))}</div>
+    <ul class="tel-schema__leg">${riga('on', esc(t('verde: si sentono, i dati passano da soli')))}${riga('warn', esc(t('giallo: il telefono non si fa sentire da più di 7 giorni (il collegamento c\'è, l\'app non viene aperta)')))}${riga('err', esc(t('rosso: il PC non raggiunge l\'hub, o il telefono non si è mai collegato')))}${riga('attesa', esc(t('grigio: non ancora controllato')))}</ul>
+    <div class="tel-schema__tit">${esc(t('Come funziona'))}</div>
+    <p class="tel-schema__testo">${esc(t('Il primo pallino è questo PC, quello in mezzo l\'hub (su internet, da dove passano scheda, dieta, pesate e foto, cifrate), l\'ultimo il telefono del cliente. Ogni tratto ha il colore del collegamento fra i due pallini. Il PC controlla l\'hub ogni 20 secondi mentre è aperto il profilo del cliente; il telefono ogni minuto mentre l\'app è aperta, e l\'hub segna quando l\'ha sentito l\'ultima volta.'))}</p>
+    <div class="tel-schema__piede"><button type="button" class="btn btn--sm" id="tel-schema-imp">${ico('ingranaggio','p')}${esc(t('Impostazioni › Telefono collegato'))}</button></div>`;
+}
+function telSchemaDisegna(){
+  const box=document.getElementById('tel-schema'); if(!box) return;
+  box.innerHTML=telSchemaHtml();
+  const b=document.getElementById('tel-schema-imp');
+  if(b) b.onclick=()=>{ telSchemaChiudi(); Promise.resolve(impostazioniModal()).then(()=>{ const x=document.getElementById('imp-tel'); if(x){ try{ x.scrollIntoView({block:'start'}); }catch(e){} } }).catch(e=>logErrore('telefono/schema', e)); };
+  telSchemaPosiziona();
+}
+function telSchemaPosiziona(){
+  const box=document.getElementById('tel-schema'), b=document.getElementById('tel-simbolo'); if(!box || !b) return;
+  const r=b.getBoundingClientRect();
+  box.style.top=Math.round(r.bottom+6)+'px';
+  box.style.right=Math.max(8, Math.round(window.innerWidth-r.right))+'px';
+  box.style.maxHeight=Math.max(200, window.innerHeight-r.bottom-20)+'px';
+}
+function telSchemaApri(){
+  telSchemaChiudi();
+  const box=document.createElement('div'); box.id='tel-schema'; box.className='tel-schema no-print'; box.setAttribute('role','dialog');
+  box.setAttribute('aria-label', t('Collegamento PC, hub e telefono'));
+  document.body.appendChild(box);
+  const b=document.getElementById('tel-simbolo'); if(b){ b.setAttribute('aria-expanded','true'); b.classList.add('is-aperto'); }
+  telSchemaDisegna();
+  document.addEventListener('mousedown', _telSchemaFuori, true);
+  document.addEventListener('keydown', _telSchemaTasti, true);
+  window.addEventListener('resize', telSchemaChiudi);
+}
+function telSchemaChiudi(){
+  const box=document.getElementById('tel-schema'); if(box) box.remove();
+  const b=document.getElementById('tel-simbolo'); if(b){ b.setAttribute('aria-expanded','false'); b.classList.remove('is-aperto'); }
+  document.removeEventListener('mousedown', _telSchemaFuori, true);
+  document.removeEventListener('keydown', _telSchemaTasti, true);
+  window.removeEventListener('resize', telSchemaChiudi);
+}
+function _telSchemaFuori(e){ const box=document.getElementById('tel-schema'), b=document.getElementById('tel-simbolo');
+  if(!box || box.contains(e.target) || (b && b.contains(e.target))) return; telSchemaChiudi(); }
+function _telSchemaTasti(e){ if(e.key!=='Escape') return; e.preventDefault(); e.stopPropagation(); telSchemaChiudi();
+  const b=document.getElementById('tel-simbolo'); if(b){ try{ b.focus({preventScroll:true}); }catch(_){} } }
+
 /* riga nel tab Pesi: la scheda è collegata al telefono */
 function telRigaPesi(){
   if(!telDisponibile()) return '';
@@ -792,7 +870,7 @@ function telRigaPesi(){
   const s=t('Scheda collegata al telefono')+' · '+t('settimana')+' <b>'+(+p.settimana||1)+'</b>'+
     ' · '+(p.ultimoTelefono? t('ultimo dal telefono')+' <b>'+esc(telOra(p.ultimoTelefono))+'</b>' : t('il telefono non ha ancora scritto niente'))+
     '<br><span class="muted">'+t('Quello che cambi qui o sul telefono si allinea da solo. «Salva nello Storico» chiude la settimana anche sul telefono; la scheda resta collegata per la settimana dopo.')+'</span>';
-  return `<div class="tel-riga no-print" id="tel-riga"><span>${s}</span>${telCatenaHtml(p)}</div>`;
+  return `<div class="tel-riga no-print" id="tel-riga"><span>${s}</span></div>`;   /* lo stato del collegamento: il simbolo o-o-o nella fila delle schede */
 }
 /* riga nella finestra di «Salva nello Storico»: quanto è fresco quello che è arrivato dal telefono */
 function telRigaSalva(){
@@ -804,6 +882,7 @@ function telAggiornaVista(){
   const r=document.getElementById('tel-riga');
   if(r){ const tmp=document.createElement('div'); tmp.innerHTML=telRigaPesi(); const nuovo=tmp.firstElementChild; if(nuovo) r.replaceWith(nuovo); }
   const s=document.getElementById('imp-tel-stato'); if(s) s.innerHTML=telStatoHtml();
+  telSimboloAggiorna();
 }
 function telAggancia(){ /* la riga dei Pesi non ha più comandi: la scheda è sempre collegata */ }
 
