@@ -691,11 +691,17 @@ table.recu-sett td:first-child{white-space:nowrap}
 .tel-collegamento{margin:4px 0 6px}
 /* il simbolo o-o-o del collegamento (15c-telefono.js, 07/12/2026): in fondo a destra nella fila delle schede, pallini e
    tratti coi colori di .conn; cambia solo il colore, mai la misura. Col clic lo schema (.tel-schema) */
-.tel-simbolo{display:inline-flex; align-items:center; flex:none; align-self:center; margin:0 0 0 auto; padding:7px 10px; border:1px solid transparent;
-  border-radius:var(--r-pill); background:none; cursor:pointer; transition:background var(--rapida), border-color var(--rapida)}
+.tel-simbolo{display:inline-flex; align-items:center; position:absolute; right:12px; top:26px; transform:translateY(-50%); margin:0; padding:6px 7px; border:1px solid transparent;
+  border-radius:var(--r-sm); background:none; cursor:pointer; transition:background var(--rapida), border-color var(--rapida)}
 .tel-simbolo[hidden]{display:none}
-.tel-simbolo:hover,.tel-simbolo.is-aperto{background:var(--paper-3); border-color:var(--border)}
+.tel-simbolo:hover,.tel-simbolo.is-aperto{background:var(--paper-3)}
 .tel-simbolo:focus-visible{outline:none; border-color:var(--orange); box-shadow:0 0 0 3px rgba(194,80,10,.14)}
+/* nella fila delle schede il simbolo è piccolo e asciutto (Marco, 07/12/2026): pallini senza alone, tratti sottili.
+   Sta sempre nell'angolo in alto a destra, all'altezza della prima riga di schede, col suo posto tenuto libero: con la
+   finestra stretta vanno a capo le schede, non il simbolo da solo */
+.tabs:has(> .tel-simbolo:not([hidden])){padding-right:66px}
+.tel-simbolo > .tel-simbolo__p{width:6px; height:6px; box-shadow:none !important}
+.tel-simbolo > .tel-simbolo__f{width:7px; height:1px; border-radius:0}
 .tel-simbolo__p{display:inline-block; flex:none; width:9px; height:9px; border-radius:50%; background:var(--ink-4); box-shadow:0 0 0 3px rgba(168,150,122,.2)}
 .tel-simbolo__p.is-on{background:var(--ok-b); box-shadow:0 0 0 3px rgba(67,196,99,.25)}
 .tel-simbolo__p.is-warn{background:var(--warn); box-shadow:0 0 0 3px rgba(201,150,31,.25)}
@@ -1488,6 +1494,8 @@ div.empty{border:1px dashed var(--border-2); border-radius:var(--r-md); backgrou
   .topbar__mark{font-size:16px}
   .conn{order:3}
   .tabs{padding:5px 6px 0; gap:2px}
+  .tabs:has(> .tel-simbolo:not([hidden])){padding-right:52px}
+  .tel-simbolo{right:2px; top:21px}
   .tab{padding:8px 9px 7px; font-size:12.5px}
   .tab .ico{font-size:14px}
   .bar{gap:7px}
