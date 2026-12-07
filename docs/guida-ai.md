@@ -1271,8 +1271,9 @@ e lega» nel pannello del Cardio (corsaPannello, corsaBind; stesse classi dei fo
 coppa nascosta con segno in tms-leghe-viste «profilo|corsa|riga» → {src, id} del record visto). Al telefono
 (15-scambio.js, corpo.corsa = corsaPerTelefono()) vanno solo dati scritti: test {id, data, tipo, m, sec} e corse
 senza grezzo che entrano in una riga {id, data, km, min}; le corse col GPS il telefono le ha già (SEDUTE_FC col
-grezzo). Sul telefono stesse funzioni (blocco «LEGHE DELLA CORSA»), in I miei record la scelta Pesi | Corsa | Vogatore
-(recVista, localStorage tms-rec-vista, non va al PC): elenco (renderCorsaRec), dettaglio con vetrina, VDOT,
+grezzo). Sul telefono stesse funzioni (blocco «LEGHE DELLA CORSA»), in I miei record la scelta Pesi | Cardio
+(recVista, localStorage tms-rec-vista, non va al PC; le scelte vecchie corsa e voga valgono cardio): elenco di Cardio coi
+gruppi Corsa e Vogatore, ognuno con la sua nota «i» (renderCardioRec), titolo fuori dal gruppo con corsaNomeTel, dettaglio con vetrina, VDOT,
 passo, fonte, barra e le migliori 5 prove (renderCorsaDettaglio, REC_CORSA), festa dopo fcSalvaSeduta se una riga
 sale di lega con quella seduta (corsaLegheOra prima, corsaFesta dopo; festaLegaHtml con x.corsa). Nota «?»
 record-corsa sul PC e sul telefono. Raccolta dati sempre aperta (tools/leghe/RACCOLTA_DATI.md) e controllo
@@ -1297,12 +1298,13 @@ non le vedono; src vtest). Sul PC il riquadro «Vogatore · record e lega» sott
 prova. Al telefono corpo.voga = vogaPerTelefono(): prove {id, data, sec, kg} e sedute senza grezzo che entrano
 {id, data, km, min, kg}, kg = peso scelto da vogaPesoAl (una misura, non un calcolo). Sul telefono stesse
 funzioni (vogaVO2, vogaPesoAl coi punti pesPuntiTendenza o il peso del profilo; le sedute del PC con lo stesso id
-di una seduta del telefono non si contano due volte, anche per la corsa), la scelta Vogatore in I miei record
-(renderCorsaRec con la vista voga), dettaglio con VO2max e peso, festa dopo fcSalvaSeduta. Nota «?» record-voga
+di una seduta del telefono non si contano due volte, anche per la corsa), il gruppo Vogatore dentro Cardio in I miei record
+(renderCardioRec), dettaglio con VO2max e peso, festa dopo fcSalvaSeduta. Nota «?» record-voga
 sul PC e sul telefono.
 
 **SUL TELEFONO** l'app si apre su un menu: «Allenamento» (palestra e cardio), «Alimentazione» (piano in
-sola lettura, grammi in evidenza; dall'ora dei promemoria, predefinita 21:00, in cima chiede «Oggi hai
+sola lettura, grammi in evidenza; in alto a sinistra la «i» con la nota dieta-piano: cos'è il piano e chi in
+Italia può preparare una dieta su misura, cioè medico, biologo nutrizionista o dietista; dall'ora dei promemoria, predefinita 21:00, in cima chiede «Oggi hai
 seguito la dieta?» Sì/No, e prima di quell'ora chiede di ieri se è rimasto in sospeso; in fondo il CALENDARIO
 DELLA DIETA del mese, verde sì, rosso no; toccando un giorno compare la matita e sotto la modifica con
 «Seguita», «Non seguita» e, se è già segnato, «Togli la scelta»; ogni cambio va al PC
@@ -1765,7 +1767,7 @@ la Bilancia, le Foto o l'Alimentazione.
   calcolati (mancano nel dataset USAV).
 - **Browser**: solo Chrome/Edge per la modalità HTML; Firefox/Safari mostrano un
   avviso «browser non supportato».
-- **Lingua**: solo italiano.
+- **Lingua**: italiano e inglese, sul PC e sul telefono (le spiegazioni e le guide in tutte e due).
 - **Diagnostica**: 5 click ravvicinati sulla scritta «TMS» in alto a sinistra aprono
   il log errori interno, utile da copiare in una segnalazione.
 

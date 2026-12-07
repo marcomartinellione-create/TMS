@@ -1817,8 +1817,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(w.eval('Object.keys(SPIEG).filter(function(k){ return !(k in SPIEG_BR); }).every(function(k){ var v=SPIEG[k]; return v.t && v.a && v.dove && v.s.length>=5 && v.b.length>=1 && v.s.some(function(x){ return /spf/.test(x[1]); }); })'),
        'Note dei grafici: ognuna ha titolo, sommario, almeno 5 sezioni, una formula e la bibliografia');
     /* spiegazioni dei valori del bracciale e del suggerimento della dieta (28/11/2026): niente formule, ma le stesse parti */
-    ok(w.eval('Object.keys(SPIEG_BR).length')===21 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
-       'Spiegazioni del bracciale: 21 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, dieta, bisogno di sonno, pisolini, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, leghe della corsa, leghe del vogatore, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
+    ok(w.eval('Object.keys(SPIEG_BR).length')===22 && w.eval('Object.keys(SPIEG_BR).every(function(k){ var v=SPIEG_BR[k], e=SPIEG_BR_EN[k]; return v.t && v.a && v.dove && v.s.length>=4 && e && e.t && e.s.length===v.s.length && e.b.length===v.b.length && (v.b.length>=1 || k==="br-pelle"); })'),
+       'Spiegazioni del bracciale: 22 voci (battito, riposo, HRV, SpO2, pelle, respirazione, stress, passi, sonno, calorie, piano alimentare, dieta, bisogno di sonno, pisolini, possibile malattia, consumo dal peso, tendenza del peso, andature di corsa, leghe dei record, leghe della corsa, leghe del vogatore, serie di costanza) con almeno 4 parti, le fonti e la versione inglese'); 
     const copertura = {};
     ['allenamento', 'storico', 'progressi', 'corpo', 'cardio', 'alimentazione', 'analisi'].forEach(tab => {
       w.eval('showTab("' + tab + '")');
@@ -8763,16 +8763,23 @@ if (scenario('T26', '--- T26: G34 · leghe della corsa e del vogatore (PC e tele
   T('SEDUTE_FC=[{id:"p1",data:"2026-11-28",tipo:"Corsa",variante:"All’aperto",durata:52,grezzo:1},{id:"p2",data:"2026-11-29",tipo:"Corsa",variante:"Trail",durata:17,distanza:5}]; fcAttacca(SEDUTE_FC[0], {migliori:[[5000,1235],[10000,2580]]})');
   T('recApri()'); await settle(60);
   const vb = v => sd.querySelector('#rec-body [data-rec-vista="' + v + '"]');
-  ok(T('recVista()') === 'pesi' && vb('pesi') && vb('corsa') && vb('pesi').classList.contains('on') && sd.querySelector('#rec-body .rec-modo [data-rec-modo="rm"]'),
-     'telefono: in cima a I miei record la scelta «Pesi | Corsa», di serie i pesi');
+  ok(T('recVista()') === 'pesi' && vb('pesi') && vb('cardio') && !vb('corsa') && !vb('voga') && vb('pesi').classList.contains('on') && sd.querySelector('#rec-body .rec-modo [data-rec-modo="rm"]'),
+     'telefono: in cima a I miei record la scelta «Pesi | Cardio» (corsa e vogatore dentro Cardio), di serie i pesi');
   T('renderRecCard()');
   ok(/lega migliore Argento/.test(sd.getElementById('meta-rec').textContent), 'telefono: la card dei record guarda anche la lega della corsa (Argento sui 5 km)');
-  vb('corsa').click(); await settle(40);
+  vb('cardio').click(); await settle(40);
   const tr = () => [...sd.querySelectorAll('#rec-lista [data-corsa-apri]')], tk = k => sd.querySelector('#rec-lista [data-corsa-apri="' + k + '"]');
-  ok(T('recVista()') === 'corsa' && sw.localStorage.getItem('tms-rec-vista') === 'corsa' && vb('corsa').classList.contains('on') && !sd.querySelector('#rec-body [data-rec-modo]') && !sd.getElementById('rec-scegli') &&
+  { const gr = [...sd.querySelectorAll('#rec-lista .rec-gr')].map(g => g.firstElementChild.textContent.trim());
+    ok(gr.join('|') === 'Corsa|Vogatore' && sd.querySelector('#rec-lista .rec-gr [data-info="record-corsa"]') && sd.querySelector('#rec-lista .rec-gr [data-info="record-voga"]') &&
+       sd.querySelectorAll('#rec-lista .rec-vuoto').length === 1 && sd.querySelector('#rec-lista .rec-vuoto').textContent === T('tt(VOGA_VUOTO)') &&
+       sd.querySelectorAll('#rec-body .rec-fonte').length === 1 && /VDOT/.test(sd.querySelector('#rec-body .rec-fonte').textContent) && /Concept2/.test(sd.querySelector('#rec-body .rec-fonte').textContent),
+       'telefono: Cardio ha i gruppi Corsa e Vogatore, ognuno con la sua «i»; il vogatore senza prove dice come averne; una sola fonte per tutti e due (' + gr.join('|') + ')'); }
+  T('localStorage.setItem("tms-rec-vista", "voga")');
+  ok(T('recVista()') === 'cardio', 'telefono: la scelta vecchia «voga» (o «corsa») vale come Cardio');
+  ok(T('recVista()') === 'cardio' && sw.localStorage.getItem('tms-rec-vista') === 'voga' && vb('cardio').classList.contains('on') && !sd.querySelector('#rec-body [data-rec-modo]') && !sd.getElementById('rec-scegli') &&
      tr().length === 3 && tk('5000').querySelector('.coppa.l2') && /20:35 · 4:07\/km · 28\/11\/2026/.test(tk('5000').textContent) && /43:00/.test(tk('10000').textContent) && /2800 m/.test(tk('cooper').textContent) &&
      sd.querySelector('#rec-body [data-info="record-corsa"]') && /FRIEND/.test(sd.querySelector('#rec-body .rec-fonte').textContent),
-     'telefono: con «Corsa» una riga per 5 km (20:35, Argento), 10 km e Cooper, dalle corse del telefono e dai dati del PC (il trail no); niente scelta del modo né degli esercizi');
+     'telefono: in Cardio › Corsa una riga per 5 km (20:35, Argento), 10 km e Cooper, dalle corse del telefono e dai dati del PC (il trail no); niente scelta del modo né degli esercizi');
   tk('5000').click(); await settle(40);
   { const b = sd.getElementById('rec-body'), vt = sd.querySelector('.rec-testa.rec-vetrina'), tx = b.textContent.replace(/\s+/g, ' ');
     ok(T('REC_CORSA') === '5000' && vt && vt.classList.contains('anima') && vt.querySelector('.rv-volo .coppa.l2') && /340/.test(vt.querySelector('.rv-punti').textContent) && /20:35/.test(vt.textContent) && /VDOT 48,2/.test(vt.textContent) &&
@@ -8789,7 +8796,7 @@ if (scenario('T26', '--- T26: G34 · leghe della corsa e del vogatore (PC e tele
        'telefono: una corsa salvata coi 5 km in 18:00 → la festa a tutto schermo da Argento a Oro, col tempo, il passo e la soglia del Platino (17:40)');
     if (fe && fe.querySelector('.fe-continua')) { fe.querySelector('.fe-continua').click(); await settle(20); } }
   T('recApri()'); await settle(40);
-  ok(T('recVista()') === 'corsa' && tk('5000').classList.contains('sale') && tk('5000').querySelector('.lc-n .coppa.l3') && /nuova lega/.test(tk('5000').textContent),
+  ok(T('recVista()') === 'cardio' && tk('5000').classList.contains('sale') && tk('5000').querySelector('.lc-n .coppa.l3') && /nuova lega/.test(tk('5000').textContent),
      'telefono: aprendo I miei record la coppa dei 5 km gira da Argento a Oro');
   T('SCHEDA.corpo.sesso=""; renderRec()'); await settle(20);
   ok(tk('5000').querySelector('.coppa.vuota'), 'telefono: senza il sesso niente lega');
@@ -8867,15 +8874,15 @@ if (scenario('T26', '--- T26: G34 · leghe della corsa e del vogatore (PC e tele
   T('SCHEDA.corpo.voga=' + J(sj2.corpo.voga) + '; SCHEDA.corpo.pesi=[]; REC_CORSA=""; recVistaScrivi("pesi"); renderRec()'); await settle(30);
   const cmpV = '(function(){ return JSON.stringify([[450,80,"M"],[510,62,"F"],[700,95,"M"],[380,60,"F"],[1100,80,"M"]].map(function(a){ var L=corsaLega(VOGA_RIGA, {sec:a[0], kg:a[1]}, a[2]); return [L.V, L.q, L.i, L.punti, L.base, L.prossima, L.no||""]; })); })()';
   ok(T(cmpV) === E(cmpV), 'telefono: le stesse leghe del vogatore del PC (VO2max, percentuale, lega, punti, soglie, fuori dai dati)');
-  ok(vb('voga') && /Vogatore/.test(vb('voga').textContent), 'telefono: in cima a I miei record la scelta «Pesi | Corsa | Vogatore»');
-  vb('voga').click(); await settle(40);
+  ok(vb('cardio') && !vb('voga') && /Cardio/.test(vb('cardio').textContent), 'telefono: in cima a I miei record la scelta «Pesi | Cardio», il vogatore sta dentro Cardio');
+  vb('cardio').click(); await settle(40);
   { const tv = sd.querySelector('#rec-lista [data-corsa-apri="voga2000"]');
-    ok(T('recVista()') === 'voga' && vb('voga').classList.contains('on') && tv && tv.querySelector('.coppa.l3') && /7:32 · 1:53\/500 m · 15\/11\/2026/.test(tv.textContent) &&
-       sd.querySelectorAll('#rec-lista [data-corsa-apri]').length === 1 && sd.querySelector('#rec-body [data-info="record-voga"]') && /Concept2/.test(sd.querySelector('#rec-body .rec-fonte').textContent),
-       'telefono: con «Vogatore» la riga dei 2000 m (7:32, Oro) dai dati del PC, con la nota «i» e la fonte');
+    ok(T('recVista()') === 'cardio' && vb('cardio').classList.contains('on') && tv && tv.querySelector('.coppa.l3') && /7:32 · 1:53\/500 m · 15\/11\/2026/.test(tv.textContent) &&
+       sd.querySelectorAll('#rec-lista [data-corsa-apri="voga2000"]').length === 1 && !sd.querySelector('#rec-lista .rec-vuoto') && sd.querySelector('#rec-body [data-info="record-voga"]') && /Concept2/.test(sd.querySelector('#rec-body .rec-fonte').textContent),
+       'telefono: in Cardio › Vogatore la riga dei 2000 m (7:32, Oro) dai dati del PC, con la nota «i» e la fonte');
     if (tv) tv.click(); await settle(40); }
   { const tx = sd.getElementById('rec-body').textContent.replace(/\s+/g, ' ');
-    ok(T('REC_CORSA') === 'voga2000' && /VO2max 54,4 · 72,0 kg/.test(tx) && /test di 2000 m del 15\/11\/2026/.test(tx) && /Platino da 7:17 \(mancano 0:15\)/.test(tx) && sd.querySelectorAll('#rec-body .sal-kc-leg b').length === 2,
+    ok(T('REC_CORSA') === 'voga2000' && /Vogatore · 2000 m/.test(tx) && /VO2max 54,4 · 72,0 kg/.test(tx) && /test di 2000 m del 15\/11\/2026/.test(tx) && /Platino da 7:17 \(mancano 0:15\)/.test(tx) && sd.querySelectorAll('#rec-body .sal-kc-leg b').length === 2,
        'telefono: il dettaglio dei 2000 m col VO2max, il peso, «Platino da 7:17 (mancano 0:15)» e le due prove (' + tx.slice(0, 200) + ')'); }
   T('risali()'); await settle(30);
   T('FC.chiudi={data:"' + dl(oggi) + '", ora:"08:00", durataSec:419, fcMedia:null, fcPicco:null, fc:[], passo:5, dispositivo:"", tipo:"Vogatore", disc:"Vogatore", variante:"Al chiuso"}; FC.km=""; fcApri()'); await settle(60);
@@ -8897,7 +8904,7 @@ if (scenario('T26', '--- T26: G34 · leghe della corsa e del vogatore (PC e tele
     if (fe && fe.querySelector('.fe-continua')) { fe.querySelector('.fe-continua').click(); await settle(20); } }
   T('recApri()'); await settle(40);
   { const tv = sd.querySelector('#rec-lista [data-corsa-apri="voga2000"]');
-    ok(T('recVista()') === 'voga' && tv && tv.classList.contains('sale') && /nuova lega/.test(tv.textContent), 'telefono: aprendo I miei record si va sul vogatore e la coppa gira da Oro a Platino'); }
+    ok(T('recVista()') === 'cardio' && tv && tv.classList.contains('sale') && /nuova lega/.test(tv.textContent), 'telefono: aprendo I miei record si va su Cardio e la coppa del vogatore gira da Oro a Platino'); }
   ok(T('[VOGA_VUOTO, "Distanza dal display", "km o metri", "Vogatore", "2000 m", "vogatore del", "test di 2000 m del", "La lega del vogatore si calcola col peso del corpo, che qui manca.", "Tempo fuori dai dati della formula di Concept2: niente lega.", "Il miglior tempo sui 2000 m al vogatore, con la lega: quanto è raro avere quel fiato fra gli adulti del tuo sesso, col tuo peso.", "Leghe e punteggi come Liftoff; VO2max degli adulti dal registro FRIEND (Kaminsky 2015), tempo trasformato col VO2max della formula di Concept2 (dati di Hagerman)."].every(function(k){ return typeof TT.en[k]==="string"; })') &&
      T('!!SAL_INFO.it["record-voga"] && !!SAL_INFO.en["record-voga"]'), 'telefono: le scritte del vogatore in inglese e la nota «i» record-voga');
   ok(telErr.length === 0, 'telefono, leghe della corsa: nessun errore' + (telErr.length ? ' -> ' + telErr.join(' | ') : ''));
@@ -9270,6 +9277,15 @@ if (scenario('T30', "--- T30: cosa vede il cliente sul telefono (interruttori de
   ok(/Le kcal della dieta le ha nascoste il tuo personal/.test(d.getElementById('vista-nota').textContent), 'telefono: in Cosa vedi la nota che le kcal le ha nascoste il personal');
   E('SCHEDA.corpo.kcalDieta=true; renderAlim();');
   ok(d.querySelectorAll('#alim-body .al-kcal').length === 4, 'telefono: kcal riaccese dal personal, tornano');
+  /* la «i» del piano alimentare, in alto a sinistra nella prima scheda (Marco, 07/12/2026) */
+  { const ib = d.querySelector('#alim-body .alim-sint .alim-piano-t [data-info="dieta-piano"]');
+    if (ib) ib.click();
+    const tx = (d.getElementById('info-corpo') || {}).textContent || '';
+    ok(ib && d.querySelector('#alim-body .alim-sint').firstElementChild.querySelector('.info-b') === ib && d.getElementById('infov').style.display === 'flex' &&
+       /medico, un biologo nutrizionista o un dietista/.test(tx) && /Quando sentire prima il medico/.test(tx) && /n\. 744/.test(tx) &&
+       E('!!SAL_INFO.en["dieta-piano"] && /nutrition biologist/.test(SAL_INFO.en["dieta-piano"].a)'),
+       'telefono: la «i» del piano alimentare apre la nota (chi può fare una dieta su misura, quando sentire il medico, fonti), anche in inglese');
+    E('infoChiudi()'); }
   s.window.close();
   /* in inglese */
   s = await apri(null, 'en'); w = s.window; d = w.document;
