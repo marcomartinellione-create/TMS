@@ -189,25 +189,31 @@ function tsTendinaCfg(){ const S=ensureSets(), att=S.setAttivo;
     onGruppo:v=>{ tsFiltroSet('pesi', v); },
     blocchi:q=>tsBlocchiTendina(ensureSets().setsOrdine, tsFiltroGet('pesi'), q, tipo),
     vuoto:tsVuotoTendina,
-    azioni:[{v:'__new__', lab:t('Nuovo Training Set…'), ico:'piu'}, {v:'__cerca__', lab:t('Gestisci i gruppi…'), ico:'cartella'},
-      {v:'__rename__', lab:t('Rinomina')+' «'+att+'»', ico:'matita'}].concat(S.setsOrdine.length>1? [{v:'__delete__', lab:t('Elimina')+' «'+att+'»', ico:'cestino', pericolo:true}] : []),
+    azioni:[{v:'__new__', lab:t('Nuovo Training Set…'), ico:'piu'}, {v:'__modello__', lab:t('Nuovo da un modello…'), ico:'copia'}, {v:'__cerca__', lab:t('Gestisci i gruppi…'), ico:'cartella'},
+      {v:'__rename__', lab:t('Rinomina')+' «'+att+'»', ico:'matita'}, {v:'__salvamod__', lab:t('Salva come modello…'), ico:'salva'}].concat(S.setsOrdine.length>1? [{v:'__delete__', lab:t('Elimina')+' «'+att+'»', ico:'cestino', pericolo:true}] : []),
     onScegli:v=>{ if(v==='__new__') nuovoTrainingSetModal(); else if(v==='__cerca__') tsGruppiModal();
+      else if(v==='__modello__') modelliModal(); else if(v==='__salvamod__') salvaModelloModal();
       else if(v==='__rename__') rinominaTrainingSet(); else if(v==='__delete__') eliminaTrainingSet(); else switchTrainingSet(v); } }; }
 function switchTrainingSet(nome){ const s=ensureSets(); if(!nome||nome===s.setAttivo||!s.setsSalvati[nome]) return;
   s.setsSalvati[s.setAttivo]=tsFoto(s);  /* salva l'attivo */
   tsCarica(s, s.setsSalvati[nome]||{});                                                                /* carica il target */
   delete s.setsSalvati[nome]; s.setAttivo=nome; persist('scheda'); renderAllenamento(); }
 /* gruppo: se manca il set nuovo prende quello dell'origine (copia) o nessuno (vuota); '' = Senza gruppo */
-function creaTrainingSet(nome, sorgente, gruppo){ const s=ensureSets(); nome=String(nome||'').trim();
+function creaTrainingSet(nome, sorgente, gruppo){ const s=ensureSets();
+  /* copia (tipo e gruppo compresi) o vuota; il set aperto non sta ancora fra i salvati: si fotografa */
+  const src=(sorgente && sorgente!=='__vuota__')? (sorgente===s.setAttivo? tsFoto(s) : s.setsSalvati[sorgente]) : null;
+  creaTrainingSetDa(nome, src||{}, gruppo); }
+/* il set nuovo da una fotografia (tsFoto): un altro set dello stesso cliente, o un modello (06k-modelli.js) */
+function creaTrainingSetDa(nome, foto, gruppo){ const s=ensureSets(); nome=String(nome||'').trim();
   if(!nome || nome===s.setAttivo || s.setsSalvati[nome]) return;
   s.setsSalvati[s.setAttivo]=tsFoto(s);  /* salva l'attivo */
-  tsCarica(s, (sorgente && sorgente!=='__vuota__' && s.setsSalvati[sorgente])? s.setsSalvati[sorgente] : {});  /* copia (tipo e gruppo compresi) o vuota */
+  tsCarica(s, foto||{});
   if(gruppo!==undefined){ const g=tsGruppoNorm(gruppo)? tsNuovoGruppo(gruppo) : ''; if(g) s.gruppo=g; else delete s.gruppo; }
   s.setAttivo=nome;
   if(s.setsOrdine.indexOf(nome)<0) s.setsOrdine.push(nome);
   persist('scheda'); renderAllenamento(); }
 function nuovoTrainingSetModal(){ const s=ensureSets(), fv=tsFiltroGet('pesi'), filtroGr=(fv!==TS_TUTTI && fv!==TS_SENZA)? fv : '';
-  const opts='<option value="__vuota__">'+t('Scheda vuota (da zero)')+'</option>'+tsOpzioni(s.setsOrdine, TS_TUTTI, null, t('Copia da:')+' ');
+  const opts='<option value="__vuota__">'+t('Scheda vuota (da zero)')+'</option>'+'<option value="__modello__">'+t('Da un modello o da un altro cliente…')+'</option>'+tsOpzioni(s.setsOrdine, TS_TUTTI, null, t('Copia da:')+' ');
   /* gruppo proposto: quello filtrato nella barra, altrimenti quello del set da cui si copia */
   const grDi=src=>filtroGr || (fv===TS_SENZA || src==='__vuota__'? '' : tsGruppoDi(src));
   modal(`<h3>${t('Nuovo Training Set')}</h3>
@@ -218,7 +224,10 @@ function nuovoTrainingSetModal(){ const s=ensureSets(), fv=tsFiltroGet('pesi'), 
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="ts-ok">${t('Crea')}</button></div>`);
   const src=document.getElementById('ts-src'), gs=document.getElementById('ts-gr'), gn=document.getElementById('ts-gr-nuovo');
   let grToccato=false;
-  if(src){ src.value=s.setAttivo; src.onchange=()=>{ if(!grToccato){ gs.value=grDi(src.value); } }; }
+  if(src){ src.value=s.setAttivo; src.onchange=()=>{
+    /* da un modello (06k-modelli.js): la finestra dei modelli prende il posto di questa, col nome e il gruppo già scritti */
+    if(src.value==='__modello__'){ const g=gs.value==='__nuovo__'? undefined : gs.value; modelliModal({nome:(document.getElementById('ts-nome').value||'').trim(), gruppo:grToccato? g : undefined}); return; }
+    if(!grToccato){ gs.value=grDi(src.value); } }; }
   gs.onchange=()=>{ grToccato=true; gn.hidden=gs.value!=='__nuovo__'; if(!gn.hidden){ try{ gn.focus(); }catch(e){} } };
   document.getElementById('ts-ok').onclick=()=>{ const nome=(document.getElementById('ts-nome').value||'').trim();
     if(!nome){ avviso(t('Dai un nome al Training Set.')); return; }

@@ -1,7 +1,7 @@
 /* ════════════════ PERSISTENZA (FSA + IndexedDB, concetto todo.html) ════════════════ */
 const SUBDIR='TMS_Dati';
 const EXPECTED_DIR='TMS';  /* nome cartella suggerita nei testi del gate di connessione (browser) */
-const FILES={scheda:'scheda.json',storico:'storico.json',corpo:'corpo.json',alimentazione:'alimentazione.json',esercizi:'esercizi.json',ricette:'ricette.json',palestre:'palestre.json',profili:'profili.json'};
+const FILES={scheda:'scheda.json',storico:'storico.json',corpo:'corpo.json',alimentazione:'alimentazione.json',esercizi:'esercizi.json',ricette:'ricette.json',palestre:'palestre.json',modelli:'modelli.json',profili:'profili.json'};
 const IDB_NAME='tms-store', IDB_STORE='handles', IDB_KEY='dirHandle';
 const CACHE_KEY='tms-doc';
 const HAS_FSA=typeof window.showDirectoryPicker==='function';
@@ -60,7 +60,7 @@ function corpoDaFile(co){ co=co||{}; return {storico_io:co.storico_io, storico_r
 function saveCache(){ try{
   const data={};
   if(activeProfile) data[activeProfile]=docProfileData();
-  localStorage.setItem(CACHE_KEY,JSON.stringify({esercizi:DOC.esercizi,ricette:DOC.ricette,palestre:DOC.palestre,profili:profili,active:activeProfile,data:data}));
+  localStorage.setItem(CACHE_KEY,JSON.stringify({esercizi:DOC.esercizi,ricette:DOC.ricette,palestre:DOC.palestre,modelli:DOC.modelli,profili:profili,active:activeProfile,data:data}));
 }catch(e){} }
 function loadCache(){ try{
   let _raw=localStorage.getItem(CACHE_KEY);
@@ -69,6 +69,7 @@ function loadCache(){ try{
   if(r.esercizi&&r.esercizi.length) DOC.esercizi=r.esercizi;
   if(Array.isArray(r.ricette)) DOC.ricette=r.ricette;
   if(Array.isArray(r.palestre)) DOC.palestre=r.palestre;
+  if(Array.isArray(r.modelli)) DOC.modelli=r.modelli;
   if(r.profili&&r.profili.length){ profili=r.profili; activeProfile=r.active||r.profili[0].slug; if(r.data&&r.data[activeProfile]) applyProfileData(r.data[activeProfile]); }
   else if(r.scheda||r.storico){ applyProfileData(r); }  /* retro-compat vecchia cache piatta */
   return true;
@@ -231,6 +232,10 @@ async function connectFlow(){
     const paR=await leggiJson(dataDir,FILES.palestre);
     if(paR.stato==='illeggibile') throw erroreIlleggibile(FILES.palestre, paR);
     DOC.palestre=(Array.isArray(paR.dati)? paR.dati : (paR.stato==='assente'? (Array.isArray(DOC.palestre)?DOC.palestre:[]) : [])).map(pulisciPalestraCoach).filter(Boolean);
+    /* modelli di programma del coach (decisione 8 B, 07/12/2026): accanto alle palestre, stessa lettura rigorosa */
+    const moR=await leggiJson(dataDir,FILES.modelli);
+    if(moR.stato==='illeggibile') throw erroreIlleggibile(FILES.modelli, moR);
+    DOC.modelli=(Array.isArray(moR.dati)? moR.dati : (moR.stato==='assente'? (Array.isArray(DOC.modelli)?DOC.modelli:[]) : [])).map(pulisciModello).filter(Boolean);
     /* profili */
     const pjR=await leggiJson(dataDir,FILES.profili);
     if(pjR.stato==='illeggibile') throw erroreIlleggibile(FILES.profili, pjR);
@@ -289,6 +294,7 @@ async function persistAll(){
   await writeJson(dataDir,FILES.esercizi,DOC.esercizi);
   await writeJson(dataDir,FILES.ricette,DOC.ricette||[]);
   await writeJson(dataDir,FILES.palestre,DOC.palestre||[]);
+  await writeJson(dataDir,FILES.modelli,DOC.modelli||[]);
   await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
 }
 async function flushSaves(){
@@ -303,6 +309,7 @@ async function flushSaves(){
     else if(which==='esercizi') await writeJson(dataDir,FILES.esercizi,DOC.esercizi);
     else if(which==='ricette') await writeJson(dataDir,FILES.ricette,DOC.ricette||[]);
     else if(which==='palestre') await writeJson(dataDir,FILES.palestre,DOC.palestre||[]);
+    else if(which==='modelli') await writeJson(dataDir,FILES.modelli,DOC.modelli||[]);
     else if(which==='profili') await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
     else await persistAll();
   }
@@ -317,7 +324,7 @@ function scaricaSubito(){
   try{
     if(!window.tmsFS||!dataDir||!dataDir._local||scrittureBloccate||!pendingSaves.size) return 0;
     clearTimeout(saveTimer); const keys=[...pendingSaves]; pendingSaves.clear();
-    const tutto=keys.some(k=>['scheda','storico','corpo','alimentazione','esercizi','ricette','palestre','profili'].indexOf(k)<0);
+    const tutto=keys.some(k=>['scheda','storico','corpo','alimentazione','esercizi','ricette','palestre','modelli','profili'].indexOf(k)<0);
     const vuole=k=>tutto||keys.indexOf(k)>=0;
     const W=(rel,obj)=>{ try{ const p=window.tmsFS.writeFile(rel, JSON.stringify(obj,null,2)); if(p&&p.catch) p.catch(()=>{}); n++; }catch(e){} };
     let n=0; const base=SUBDIR+'/', pb=base+activeProfile+'/';
@@ -330,6 +337,7 @@ function scaricaSubito(){
     if(vuole('esercizi')) W(base+FILES.esercizi, DOC.esercizi);
     if(vuole('ricette')) W(base+FILES.ricette, DOC.ricette||[]);
     if(vuole('palestre')) W(base+FILES.palestre, DOC.palestre||[]);
+    if(vuole('modelli')) W(base+FILES.modelli, DOC.modelli||[]);
     if(vuole('profili')) W(base+FILES.profili, {list:profili,active:activeProfile});
     return n;
   }catch(e){ return 0; }

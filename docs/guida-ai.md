@@ -130,7 +130,7 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   **Backup** = un solo file TMS-backup-AAAA-MM-GG.tmsb con TUTTO quello che c'è nella cartella dei dati,
   copiato così com'è (anche un file che il TMS non conosce): ogni file di ogni profilo (scheda, storico,
   corpo, alimentazione, copie delle migrazioni) con le foto, profili.json, esercizi.json (catalogo),
-  ricette.json, palestre.json, taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
+  ricette.json, palestre.json, modelli.json, taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
   le impostazioni (tema, stile della notte, lingua, video personali sì/no, dati del personal per il kit di benvenuto). È un archivio ZIP senza
   compressione come il .tms: tms.json (formato «tms-backup», versione, app, data, profili, conteggi),
   libreria/, profili/<slug>/, profili/<slug>/foto/, profili/<slug>/documenti/ (il consenso privacy firmato), video/,
@@ -572,6 +572,40 @@ Due modi per registrare una seduta:
   progPassoDi e l'aumento minimo = saltoMinimo (2 × il disco piu' piccolo; per un set il salto piu' piccolo). I kg
   registrati dal cliente sul telefono restano come li ha scritti; nei Pesi un peso non caricabile ha il bordo
   tratteggiato.
+- **Modelli di programma (06k-modelli.js, decisione 8 B di OPINIONI, 07/12/2026)**: Marco: «facciamo la B con dei
+  modelli inclusi nell'app, usiamo tutti i dati degli esercizi finora raccolti per costruirli e dividiamoli in categorie».
+  Menu' dei Training Set: «Nuovo da un modello…» e «Salva come modello…»; in «Nuovo Training Set…» la voce «Da un modello
+  o da un altro cliente…» apre la stessa finestra col nome e il gruppo gia' scritti. Finestra a tre schede:
+  · Inclusi = MODELLI_INCLUSI (src/dati/08-modelli.js, GENERATO da tools/modelli/genera-modelli.py, leggi
+    tools/modelli/LEGGIMI.md): {categorie, minimo:5, modelli:[{id, categoria, tipo, giorni, livello, nome, nomeEn,
+    divisione, divisioneEn, settimanale:[{giorno, esercizio, serie, rip, peso:0, rest, note}], progressione:{esercizio:
+    {regola:'doppia', min, max}}, schede:[{titolo, url}]}]}. Categorie: corpo-libero, manubri (a casa), powerlifting,
+    forza, ipertrofia, potenza, generale; filtri a pillole per categoria e sedute a settimana. Ogni modello nasce da
+    almeno 5 schede pubblicate (le stesse fonti della ragnatela) con quella categoria, quelle sedute e quel livello (o
+    tutti i livelli insieme; per corpo libero e manubri, se quelle con quelle sedute non bastano, tutte le schede della
+    categoria, con la settimana di partenza fra quelle con quelle sedute): settimana medoide, giorni allineati per somiglianza dei gruppi allenati, per ogni giorno
+    gli esercizi usati da almeno due schede (uno di una scheda sola solo per arrivare a tre), serie e ripetizioni piu'
+    comuni, fascia per la doppia progressione. Nessuna scheda copiata, niente kg.
+  · I miei = DOC.modelli, in TMS_Dati/modelli.json (del coach come esercizi, ricette e palestre: lettura rigorosa,
+    persistAll, persist('modelli'), Ctrl+Z, backup .tmsb in libreria/, backup JSON; NON nel file .tms del cliente
+    ne' al telefono). Ogni modello: {id, nome, categoria (anche resistenza o altro), descrizione, creato, kg ('pct',
+    'no', 'uguali'), settimanale, mensile?, riscaldamento?, progressione?, tipoAllenamento?} (pulisciModello).
+    Impostazioni › «I tuoi modelli»: Guarda, Modifica (nome, categoria, descrizione), × per togliere; salvando un
+    modello con lo stesso nome lo si sostituisce (stesso id).
+  · Altri clienti = i Training Set degli altri profili, letti con readProfileFull (sola lettura).
+  Anteprima giorno per giorno (serie × ripetizioni o fascia, %, kg, RIR, recupero, test ★), esercizi che non sono nel
+  catalogo segnati (la riga resta col nome), poi nome e gruppo e «Crea il Training Set» (creaTrainingSetDa in
+  06-allenamento.js, poi pctRicalcola: i kg delle righe in % dal massimale di chi riceve). Passa solo quello che ha
+  scritto il personal (modRigaPulita): giorno, esercizio, note, serie, rip, rir, rest, test, pct, alt; per una riga
+  sostituita i valori del piano, per una riga cambiata dal cliente il previsto (prev); niente fatto, noteCli, sost,
+  uid; in una settimana di scarico la scheda messa da parte (scarico.righe). Riscaldamento, regole di Progressioni
+  degli esercizi presenti e tipo di allenamento passano anche loro. Kg del cliente di partenza (modDaSet, coi suoi
+  storico, storico_io e dati_utente scambiati in memoria e rimessi subito): 'pct' di serie = dove c'e'
+  massimaleRif la riga diventa pct = (kg + corpo × quota) / massimale × 100, arrotondata a 0,5 (i test ★ no), dove non
+  c'e' restano serie, ripetizioni e RIR; 'no' = senza kg (le righe gia' in % restano); 'uguali' = kg come sono. Ai
+  kg delle alternative si applica lo stesso (via i kg salvo 'uguali'). La riga sotto la scelta dice quante righe
+  diventano in % e quante restano senza kg. Regola dei dati grezzi: la % scritta e' la scheda del personal, come i kg
+  applicati da Progressioni. Il modello non resta legato ai Training Set creati.
 - **Sostituzione dell'esercizio (06h-sostituzione.js, B8)**: Marco: «lo decide il coach se dare un esercizio
   sostitutivo o meno». Nei Pesi, sotto il nome dell'esercizio, il pulsantino «⇄» (sulla prima riga dell'esercizio nel
   giorno) apre una finestra con le ALTERNATIVE: in cima le suggerite (altSuggerite: stesso muscolo principale, niente

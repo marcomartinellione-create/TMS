@@ -5636,8 +5636,8 @@ if (attivo()) {
      'menù Training Set: con «Tutti» tornano tutti e cinque i set, divisi per gruppo');
   ok(d.querySelector('#tnd-pop .tnd-voce.is-sel').dataset.tndV === 'Ipertrofia B' && d.querySelector('#tnd-pop [data-tnd-v="Forza"] .tnd-info').textContent === 'Forza',
      'menù Training Set: spunta sul set aperto e tipo di allenamento accanto a ogni set');
-  ok([...d.querySelectorAll('#tnd-pop .tnd-azioni [data-tnd-v]')].map(b => b.dataset.tndV).join('|') === '__new__|__cerca__|__rename__|__delete__' && d.querySelector('#tnd-pop [data-tnd-v="__delete__"]').classList.contains('tnd-az--pericolo'),
-     'menù Training Set: in fondo le azioni, Elimina in rosso');
+  ok([...d.querySelectorAll('#tnd-pop .tnd-azioni [data-tnd-v]')].map(b => b.dataset.tndV).join('|') === '__new__|__modello__|__cerca__|__rename__|__salvamod__|__delete__' && d.querySelector('#tnd-pop [data-tnd-v="__delete__"]').classList.contains('tnd-az--pericolo'),
+     'menù Training Set: in fondo le azioni (coi modelli), Elimina in rosso');
   { const ce = d.querySelector('#tnd-pop .tnd-cerca input');
     ok(d.activeElement === ce, 'menù Training Set: aperto, si può scrivere subito nella ricerca');
     ce.value = 'iper'; ce.dispatchEvent(new w.Event('input'));
@@ -9556,6 +9556,205 @@ if (scenario('T32', "--- T32: chiudi le settimane di più clienti in una volta (
   E('switchProfile=window.__sp; closeModal();');
   ok(pc.errors.length === 0, 'PC: nessun errore' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
   w.close();
+}
+
+if (scenario('T33', "--- T33: modelli di programma (inclusi, del coach, da un altro cliente) ---"))
+{
+  /* 07/12/2026, decisione 8 B di OPINIONI (Marco: «facciamo la B con dei modelli inclusi nell'app, usiamo tutti i dati degli
+     esercizi finora raccolti per costruirli e dividiamoli in categorie»), 06k-modelli.js. Autosufficiente (gira anche in CI):
+     due clienti, Ugo (aperto, col suo Storico e una scheda segnata dal telefono) e Lia (più debole, senza curl). */
+  const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
+  const ES = (nome, macro, prim, attr) => ({ nome, macro, gruppo: macro, tipo: 'Multi-articolare', fattore: 1, muscoli_primari: prim, muscoli_secondari: [], target: prim.join(', '), attrezzatura: attr });
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'ugo', nome: 'Ugo', creato: '2026-01-01' }, { slug: 'lia', nome: 'Lia', creato: '2026-01-01' }], active: 'ugo' }));
+  await fsmem.writeFile('TMS_Dati/esercizi.json', J([ES('Squat con bilanciere', 'Gambe', ['quadricipiti'], 'bilanciere'), ES('Panca piana con bilanciere - presa media', 'Petto', ['pettorali'], 'bilanciere'),
+    ES('Trazioni alla sbarra (pull-up)', 'Schiena', ['dorsali'], 'peso corporeo'), ES('Curl con manubri', 'Braccia', ['bicipiti'], 'manubri'), ES('Pressa per gambe', 'Gambe', ['quadricipiti'], 'macchina')]));
+  const righeUgo = [
+    { uid: 'u1', giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: 'schiena dritta', serie: 5, rip: 5, peso: 105, rir: 2, rest: '3:00', prev: { peso: 100 }, fatto: true, noteCli: 'pesante', alt: [{ n: 'Pressa per gambe', kg: 150, rip: 10 }] },
+    { uid: 'u2', giorno: 'Giorno 1', esercizio: 'Trazioni alla sbarra (pull-up)', note: '', serie: 4, rip: 6, peso: 10, rir: 1, rest: '2:00' },
+    { uid: 'u3', giorno: 'Giorno 1', esercizio: 'Curl con manubri', note: '', serie: 3, rip: 10, peso: 12, rest: '1:00' },
+    { uid: 'u4', giorno: 'Giorno 2', esercizio: 'Pressa per gambe', note: '', serie: 3, rip: 12, peso: 160, rest: '2:00', sost: 'Squat con bilanciere', piano: { serie: 3, rip: 10, peso: 140, rest: '2:00', note: '' } },
+    { uid: 'u5', giorno: 'Giorno 2', esercizio: 'Panca piana con bilanciere - presa media', note: '', serie: 1, rip: 1, peso: 95, rest: '3:00', test: true },
+    { uid: 'u6', giorno: 'Giorno 2', esercizio: 'Panca piana con bilanciere - presa media', note: '', serie: 3, rip: 8, peso: 0, pct: 72.5, rest: '2:00' }];
+  await fsmem.writeFile('TMS_Dati/ugo/scheda.json', J({ settimanale: righeUgo, mensile: [], setAttivo: 'Forza', setsOrdine: ['Forza'], setsSalvati: {}, tipoAllenamento: 'forza',
+    riscaldamento: { settimanale: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 2, rip: 10, min: 0, note: 'leggero' }] },
+    progressione: { 'Squat con bilanciere': { regola: 'doppia', min: 5, max: 8, passo: 2.5 }, 'Lat machine': { regola: 'rir' } } }));
+  const SR = (es, rip, peso) => ({ scheda: 202648, giorno: 'Giorno 1', esercizio: es, serie: 1, rip, peso, rir: 0, rest: '', note: '' });
+  await fsmem.writeFile('TMS_Dati/ugo/storico.json', J([SR('Squat con bilanciere', 5, 100), SR('Trazioni alla sbarra (pull-up)', 6, 10), SR('Panca piana con bilanciere - presa media', 8, 80), SR('Pressa per gambe', 10, 140)]));
+  await fsmem.writeFile('TMS_Dati/ugo/corpo.json', J({ dati_utente: { sesso: 'M', nascita: '1990-01-01', peso: 80, altezza: 180 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/ugo/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  await fsmem.writeFile('TMS_Dati/lia/scheda.json', J({ settimanale: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 8, peso: 50, rest: '2:00' }], mensile: [], setAttivo: 'Base', setsOrdine: ['Base'], setsSalvati: {} }));
+  await fsmem.writeFile('TMS_Dati/lia/storico.json', J([SR('Squat con bilanciere', 5, 60), SR('Panca piana con bilanciere - presa media', 8, 40), SR('Trazioni alla sbarra (pull-up)', 3, 0)]));
+  await fsmem.writeFile('TMS_Dati/lia/corpo.json', J({ dati_utente: { sesso: 'F', nascita: '1995-01-01', peso: 60, altezza: 165 }, storico_io: [] }));
+  await fsmem.writeFile('TMS_Dati/lia/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  const { dom, errors } = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(dom, fsmem);
+  const w = dom.window, d = w.document; const avvisi = []; let risposta = true; w.alert = m => { avvisi.push(String(m)); }; w.confirm = () => risposta;
+  const E = s => w.eval(s), EJ = s => JSON.parse(w.eval('JSON.stringify(' + s + ')')), M = () => d.getElementById('modal');
+  E('showTab("allenamento")'); await settle(150);
+
+  /* i modelli inclusi: dati generati coerenti */
+  { const MI = EJ('MODELLI_INCLUSI'), cat = new Set(EJ('MOD_CATEGORIE.map(function(c){ return c.k; })')), ids = new Set();
+    let bene = MI.modelli.length >= 20 && MI.minimo === 5;
+    MI.modelli.forEach(m => { const gg = new Set(m.settimanale.map(r => r.giorno));
+      if (ids.has(m.id) || !cat.has(m.categoria) || m.schede.length < MI.minimo || gg.size !== m.giorni || m.divisione.length !== m.giorni || m.divisioneEn.length !== m.giorni ||
+          !m.nome || !m.nomeEn || !E('TIPI_ALLEN').includes(m.tipo) || m.settimanale.some(r => r.peso !== 0 || !(r.serie > 0) || !(r.rip > 0) || !/^Giorno [1-6]$/.test(r.giorno)) ||
+          m.schede.some(x => !x.titolo) || Object.keys(m.progressione).some(n => !m.settimanale.some(r => r.esercizio === n) || m.progressione[n].min >= m.progressione[n].max)) { bene = false; console.log('    modello strano: ' + m.id); }
+      ids.add(m.id); });
+    ok(bene, 'modelli inclusi: ' + MI.modelli.length + ' modelli, ognuno da almeno 5 schede, giorni, divisione, righe senza kg e fasce coerenti');
+    ok(['corpo-libero', 'manubri', 'powerlifting', 'forza', 'ipertrofia', 'potenza', 'generale'].every(k => MI.modelli.some(m => m.categoria === k)), 'modelli inclusi: ci sono corpo libero, manubri, powerlifting, forza, ipertrofia, potenza e allenamento generale');
+    /* tutti gli esercizi dei modelli devono esserci nel catalogo che riceve un personal nuovo (seed/, fuori da git: in CI si salta) */
+    const fsN = require('fs'), pathN = require('path'), seedF = pathN.join(__dirname, '..', 'seed', 'TMS_Dati', 'esercizi.json');
+    if (fsN.existsSync(seedF)) { const S = new Set(JSON.parse(fsN.readFileSync(seedF, 'utf8')).map(e => String(e.nome).trim())), manca = [];
+      MI.modelli.forEach(m => m.settimanale.forEach(r => { if (!S.has(r.esercizio) && manca.indexOf(r.esercizio) < 0) manca.push(r.esercizio); }));
+      ok(!manca.length, 'modelli inclusi: tutti gli esercizi sono nel catalogo di serie del pacchetto' + (manca.length ? ' -> mancano ' + manca.join(', ') : '')); } }
+
+  /* menù dei Training Set: le due voci nuove */
+  { const az = EJ('tsTendinaCfg().azioni.map(function(a){ return a.v; })');
+    ok(az.indexOf('__modello__') === 1 && az.indexOf('__salvamod__') > az.indexOf('__rename__'), 'menù Training Set: «Nuovo da un modello…» sotto «Nuovo Training Set…» e «Salva come modello…» dopo «Rinomina»'); }
+
+  /* «Salva come modello…» */
+  E('salvaModelloModal()'); await settle(30);
+  { const mx = EJ('[massimaleRif("Squat con bilanciere").kg, massimaleRif("Trazioni alla sbarra (pull-up)").kg, pesoCorpoScheda(0)]');
+    ok(d.getElementById('msm-nome').value === 'Forza' && d.getElementById('msm-cat').value === 'forza' && /^3 righe diventano in % del massimale di questo cliente; 2 righe senza massimale restano senza kg; 1 riga era già in %\.$/.test(d.getElementById('msm-kg-nota').textContent),
+       'Salva come modello: nome e categoria dal Training Set, e la riga dice quante righe vanno in % (squat, trazioni, pressa del piano), quante restano senza kg (curl senza massimale, test ★) e quante erano già in %');
+    d.getElementById('msm-nome').value = '  Forza   3 giorni '; d.getElementById('msm-desc').value = 'Per chi ha già un anno di palestra';
+    d.getElementById('msm-ok').click(); await settle(400);
+    const el = EJ('DOC.modelli'), f = JSON.parse(await fsmem.readFile('TMS_Dati/modelli.json')), m = el[0], r = n => m.settimanale.filter(x => x.esercizio === n);
+    ok(el.length === 1 && f.length === 1 && f[0].id === m.id && m.nome === 'Forza 3 giorni' && m.categoria === 'forza' && m.kg === 'pct' && m.descrizione === 'Per chi ha già un anno di palestra' && avvisi.some(a => /Modello salvato/.test(a)),
+       'il modello si salva nell\'elenco del coach (TMS_Dati/modelli.json), col nome ripulito');
+    const sq = r('Squat con bilanciere')[0], tr = r('Trazioni alla sbarra (pull-up)')[0], cu = r('Curl con manubri')[0], pr = r('Pressa per gambe')[0], pa = r('Panca piana con bilanciere - presa media');
+    ok(sq.pct === Math.round(100 / mx[0] * 200) / 2 && sq.peso === 0 && sq.rir === 2 && sq.note === 'schiena dritta' && sq.rest === '3:00' && !('fatto' in sq) && !('noteCli' in sq) && !('prev' in sq) && !('uid' in sq),
+       'squat: in % del massimale di Ugo dal kg del personal (il previsto 100, non i 105 del telefono), senza fatto, note del cliente, previsto né uid');
+    ok(J(sq.alt) === J([{ n: 'Pressa per gambe', rip: 10 }]), 'le alternative restano, senza i kg del cliente');
+    ok(tr.pct === Math.round((10 + mx[2]) / mx[1] * 200) / 2 && tr.peso === 0, 'trazioni: la % è sul carico totale (zavorra + corpo), come per le righe in %');
+    ok(cu.peso === 0 && !('pct' in cu), 'curl senza massimale: restano serie, ripetizioni e RIR, senza kg');
+    ok(pr.serie === 3 && pr.rip === 10 && pr.esercizio === 'Pressa per gambe' && !('sost' in pr) && !('piano' in pr) && pr.pct === Math.round(140 / E('massimaleRif("Pressa per gambe").kg') * 200) / 2,
+       'riga sostituita dal cliente: valgono i valori del piano del personal (3 × 10, 140 kg), senza la sostituzione');
+    ok(pa.length === 2 && pa[0].test === true && pa[0].peso === 0 && !('pct' in pa[0]) && pa[1].pct === 72.5, 'test ★: resta test ma senza kg; la riga già in % resta in %');
+    ok(J(m.riscaldamento) === J({ settimanale: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 2, rip: 10, min: 0, note: 'leggero' }] }) &&
+       J(Object.keys(m.progressione)) === J(['Squat con bilanciere']) && m.tipoAllenamento === 'forza',
+       'passano riscaldamento, tipo di allenamento e le regole di Progressioni degli esercizi del modello (non quelle di esercizi che non ci sono)');
+    ok(J(EJ('DOC.scheda.settimanale')) === J(righeUgo), 'il Training Set di Ugo resta com\'era'); }
+  /* stesso nome: si chiede e si sostituisce (stesso id) */
+  { const id = E('DOC.modelli[0].id');
+    E('salvaModelloModal()'); await settle(30);
+    ok(E('!!modNomeUsato("FORZA 3 GIORNI")'), 'lo stesso nome si riconosce senza badare alle maiuscole');
+    d.getElementById('msm-nome').value = 'Forza 3 giorni'; d.getElementById('msm-kg').value = 'uguali'; d.getElementById('msm-kg').dispatchEvent(new w.Event('change'));
+    ok(/^I kg restano quelli scritti/.test(d.getElementById('msm-kg-nota').textContent), '«uguali»: la riga lo dice');
+    risposta = false; d.getElementById('msm-ok').click(); await settle(100);
+    ok(E('DOC.modelli[0].kg') === 'pct' && E('DOC.modelli.length') === 1, 'stesso nome e «Annulla»: il modello di prima resta');
+    risposta = true; d.getElementById('msm-ok').click(); await settle(400);
+    const m = EJ('DOC.modelli[0]');
+    ok(E('DOC.modelli.length') === 1 && m.id === id && m.kg === 'uguali' && m.settimanale.find(r => r.esercizio === 'Squat con bilanciere').peso === 100 && !('pct' in m.settimanale.find(r => r.esercizio === 'Squat con bilanciere')),
+       'stesso nome e «Sostituisci»: il modello si sostituisce (stesso id), coi kg uguali'); }
+  ok(EJ('modDaSet(tsFoto(ensureSets()), "no", null).foto.settimanale').every(r => r.peso === 0 && (r.pct == null || r.pct === 72.5)), '«senza kg»: niente kg, solo le % che c\'erano');
+
+  /* da Lia: «Nuovo da un modello…» › I miei */
+  E('closeModal()'); await E('switchProfile("lia")'); await settle(300);
+  ok(E('activeProfile') === 'lia' && E('modelliCoach().length') === 1, 'i modelli sono del coach: si vedono anche aprendo un altro cliente');
+  E('modelliModal()'); await settle(30);
+  ok(M().querySelectorAll('[data-mod-sch]').length === 3 && M().querySelector('[data-mod-sch="inclusi"]').classList.contains('is-on'), 'Nuovo da un modello: tre schede (Inclusi, I miei, Altri clienti), si parte dagli inclusi');
+  M().querySelector('[data-mod-sch="miei"]').click(); await settle(30);
+  M().querySelector('[data-mod-mio]').click(); await settle(30);
+  ok(/Forza 3 giorni/.test(M().querySelector('h3').textContent) && /Per chi ha già un anno di palestra/.test(M().textContent) && M().querySelectorAll('.mod-anteprima .tsm-gr').length === 2,
+     'anteprima del modello: nome, descrizione e i due giorni');
+  d.getElementById('mod-nome').value = 'Base'; d.getElementById('mod-ok').click(); await settle(50);
+  ok(avvisi.some(a => /Esiste già un Training Set/.test(a)) && E('DOC.scheda.setAttivo') === 'Base', 'un nome già usato non si accetta');
+  d.getElementById('mod-nome').value = 'Forza da modello'; d.getElementById('mod-gr').value = '__nuovo__'; d.getElementById('mod-gr').dispatchEvent(new w.Event('change'));
+  d.getElementById('mod-gr-nuovo').value = 'Palestra'; d.getElementById('mod-ok').click(); await settle(400);
+  { const s = EJ('DOC.scheda'), sq = s.settimanale.find(r => r.esercizio === 'Squat con bilanciere');
+    ok(s.setAttivo === 'Forza da modello' && s.gruppo === 'Palestra' && s.setsOrdine.join('|') === 'Base|Forza da modello' && s.setsSalvati.Base.settimanale.length === 1 && s.tipoAllenamento === 'forza',
+       'Crea il Training Set: set nuovo aperto, nel gruppo nuovo, col tipo del modello; quello di prima resta fra i salvati');
+    ok(sq.peso === 100 && J(s.riscaldamento) === J({ settimanale: [{ giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 2, rip: 10, min: 0, note: 'leggero' }] }) && s.progressione['Squat con bilanciere'].regola === 'doppia',
+       'il modello salvato «uguali» porta i suoi kg, il riscaldamento e le regole di Progressioni');
+    ok(JSON.parse(await fsmem.readFile('TMS_Dati/lia/scheda.json')).setAttivo === 'Forza da modello', 'il Training Set nuovo si salva nella scheda di Lia'); }
+
+  /* da Lia: Altri clienti › Ugo › Forza, kg in % del massimale di Ugo → kg dal massimale di Lia */
+  E('modelliModal()'); await settle(30);
+  M().querySelector('[data-mod-sch="clienti"]').click(); await settle(300);
+  ok(d.getElementById('mod-cli').value === 'ugo' && M().querySelector('[data-mod-set="Forza"]'), 'Altri clienti: Ugo e i suoi Training Set (letti dal disco)');
+  M().querySelector('[data-mod-set="Forza"]').click(); await settle(50);
+  ok(d.getElementById('mod-kg').value === 'pct' && /massimale di Ugo/.test(d.getElementById('mod-kg-nota').textContent) && /Kg di Ugo/.test(M().textContent) && /% · RIR 2/.test(M().querySelector('.mod-anteprima').textContent),
+     'anteprima da un altro cliente: kg «in % del massimale di Ugo» di serie, le % nell\'anteprima');
+  d.getElementById('mod-kg').value = 'no'; d.getElementById('mod-kg').dispatchEvent(new w.Event('change')); await settle(30);
+  ok(/righe perdono i kg/.test(d.getElementById('mod-kg-nota').textContent) && !/\d kg/.test(M().querySelector('.mod-anteprima').textContent.replace(/72,5 %/, '')), '«senza kg»: l\'anteprima si rifà senza kg');
+  d.getElementById('mod-kg').value = 'pct'; d.getElementById('mod-kg').dispatchEvent(new w.Event('change')); await settle(30);
+  ok(d.getElementById('mod-nome').value === 'Forza', 'il nome proposto è quello del Training Set di partenza');
+  d.getElementById('mod-nome').value = 'Da Ugo'; d.getElementById('mod-ok').click(); await settle(400);
+  { const s = EJ('DOC.scheda'), sq = s.settimanale.find(r => r.esercizio === 'Squat con bilanciere'), mxL = E('massimaleRif("Squat con bilanciere").kg'), cu = s.settimanale.find(r => r.esercizio === 'Curl con manubri');
+    ok(s.setAttivo === 'Da Ugo' && sq.pct > 0 && sq.peso === E('pctKg("Squat con bilanciere", ' + sq.pct + ').kg') && sq.peso < 100 && mxL < 100,
+       'copiato da Ugo: la % resta e i kg li calcola il TMS dal massimale di Lia (' + sq.peso + ' kg invece dei 100 di Ugo)');
+    ok(cu.peso === 0 && s.settimanale.every(r => !('fatto' in r) && !('noteCli' in r) && !('sost' in r) && !('uid' in r) && !('prev' in r)), 'niente di quello che ha segnato il cliente di partenza');
+    ok(J(JSON.parse(await fsmem.readFile('TMS_Dati/ugo/scheda.json')).settimanale) === J(righeUgo), 'la scheda di Ugo su disco non cambia (sola lettura)'); }
+
+  /* inclusi: filtri e creazione */
+  E('modelliModal()'); await settle(30);
+  { const tutti = E('modInclusi().length');
+    ok(M().querySelectorAll('[data-mod-inc]').length === tutti, 'Inclusi: si vedono tutti i modelli');
+    M().querySelector('[data-mod-cat="corpo-libero"]').click(); await settle(30);
+    const n = E('modInclusi().filter(function(m){ return m.categoria==="corpo-libero"; }).length');
+    ok(M().querySelectorAll('[data-mod-inc]').length === n && M().querySelector('[data-mod-cat="corpo-libero"]').classList.contains('is-on') && [...M().querySelectorAll('.mod-voce b')].every(b => /^Corpo libero/.test(b.textContent)),
+       'filtro per categoria: solo i modelli a corpo libero');
+    M().querySelector('[data-mod-cat=""]').click(); await settle(30);
+    M().querySelector('[data-mod-gg="4"]').click(); await settle(30);
+    ok([...M().querySelectorAll('[data-mod-inc]')].every(b => E('modIncluso(' + J(b.dataset.modInc) + ').giorni') === 4) && M().querySelectorAll('[data-mod-inc]').length > 0, 'filtro per sedute: solo quelli da 4 giorni'); }
+  const idInc = E('modInclusi().filter(function(m){ return m.categoria==="ipertrofia" && m.giorni===4; })[0].id');
+  M().querySelector('[data-mod-inc="' + idInc + '"]').click(); await settle(30);
+  { const m = EJ('modIncluso(' + J(idInc) + ')');
+    ok(/Costruito da \d+ schede pubblicate/.test(M().querySelector('.mod-fonti summary').textContent) && M().querySelectorAll('.mod-fonti li a[href^="http"]').length === m.schede.filter(x => x.url).length &&
+       M().querySelectorAll('.mod-anteprima .tsm-gr').length === 4 && /\d+–\d+/.test(M().querySelector('.mod-anteprima').textContent),
+       'anteprima di un modello incluso: le schede di partenza coi loro indirizzi, i 4 giorni e le fasce di ripetizioni');
+    ok(d.getElementById('mod-nome').value === m.nome, 'il nome proposto è quello del modello');
+    d.getElementById('mod-ok').click(); await settle(400);
+    const s = EJ('DOC.scheda');
+    ok(s.setAttivo === m.nome && s.settimanale.length === m.settimanale.length && s.settimanale.every((r, i) => r.esercizio === m.settimanale[i].esercizio && r.serie === m.settimanale[i].serie && r.peso === 0) &&
+       J(s.progressione) === J(m.progressione) && s.tipoAllenamento === 'ipertrofia' && !('gruppo' in s),
+       'Crea il Training Set da un modello incluso: righe, fasce della doppia progressione e tipo di allenamento; niente gruppo'); }
+  /* gli esercizi che non sono nel catalogo (qui il catalogo di prova è piccolo) restano col nome, con l'avviso */
+  E('modelliModal()'); await settle(30); M().querySelector('[data-mod-inc]').click(); await settle(30);
+  ok(M().querySelectorAll('.mod-manca').length > 0 && /non sono nel tuo catalogo/.test(M().textContent), 'esercizi che non sono nel catalogo: segnati nell\'anteprima');
+  E('closeModal()');
+
+  /* «Nuovo Training Set…»: la voce «Da un modello o da un altro cliente…» apre la finestra dei modelli col nome scritto */
+  E('nuovoTrainingSetModal()'); await settle(30);
+  d.getElementById('ts-nome').value = 'Casa';
+  d.getElementById('ts-src').value = '__modello__'; d.getElementById('ts-src').dispatchEvent(new w.Event('change')); await settle(30);
+  ok(M().querySelector('[data-mod-sch]') && E('_mod.nome') === 'Casa', '«Nuovo Training Set…» › «Da un modello o da un altro cliente…»: si apre la finestra dei modelli, col nome già scritto');
+  M().querySelector('[data-mod-inc]').click(); await settle(30);
+  ok(d.getElementById('mod-nome').value === 'Casa', '…e il nome resta nell\'anteprima');
+  E('closeModal()');
+
+  /* Impostazioni › I tuoi modelli: guarda, modifica, togli */
+  await E('impostazioniModal()'); await settle(30);
+  ok(d.getElementById('imp-mod') && /Forza 3 giorni/.test(d.getElementById('imp-mod').textContent) && /Forza · 2 giorni · 5 esercizi/.test(d.getElementById('imp-mod').textContent),
+     'Impostazioni: sezione «I tuoi modelli» col modello, la categoria e quanti giorni ed esercizi ha');
+  M().querySelector('[data-mod-guarda]').click(); await settle(30);
+  ok(M().querySelectorAll('.mod-anteprima .tsm-gr').length === 2 && d.getElementById('mod-g-ok'), 'Guarda: i giorni del modello');
+  d.getElementById('mod-g-ok').click(); await settle(50);
+  M().querySelector('[data-mod-cambia]').click(); await settle(30);
+  d.getElementById('mcm-nome').value = 'Forza tre giorni'; d.getElementById('mcm-cat').value = 'generale'; d.getElementById('mcm-ok').click(); await settle(400);
+  ok(E('DOC.modelli[0].nome') === 'Forza tre giorni' && E('DOC.modelli[0].categoria') === 'generale' && JSON.parse(await fsmem.readFile('TMS_Dati/modelli.json'))[0].nome === 'Forza tre giorni' && d.getElementById('imp-mod'),
+     'Modifica: nome e categoria cambiano, si salvano e si torna alle Impostazioni');
+  /* backup: modelli.json va nella libreria */
+  { const bk = await E('bkEnumera(null).then(function(x){ return JSON.stringify(x.voci.map(function(v){ return v.nome; })); })');
+    ok(JSON.parse(bk).indexOf('libreria/modelli.json') >= 0, 'backup: modelli.json va nella libreria, accanto alle palestre'); }
+  /* Ctrl+Z riporta il nome di prima */
+  E('annulla()'); await settle(400);
+  ok(E('DOC.modelli[0].nome') === 'Forza 3 giorni' && E('DOC.modelli[0].categoria') === 'forza', 'Ctrl+Z: il modello torna com' + "'" + 'era');
+  E('closeModal()'); await E('impostazioniModal()'); await settle(30);
+  risposta = true; M().querySelector('[data-mod-togli]').click(); await settle(400);
+  ok(E('DOC.modelli.length') === 0 && JSON.parse(await fsmem.readFile('TMS_Dati/modelli.json')).length === 0 && /Nessun modello tuo/.test(d.getElementById('imp-mod').textContent) &&
+     E('ensureSets().setsOrdine.indexOf("Forza da modello")') >= 0, 'Togli: il modello sparisce; il Training Set creato da lui resta');
+  E('closeModal()');
+  ok(errors.length === 0, 'modelli: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  dom.window.close();
+  /* modelli.json che non si legge: come gli altri file del coach, le scritture si bloccano (non si riscrive vuoto) */
+  await fsmem.writeFile('TMS_Dati/modelli.json', '[{rotto');
+  const r2 = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(r2.dom, fsmem); await settle(400);
+  ok(!!r2.dom.window.eval('scrittureBloccate') && /modelli\.json/.test(r2.dom.window.eval('scrittureBloccate.file')) && fsmem._files.get('TMS_Dati/modelli.json') === '[{rotto',
+     'modelli.json illeggibile: scritture bloccate col nome del file, il file resta com\'è');
+  r2.dom.window.close();
 }
 
 console.log('');

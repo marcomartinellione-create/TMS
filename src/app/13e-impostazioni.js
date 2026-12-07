@@ -68,6 +68,7 @@ async function impostazioniModal(){
     </div>
     ${telSezioneImpostazioni()}
     ${palSezioneImpostazioni()}
+    ${modSezioneImpostazioni()}
     ${typeof bkSezioneImpostazioni==='function'? bkSezioneImpostazioni() : ''}
     <div class="imp-sez" id="imp-info">
       <h4>${t('Informazioni')}</h4>
@@ -90,5 +91,7 @@ async function impostazioniModal(){
   telAgganciaImpostazioni(()=>impostazioniModal());
   /* Palestre (P1): dopo una modifica si torna qui, sulla sezione delle palestre */
   palAgganciaImpostazioni(()=>impostazioniModal().then(()=>{ const x=document.getElementById('imp-pal'); if(x && x.scrollIntoView) x.scrollIntoView({block:'start'}); }));
+  /* modelli del coach (06k): dopo una modifica si torna qui, sulla sezione dei modelli */
+  modAgganciaImpostazioni(()=>impostazioniModal().then(()=>{ const x=document.getElementById('imp-mod'); if(x && x.scrollIntoView) x.scrollIntoView({block:'start'}); }));
   if(typeof bkAgganciaImpostazioni==='function') bkAgganciaImpostazioni(()=>impostazioniModal());
 }
