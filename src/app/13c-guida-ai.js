@@ -1746,6 +1746,25 @@ la Bilancia, le Foto o l'Alimentazione.
   / per chi seguire prima» (possibile malattia, poi rosso, giallo, verde, senza dati; a pari merito chi
   aggiorna da più tempo); l'ordine è una preferenza dell'app (localStorage tms-prof-ordine), nessun dato
   dei clienti si salva.
+  DIALOGO COL CLIENTE (07/12/2026, 15g-report-cliente.js). Note: nella scheda collegata ogni riga ha note (del
+  personal: sul telefono si legge sopra i campi e non si cambia) e noteCli (del cliente, il campo «Note» del telefono,
+  «com'è andata?»); ogni giorno ha nota (del cliente, nella Fine giornata del telefono), in
+  DOC.scheda.rpe.settimanale[giorno].nota. Si uniscono campo per campo come gli altri (TEL_CAMPI, TEL_CAMPI_S); sul PC
+  si leggono e basta («Cliente: …» sotto la nota della riga nei Pesi e nella riga del giorno); la notizia dice «N note
+  del cliente nella scheda». «Salva nello Storico» tiene noteCli nella riga dello Storico e le note dei giorni in
+  DOC.storico_note = [{scheda, giorno, testo, set}] (corpo.json; tolte con la settimana); poi ripartono vuote, sul PC e
+  sul telefono. Report del cliente: lo chiede il personal, mai di serie, in Profilo › Modifica parametri › Report del
+  cliente: dati_utente.reportCliente = {giorno: 1 lunedì … 7 domenica, dal} per ogni settimana, {chiesto: ora} per
+  una volta («Chiedi un report adesso», parte subito; si toglie quando arriva il report che lo porta). Va al telefono
+  nella scheda (corpo.reportCliente, con ultimo = data dell'ultimo report arrivato). Il telefono mostra in cima al menu
+  «Il tuo personal ti chiede un report» col pallino blu «Da fare» (con i promemoria accesi una notifica alle 21 del
+  giorno) e un foglio con energia, fame, sonno e stress da 1 a 5 (ognuno facoltativo) e una riga di testo (500
+  caratteri); il report parte come evento 'tms-report-cliente' e il PC lo salva così com'è in DOC.report_cliente
+  (corpo.json, anche per i profili non aperti): dati scritti con la loro data, nessuna media si salva. Seconda riga del
+  semaforo: «report oggi / N giorni fa», in arancio con energia o sonno a 1–2 o fame o stress a 4–5; «report chiesto N
+  giorni fa», in arancio da 2 giorni (REPCLI_ATTESA); clic = elenco dei report. Tessera «Report del cliente» nel profilo
+  (ogni quanto, «vedi i report», senza pallino). L'informativa del kit (versione 3) nomina «come ti senti (energia,
+  fame, sonno, stress)» se il personal lo chiede.
 - «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
   di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 

@@ -33,22 +33,25 @@ function setConn(state,txt){
 }
 
 /* dati del profilo attivo (scheda/storico/corpo/alimentazione); esercizi e ricette sono condivisi */
-function docProfileData(){ return {scheda:DOC.scheda,storico:DOC.storico,storico_io:DOC.storico_io,storico_rpe:DOC.storico_rpe,storico_risc:DOC.storico_risc,storico_fc:DOC.storico_fc,cardio:DOC.cardio,foto:DOC.foto,pesate:DOC.pesate,pesate_scartate:DOC.pesate_scartate,recupero:DOC.recupero,dati_utente:DOC.dati_utente,alimentazione:DOC.alimentazione}; }
+function docProfileData(){ return {scheda:DOC.scheda,storico:DOC.storico,storico_io:DOC.storico_io,storico_rpe:DOC.storico_rpe,storico_risc:DOC.storico_risc,storico_fc:DOC.storico_fc,storico_note:DOC.storico_note,cardio:DOC.cardio,foto:DOC.foto,pesate:DOC.pesate,pesate_scartate:DOC.pesate_scartate,recupero:DOC.recupero,report_cliente:DOC.report_cliente,dati_utente:DOC.dati_utente,alimentazione:DOC.alimentazione}; }
 /* i dati di un profilo in DOC; poi i valori calcolati del corpo attaccati in memoria (regola dei dati grezzi) */
 function applyProfileData(d){ applyProfileData0(d); try{ ioAttacca(DOC); }catch(e){} }
-function applyProfileData0(d){ d=d||{}; DOC.scheda=d.scheda||{settimanale:[],mensile:[]}; DOC.storico=d.storico||[]; DOC.storico_io=d.storico_io||[]; DOC.storico_rpe=d.storico_rpe||[]; DOC.storico_risc=d.storico_risc||[]; DOC.storico_fc=Array.isArray(d.storico_fc)?d.storico_fc:[]; DOC.cardio=d.cardio||[]; DOC.foto=d.foto||[]; DOC.pesate=Array.isArray(d.pesate)?d.pesate:[]; DOC.pesate_scartate=Array.isArray(d.pesate_scartate)?d.pesate_scartate:[]; DOC.recupero=recuperoNorm(d.recupero); DOC.dati_utente=d.dati_utente||{}; DOC.alimentazione=d.alimentazione||{bulk:[],mant:[],cut:[]}; undoAzzera(); }
-function blankDOC(){ return {scheda:{settimanale:[],mensile:[]},storico:[],storico_io:[],storico_rpe:[],storico_risc:[],storico_fc:[],cardio:[],foto:[],pesate:[],pesate_scartate:[],recupero:{notti:[],giorni:[]},dati_utente:{},alimentazione:{bulk:[],mant:[],cut:[]}}; }
+function applyProfileData0(d){ d=d||{}; DOC.scheda=d.scheda||{settimanale:[],mensile:[]}; DOC.storico=d.storico||[]; DOC.storico_io=d.storico_io||[]; DOC.storico_rpe=d.storico_rpe||[]; DOC.storico_risc=d.storico_risc||[]; DOC.storico_fc=Array.isArray(d.storico_fc)?d.storico_fc:[]; DOC.storico_note=Array.isArray(d.storico_note)?d.storico_note:[]; DOC.report_cliente=Array.isArray(d.report_cliente)?d.report_cliente:[]; DOC.cardio=d.cardio||[]; DOC.foto=d.foto||[]; DOC.pesate=Array.isArray(d.pesate)?d.pesate:[]; DOC.pesate_scartate=Array.isArray(d.pesate_scartate)?d.pesate_scartate:[]; DOC.recupero=recuperoNorm(d.recupero); DOC.dati_utente=d.dati_utente||{}; DOC.alimentazione=d.alimentazione||{bulk:[],mant:[],cut:[]}; undoAzzera(); }
+function blankDOC(){ return {scheda:{settimanale:[],mensile:[]},storico:[],storico_io:[],storico_rpe:[],storico_risc:[],storico_fc:[],storico_note:[],report_cliente:[],cardio:[],foto:[],pesate:[],pesate_scartate:[],recupero:{notti:[],giorni:[]},dati_utente:{},alimentazione:{bulk:[],mant:[],cut:[]}}; }
 /* CONTENUTO DI corpo.json in un posto solo (2026-11-15, pesate della bilancia): prima
    l'oggetto era riscritto a mano in ogni salvataggio, e una parte nuova dimenticata in uno
    solo di quei punti sarebbe stata cancellata dal disco al primo salvataggio.
    corpoFile: dai dati (DOC o un profilo del backup) all'oggetto da scrivere;
    corpoDaFile: dal file letto (null se assente) alle parti del profilo.
    recupero (sonno e dati del giorno dal bracciale, 09e-recupero.js): recuperoNorm ne garantisce la forma
-   {notti:[], giorni:[]} anche nei corpo.json di prima, senza togliere nulla (migrazione idempotente). */
+   {notti:[], giorni:[]} anche nei corpo.json di prima, senza togliere nulla (migrazione idempotente).
+   storico_note e report_cliente (07/12/2026, dialogo col cliente, 15g-report-cliente.js): le note dei giorni scritte dal
+   cliente e salvate con la settimana, e i report che il personal gli chiede. */
 function corpoFile(d){ d=d||{}; return {dati_utente:d.dati_utente||{}, storico_io:d.storico_io||[], storico_rpe:d.storico_rpe||[], storico_risc:d.storico_risc||[],
-  storico_fc:d.storico_fc||[], cardio:d.cardio||[], foto:d.foto||[], pesate:d.pesate||[], pesate_scartate:d.pesate_scartate||[], recupero:recuperoNorm(d.recupero)}; }
-function corpoDaFile(co){ co=co||{}; return {storico_io:co.storico_io, storico_rpe:co.storico_rpe, storico_risc:co.storico_risc, storico_fc:co.storico_fc, cardio:co.cardio, foto:co.foto,
-  pesate:co.pesate, pesate_scartate:co.pesate_scartate, recupero:co.recupero, dati_utente:co.dati_utente}; }
+  storico_fc:d.storico_fc||[], storico_note:d.storico_note||[], cardio:d.cardio||[], foto:d.foto||[], pesate:d.pesate||[], pesate_scartate:d.pesate_scartate||[], recupero:recuperoNorm(d.recupero),
+  report_cliente:d.report_cliente||[]}; }
+function corpoDaFile(co){ co=co||{}; return {storico_io:co.storico_io, storico_rpe:co.storico_rpe, storico_risc:co.storico_risc, storico_fc:co.storico_fc, storico_note:co.storico_note, cardio:co.cardio, foto:co.foto,
+  pesate:co.pesate, pesate_scartate:co.pesate_scartate, recupero:co.recupero, report_cliente:co.report_cliente, dati_utente:co.dati_utente}; }
 
 /* la copia nel browser serve solo a mostrare subito il profilo aperto all'avvio (poi valgono i file): si tiene SOLO quello,
    così resta sotto il limite di localStorage anche con tanti clienti (27/11/2026, valutazione della crescita dei dati) */

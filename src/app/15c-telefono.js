@@ -44,8 +44,10 @@ const TEL_HUB='https://tms-hub.marco-martinellione.workers.dev';
 const TEL_OGNI=20000;                                /* un giro ogni 20 s a TMS aperto (e al ritorno sulla finestra) */
 /* `sost` (B8, 02/12/2026): l'esercizio che il cliente fa al posto di quello della scheda, scelto fra le alternative del
    coach (06h-sostituzione.js). Un telefono più vecchio non lo conosce: per lui il campo non c'è e vince quello del PC */
-const TEL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost'];
-const TEL_CAMPI_S=['rpe','min','fatto'];
+/* `noteCli` e `nota` (07/12/2026, dialogo col cliente, 15g-report-cliente.js): la nota del cliente per riga e per giorno,
+   scritte sul telefono; qui si leggono e basta. Un telefono più vecchio non le conosce: per lui vince quello del PC */
+const TEL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost','noteCli'];
+const TEL_CAMPI_S=['rpe','min','fatto','nota'];
 const TEL_TOLTE_GIORNI=30;                           /* i segni delle righe tolte si tengono un mese */
 let TEL=null, _telId={}, _telGiroIn=false, _telTimer=null, _telModT=null, _telUltimoGiro=null, _telErr='', _telInterno=false, _telMostraRec=false;
 let _telSporco=false, _telChiudi=false, _telChiusuraIn=false;   /* modifiche non ancora mandate; chiusura della finestra */
@@ -239,19 +241,21 @@ function telNorm(c,v){
   if(c==='del') return v? 1 : 0;
   return String(v==null?'':v).trim();
 }
-function telNormS(c,v){ return c==='fatto'? !!v : ((+v>0)? +v : null); }
+function telNormS(c,v){ return c==='fatto'? !!v : c==='nota'? String(v==null?'':v).trim().slice(0, NOTA_CLI_MAX) : ((+v>0)? +v : null); }
 /* data i campi cambiati rispetto all'ultima scheda unita (ombra); le righe sparite diventano «tolte» */
+/* un campo che l'ombra non ha ancora (campo nuovo, come noteCli e nota) e che qui è vuoto non è un cambio */
+function telUguale(o, c, v){ return !!o && (o[c]===v || (o[c]===undefined && v==='')); }
 function telTimbra(righe, sedute, ombra, adesso){
   const om=new Map(((ombra&&ombra.righe)||[]).map(r=>[r.uid,r]));
   const out=[];
   righe.forEach((r,i)=>{ const o=om.get(r.uid), n={uid:r.uid, t:{}};
     TEL_CAMPI.forEach(c=>{ const v=(c==='pos')? i : (c==='del'? 0 : telNorm(c, r[c])); n[c]=v;
-      n.t[c]=(o && o[c]===v)? ((o.t&&o.t[c])||0) : adesso; });
+      n.t[c]=telUguale(o, c, v)? ((o.t&&o.t[c])||0) : adesso; });
     om.delete(r.uid); out.push(n); });
   om.forEach(o=>{ out.push(o.del? o : Object.assign({}, o, {del:1, t:Object.assign({}, o.t, {del:adesso})})); });
   const os=(ombra&&ombra.sedute)||{}, s={};
   new Set(Object.keys(sedute||{}).concat(Object.keys(os))).forEach(g=>{ const x=(sedute||{})[g]||{}, o=os[g], n={t:{}};
-    TEL_CAMPI_S.forEach(c=>{ const v=telNormS(c, x[c]); n[c]=v; n.t[c]=(o && o[c]===v)? ((o.t&&o.t[c])||0) : adesso; });
+    TEL_CAMPI_S.forEach(c=>{ const v=telNormS(c, x[c]); n[c]=v; n.t[c]=telUguale(o, c, v)? ((o.t&&o.t[c])||0) : adesso; });
     s[g]=n; });
   return {righe:out, sedute:s};
 }
@@ -300,7 +304,7 @@ function telLocale(p){
     visti.add(r.uid); righe.push(r); });
   const rp=(DOC.scheda && DOC.scheda.rpe && DOC.scheda.rpe.settimanale)||{}, om=(p.ombra&&p.ombra.sedute)||{}, sedute={};
   new Set(righe.map(r=>String(r.giorno||'')).concat(Object.keys(rp), Object.keys(om))).forEach(g=>{ if(!g) return; const x=rp[g]||{};
-    sedute[g]={rpe:x.rpe, min:x.min, fatto:!!(om[g] && om[g].fatto)}; });   /* «giorno fatto» si spunta solo sul telefono */
+    sedute[g]={rpe:x.rpe, min:x.min, fatto:!!(om[g] && om[g].fatto), nota:x.nota||''}; });   /* «giorno fatto» si spunta solo sul telefono, la nota la scrive il cliente */
   return {righe, sedute, nuovi};
 }
 function telApplica(d){
@@ -310,12 +314,13 @@ function telApplica(d){
   const nuove=(d.righe||[]).filter(r=>!r.del).slice().sort(telOrdine).map(r=>{ const prev=perUid.get(r.uid);
     const n=Object.assign({}, prev||{}, {uid:r.uid,
       giorno:r.giorno, esercizio:r.esercizio, serie:r.serie, rip:r.rip, peso:r.peso, rir:(r.rir==null? '' : r.rir), note:r.note, rest:r.rest, test:!!r.test});
+    if(r.noteCli) n.noteCli=String(r.noteCli); else delete n.noteCli;   /* la nota del cliente (15g) */
     sostApplica(n, prev, r.sost);   /* B8: l'esercizio cambiato dal cliente, col piano della riga di prima (06h) */
     return n; });
   prima.forEach(r=>{ if(r && !String(r.esercizio||'').trim()) nuove.push(r); });
   DOC.scheda.settimanale=telRaggruppa(nuove);
   if(!DOC.scheda.rpe || typeof DOC.scheda.rpe!=='object') DOC.scheda.rpe={};
-  const rpe={}; Object.keys(d.sedute||{}).forEach(g=>{ const s=d.sedute[g]; if(s && (s.rpe||s.min)) rpe[g]={rpe:s.rpe||'', min:s.min||''}; });
+  const rpe={}; Object.keys(d.sedute||{}).forEach(g=>{ const s=d.sedute[g]; if(s && (s.rpe||s.min||s.nota)){ rpe[g]={rpe:s.rpe||'', min:s.min||''}; if(s.nota) rpe[g].nota=String(s.nota); } });
   DOC.scheda.rpe.settimanale=rpe;
 }
 /* quello che va al telefono ma lì non si cambia: dieta, riscaldamento, «ultima volta», catalogo… */
@@ -388,6 +393,7 @@ async function telSincronizza(slug, p, lista){
   telSegnaAzione(p, remota);   /* clienti che tacciono: l'ultima cosa fatta dal cliente nell'app */
   const unita=telPota(telUnisci(timbrata, remota), adesso);
   const cambia=telValori(unita)!==telValori(timbrata);
+  _telNoteNuove=cambia? telNoteNuove(timbrata, unita) : 0;
   if(cambia){
     if(activeProfile!==slug) return false;
     /* si sta scrivendo nella tabella dei Pesi: si unisce al giro dopo, per non togliere il campo sotto le dita
@@ -411,6 +417,13 @@ async function telSincronizza(slug, p, lista){
   return cambia && !!remota;
 }
 
+/* le note del cliente (per riga e per giorno) arrivate in questo giro: scritte o cambiate, non vuote */
+let _telNoteNuove=0;
+function telNoteNuove(prima, dopo){
+  const pr=new Map((prima.righe||[]).map(r=>[r.uid, r])); let n=0;
+  (dopo.righe||[]).forEach(r=>{ if(r.del || !r.noteCli) return; const o=pr.get(r.uid); if(!o || o.noteCli!==r.noteCli) n++; });
+  Object.keys(dopo.sedute||{}).forEach(g=>{ const s=dopo.sedute[g], o=(prima.sedute||{})[g]; if(s && s.nota && (!o || o.nota!==s.nota)) n++; });
+  return n; }
 /* ogni modifica della scheda (o della dieta) fatta qui parte verso il telefono 2 s dopo l'ultima.
    La chiamano persist('scheda') e persist('alimentazione'). */
 function telSchedaToccata(){
@@ -444,8 +457,11 @@ function telSettimanaSalvata(code){
   p.ultimaSalvata={quando:new Date().toISOString(), codice:+code||0};
   const adesso=Date.now();
   if(p.ombra && p.ombra.sedute) Object.keys(p.ombra.sedute).forEach(g=>{
-    p.ombra.sedute[g]={rpe:null, min:null, fatto:false, t:{rpe:adesso, min:adesso, fatto:adesso}}; });
+    p.ombra.sedute[g]={rpe:null, min:null, fatto:false, nota:'', t:{rpe:adesso, min:adesso, fatto:adesso, nota:adesso}}; });
   if(DOC.scheda && DOC.scheda.rpe) DOC.scheda.rpe.settimanale={};
+  /* le note del cliente sulle righe sono già nello Storico (15g): ripartono vuote, sul PC e sul telefono */
+  if(p.ombra && Array.isArray(p.ombra.righe)) p.ombra.righe.forEach(r=>{ if(r && r.noteCli){ r.noteCli=''; r.t=Object.assign({}, r.t, {noteCli:adesso}); } });
+  ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ if(r) delete r.noteCli; });
   telSalva(); telAggiornaVista();
   _telSporco=true;
   clearTimeout(_telModT); _telModT=setTimeout(()=>{ telGiro(); }, 300);
@@ -455,7 +471,7 @@ function telSettimanaSalvata(code){
 /* i file arrivati dal telefono (pesate, foto, giorni della dieta, sedute della fascia cardio), decifrati;
    quelli illeggibili restano sull'hub */
 async function telEventi(p, lista){
-  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], allen=[], pisolini=[], fatti=[];
+  const pesate=[], foto=[], dieta=[], cardio=[], sedFc=[], notti=[], giorni=[], brac=[], palestre=[], allen=[], pisolini=[], repcli=[], fatti=[];
   const arrivati=(lista||[]).filter(x=>/^eventi\//.test(x.nome) && typeof x.testo==='string');
   for(const f of arrivati.slice().sort((a,b)=>a.nome<b.nome?-1:1)){
     let ev; try{ ev=await telDecifra(f.testo, p.codice); }catch(e){ continue; }   /* illeggibile: si lascia */
@@ -476,8 +492,10 @@ async function telEventi(p, lista){
     else if(ev && ev.tipo==='tms-palestra' && ev.id){ const pa=pulisciPalestra(ev.palestra); if(pa){ palestre.push(pa); fatti.push({nome:f.nome, id:String(ev.id)}); } }
     /* G34: un giorno della scheda segnato fatto (o tolto) sul telefono: va nella scheda del profilo, quindi solo col profilo aperto */
     else if(ev && ev.tipo==='tms-allenamento' && ev.id && pulisciFatto(ev)){ allen.push(ev); fatti.push({nome:f.nome, id:String(ev.id), soloAperto:true}); }
+    /* il report che il personal ha chiesto al cliente (15g-report-cliente.js): va in corpo.json, anche coi profili non aperti */
+    else if(ev && ev.tipo==='tms-report-cliente' && pulisciRepcli(ev.report)){ repcli.push(ev.report); fatti.push({nome:f.nome, id:String(ev.report.id)}); }
   }
-  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, fatti};
+  return {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, repcli, fatti};
 }
 /* arrivati e salvati: il telefono li vede «al PC» e dall'hub se ne vanno */
 async function telConfermaEventi(slug, p, fatti){
@@ -486,11 +504,11 @@ async function telConfermaEventi(slug, p, fatti){
   for(const f of fatti){ try{ await telTogli(p, 'dal-telefono/'+f.nome); }catch(e){ logErrore('telefono/togli', e); } }
 }
 async function telLeggiEventi(slug, p, lista){
-  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, fatti:arrivati}=await telEventi(p, lista);
+  const {pesate, foto, dieta, cardio, sedFc, notti, giorni, brac, palestre, allen, pisolini, repcli, fatti:arrivati}=await telEventi(p, lista);
   let fatti=arrivati;
   if(!fatti.length || activeProfile!==slug) return null;
   const pd=profileDir;
-  let rp=null, nFoto=0, nDieta=0, nCardio=0, nSedFc=0, nRec=0, nAllen=0;
+  let rp=null, nFoto=0, nDieta=0, nCardio=0, nSedFc=0, nRec=0, nAllen=0, nRepcli=0;
   /* i campioni del bracciale si scrivono subito nei file dei mesi; un mese che non si legge resta sull'hub */
   if(brac.length){ const r=await braccialeUnisci(pd, brac); nRec+=r.giorni; if(r.falliti.size) fatti=fatti.filter(f=>!(f.brData && r.falliti.has(f.brData))); }
   /* il grezzo delle sedute (battito al secondo, GPS) nel suo file; una seduta che non si scrive resta sull'hub */
@@ -506,6 +524,8 @@ async function telLeggiEventi(slug, p, lista){
   if(pisolini.length){ const k=pisoliniUnisci(DOC, pisolini); nRec+=k; if(k) persist('corpo'); }   /* S1 */
   if(palestre.length){ if(!DOC.dati_utente || typeof DOC.dati_utente!=='object') DOC.dati_utente={}; if(palestraUnisci(DOC.dati_utente, palestre)) persist('corpo'); }
   if(allen.length){ nAllen=telFattiUnisci(DOC, allen); if(nAllen){ _telInterno=true; try{ persist('scheda'); } finally{ _telInterno=false; } } }   /* G34 */
+  if(repcli.length){ if(!DOC.dati_utente || typeof DOC.dati_utente!=='object') DOC.dati_utente={};
+    nRepcli=repcliUnisci(DOC, repcli); if(nRepcli){ persist('corpo'); if(typeof cruscottoInvalida==='function') cruscottoInvalida(); } }
   /* salvataggio VERO su disco prima di togliere qualcosa dall'hub */
   clearTimeout(saveTimer); await flushSaves();
   if(activeProfile!==slug) return null;
@@ -516,7 +536,8 @@ async function telLeggiEventi(slug, p, lista){
   if(nSedFc && curTab==='allenamento') renderAllenamento();
   if(nSedFc && curTab==='storico') renderStorico();
   if(nRec && curTab==='corpo') renderCorpo();
-  return {pesate:rp, foto:nFoto, dieta:nDieta, cardio:nCardio, sedFc:nSedFc, recupero:nRec, allenamento:nAllen};
+  if(nRepcli && curTab==='profilo') renderProfilo();
+  return {pesate:rp, foto:nFoto, dieta:nDieta, cardio:nCardio, sedFc:nSedFc, recupero:nRec, allenamento:nAllen, repcli:nRepcli};
 }
 /* «dieta seguita» segnata dal cliente sul telefono: DOC.alimentazione.aderenza = {data: {v:'si'|'no'|'', t:ora
    del cambio}}. Vince il cambio più recente (uno più vecchio arrivato dopo non torna indietro); un giorno
@@ -579,7 +600,7 @@ async function telGiroAltri(){
     /* clienti che tacciono: l'ultima cosa fatta dal cliente sta nella scheda del telefono (che si unisce solo aprendo il profilo) */
     { const fs=lista.find(x=>x.nome==='scheda.json');
       if(fs && typeof fs.testo==='string'){ try{ const d=await telDecifra(fs.testo, p.codice); if(d && d.tipo==='tms-collegata' && telSegnaAzione(p, d)) telSalva(); }catch(e){ /* illeggibile: al giro dopo */ } } }
-    const ev=await telEventi(p, lista), {pesate, foto, dieta, cardio, notti, giorni, brac, palestre, pisolini}=ev;
+    const ev=await telEventi(p, lista), {pesate, foto, dieta, cardio, notti, giorni, brac, palestre, pisolini, repcli}=ev;
     /* il battito delle sedute coi pesi resta sull'hub finché non si apre il profilo (va nella sua scheda) */
     let fatti=ev.fatti.filter(f=>!f.soloAperto);
     if(!fatti.length) return;
@@ -601,10 +622,12 @@ async function telGiroAltri(){
     if(palestre.length && (!co.dati_utente || typeof co.dati_utente!=='object')) co.dati_utente={};
     const nPal=palestre.length? palestraUnisci(co.dati_utente, palestre) : 0;   /* B6: la palestra del cliente */
     const nPis=pisolini.length? pisoliniUnisci(co, pisolini) : 0;   /* S1 */
+    if(repcli.length && (!co.dati_utente || typeof co.dati_utente!=='object')) co.dati_utente={};
+    const nRepcli=repcli.length? repcliUnisci(co, repcli) : 0;   /* il report del cliente (15g) */
     let nRec=rRec.notti+rRec.giorni+nPis;
     if(profiloCambi!==cambi || activeProfile===slug) return;         /* aperto nel frattempo: ci pensa il suo giro */
     if(brac.length){ const r=await braccialeUnisci(pd, brac); nRec+=r.giorni; if(r.falliti.size) fatti=fatti.filter(f=>!(f.brData && r.falliti.has(f.brData))); }
-    if(rp.nuove || nFoto || nCardio || rRec.notti+rRec.giorni || nPis || nPal) await writeJson(pd, FILES.corpo, co);
+    if(rp.nuove || nFoto || nCardio || rRec.notti+rRec.giorni || nPis || nPal || nRepcli) await writeJson(pd, FILES.corpo, co);
     if(nDieta) await writeJson(pd, FILES.alimentazione, al);
     if(profiloCambi!==cambi || activeProfile===slug) return;         /* aperto mentre scrivevo: si rifà dopo */
     await telConfermaEventi(slug, p, fatti);
@@ -615,6 +638,7 @@ async function telGiroAltri(){
     if(nDieta) pz.push(nDieta===1? t('un giorno della dieta') : nDieta+' '+t('giorni della dieta'));
     if(nCardio) pz.push(nCardio===1? t('una seduta cardio') : nCardio+' '+t('sedute cardio'));
     if(nRec) pz.push(t('sonno e recupero dal bracciale'));
+    if(nRepcli){ pz.push(nRepcli===1? t('un report del cliente') : nRepcli+' '+t('report del cliente')); if(typeof cruscottoInvalida==='function') cruscottoInvalida(); }
     const nome=(profili.find(x=>x.slug===slug)||{}).nome||slug;
     if(pz.length) telNotizia(t('Dal telefono di')+' '+nome+': '+pz.join(' · '));
   }catch(e){ logErrore('telefono/altri', e); }
@@ -667,7 +691,9 @@ async function telGiro(){
     if(ev && ev.cardio) pz.push(ev.cardio===1? t('una seduta cardio') : ev.cardio+' '+t('sedute cardio'));
     if(ev && ev.sedFc) pz.push(ev.sedFc===1? t('il battito di una seduta') : ev.sedFc+' '+t('battiti di sedute'));
     if(ev && ev.recupero) pz.push(t('sonno e recupero dal bracciale'));
-    if(sc) pz.push(t('scheda aggiornata dal telefono'));
+    if(ev && ev.repcli) pz.push(ev.repcli===1? t('un report del cliente') : ev.repcli+' '+t('report del cliente'));
+    if(sc && _telNoteNuove) pz.push(_telNoteNuove===1? t('una nota del cliente nella scheda') : _telNoteNuove+' '+t('note del cliente nella scheda'));
+    else if(sc) pz.push(t('scheda aggiornata dal telefono'));
     if(pz.length) telNotizia(t('Dal telefono:')+' '+pz.join(' · '));
   }catch(e){ _telSporco=true; _telErr=String((e&&e.message)||e); logErrore('telefono/giro', e); }
   finally{ _telGiroIn=false; telAggiornaVista(); }

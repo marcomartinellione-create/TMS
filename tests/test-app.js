@@ -1164,8 +1164,8 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(salvata['s-0'] === '5' && salvata['n-0'] === 'fatto tutto', 'app cliente: bozza autosalvata in localStorage al primo input');
     /* quello che il telefono manda al PC (scheda collegata): i campi così come sono */
     { const loc = JSON.parse(sub.window.eval('JSON.stringify(colLocale())'));
-      ok(loc.righe.length === schedaCli.righe.length && loc.righe[0].serie === 5 && loc.righe[0].note === 'fatto tutto' && loc.righe[0].rir === null && loc.righe[0].uid,
-         'app cliente: la scheda vista dal telefono riflette ciò che è stato scritto (ogni riga con un id suo)');
+      ok(loc.righe.length === schedaCli.righe.length && loc.righe[0].serie === 5 && loc.righe[0].noteCli === 'fatto tutto' && loc.righe[0].note === (schedaCli.righe[0].note || '') && loc.righe[0].rir === null && loc.righe[0].uid,
+         'app cliente: la scheda vista dal telefono riflette ciò che è stato scritto (ogni riga con un id suo; il campo «Note» è la nota del cliente, quella del coach resta)');
       ok(!loc.righe.some(r => /Allungamento/.test(r.esercizio)), 'app cliente v2: il riscaldamento non entra (solo informativo)'); }
     /* avanzamento della seduta + spunta sull'esercizio compilato */
     ok(sd.getElementById('ck-0').textContent === '✔' && /1\//.test(sd.getElementById('plab-0').textContent), 'app cliente v2: spunta ✔ sull\'esercizio e avanzamento «1/n fatti»');
@@ -3242,11 +3242,11 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga,consenso' && (c.consenso === null || typeof c.consenso === 'object') && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga,consenso,reportCliente' && (c.consenso === null || typeof c.consenso === 'object') && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa e prove e sedute del vogatore (G34), lo stato del consenso privacy, e nient\'altro del corpo'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa e prove e sedute del vogatore (G34), lo stato del consenso privacy, il report chiesto dal personal, e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -4655,9 +4655,9 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
     fsmem.apri = async rel => { w.__aperto = rel; return true; };
     w.eval('delete DOC.dati_utente.consenso; anagraficaModal()');
     const h4 = [...d.querySelectorAll('#modal .anag h4')].map(x => x.textContent);
-    ok(J(h4) === J(['Anagrafica', 'Pesi e calcoli', 'Cardio · frequenza cardiaca', 'Obiettivi e recupero', 'Palestra', 'Privacy']) &&
-       ['m-nome', 'm-sesso', 'm-altezza', 'm-nascita', 'm-esperienza', 'm-e1rm', 'm-userir', 'm-userpe', 'm-fcrip', 'm-fcmax', 'm-andtel', 'm-pesobj', 'm-sonno', 'm-palestra-id', 'm-consenso', 'm-consenso-mio'].every(id => d.getElementById(id)),
-       'Modifica parametri: tutte le voci di prima, a gruppi (Anagrafica, Pesi e calcoli, Cardio, Obiettivi e recupero, Palestra, Privacy)');
+    ok(J(h4) === J(['Anagrafica', 'Pesi e calcoli', 'Cardio · frequenza cardiaca', 'Obiettivi e recupero', 'Palestra', 'Report del cliente', 'Privacy']) &&
+       ['m-nome', 'm-sesso', 'm-altezza', 'm-nascita', 'm-esperienza', 'm-e1rm', 'm-userir', 'm-userpe', 'm-fcrip', 'm-fcmax', 'm-andtel', 'm-pesobj', 'm-sonno', 'm-palestra-id', 'm-repcli', 'm-consenso', 'm-consenso-mio'].every(id => d.getElementById(id)),
+       'Modifica parametri: tutte le voci di prima, a gruppi (Anagrafica, Pesi e calcoli, Cardio, Obiettivi e recupero, Palestra, Report del cliente, Privacy)');
     ok(/Mario Rossi PT/.test(d.getElementById('m-tit-sint').textContent) && d.getElementById('m-tit-nome').value === 'Mario Rossi PT' && /non ancora caricato/.test(d.getElementById('m-cons-file').textContent) && d.getElementById('m-cons-carica') && !d.getElementById('m-cons-apri'),
        'Privacy: i dati del titolare già scritti, il foglio firmato non ancora caricato');
     d.getElementById('m-tit-tel').value = '333 1234567'; d.getElementById('m-tit-tel').dispatchEvent(new w.Event('change'));
@@ -4783,8 +4783,8 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   ok(J(await sw.eval('colIdentita(' + J(CODICE) + ').then(function(x){ return [x.lid, x.gettone]; })')) === J(JSON.parse(await w.eval('telIdentita(' + J(CODICE) + ').then(function(x){ return JSON.stringify([x.id, x.gettone]); })'))),
      'telefono e PC ricavano dallo stesso codice lo stesso legame e lo stesso gettone');
   ok(sw.eval('!!(SCHEDA && SCHEDA.collegata)') && sd.getElementById('menu').hidden === false, 'telefono: senza scheda prende da solo quella collegata del PC, dall\'hub');
-  ok(sd.getElementById('s-0').value === '3' && sd.getElementById('rir-0').value === '2' && sd.getElementById('n-0').value === 'fermo in basso' && !sd.querySelector('#ex-0 .ex-coach'),
-     'telefono: i campi sono la scheda (anche RIR e note), senza «previsto» ripetuto');
+  ok(sd.getElementById('s-0').value === '3' && sd.getElementById('rir-0').value === '2' && sd.getElementById('n-0').value === '' && /fermo in basso/.test((sd.querySelector('#ex-0 .ex-coach') || {}).textContent || ''),
+     'telefono: i campi sono la scheda (anche RIR), la nota del coach si legge sopra i campi e il campo «Note» è del cliente (vuoto)');
   ok(/collegata/.test(sd.getElementById('scheda-info').textContent) && !sd.getElementById('invia') && !sd.getElementById('col-home'),
      'telefono: «Scheda collegata al TMS sul PC», niente file da mandare al coach né spiegazioni sul salvataggio');
   await giroTel();
@@ -5237,12 +5237,115 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
       const P0 = JSON.parse(prima);
       w.eval('(function(p){ var u=DOC.dati_utente; [["faseAlim","f"],["metab_basale","m"],["livello_attivita","l"]].forEach(function(c){ if(p[c[1]]===undefined) delete u[c[0]]; else u[c[0]]=p[c[1]]; }); })(' + J(P0) + ')'); }
     w.eval('localStorage.removeItem("tms-corpo-vista"); showTab("allenamento")'); await settle(50); }
+  /* DIALOGO COL CLIENTE (07/12/2026, 15g-report-cliente.js; Marco: «il report del cliente viene chiesto dal coach, sia una
+     tantum che in automatico, magari il coach non vuole il report dal cliente»): note del cliente e report, PC e telefono veri */
+  { const g0 = righePC()[0].giorno, notaCoach = righePC()[0].note || '';
+    const notizia = () => (d.getElementById('tel-notizia') || {}).textContent || '';
+    ok(!!sd.getElementById('nd-0') && !!sd.querySelector('#day-0 label[for="nd-0"]'), 'telefono: nella Fine giornata della scheda collegata c\'è la «Nota per il tuo personal»');
+    scrivi('n-0', 'mi tirava la spalla'); scrivi('nd-0', 'giornata pesante al lavoro');
+    await giroTel(); await giroPC(); await settle(50);
+    { const r0 = righePC()[0], nG = JSON.parse(w.eval('JSON.stringify(((DOC.scheda.rpe||{}).settimanale||{})[' + J(g0) + ']||null)'));
+      ok(r0.noteCli === 'mi tirava la spalla' && (r0.note || '') === notaCoach && nG && nG.nota === 'giornata pesante al lavoro',
+         'note del cliente: quella della riga arriva al PC accanto alla nota del coach (che non cambia), quella del giorno con fatica e durata');
+      ok(/2 note del cliente nella scheda/.test(notizia()), 'notizia sul PC: «2 note del cliente nella scheda» → ' + notizia()); }
+    w.eval('renderAllenamento()'); await settle(30);
+    { const nc = [...d.querySelectorAll('#panel-allenamento .nota-cli')].map(x => x.textContent);
+      ok(nc.some(x => /Cliente: mi tirava la spalla/.test(x)) && nc.some(x => /Cliente: giornata pesante al lavoro/.test(x)),
+         'Pesi: la nota del cliente sotto quella del coach, la nota del giorno nella riga del giorno (sola lettura)'); }
+    w.eval('DOC.scheda.settimanale[0].note="scendi piano"; persist("scheda");'); await giroPC(); await giroTel(); await settle(50);
+    ok(/scendi piano/.test((sd.querySelector('#ex-0 .ex-coach') || {}).textContent || '') && sd.getElementById('n-0').value === 'mi tirava la spalla' && righePC()[0].noteCli === 'mi tirava la spalla',
+       'nota del coach cambiata sul PC: sul telefono si legge sopra i campi e la nota del cliente resta, da tutte e due le parti');
+    /* il report: di serie non si chiede */
+    ok(sw.eval('repcliDovuto()') === null && !sd.getElementById('repcli-riga') && w.eval('repcliPerTelefono(DOC.dati_utente, [])') === null,
+       'report del cliente: di serie il personal non lo chiede e il telefono non dice niente');
+    w.eval('anagraficaModal()'); await settle(30);
+    const bCh = d.getElementById('m-repcli-chiedi');
+    ok(bCh && !bCh.hidden && /Chiedi un report adesso/.test(bCh.textContent) && d.getElementById('m-repcli').value === '' && d.getElementById('m-repcli').options.length === 8,
+       'Modifica parametri › Report del cliente: «Solo quando lo chiedi tu» o un giorno della settimana, e «Chiedi un report adesso» (telefono collegato)');
+    bCh.click(); await settle(30);
+    const chiesto = w.eval('(DOC.dati_utente.reportCliente||{}).chiesto||""');
+    ok(!!chiesto && /Togli la richiesta/.test(bCh.textContent) && /non ancora arrivato/.test(d.getElementById('m-repcli-stato').textContent),
+       '«Chiedi un report adesso»: la richiesta parte subito (senza «Salva»), il tasto diventa «Togli la richiesta»');
+    bCh.click(); await settle(20);
+    ok(!w.eval('DOC.dati_utente.reportCliente') && /Chiedi un report adesso/.test(bCh.textContent), '«Togli la richiesta»: la richiesta sparisce');
+    bCh.click(); await settle(20);
+    const chiesto2 = w.eval('(DOC.dati_utente.reportCliente||{}).chiesto||""');
+    d.getElementById('m-ok').click(); await settle(50);
+    ok(!!chiesto2 && w.eval('DOC.dati_utente.reportCliente.chiesto') === chiesto2 && !w.eval('DOC.dati_utente.reportCliente.giorno'), '«Salva» con «Solo quando lo chiedi tu»: la richiesta di una volta resta, nessun giorno');
+    await giroPC(); await giroTel(); await settle(50);
+    ok(J(JSON.parse(sw.eval('JSON.stringify(repcliConf())'))) === J({ chiesto: chiesto2 }) && sw.eval('repcliDovuto().una') === true && !!sd.getElementById('repcli-riga') &&
+       JSON.parse(sw.eval('JSON.stringify(notifSegnali(new Date(), true).map(function(s){ return s.chiave; }))')).includes('repcli'),
+       'telefono: arriva la richiesta; in cima al menu «Il tuo personal ti chiede un report», col pallino blu «Da fare»');
+    sd.querySelector('#repcli-riga [data-repcli]').click(); await settle(30);
+    const fv = sd.getElementById('fogliov');
+    ok(fv.style.display === 'flex' && sd.querySelectorAll('#foglio-corpo .repcli-scala button').length === 20 && !!sd.getElementById('repcli-testo'),
+       'report: il foglio con energia, fame, sonno e stress da 1 a 5 e una riga per il personal');
+    sd.getElementById('repcli-manda').click(); await settle(20);
+    ok(!sd.getElementById('repcli-err').hidden && fv.style.display === 'flex', 'report vuoto: non parte, il foglio chiede almeno un numero o una riga');
+    const tocca = (k, v) => sd.querySelector('[data-repcli-k="' + k + '"][data-repcli-v="' + v + '"]').click();
+    tocca('energia', 2); tocca('stress', 5); tocca('sonno', 3); tocca('sonno', 3);
+    ok(sd.querySelector('[data-repcli-k="energia"][data-repcli-v="2"]').classList.contains('on') && !sd.querySelector('[data-repcli-k="sonno"].on'), 'report: il numero toccato si accende, toccato di nuovo si spegne');
+    sd.getElementById('repcli-testo').value = 'settimana dura, poco sonno';
+    sd.getElementById('repcli-manda').click(); await settle(30);
+    const loc = JSON.parse(sw.eval('JSON.stringify(repcliLeggi().lista)'));
+    ok(fv.style.display === 'none' && loc.length === 1 && loc[0].energia === 2 && loc[0].stress === 5 && loc[0].sonno === null && loc[0].fame === null &&
+       loc[0].testo === 'settimana dura, poco sonno' && loc[0].chiesto === chiesto2 && !sd.getElementById('repcli-riga') && sw.eval('repcliDovuto()') === null,
+       'report mandato: si tiene sul telefono con la richiesta a cui risponde, la riga del menu si spegne');
+    await giroTel(); await giroPC(); await settle(50);
+    const rc = JSON.parse(w.eval('JSON.stringify(DOC.report_cliente)'));
+    ok(rc.length === 1 && rc[0].energia === 2 && rc[0].stress === 5 && rc[0].sonno === null && rc[0].testo === 'settimana dura, poco sonno' && rc[0].chiesto === chiesto2 &&
+       rc[0].data === loc[0].data && rc[0].ora === loc[0].ora && !w.eval('DOC.dati_utente.reportCliente'),
+       'PC: il report arriva così come è stato scritto (DOC.report_cliente) e la richiesta di una volta si toglie');
+    ok(/un report del cliente/.test(notizia()) && /report_cliente/.test(String(fsmem._files.get('TMS_Dati/prova/corpo.json') || '')) && /settimana dura/.test(String(fsmem._files.get('TMS_Dati/prova/corpo.json') || '')),
+       'PC: la notizia «un report del cliente» e il report salvato su disco (corpo.json)');
+    await giroTel(); await settle(30);
+    ok(JSON.parse(sw.eval('JSON.stringify(repcliLeggi().lista)'))[0].pc === true && sw.eval('repcliConf()') === null, 'telefono: il report risulta arrivato al PC; nessuna richiesta rimasta');
+    /* nella seconda riga del semaforo e nell'elenco */
+    w.eval('showTab("profilo")'); await settle(30); await w.eval('aggiornaSemafori(true)'); await settle(100);
+    { const voce = [...d.querySelectorAll('#cr-f27-prova .cr-voce')].find(a => a.dataset.f27 === 'report');
+      ok(voce && /report oggi/.test(voce.textContent) && /var\(--warn\)/.test(voce.getAttribute('style') || '') && /energia 2\/5 · stress 5\/5/.test(voce.title) && /settimana dura/.test(voce.title),
+         'semaforo, seconda riga: «report oggi» in arancio (energia 2, stress 5) e al passaggio del mouse i valori e la riga del cliente');
+      if (voce) voce.click(); await settle(80);
+      ok(/Report del cliente/.test((d.querySelector('#modal h3') || {}).textContent || '') && d.querySelectorAll('#modal tbody tr').length === 1 && /settimana dura/.test(d.querySelector('#modal tbody').textContent) &&
+         /solo se lo chiedi/.test(d.getElementById('modal').textContent),
+         'clic sulla voce: l\'elenco dei report del cliente (data, i quattro valori, la riga), e cosa chiede il personal');
+      w.eval('closeModal()'); }
+    /* ogni settimana, nel giorno di oggi: il report di oggi vale; la volta dopo fra 7 giorni */
+    const dow = w.eval('(new Date().getDay()+6)%7+1');
+    w.eval('anagraficaModal()'); await settle(30);
+    d.getElementById('m-repcli').value = String(dow); d.getElementById('m-ok').click(); await settle(50);
+    { const imp = JSON.parse(w.eval('JSON.stringify(DOC.dati_utente.reportCliente)'));
+      ok(imp.giorno === dow && imp.dal === w.eval('dataOggi()') && !imp.chiesto, 'ogni settimana: il giorno scelto, a partire da oggi');
+      await giroPC(); await giroTel(); await settle(50);
+      const conf = JSON.parse(sw.eval('JSON.stringify(repcliConf())'));
+      ok(conf.giorno === dow && conf.dal === imp.dal && conf.ultimo === rc[0].data && sw.eval('repcliDovuto()') === null &&
+         sw.eval('repcliDovuto(new Date(Date.now()+7*86400000)).auto') === w.eval('dataLocale(new Date(Date.now()+7*86400000))'),
+         'ogni settimana sul telefono: oggi niente (vale il report di oggi), la settimana dopo sì'); }
+    sw.eval('avvSalvaConf({on:true, ora:"21:00"})');
+    { const l = JSON.parse(sw.eval('JSON.stringify(avvLista(new Date()))')).filter(x => x.pagina === 'repcli');
+      ok(l.length === 3 && l.every(x => ((new Date(x.at).getDay() + 6) % 7 + 1) === dow && new Date(x.at).getHours() === 21) && /report/.test(l[0].titolo),
+         'promemoria accesi: la notifica del report alle 21 del suo giorno, ogni settimana (28 giorni)'); }
+    sw.eval('avvSalvaConf({on:false, ora:"21:00"})');
+    w.eval('anagraficaModal()'); await settle(30);
+    d.getElementById('m-repcli').value = ''; d.getElementById('m-ok').click(); await settle(50);
+    await giroPC(); await giroTel(); await settle(50);
+    ok(!w.eval('DOC.dati_utente.reportCliente') && sw.eval('repcliConf()') === null, '«Solo quando lo chiedi tu» senza richieste: il telefono non chiede più niente');
+    /* un telefono aggiornato con la scheda di prima: il campo «Note» uguale alla nota del coach non è una nota del cliente */
+    { const om = JSON.parse(sw.eval('JSON.stringify(colOmbra())'));
+      sw.eval('(function(){ var o=colOmbra(); o.righe.forEach(function(r){ delete r.noteCli; }); colSalvaOmbra(o); })()');
+      sd.getElementById('n-0').value = 'scendi piano';
+      ok(JSON.parse(sw.eval('JSON.stringify(colLocale())')).righe[0].noteCli === '', 'telefono aggiornato: il campo «Note» con la vecchia nota del coach non diventa una nota del cliente');
+      sw.eval('colSalvaOmbra(' + J(om) + ')'); sd.getElementById('n-0').value = 'mi tirava la spalla'; }
+    w.eval('showTab("allenamento")'); await settle(50); }
   ok(sd.getElementById('ck-0').textContent === '✔', 'telefono: la riga dello squat è spuntata ✔ (toccata questa settimana)');
   w.eval('telSettimanaSalvata(202647)'); await settle(20); await giroPC(); await giroTel(); await settle(50);
   ok(w.eval('telProf().settimana') === 2 && sw.eval('SCHEDA.sync.settimana') === 2, 'Salva nello Storico: la settimana sale a 2 sul PC e sul telefono');
   ok(sd.getElementById('rpe-0').value === '' && sd.getElementById('min-0').value === '' && sd.getElementById('ck-0').textContent === '' && sd.getElementById('s-0').value === '4',
      'telefono: fatica, durata e spunte ripartono da zero; la scheda resta quella (4 serie) ed è ancora collegata');
   ok(/Settimana salvata/.test(sd.getElementById('col-avvisi').textContent), 'telefono: «✔ Settimana salvata nello Storico sul PC»');
+  ok(sd.getElementById('n-0').value === '' && sd.getElementById('nd-0').value === '' && !righePC()[0].noteCli && !w.eval('JSON.stringify((DOC.scheda.rpe||{}).settimanale||{})').includes('nota') &&
+     /scendi piano/.test((sd.querySelector('#ex-0 .ex-coach') || {}).textContent || ''),
+     'settimana salvata: le note del cliente (riga e giorno) ripartono vuote sul PC e sul telefono, la nota del coach resta');
   scrivi('s-0', '5'); await giroTel(); await giroPC();
   ok(righePC()[0].serie === 5, 'dopo il salvataggio la scheda resta collegata: la settimana dopo si modifica come prima');
   /* collegamento dal telefono: il codice si scrive come si vuole; sbagliato non collega */
@@ -8040,9 +8143,9 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   ok(fogliov().style.display === 'none' && sd.querySelector('#ex-0 .ex-nm').textContent === 'Panca con manubri' && /al posto di Panca piana/.test(sd.querySelector('#ex-0 .ex-sum').textContent) &&
      sd.querySelector('#ex-1 .ex-nm').textContent === 'Panca con manubri' && sd.querySelector('#ex-3 .ex-nm').textContent === 'Panca piana',
      'scelta: la riga (e l\'altro set della panca del giorno) mostra l\'esercizio fatto «al posto di Panca piana»; la panca del Giorno 2 no');
-  ok(sd.getElementById('p-0').value === '24' && sd.getElementById('r-0').value === '10' && sd.getElementById('rir-0').value === '1' && sd.getElementById('s-0').value === '2' && sd.getElementById('n-0').value === 'presa neutra' &&
+  ok(sd.getElementById('p-0').value === '24' && sd.getElementById('r-0').value === '10' && sd.getElementById('rir-0').value === '1' && sd.getElementById('s-0').value === '2' && sd.getElementById('n-0').value === '' && /presa neutra/.test((sd.querySelector('#ex-0 .ex-coach') || {}).textContent || '') &&
      /rest 1:30/.test(sd.querySelector('#ex-0 .ex-sum').textContent) && /1:30/.test(sd.querySelector('#ex-0 [data-rec]').textContent) && /ultima volta: 30 kg × 10/.test(sd.querySelector('#ex-0').textContent),
-     'scelta: serie, ripetizioni, kg, RIR, recupero (anche il timer) e note partono da quelli del coach per quel set');
+     'scelta: serie, ripetizioni, kg, RIR, recupero (anche il timer) e note partono da quelli del coach per quel set (la nota del coach sopra i campi, il campo «Note» resta del cliente)');
   ok(sd.getElementById('p-1').value === '30' && sd.getElementById('r-1').value === '6' && sd.getElementById('s-1').value === '1' && sd.getElementById('rir-1').value === '' && /rest 2:00/.test(sd.querySelector('#ex-1 .ex-sum').textContent),
      'scelta, set senza valori del coach: il peso riparte dall\'ultima volta dell\'alternativa, serie, ripetizioni e recupero restano quelli della riga, il RIR si svuota');
   /* si torna all'originale: i campi tornano com'erano */
@@ -8900,6 +9003,66 @@ console.log("--- T29: clienti che tacciono (il semaforo guarda il cliente, non i
     E('DOC.dati_utente.useRir=true; DOC.dati_utente.esperienza="intermedio"; DOC.dati_utente.consenso={mio:true}; profParamCache.leo=DOC.dati_utente; renderProfilo();'); await settle(150);
     ok(k('RIR nei calcoli') === 'k--niente' && k('Esperienza') === 'k--niente' && k('Consenso privacy') === 'k--niente', 'profilo: esperienza scritta e consenso «non serve» → niente pallino');
     ok(/\.panel \.card\.k--niente \.card__k::before\{display:none\}/.test(fs.readFileSync(path.join(ROOT, 'src', 'pagina', '02-stili.css'), 'utf8')), 'profilo: «tutto a posto» = nessun pallino (regola dello stile)'); }
+  /* DIALOGO COL CLIENTE (07/12/2026, 15g-report-cliente.js): funzioni pure, «Salva nello Storico», Storico, report di un cliente non aperto */
+  { const P = s => JSON.parse(E('JSON.stringify(' + s + ')'));
+    ok(J(P('pulisciRepcli({id:"a", ora:"2026-12-07T10:00:00.000Z", data:"2026-12-07", energia:9, fame:"3", sonno:2.5, testo:"  ok  ", altro:1})')) ===
+       J({ id: 'a', ora: '2026-12-07T10:00:00.000Z', data: '2026-12-07', chiesto: '', energia: null, fame: 3, sonno: null, stress: null, testo: 'ok' }) &&
+       P('pulisciRepcli({id:"a", ora:"x", data:"2026-12-07", energia:3})') === null && P('pulisciRepcli({id:"a", ora:"2026-12-07T10:00:00Z", data:"2026-12-07"})') === null,
+       'report: arrivato dal telefono si tengono solo i campi attesi (numeri interi da 1 a 5, riga di testo); vuoto o con l\'ora sbagliata non si tiene');
+    ok(P('repcliAutoDovuto({reportCliente:{giorno:1, dal:"2026-12-01"}}, [], new Date(2026,11,9,10))') === '2026-12-07' &&
+       P('repcliAutoDovuto({reportCliente:{giorno:1, dal:"2026-12-08"}}, [], new Date(2026,11,9,10))') === '' &&
+       P('repcliAutoDovuto({reportCliente:{giorno:1, dal:"2026-12-01"}}, [{data:"2026-12-07"}], new Date(2026,11,9,10))') === '' &&
+       P('repcliAutoDovuto({reportCliente:{giorno:3, dal:"2026-12-01"}}, [{data:"2026-12-07"}], new Date(2026,11,9,10))') === '2026-12-09',
+       'report ogni settimana: da fare dal giorno scelto più recente (lunedì 7/12 visto mercoledì 9/12), non prima di quando è stato acceso, e un report da quel giorno basta');
+    ok(J(P('repcliPerTelefono({reportCliente:{giorno:7, dal:"2026-12-01", chiesto:"X"}}, [{data:"2026-12-06"},{data:"2026-12-03"}])')) === J({ giorno: 7, dal: '2026-12-01', chiesto: 'X', ultimo: '2026-12-06' }) &&
+       P('repcliPerTelefono({}, [{data:"2026-12-06"}])') === null,
+       'report: al telefono il giorno, da quando, la richiesta di una volta e l\'ultimo arrivato; niente se il personal non chiede');
+    ok(J(P('(function(){ var D={dati_utente:{reportCliente:{chiesto:"C"}}, report_cliente:[]}, r={id:"r1", ora:"2026-12-07T10:00:00Z", data:"2026-12-07", chiesto:"C", energia:3}; var n=repcliUnisci(D, [r, r]); return [n, D.report_cliente.length, D.dati_utente.reportCliente||null]; })()')) === J([1, 1, null]) &&
+       J(P('(function(){ var D={dati_utente:{reportCliente:{giorno:3, dal:"2026-12-01", chiesto:"C"}}}; repcliUnisci(D, [{id:"r1", ora:"2026-12-07T10:00:00Z", data:"2026-12-07", chiesto:"C", testo:"x"}]); return D.dati_utente.reportCliente; })()')) === J({ giorno: 3, dal: '2026-12-01' }),
+       'report arrivato: senza doppioni; la richiesta di una volta a cui risponde si toglie, il giorno della settimana resta');
+    { const st = P('repcliStato({reportCliente:{chiesto:new Date(Date.now()-3*86400000).toISOString()}}, [])'), v = P('repcliVoce(repcliStato({reportCliente:{chiesto:new Date(Date.now()-3*86400000).toISOString()}}, []))');
+      ok(st.attesa.tipo === 'una' && st.attesa.giorni === 3 && st.ritardo && /report chiesto/.test(v.html) && /3 giorni fa/.test(v.html) && v.col === 'var(--warn)' && E('REPCLI_ATTESA') === 2,
+         'semaforo: un report chiesto e non arrivato da 3 giorni (soglia 2) va in arancio, «report chiesto 3 giorni fa»'); }
+    /* «Salva nello Storico» con le note del cliente */
+    E('DOC.scheda.settimanale=[{giorno:"Giorno 1", esercizio:"Squat con bilanciere", serie:3, rip:5, peso:100, rest:"2:00", note:"scendi piano", noteCli:"mi tirava la spalla", uid:"u1"},' +
+      '{giorno:"Giorno 1", esercizio:"Panca piana", serie:3, rip:8, peso:60, rest:"2:00", note:"", uid:"u2"}]; DOC.scheda.rpe={settimanale:{"Giorno 1":{rpe:"", min:"", nota:"giornata pesante"}}}; persist("scheda"); showTab("allenamento");');
+    await settle(80);
+    { const nc = [...d.querySelectorAll('#panel-allenamento .nota-cli')].map(x => x.textContent);
+      ok(nc.length === 2 && nc.some(x => /Cliente: mi tirava la spalla/.test(x)) && nc.some(x => /Cliente: giornata pesante/.test(x)), 'Pesi: la nota del cliente della riga e quella del giorno'); }
+    E('window.__cfP=conferma; conferma=function(){ return Promise.resolve(true); }; window.__avP=avviso; avviso=function(){ return Promise.resolve(); };');
+    E('saveSchedaModal()'); await settle(20);
+    d.getElementById('m-anno').value = '2026'; d.getElementById('m-sett').value = '49'; d.getElementById('m-sett').dispatchEvent(new w.Event('input', { bubbles: true }));
+    d.getElementById('m-ok').click(); await settle(500);
+    { const st = P('DOC.storico.filter(function(r){ return r.scheda===202649; })'), sn = P('DOC.storico_note');
+      ok(st.length === 2 && st[0].noteCli === 'mi tirava la spalla' && !('noteCli' in st[1]) && sn.length === 1 && sn[0].scheda === 202649 && sn[0].giorno === 'Giorno 1' && sn[0].testo === 'giornata pesante',
+         'Salva nello Storico: la nota del cliente resta nella riga dello Storico, quella del giorno in DOC.storico_note');
+      ok(/mi tirava la spalla/.test(String(fsmem._files.get('TMS_Dati/leo/storico.json') || '')) && /storico_note/.test(String(fsmem._files.get('TMS_Dati/leo/corpo.json') || '')) &&
+         /giornata pesante/.test(String(fsmem._files.get('TMS_Dati/leo/corpo.json') || '')), 'Salva nello Storico: le note del cliente sono su disco (storico.json, corpo.json)'); }
+    E('showTab("storico")'); await settle(60);
+    { const tx = d.getElementById('panel-storico').textContent;
+      ok(/Note del cliente:.*giornata pesante/.test(tx) && /Cliente: mi tirava la spalla/.test(tx), 'Storico: le note dei giorni sotto la settimana, quella della riga sotto l\'esercizio'); }
+    E('DOC.storico=DOC.storico.filter(function(r){ return r.scheda!==202649; }); persist("storico"); togliCaricoInterno(202649);');
+    ok(P('DOC.storico_note').length === 0, 'settimana eliminata dallo Storico: se ne vanno anche le note dei giorni');
+    E('conferma=window.__cfP; avviso=window.__avP; closeModal();');
+    /* il report di un cliente non aperto (Ada): seconda riga del semaforo, tessera del profilo, elenco dal suo corpo.json */
+    { const co = JSON.parse(String(fsmem._files.get('TMS_Dati/ada/corpo.json')));
+      const oggiA = ymd(Date.now()), dowA = (new Date().getDay() + 6) % 7 + 1;
+      co.dati_utente.reportCliente = { giorno: dowA, dal: oggiA };
+      co.report_cliente = [{ id: 'r1', ora: new Date().toISOString(), data: oggiA, chiesto: '', energia: 4, fame: 4, sonno: 4, stress: 2, testo: 'tutto bene, solo tanta fame' }];
+      await fsmem.writeFile('TMS_Dati/ada/corpo.json', J(co));
+      E('delete profParamCache.ada; cruscottoInvalida(); profOpen=null; showTab("profilo");'); await settle(200);
+      await E('aggiornaSemafori(true)'); await settle(150);
+      const voce = [...d.querySelectorAll('#cr-f27-ada .cr-voce')].find(a => a.dataset.f27 === 'report');
+      ok(voce && /report oggi/.test(voce.textContent) && /var\(--warn\)/.test(voce.getAttribute('style') || '') && /fame 4\/5/.test(voce.title),
+         'cliente non aperto: nella seconda riga «report oggi», in arancio per la fame a 4');
+      d.querySelector('#panel-profilo [data-popen="ada"]').click(); for (let k = 0; k < 40 && E('typeof profParamCache.ada') === 'undefined'; k++) await settle(50); await settle(80);
+      const card = [...d.querySelectorAll('#panel-profilo .cards .card')].find(x => x.querySelector('.card__k') && x.querySelector('.card__k').textContent.trim() === 'Report del cliente');
+      ok(card && card.classList.contains('k--niente') && new RegExp('ogni ' + ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'][dowA - 1]).test(card.textContent) && card.querySelector('[data-repcli-vedi="ada"]'),
+         'tessera «Report del cliente»: ogni quanto lo chiede il personal, «vedi i report», senza pallino');
+      card.querySelector('[data-repcli-vedi="ada"]').click(); await settle(100);
+      ok(/Ada|ada/.test((d.querySelector('#modal h3') || {}).textContent || '') && d.querySelectorAll('#modal tbody tr').length === 1 && /tanta fame/.test(d.querySelector('#modal tbody').textContent),
+         'vedi i report: l\'elenco letto dal corpo.json del cliente, senza aprirlo');
+      E('closeModal(); profOpen=null;'); } }
   ok(errors.length === 0, 'clienti che tacciono sul PC: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
   /* ── il telefono: l'ultima cosa fatta e la scheda che non si riscrive uguale ── */

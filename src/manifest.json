@@ -77,6 +77,7 @@
     "app/15d-qr.js",
     "app/15e-kit.js",
     "app/15f-hub.js",
+    "app/15g-report-cliente.js",
     "app/15b-segnalazioni.js",
     "app/16-gate.js",
     "app/17-init.js",

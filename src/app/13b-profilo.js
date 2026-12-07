@@ -38,6 +38,7 @@ function renderProfilo(){
           <div class="card ${kOpz(u.useRpe)}"><div class="card__k">Session-RPE</div><div class="card__v" style="font-size:18px">${u.useRpe?t('Sì'):t('No')}</div></div>
           <div class="card k--niente"><div class="card__k">${t('Formula 1RM')}</div><div class="card__v" style="font-size:17px">${FL[u.e1rm||'epley']}</div></div>
           <div class="card ${kCons}" id="prof-consenso-${esc(p.slug)}"><div class="card__k">${t('Consenso privacy')}</div><div class="card__v" style="font-size:15px">${u.consenso&&u.consenso.mio? t('non serve') : kitConsensoOk(u)? esc(kitData(u.consenso.data)) : '—'}</div><div class="card__sub">${u.consenso&&u.consenso.mio? t('profilo del personal') : kitConsensoOk(u)? t('versione')+' '+(+u.consenso.versione||1) : (kitConsensoManca(p.slug,u)? `<span style="color:var(--warn)">${t('mancante')}</span>` : '')}${kitDocFile(u)? ` · <a href="#" data-pcons="${esc(p.slug)}">${t('apri il foglio')}</a>` : ''}</div></div>
+          <div class="card k--niente"><div class="card__k">${t('Report del cliente')}</div><div class="card__v" style="font-size:15px">${esc(repcliImpostTesto(u))}</div><div class="card__sub">${repcliImpost(u).chiesto? t('chiesto una volta')+' · ' : ''}<a href="#" data-repcli-vedi="${esc(p.slug)}">${t('vedi i report')}</a></div></div>
         </div>
         <div class="bar no-print" style="margin-top:8px">
           ${isAct?`<span class="muted" style="align-self:center">${t('profilo attivo')}</span>`:`<button class="btn btn--ember" data-pact="${esc(p.slug)}">${t('Attiva')}</button>`}
@@ -125,6 +126,7 @@ function renderProfilo(){
   document.querySelectorAll('#panel-profilo [data-pedit]').forEach(b=>b.onclick=async()=>{ const slug=b.dataset.pedit; if(slug!==activeProfile){ await switchProfile(slug); } anagraficaModal(); });
   document.querySelectorAll('#panel-profilo [data-pren]').forEach(b=>b.onclick=()=>renameProfile(b.dataset.pren));
   document.querySelectorAll('#panel-profilo [data-pcons]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kitConsensoApri(a.dataset.pcons); });
+  document.querySelectorAll('#panel-profilo [data-repcli-vedi]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); repcliElenco(a.dataset.repcliVedi).catch(e=>logErrore('profilo/report', e)); });
   document.querySelectorAll('#panel-profilo [data-pdel]').forEach(b=>b.onclick=()=>deleteProfile(b.dataset.pdel));
   aggiornaSemafori();  /* dipinge il semaforo di rischio su ogni riga profilo (async, sola lettura) */
 }
@@ -169,11 +171,13 @@ function anagraficaModal(){
       <select id="m-palestra-id">${palestraOpzioni(palestraCliente(u)? u.palestraId : '', (u.palestra && Array.isArray(u.palestra.dischi) && u.palestra.dischi.length)? t('Nessuna: quella scritta dal cliente sul telefono') : t('Nessuna: valori di serie'))}</select>
       ${nota(palestraTesto(u), 'm-palestra')}</div>
     </section>
+    ${repcliSezione(u)}
     ${kitPrivacySezione(u)}
   </div>
   <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
   { const ps=document.getElementById('m-palestra-id'), pn=document.getElementById('m-palestra'); if(ps && pn) ps.onchange=()=>{ pn.innerHTML=palestraTesto(u, ps.value); }; }
   kitPrivacyAggancia(()=>({cliente:document.getElementById('m-nome').value.trim()||u.nome||act.nome||'', nascita:document.getElementById('m-nascita').value}));
+  repcliAggancia(u);   /* «Chiedi un report adesso» (15g-report-cliente.js) */
   document.getElementById('m-ok').onclick=()=>{ const nome=document.getElementById('m-nome').value.trim();
     u.nome=nome; u.sesso=document.getElementById('m-sesso').value;
     u.altezza=document.getElementById('m-altezza').value===''?'':+document.getElementById('m-altezza').value;
@@ -199,9 +203,11 @@ function anagraficaModal(){
     { const el=document.getElementById('m-sonno'), v=el? el.value : '', n=+v, prima=+u.sonno_bisogno||0;
       if(v!=='' && n>=SONNO_MIN && n<=SONNO_MAX) u.sonno_bisogno=Math.round(n*4)/4; else delete u.sonno_bisogno;
       if((+u.sonno_bisogno||0)!==prima) perTelefono=true; }
+    /* il report del cliente (15g): ogni settimana in un giorno, o solo quando lo chiede il personal; va al telefono con la scheda */
+    if(repcliSalvaScelta(u, (document.getElementById('m-repcli')||{}).value||'')) perTelefono=true;
     /* il consenso privacy del kit di benvenuto (15e-kit.js): il giorno scritto dal personal e la versione del testo firmato.
-       Non va al telefono. La versione si prende quando il giorno cambia: un giorno già segnato tiene la sua. Il nome del
-       foglio firmato (caricato subito, non con «Salva») resta */
+       Al telefono va solo se c'è (promemoria della privacy). La versione si prende quando il giorno cambia: un giorno già
+       segnato tiene la sua. Il nome del foglio firmato (caricato subito, non con «Salva») resta */
     { const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'), v=dt? dt.value : '', prima=u.consenso||null, foglio=kitDocFile(u);
       if(mio && mio.checked) u.consenso={mio:true};
       else if(/^\d{4}-\d{2}-\d{2}$/.test(v)) u.consenso={data:v, versione:(prima && prima.data===v && +prima.versione>0)? +prima.versione : KIT_VERSIONE};

@@ -24,7 +24,7 @@
    I testi sono una base da far controllare a un consulente privacy: se cambiano, si alza la loro versione. */
 
 const COND_VERSIONE=2, COND_DATA='2026-12-06';   /* condizioni d'uso per i personal (2: un hub per ogni personal) */
-const KIT_VERSIONE=2, KIT_DATA='2026-12-06';     /* informativa e consenso del kit (2: l'hub è del personal) */
+const KIT_VERSIONE=3, KIT_DATA='2026-12-07';     /* informativa e consenso del kit (2: l'hub è del personal; 3: il report del cliente) */
 /* la pagina fissa del sito che scarica l'ultimo APK (Android) o apre la web app (iPhone, docs/APP/web/): docs/APP/index.html.
    Nel QR va in MAIUSCOLO (il codificatore di 15d-qr.js è alfanumerico): host e schema non distinguono, il percorso è già maiuscolo */
 const KIT_APP_URL='https://marcomartinellione-create.github.io/TMS/APP/';
@@ -219,7 +219,7 @@ const KIT_TESTI={
     infDati:'Quali dati', infDatiL:[
       'dati anagrafici e di contatto: nome, data di nascita, sesso, altezza;',
       'dati sulla salute e sul corpo: peso, misure, composizione corporea stimata dalla bilancia, foto dei progressi, risposte alle domande prima di cominciare e alla tua storia; se usi bilancia, fascia cardio, bracciale o l\'app Salute del telefono, anche battito, sonno, ossigeno nel sangue, passi e calorie stimate;',
-      'allenamenti e alimentazione: schede, serie, carichi, fatica, note, diario della dieta;',
+      'allenamenti e alimentazione: schede, serie, carichi, fatica, note, diario della dieta e, se il personal te lo chiede, come ti senti (energia, fame, sonno, stress);',
       'posizione GPS, solo durante le uscite all\'aperto che decidi di registrare.'],
     infPerche:'Perché e su quale base', infPercheL:[
       'per programmare e seguire il tuo allenamento (e l\'alimentazione, se è nel servizio): è il servizio che chiedi (art. 6.1.b GDPR);',
@@ -284,7 +284,7 @@ const KIT_TESTI={
     infDati:'Which data', infDatiL:[
       'personal and contact data: name, date of birth, sex, height;',
       'health and body data: weight, measurements, body composition estimated by the scale, progress photos, answers to the questions before starting and to your history; if you use a scale, heart rate strap, band or the phone Health app, also heart rate, sleep, blood oxygen, steps and estimated calories;',
-      'training and nutrition: programs, sets, loads, effort, notes, diet log;',
+      'training and nutrition: programs, sets, loads, effort, notes, diet log and, if your personal trainer asks, how you feel (energy, hunger, sleep, stress);',
       'GPS position, only during the outdoor sessions you choose to record.'],
     infPerche:'Why and on what basis', infPercheL:[
       'to plan and follow your training (and nutrition, if part of the service): it is the service you ask for (art. 6.1.b GDPR);',

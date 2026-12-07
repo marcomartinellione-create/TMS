@@ -2039,6 +2039,23 @@ const EN={
   "Togli il foglio firmato":"Remove the signed sheet",
   "Carica il foglio firmato":"Upload the signed sheet",
   "ancora da scrivere (nel foglio restano le righe da completare a mano)":"not written yet (the sheet keeps blank lines to fill in by hand)",
+  /* dialogo col cliente (07/12/2026, 15g-report-cliente.js): note del cliente e report */
+  "ogni":"every", "Ogni":"Every", "lunedì":"Monday", "martedì":"Tuesday", "mercoledì":"Wednesday", "giovedì":"Thursday", "venerdì":"Friday", "sabato":"Saturday", "domenica":"Sunday",
+  "solo se lo chiedi":"only when you ask", "report chiesto":"check-in asked", "report":"check-in", "ultimo report:":"last check-in:",
+  "chiesto una volta il":"asked once on", "da fare dal":"due since", "non ancora arrivato":"not arrived yet", "Clic: l'elenco dei report":"Click: the list of check-ins",
+  "Report del cliente":"Client check-in", "Il telefono chiede al cliente come sta andando":"The phone asks the client how it is going",
+  "Solo quando lo chiedi tu":"Only when you ask",
+  "Energia, fame, sonno e stress da 1 a 5 e una riga per te. Il cliente lo trova in cima al menu dell'app (coi promemoria accesi, anche con una notifica la sera); arriva nella seconda riga del semaforo dei clienti.":"Energy, hunger, sleep and stress from 1 to 5 and a line for you. The client finds it at the top of the app menu (with reminders on, also as an evening notification); it arrives in the second line of the clients' traffic light.",
+  "Togli la richiesta":"Withdraw the request", "Chiedi un report adesso":"Ask for a check-in now", "Chiesto una volta il":"Asked once on",
+  "Serve il telefono del cliente collegato (Impostazioni › Telefono collegato).":"The client's phone must be linked (Settings › Linked phone).",
+  "Ultimo report:":"Last check-in:", "Nessun report ancora.":"No check-in yet.", "Lo chiedi:":"You ask for it:",
+  "Si cambia in Profilo › Modifica parametri › Report del cliente.":"You change it in Profile › Edit parameters › Client check-in.",
+  "Fame":"Hunger", "Stress":"Stress", "Nota":"Note",
+  "Da 1 a 5, come li ha segnati il cliente: per energia e sonno 1 è il peggio, per fame e stress 5 è il tanto. In arancio i valori all'estremo che chiede attenzione.":"From 1 to 5, as the client marked them: for energy and sleep 1 is the worst, for hunger and stress 5 is a lot. In orange the values at the end that needs attention.",
+  "Scritta dal cliente sul telefono":"Written by the client on the phone", "Scritte dal cliente sul telefono":"Written by the client on the phone",
+  "Cliente:":"Client:", "Note del cliente:":"Client's notes:", "chiesto una volta":"asked once", "vedi i report":"see the check-ins",
+  "un report del cliente":"a client check-in", "report del cliente":"client check-ins",
+  "una nota del cliente nella scheda":"a client note in the plan", "note del cliente nella scheda":"client notes in the plan",
 };
 const I18N={en:EN};
 /* t(s): traduce una stringa d'interfaccia (chiave = italiano). */

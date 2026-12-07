@@ -459,6 +459,16 @@
  /* «⇄ Cambia» (B8): la stessa pill, toccabile */
  button.ex-tag{border:0;font-family:inherit;line-height:inherit;cursor:pointer}
  .ex-coach{color:var(--ink-2);font-size:13.5px;margin:10px 0 0;line-height:1.45;padding:9px 12px;background:var(--carta-2);border-radius:10px}
+ /* report del cliente (07/12/2026): una scala da 1 a 5 per voce, come le caselle del calendario della dieta */
+ .repcli-voce{margin:12px 0 0}
+ .repcli-t{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin:0 0 6px}
+ .repcli-t b{font-size:14.5px;color:var(--ink)}
+ .repcli-t span{font-size:12px;color:var(--ink-3)}
+ .repcli-scala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+ .repcli-scala button{height:44px;min-width:0;border:1px solid var(--filo);background:var(--carta);border-radius:9px;font-size:15px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;padding:0}
+ .repcli-scala button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+ .repcli-testo{margin:14px 0 0}
+ .info-panel .repcli-err{color:var(--err);font-size:13px;margin:8px 0 0}
  .ex-body{display:block}
  .grid2{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,.9fr);gap:8px;margin:12px 0 0}
  .fld{display:flex;flex-direction:column;gap:1px;min-width:0;background:var(--campo);border:1.5px solid transparent;border-radius:10px;padding:7px 10px 6px;transition:border-color var(--svelto),background var(--svelto),box-shadow var(--svelto)}
@@ -1302,6 +1312,7 @@
   <div id="sed-avviso"></div>
   <div id="sal-avviso-menu"></div>
   <div id="privacy-avviso"></div>
+  <div id="repcli-avviso"></div>
   <div class="info-riga" id="scheda-info"></div>
   <div class="days">
     <button type="button" class="macro-card eroe" id="vai-scheda">
@@ -2176,6 +2187,18 @@ const TT={en:{
   'stima della bilancia, non un esame clinico':'scale estimate, not a clinical test',
   'Firma l\'informativa privacy e il consenso che ti ha dato il tuo personal e riportaglieli: questo promemoria resta finché non li registra nel suo TMS.':'Sign the privacy notice and the consent your personal trainer gave you and bring them back: this reminder stays until they record them in their TMS.',
   'Da fare: firma l\'informativa privacy del tuo personal':'To do: sign your personal trainer’s privacy notice',
+  /* dialogo col personal (07/12/2026): note del cliente e report */
+  'Nota per il tuo personal':'Note for your personal trainer', 'com’è andata la giornata?':'how did the day go?',
+  'Il tuo personal ti chiede un report: come stai andando?':'Your personal trainer asks for a check-in: how are you doing?', 'Rispondi':'Answer',
+  'Da fare: il tuo personal ti chiede un report':'To do: your personal trainer asks for a check-in',
+  'Report per il tuo personal':'Check-in for your personal trainer',
+  'Come stai andando? Tocca un numero per ogni voce e, se vuoi, scrivi qualcosa: arriva solo al tuo personal.':'How are you doing? Tap a number for each item and, if you like, write something: only your personal trainer gets it.',
+  'Energia':'Energy', 'Fame':'Hunger', 'Sonno':'Sleep', 'Stress':'Stress',
+  'a terra':'drained', 'al massimo':'at your best', 'per niente':'not at all', 'tantissima':'a lot', 'pessimo':'very poor', 'ottimo':'great', 'tantissimo':'a lot',
+  'Vuoi dire qualcosa al tuo personal?':'Anything to tell your personal trainer?', 'facoltativo':'optional',
+  'Tocca almeno un numero o scrivi qualcosa.':'Tap at least one number or write something.', 'Manda al personal':'Send to your personal trainer',
+  'Report mandato al tuo personal: grazie!':'Check-in sent to your personal trainer: thank you!',
+  '📝 Il tuo personal ti chiede un report':'📝 Your personal trainer asks for a check-in', 'Come stai andando? Bastano due minuti in TMS Scheda.':'How are you doing? Two minutes in TMS Scheda.',
   'Calorie di oggi':'Today’s calories', 'stima':'estimate', 'stima fino alle':'estimate up to', 'Metabolismo a riposo':'Resting metabolism',
   'Vita quotidiana':'Daily living', 'Movimento (passi, battito, sedute)':'Movement (steps, heart rate, sessions)', 'kcal al giorno':'kcal a day', 'Digestione':'Digestion',
   'Metabolismo dalla massa magra (Cunningham), ':'Metabolism from lean mass (Cunningham), ',
@@ -2373,7 +2396,8 @@ function normRow(r,rid){ return {rid:+rid, uid:String(r.uid||''), giorno:String(
      al posto di quello della scheda e, finché è cambiato, i campi di prima (per tornare all'originale) */
   alt:Array.isArray(r.alt)? r.alt.map(x=>String((x && typeof x==='object')? (x.n||'') : (x||'')).trim()).filter(Boolean) : null, sost:String(r.sost||'').trim(),
   altv:(r.altv && typeof r.altv==='object')? r.altv : null,   /* kg e ripetizioni del coach per le alternative (scheda da file) */
-  piano:(r.piano && typeof r.piano==='object')? r.piano : null}; }
+  piano:(r.piano && typeof r.piano==='object')? r.piano : null,
+  noteCli:String(r.noteCli||'')}; }   /* la nota del cliente (scheda collegata), come l'ha unita il PC */
 function buildWrows(){
   WROWS=[]; ridSeq=0; let saved=null;
   if(stOk){ try{ const raw=localStorage.getItem(BK); if(raw){ const o=JSON.parse(raw); if(Array.isArray(o._wrows)&&o._wrows.length) saved=o._wrows; } }catch(e){} }
@@ -2471,6 +2495,7 @@ function paginaGiorno(g,gi){
         ? '<div class="f"><label>'+tt('Fatica seduta (RPE 0–10)')+'</label><input id="rpe-'+gi+'" type="number" inputmode="decimal" min="0" max="10" step="0.5" placeholder="–"></div>'+
           '<div class="f"><label>'+tt('Durata (min)')+'</label><input id="min-'+gi+'" type="number" inputmode="numeric" min="0" step="1" placeholder="–"></div>'
         : '<label class="f fatto"><input id="fatto-'+gi+'" type="checkbox"><span>'+tt('Giorno completato')+'</span></label>')+
+      (colCollegata()? '<div class="f note"><label for="nd-'+gi+'">'+tt('Nota per il tuo personal')+'</label><input class="nome" id="nd-'+gi+'" type="text" maxlength="300" placeholder="'+esc(tt('com’è andata la giornata?'))+'"></div>' : '')+
       '<div class="rec-oggi" id="recoggi-'+gi+'" hidden></div>'+   /* G34 */
       '</div>'+
       '<button type="button" class="btn-lite" data-back>'+ico('indietro')+tt('Torna ai giorni')+'</button>'+
@@ -2507,13 +2532,13 @@ function rigaEsercizio(r){
       ((r.custom||!prev)?'':'<div class="ex-sub">'+prev+'</div>')+ultima+
     '</div>'+
     '<div class="ex-body">'+
-      ((r.note&&!coll)?'<div class="ex-coach">'+esc(r.note)+'</div>':'')+
+      (r.note?'<div class="ex-coach">'+esc(r.note)+'</div>':'')+
       '<div class="grid2">'+
         '<div class="fld"><label>'+tt('Serie')+'</label><input id="s-'+i+'" type="number" inputmode="numeric" min="0" step="1" value="'+(+r.serie||'')+'"></div>'+
         '<div class="fld"><label>'+tt('Rip.')+'</label><input id="r-'+i+'" type="number" inputmode="numeric" min="0" step="1" value="'+(+r.rip||'')+'"></div>'+
         '<div class="fld"><label>'+tt('Peso')+' (kg)</label><input id="p-'+i+'" type="number" inputmode="decimal" min="0" step="0.5" value="'+(+r.peso||'')+'"></div>'+
         '<div class="fld"><label>RIR</label><input id="rir-'+i+'" type="number" inputmode="numeric" min="0" max="9" step="1" value="'+(coll&&rir!=null?rir:'')+'" placeholder="–" title="'+esc(tt('Quante ripetizioni avevi ancora in canna: si compila DOPO l’allenamento'))+'"></div>'+
-        '<div class="fld wide"><label>'+tt('Note')+'</label><input id="n-'+i+'" type="text" value="'+(coll?esc(r.note||''):'')+'" placeholder="'+esc(tt('com’è andata?'))+'"></div>'+
+        '<div class="fld wide"><label>'+tt('Note')+'</label><input id="n-'+i+'" type="text" value="'+(coll?esc(r.noteCli||''):'')+'" placeholder="'+esc(tt('com’è andata?'))+'"></div>'+
       '</div>'+
       (attrezzoDi(fatto)?'<div class="ex-dischi" id="dischi-'+i+'"></div>':'')+
       '<div class="ex-actions">'+vb+rec+(ed?(star+
@@ -2927,13 +2952,13 @@ function renderFoto(){
       (set _t nella bozza), non sul semplice «campo non vuoto». ── */
 let TOCCATI=new Set();
 function idsCampi(){ const ids=[]; WROWS.forEach(r=>{ ['s-','r-','p-','rir-','n-'].forEach(p=>ids.push(p+r.rid)); });
-  GIORNI.forEach((g,gi)=>{ ids.push('rpe-'+gi); ids.push('min-'+gi); }); return ids; }
+  GIORNI.forEach((g,gi)=>{ ids.push('rpe-'+gi); ids.push('min-'+gi); ids.push('nd-'+gi); }); return ids; }
 /* la bozza salva sia i valori compilati (chiavi piatte s-/r-/p-/rir-/n-/rpe-/min-, come
    sempre) sia la STRUTTURA (_wrows: aggiunte/eliminazioni/rinomine/spostamenti/★) */
 function salvaBozza(){ if(!stOk||!SCHEDA) return;
   const o={_t:[...TOCCATI], _wrows:WROWS.map(r=>({rid:r.rid, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note,
     video:r.video, serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:r.custom, test:r.test,
-    pct:r.pct, alt:r.alt, altv:r.altv||null, sost:r.sost||'', piano:r.piano||null}))};   /* % del massimale (A4) e sostituzione (B8) restano anche dopo un ridisegno */
+    pct:r.pct, alt:r.alt, altv:r.altv||null, sost:r.sost||'', piano:r.piano||null, noteCli:r.noteCli||''}))};   /* % del massimale (A4) e sostituzione (B8) restano anche dopo un ridisegno */
   idsCampi().forEach(id=>{ const el=$(id); if(el&&el.value!=='') o[id]=el.value; });
   GIORNI.forEach((g,gi)=>{ const c=$('fatto-'+gi); if(c&&c.checked) o['fatto-'+gi]='1'; });
   try{ localStorage.setItem(BK,JSON.stringify(o));
@@ -6132,6 +6157,7 @@ function salAggiornaMenu(){
   const v=$('vai-sal'); if(v) v.hidden=!((window.tmsBLE || apPuo()) && SCHEDA);
   try{ malMenu(); }catch(e){}   /* C14: la riga nello spazio avvisi del menu */
   try{ privMenu(); }catch(e){}   /* l'informativa privacy da firmare */
+  try{ repcliMenu(); }catch(e){}   /* il report chiesto dal personal */
   const m=$('meta-sal'); if(!m) return;
   const b=salBpm(), p=salPassiOggi();
   m.textContent=(b || p.v!=null)? [b? '♥ '+b+' bpm' : '', p.v!=null? salNum(p.v)+' '+tt('passi') : ''].filter(Boolean).join(' · ') : tt('battito, passi e ultimo riposo'); }
@@ -6427,6 +6453,62 @@ function privMenu(){
   const h=privDaFirmare()? '<div class="avviso col-avviso" id="privacy-riga">'+ico('lucchetto')+'<span>'+esc(tt('Firma l\'informativa privacy e il consenso che ti ha dato il tuo personal e riportaglieli: questo promemoria resta finché non li registra nel suo TMS.'))+'</span></div>' : '';
   if(box.getAttribute('data-h')===h) return;   /* uguale: non si tocca (il pallino resta dov'è) */
   box.innerHTML=h; box.setAttribute('data-h', h); notifAggiorna(); }
+/* ── REPORT DEL CLIENTE (07/12/2026, Marco: «il report del cliente viene chiesto dal coach, sia una tantum che in automatico,
+      magari il coach non vuole il report dal cliente»). Con la scheda collegata il PC manda in SCHEDA.corpo.reportCliente
+      quello che chiede il personal: {giorno} = ogni settimana in quel giorno (1 lunedì … 7 domenica) a partire da `dal`,
+      {chiesto} = una volta (l'ora della richiesta, finché al PC non arriva un report che la porta), {ultimo} = la data
+      dell'ultimo report arrivato al PC. null o senza la chiave (personal che non lo chiede, TMS più vecchio): niente.
+      Finché c'è un report da fare una riga in cima al menu, col pallino blu «Da fare», e coi promemoria accesi una notifica
+      all'ora della sera. Il report: energia, fame, sonno e stress da 1 a 5 (ognuno facoltativo) e una riga per il personal;
+      parte al PC come le pesate (un file cifrato sull'hub, rimandato finché il PC non conferma). Dati scritti dal cliente,
+      con la loro data: il PC li salva così (regola dei dati grezzi). ── */
+const REPCLI_VOCI=[['energia','Energia','a terra','al massimo'], ['fame','Fame','per niente','tantissima'], ['sonno','Sonno','pessimo','ottimo'], ['stress','Stress','per niente','tantissimo']];
+function repcliConf(){ const r=colCollegata() && SCHEDA.corpo && SCHEDA.corpo.reportCliente; return (r && typeof r==='object')? r : null; }
+function repcliKey(){ return 'tms-repcli-'+(((SCHEDA&&SCHEDA.profilo)||{}).slug||'cliente'); }
+function repcliLeggi(){ try{ const o=JSON.parse(localStorage.getItem(repcliKey())||'null'); if(o && typeof o==='object' && Array.isArray(o.lista)) return o; }catch(e){} return {lista:[]}; }
+function repcliScrivi(o){ o.lista=o.lista.slice(-12); try{ localStorage.setItem(repcliKey(), JSON.stringify(o)); }catch(e){} }
+/* cosa chiede adesso il personal: una = la richiesta di una volta senza risposta; auto = la data del giorno della settimana
+   più recente (da `dal` in poi) senza un report da quel giorno. null = niente da fare */
+function repcliDovuto(adesso){
+  const r=repcliConf(); if(!r) return null;
+  adesso=adesso||new Date(); const l=repcliLeggi().lista, g=+r.giorno;
+  const una=!!(r.chiesto && !l.some(x=>x.chiesto===String(r.chiesto)));
+  let auto='';
+  if(g>=1 && g<=7){ const dow=(adesso.getDay()+6)%7+1, d=dataLoc(new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate()-((dow-g+7)%7)));
+    if(!(r.dal && d<String(r.dal)) && !l.some(x=>String(x.data||'')>=d) && !(r.ultimo && String(r.ultimo)>=d)) auto=d; }
+  return (una || auto)? {una:una, auto:auto} : null; }
+function repcliMenu(){
+  const box=$('repcli-avviso'); if(!box) return;
+  const h=repcliDovuto()? '<div class="avviso col-avviso" id="repcli-riga">'+ico('matita')+'<span>'+esc(tt('Il tuo personal ti chiede un report: come stai andando?'))+'</span><button type="button" data-repcli="1">'+esc(tt('Rispondi'))+'</button></div>' : '';
+  if(box.getAttribute('data-h')!==h){ box.innerHTML=h; box.setAttribute('data-h', h); notifAggiorna(); }
+  const b=box.querySelector('[data-repcli]'); if(b) b.onclick=()=>{ repcliApri(); }; }
+function repcliApri(){
+  const scelte={};
+  const voce=v=>'<div class="repcli-voce"><div class="repcli-t"><b>'+esc(tt(v[1]))+'</b><span>1 '+esc(tt(v[2]))+' · 5 '+esc(tt(v[3]))+'</span></div>'+
+    '<div class="repcli-scala" role="group" aria-label="'+esc(tt(v[1]))+'">'+[1,2,3,4,5].map(n=>'<button type="button" data-repcli-k="'+v[0]+'" data-repcli-v="'+n+'" aria-pressed="false">'+n+'</button>').join('')+'</div></div>';
+  return foglioApri('<h3>'+esc(tt('Report per il tuo personal'))+'</h3><p class="info-abs">'+esc(tt('Come stai andando? Tocca un numero per ogni voce e, se vuoi, scrivi qualcosa: arriva solo al tuo personal.'))+'</p>'+
+    REPCLI_VOCI.map(voce).join('')+
+    '<div class="fld wide repcli-testo"><label for="repcli-testo">'+esc(tt('Vuoi dire qualcosa al tuo personal?'))+'</label><input id="repcli-testo" type="text" maxlength="500" placeholder="'+esc(tt('facoltativo'))+'"></div>'+
+    '<p class="repcli-err" id="repcli-err" hidden>'+esc(tt('Tocca almeno un numero o scrivi qualcosa.'))+'</p>'+
+    '<button type="button" class="btn-big" id="repcli-manda">'+ico('check')+esc(tt('Manda al personal'))+'</button>', c=>{
+    c.querySelectorAll('[data-repcli-k]').forEach(b=>{ b.onclick=()=>{ const k=b.getAttribute('data-repcli-k'), v=+b.getAttribute('data-repcli-v');
+      scelte[k]=(scelte[k]===v)? null : v;   /* toccato di nuovo: si toglie */
+      c.querySelectorAll('[data-repcli-k="'+k+'"]').forEach(x=>{ const on=+x.getAttribute('data-repcli-v')===scelte[k]; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on? 'true' : 'false'); }); }; });
+    const m=$('repcli-manda'); if(m) m.onclick=()=>{ const tx=$('repcli-testo');
+      if(!repcliManda(scelte, tx? tx.value : '')){ const e=$('repcli-err'); if(e) e.hidden=false; return; }
+      foglioChiudi(); }; }); }
+/* il report scritto: si tiene qui (gli ultimi 12) finché il PC non lo conferma, e parte al prossimo giro */
+function repcliManda(scelte, testo, adesso){
+  testo=String(testo||'').trim().slice(0, 500);
+  const vals={}; let qualcosa=!!testo;
+  REPCLI_VOCI.forEach(v=>{ const n=+((scelte||{})[v[0]]); if(n>=1 && n<=5 && n%1===0){ vals[v[0]]=n; qualcosa=true; } else vals[v[0]]=null; });
+  if(!qualcosa) return false;
+  adesso=adesso||new Date(); const r=repcliConf()||{}, dov=repcliDovuto(adesso), o=repcliLeggi();
+  o.lista.push(Object.assign({id:'rc'+adesso.getTime().toString(36)+Math.random().toString(36).slice(2,6), ora:adesso.toISOString(), data:dataLoc(adesso),
+    chiesto:(dov && dov.una)? String(r.chiesto) : ''}, vals, {testo:testo}));
+  repcliScrivi(o); azioneSegna(); repcliMenu(); avvPianifica(); colPresto();
+  colAvvisoMenu(tt('Report mandato al tuo personal: grazie!'));
+  return true; }
 /* ── E21 · CONSUMO REALE DAL PESO E DALLA DIETA (02/12/2026; valori da confermare con Marco). STESSI CALCOLI DEL PC
       (src/app/09k-consumo-peso.js: consumoDalPeso, consumoRiga, consumoKcalKg, consumoLambertW; le prove controllano che
       diano lo stesso testo e gli stessi numeri):
@@ -7739,14 +7821,14 @@ function sostScegli(rid, nome){
   const r=rowById(rid); if(!r) return false;
   nome=String(nome||'').trim(); const orig=r.esercizio, torna=!nome || nome===orig;
   if(!torna && sostScelte(r).indexOf(nome)<0) return false;
-  const u=torna? null : ultimaDi(nome), campi=['s-','r-','p-','rir-'], coll=colCollegata();
+  const u=torna? null : ultimaDi(nome), campi=['s-','r-','p-','rir-'];
   WROWS.filter(w=>w.giorno===r.giorno && w.esercizio===orig).forEach(w=>{ const id=w.rid, el=px=>$(px+id);
     if(torna){ if(!w.sost) return;
       const p=w.piano;
       if(p && p.v){ campi.forEach(px=>{ const e=el(px); if(e) e.value=(p.v[px]==null? '' : p.v[px]); if((p.t||[]).indexOf(px)>=0) TOCCATI.add(px+id); else TOCCATI.delete(px+id); });
         w.serie=+p.v['s-']||0; w.rip=+p.v['r-']||0; w.peso=+p.v['p-']||0; w.rir=(p.v['rir-']===''||p.v['rir-']==null)? null : +p.v['rir-'];
         /* recupero e note della riga (piani salvati prima della 5.15 non li hanno: restano come sono) */
-        if('rest' in p) w.rest=p.rest||''; if('note' in p) w.note=p.note||''; if(coll && p.v['n-']!=null && el('n-')) el('n-').value=p.v['n-']; }
+        if('rest' in p) w.rest=p.rest||''; if('note' in p) w.note=p.note||''; }
       w.sost=''; w.piano=null; return; }
     if(w.sost===nome) return;
     /* la prima volta si tengono i campi dell'esercizio della scheda, per tornarci */
@@ -7762,8 +7844,7 @@ function sostScegli(rid, nome){
     if(el('s-')) el('s-').value=ser; if(el('p-')) el('p-').value=kg; if(el('r-')) el('r-').value=rip; if(el('rir-')) el('rir-').value=rir;
     w.serie=+ser||0; w.peso=+kg||0; w.rip=+rip||0; w.rir=rir===''? null : +rir;
     w.rest=cv.rest!=null? cv.rest : (w.piano? w.piano.rest||'' : (w.rest||''));
-    w.note=cv.note!=null? cv.note : (w.piano? w.piano.note||'' : (w.note||''));
-    if(coll && el('n-')) el('n-').value=cv.note!=null? cv.note : (pv['n-']!=null? pv['n-'] : el('n-').value);   /* scheda da file: il campo è del cliente */
+    w.note=cv.note!=null? cv.note : (w.piano? w.piano.note||'' : (w.note||''));   /* la nota del personal; il campo «Note» è del cliente e resta */
     campi.forEach(px=>TOCCATI.delete(px+id)); });
   foglioChiudi();
   const y=(typeof window.scrollY==='number')? window.scrollY : 0;
@@ -7919,7 +8000,7 @@ $('t-x').onclick=timerClose;
 { const fi=$('foto-file'); if(fi) fi.onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(f&&fotoVistaAttesa) fotoAggiungi(fotoVistaAttesa,f); }; }
 /* autosalvataggio: solo sui campi «fatto» del cliente (non sui campi del pannello Modifica) */
 document.addEventListener('input',e=>{ const id=e.target&&e.target.id;
-  if(id && /^(s|r|p|rir|n|rpe|min|fatto)-\d+$/.test(id)){ TOCCATI.add(id); azioneSegna(); salvaBozza();
+  if(id && /^(s|r|p|rir|n|rpe|min|fatto|nd)-\d+$/.test(id)){ TOCCATI.add(id); azioneSegna(); salvaBozza();
     FESTA_MODO=/^fatto-/.test(id)? 'subito' : /^(rpe|min)-/.test(id)? 'attendi' : ''; try{ aggiornaStato(); } finally { FESTA_MODO=''; } sedAttivita();
     const m=/^(s|r|p|rir|n)-(\d+)$/.exec(id), rw=m? rowById(+m[2]) : null; if(rw && rw.esercizio) SED.es=nomeFatto(rw); } });
 
@@ -8102,6 +8183,9 @@ async function colRicevute(st){
   if(SCHEDA){ const o=pisLeggi(); let cps=false;   /* S1: pisolini arrivati al PC */
     Object.keys(o.mod).forEach(d=>{ if(o.pc[d]!==o.mod[d] && ric.has(pisId(d, o.mod[d]))){ o.pc[d]=o.mod[d]; cps=true; } });
     if(cps) pisScrivi(o); }
+  if(SCHEDA){ const o=repcliLeggi(); let cr=false;   /* report arrivati al PC */
+    o.lista.forEach(x=>{ if(x && !x.pc && ric.has(String(x.id))){ x.pc=true; cr=true; } });
+    if(cr) repcliScrivi(o); }
   if(SCHEDA){ const o=allenLeggi(); let ca=false;   /* G34: giorni fatti arrivati al PC */
     Object.keys(o.e).forEach(k=>{ const x=o.e[k]; if(x && o.pc[k]!==x.t && ric.has(allenId(k, x.t))){ o.pc[k]=x.t; ca=true; } });
     if(ca) allenScrivi(o); }
@@ -8110,7 +8194,9 @@ async function colRicevute(st){
 /* ── SCHEDA COLLEGATA: funzioni pure (le stesse del TMS, col prefisso tel) ── */
 /* `sost` (B8, 1.15.0): l'esercizio fatto al posto di quello della scheda, scelto fra le alternative del coach. Un TMS più
    vecchio non lo conosce: per lui il campo non c'è e qui resta quello del telefono */
-const COL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost'], COL_CAMPI_S=['rpe','min','fatto'];
+/* `noteCli` e `nota` (07/12/2026, dialogo col personal): la nota del cliente per ogni riga («com'è andata?») e per ogni giorno.
+   `note` resta quella del personal, che qui si legge e basta. Un TMS più vecchio non le conosce: qui restano quelle del telefono */
+const COL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost','noteCli'], COL_CAMPI_S=['rpe','min','fatto','nota'];
 const COL_CAMPI_V=COL_CAMPI.filter(c=>c!=='pos' && c!=='del');   /* i campi coi valori (l'ordine e le righe tolte si guardano a parte) */
 function colCollegata(){ return !!(SCHEDA && SCHEDA.collegata); }
 function colUid(){ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
@@ -8120,17 +8206,20 @@ function colNorm(c,v){
   if(c==='test') return !!v;
   if(c==='del') return v? 1 : 0;
   return String(v==null?'':v).trim(); }
-function colNormS(c,v){ return c==='fatto'? !!v : ((+v>0)? +v : null); }
+function colNormS(c,v){ return c==='fatto'? !!v : c==='nota'? String(v==null?'':v).trim().slice(0, COL_NOTA_MAX) : ((+v>0)? +v : null); }
+const COL_NOTA_MAX=300;
+/* un campo che l'ombra non ha ancora (campo nuovo, come noteCli e nota) e che qui è vuoto non è un cambio */
+function colUguale(o, c, v){ return !!o && (o[c]===v || (o[c]===undefined && v==='')); }
 function colTimbra(righe, sedute, ombra, adesso){
   const om=new Map(((ombra&&ombra.righe)||[]).map(r=>[r.uid,r])), out=[];
   righe.forEach((r,i)=>{ const o=om.get(r.uid), n={uid:r.uid, t:{}};
     COL_CAMPI.forEach(c=>{ const v=(c==='pos')? i : (c==='del'? 0 : colNorm(c, r[c])); n[c]=v;
-      n.t[c]=(o && o[c]===v)? ((o.t&&o.t[c])||0) : adesso; });
+      n.t[c]=colUguale(o, c, v)? ((o.t&&o.t[c])||0) : adesso; });
     om.delete(r.uid); out.push(n); });
   om.forEach(o=>{ out.push(o.del? o : Object.assign({}, o, {del:1, t:Object.assign({}, o.t, {del:adesso})})); });
   const os=(ombra&&ombra.sedute)||{}, sd={};
   new Set(Object.keys(sedute||{}).concat(Object.keys(os))).forEach(g=>{ const x=(sedute||{})[g]||{}, o=os[g], n={t:{}};
-    COL_CAMPI_S.forEach(c=>{ const v=colNormS(c, x[c]); n[c]=v; n.t[c]=(o && o[c]===v)? ((o.t&&o.t[c])||0) : adesso; });
+    COL_CAMPI_S.forEach(c=>{ const v=colNormS(c, x[c]); n[c]=v; n.t[c]=colUguale(o, c, v)? ((o.t&&o.t[c])||0) : adesso; });
     sd[g]=n; });
   return {righe:out, sedute:sd}; }
 function colUnisci(a, b){
@@ -8157,13 +8246,17 @@ function colSalvaOmbra(d){ try{ localStorage.setItem(colChiaveOmbra(), JSON.stri
 /* la scheda di questo telefono (struttura + quello che c'è nei campi) */
 function colLocale(){
   const righe=[], visti=new Set(); let nuovi=false;
+  /* fino alla pagina 5.31 il campo «Note» della scheda collegata conteneva la nota del personal: finché l'ombra non ha
+     noteCli, un campo uguale alla nota del personal non è una nota del cliente */
+  const omb=new Map(((colOmbra()||{}).righe||[]).map(r=>[r.uid, r])), vecchio=w=>{ const o=omb.get(w.uid); return !!o && !('noteCli' in o); };
   WROWS.forEach(w=>{ const nome=String(w.esercizio||'').trim(); if(!nome) return;
     if(!w.uid || visti.has(w.uid)){ w.uid=colUid(); nuovi=true; } visti.add(w.uid);
     const nt=$('n-'+w.rid);
     righe.push({uid:w.uid, giorno:w.giorno, esercizio:nome, serie:num('s-'+w.rid)||0, rip:num('r-'+w.rid)||0, peso:num('p-'+w.rid)||0,
-      rir:num('rir-'+w.rid), note:nt? nt.value : (w.note||''), rest:w.rest||'', test:!!w.test, sost:w.sost||''}); });
+      rir:num('rir-'+w.rid), note:w.note||'', rest:w.rest||'', test:!!w.test, sost:w.sost||'',
+      noteCli:nt? ((vecchio(w) && nt.value.trim()===String(w.note||'').trim())? '' : nt.value) : (w.noteCli||'')}); });
   const sedute={};
-  GIORNI.forEach((g,gi)=>{ const c=$('fatto-'+gi); sedute[g]={rpe:num('rpe-'+gi), min:num('min-'+gi), fatto:!!(c&&c.checked)}; });
+  GIORNI.forEach((g,gi)=>{ const c=$('fatto-'+gi), nd=$('nd-'+gi); sedute[g]={rpe:num('rpe-'+gi), min:num('min-'+gi), fatto:!!(c&&c.checked), nota:nd? nd.value : ''}; });
   if(nuovi) salvaBozza();
   return {righe:righe, sedute:sedute}; }
 /* la scheda unita → questo telefono: scheda, valori dei campi, spunte (✔ tenute per riga, azzerate a settimana nuova) */
@@ -8173,25 +8266,25 @@ function colApplica(d, ex, prima){
   const stessa=colCollegata() && sett===settPrima;
   const tocc=new Set();
   if(stessa){ WROWS.forEach(w=>{ if(w.uid) ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(TOCCATI.has(px+w.rid)) tocc.add(px+w.uid); }); });
-    GIORNI.forEach((g,gi)=>{ ['rpe-','min-','fatto-'].forEach(px=>{ if(TOCCATI.has(px+gi)) tocc.add(px+'|'+g); }); }); }
+    GIORNI.forEach((g,gi)=>{ ['rpe-','min-','fatto-','nd-'].forEach(px=>{ if(TOCCATI.has(px+gi)) tocc.add(px+'|'+g); }); }); }
   /* B8: la sostituzione che resta tiene i campi di prima (per tornare all'originale); le alternative arrivano negli extra */
   const pianoDi={}; WROWS.forEach(w=>{ if(w && w.uid && w.sost && w.piano) pianoDi[w.uid]=w.piano; });
   const righe=(d.righe||[]).filter(r=>!r.del).slice().sort(colOrdine).map(r=>{ const s=String(r.sost||'').trim(), so=(s && s!==r.esercizio)? s : '';
     return {uid:r.uid, giorno:r.giorno, esercizio:r.esercizio,
-    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, note:r.note, rest:r.rest, test:!!r.test, video:(ex.videoDi||{})[r.esercizio]||'',
+    serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, note:r.note, noteCli:r.noteCli||'', rest:r.rest, test:!!r.test, video:(ex.videoDi||{})[r.esercizio]||'',
     pct:(ex.pct||{})[r.uid], alt:(ex.alt||{})[r.uid]||null, sost:so, piano:so? (pianoDi[r.uid]||null) : null}; });
   const vecchia=colCollegata()? SCHEDA : null;
   const nuova={tipo:'tms-scheda', versione:1, collegata:true, modificabile:true, app:ex.app||'', rpe:ex.rpe!==false,
     profilo:{slug:slug, nome:colConf().nome||slug}, esportata:'collegata', corpo:ex.corpo||{}, righe:righe,
     riscaldamento:ex.riscaldamento||[], ultima:ex.ultima||{}, dieta:ex.dieta||null, diete:Array.isArray(ex.diete)? ex.diete : null, catalogo:ex.catalogo||[],
     video:(vecchia&&vecchia.video)||{}, videoFirma:(vecchia&&vecchia.videoFirma)||'', extra:ex, sync:{settimana:sett}};
-  const n={_t:[], _wrows:righe.map((r,i)=>({rid:i, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note, video:r.video,
+  const n={_t:[], _wrows:righe.map((r,i)=>({rid:i, uid:r.uid, giorno:r.giorno, esercizio:r.esercizio, note:r.note, noteCli:r.noteCli, video:r.video,
     serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:false, test:r.test, pct:r.pct, alt:r.alt, sost:r.sost, piano:r.piano}))};
   righe.forEach((r,i)=>{ if(r.serie) n['s-'+i]=String(r.serie); if(r.rip) n['r-'+i]=String(r.rip); if(r.peso) n['p-'+i]=String(r.peso);
-    if(r.rir!=null) n['rir-'+i]=String(r.rir); if(r.note) n['n-'+i]=r.note;
+    if(r.rir!=null) n['rir-'+i]=String(r.rir); if(r.noteCli) n['n-'+i]=r.noteCli;
     ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(tocc.has(px+r.uid)) n._t.push(px+i); }); });
-  giorniDi(righe).forEach((g,gi)=>{ const sd=(d.sedute||{})[g]; if(sd){ if(sd.rpe) n['rpe-'+gi]=String(sd.rpe); if(sd.min) n['min-'+gi]=String(sd.min); if(sd.fatto) n['fatto-'+gi]='1'; }
-    ['rpe-','min-','fatto-'].forEach(px=>{ if(tocc.has(px+'|'+g)) n._t.push(px+gi); }); });
+  giorniDi(righe).forEach((g,gi)=>{ const sd=(d.sedute||{})[g]; if(sd){ if(sd.rpe) n['rpe-'+gi]=String(sd.rpe); if(sd.min) n['min-'+gi]=String(sd.min); if(sd.fatto) n['fatto-'+gi]='1'; if(sd.nota) n['nd-'+gi]=String(sd.nota); }
+    ['rpe-','min-','fatto-','nd-'].forEach(px=>{ if(tocc.has(px+'|'+g)) n._t.push(px+gi); }); });
   try{ localStorage.setItem('tms-bozza-'+slug+'-collegata', JSON.stringify(n)); }catch(e){}
   salvaScheda(nuova); SCHEDA=nuova;
   if(prima){ navLivelli=0; avvia(); return; }
@@ -8207,6 +8300,7 @@ function colRidisegna(){
   buildWrows(); WROWS.forEach(r=>{ if(r.giorno && GIORNI.indexOf(r.giorno)<0) GIORNI.push(r.giorno); });
   colIntestazione(); renderAlim(); renderScheda();
   try{ privMenu(); }catch(e){}   /* il consenso registrato sul PC arriva con la scheda: la riga del menu si spegne */
+  try{ repcliMenu(); }catch(e){}   /* il report chiesto (o tolto) dal personal arriva con la scheda */
   if(giorno!=null && GIORNI.indexOf(giorno)>=0){ const gi=GIORNI.indexOf(giorno); mostra('day-'+gi); if(fase) mostraFase(gi, fase); }
 }
 function colIntestazione(){
@@ -8337,6 +8431,13 @@ async function colEventi(){
       await colScrivi(dir+colNomeFile('pisolini', id), await colCifra({tipo:'tms-pisolini', id, data:d, pisolini:l, ora:o.mod[d]}));
       partiti.push([d, o.mod[d], new Date().toISOString()]); }
     if(partiti.length){ const f=pisLeggi(); partiti.forEach(([d, mod, ora])=>{ if(f.mod[d]===mod) f.ev[d]=ora; }); pisScrivi(f); } }
+  /* il report chiesto dal personal (07/12/2026): un file per report, finché il PC non lo conferma */
+  if(SCHEDA){ const o=repcliLeggi(), partiti=[];
+    for(const x of o.lista){ if(!x || !x.id || !daMandare(x)) continue;
+      await colScrivi(dir+colNomeFile('repcli', x.id), await colCifra({tipo:'tms-report-cliente', report:{id:x.id, ora:x.ora, data:x.data, chiesto:x.chiesto||'',
+        energia:x.energia, fame:x.fame, sonno:x.sonno, stress:x.stress, testo:x.testo||''}}));
+      partiti.push([x.id, new Date().toISOString()]); }
+    if(partiti.length){ const f=repcliLeggi(); partiti.forEach(([id, ora])=>{ const y=f.lista.find(z=>z && z.id===id); if(y) y.ev=ora; }); repcliScrivi(f); } }
   /* G34: i giorni della scheda segnati fatti o tolti: un file per gesto, finché il PC non lo conferma */
   if(SCHEDA){ const o=allenLeggi(), partiti=[];
     for(const k of Object.keys(o.e).sort()){ const x=o.e[k];
@@ -8666,6 +8767,8 @@ function avvLista(adesso){
   const hm=c.ora.split(':').map(Number), oggi=dataLoc(adesso);
   const fatto=avvFattiOggi(oggi), pesOggi=fatto.pesata, fotoOggi=fatto.foto, dietaOggi=fatto.dieta;
   const out=[];
+  /* il report chiesto dal personal: alla prima sera se è da fare adesso, poi ogni settimana nel suo giorno */
+  const rc=c.on? repcliConf() : null; let repOra=!!(rc && repcliDovuto(adesso));
   for(let k=0;k<28;k++){
     const d=new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate()+k, hm[0], hm[1], 0, 0);
     if(d<=adesso) continue;
@@ -8674,6 +8777,8 @@ function avvLista(adesso){
       titolo: pesa&&foto? tt('⚖ Pesata e 📷 foto del lunedì') : pesa? tt('⚖ Pesata della sera') : tt('📷 Foto del lunedì'),
       testo: pesa&&foto? tt('Sali sulla bilancia con TMS Scheda aperta, poi fai le foto dei progressi (fronte, lato, retro).') :
              pesa? tt('Sali sulla bilancia con TMS Scheda aperta.') : tt('Fai le foto dei progressi: fronte, lato, retro.')});
+    if(rc && (repOra || (k>0 && +rc.giorno===(d.getDay()+6)%7+1))){ repOra=false;
+      out.push({id:7100+k, at:d.toISOString(), pagina:'repcli', titolo:tt('📝 Il tuo personal ti chiede un report'), testo:tt('Come stai andando? Bastano due minuti in TMS Scheda.')}); }
     /* la dieta della sera: se oggi è già segnata, stasera non suona */
     if(dieta && !(k===0 && dietaOggi)) out.push({id:7050+k, at:d.toISOString(), pagina:'alim',
       titolo:tt('🍽 Com’è andata la dieta?'), testo:tt('Segna in TMS Scheda se oggi hai seguito il piano alimentare.')});
@@ -8719,6 +8824,7 @@ function apriDaAvviso(pagina){
   navLivelli=0; mostra('menu');
   if(pagina==='foto'){ navEntra(); mostra('foto'); }
   else if(pagina==='alim'){ if(haDietaScheda()){ navEntra(); renderAlim(); mostra('alim'); } }
+  else if(pagina==='repcli'){ if(repcliDovuto()) repcliApri(); }
   else if(window.tmsBLE){ navEntra(); mostra('bil'); renderBil(); bilAvvia(); }
 }
 window.apriDaAvviso=apriDaAvviso;
@@ -8755,6 +8861,8 @@ function notifSegnali(adesso, tutti){
     if(r && r.acceso && r.recente) metti('sal', 'rosso', 'Importante: possibile inizio di malattia', ['#sal-avviso .sal-malattia b'], 'mal'); });
   /* BLU · l'informativa privacy da firmare e riportare al personal (la stessa riga in cima al menu) */
   prova(()=>{ if(privDaFirmare()) metti('menu', 'blu', 'Da fare: firma l\'informativa privacy del tuo personal', ['#privacy-riga > span'], 'privacy'); });
+  /* BLU · il report chiesto dal personal (la stessa riga in cima al menu) */
+  prova(()=>{ if(repcliDovuto(adesso)) metti('menu', 'blu', 'Da fare: il tuo personal ti chiede un report', ['#repcli-riga > span'], 'repcli'); });
   /* BLU · la seduta coi pesi avviata e non chiusa */
   prova(()=>{ if(!SED.s) return; const gi=sedGi();
     metti('scheda', 'blu', SED.dimenticata? 'Da fare: la seduta è aperta da molte ore, chiudila' : 'Da fare: chiudi la seduta in corso',

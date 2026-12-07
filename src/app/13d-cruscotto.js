@@ -31,6 +31,7 @@ async function readProfileFull(slug){
         storico_io:(co&&co.storico_io)||[], storico_rpe:(co&&co.storico_rpe)||[],
         cardio:(co&&co.cardio)||[], dati_utente:(co&&co.dati_utente)||{},
         pesate:(co&&co.pesate)||[], recupero:(co&&co.recupero)||{notti:[],giorni:[]}, _br:br,
+        report_cliente:(co&&co.report_cliente)||[],   /* report del cliente (15g): l'ultimo nella seconda riga */
         alimentazione:al||{bulk:[],mant:[],cut:[]}};
     }catch(e){ return blankDOC(); }
   }
@@ -240,6 +241,7 @@ function f27Dati(slug){
   if(segn) out.dieta={si:si, segnati:segn};
   if(coll){ const pan=(typeof TEL_PANORAMICA!=='undefined' && TEL_PANORAMICA[slug])||{}; out.telefono={ultimo:(slug===activeProfile? p.ultimoTelefono : (pan.ultimo||p.ultimoTelefono))||''};
     out.cliente=clienteSilenzio(p, pp, ad, out.telefono.ultimo); }   /* clienti che tacciono */
+  { const rc=repcliStato(DOC.dati_utente, repcliLista(DOC)); if(rc && repcliVoce(rc)) out.report=rc; }   /* il report del cliente (15g) */
   return out; }
 function f27Quando(g){ return g<=0? t('oggi') : g===1? t('ieri') : g+' '+t('giorni fa'); }
 /* la seconda riga del cliente (voci cliccabili) */
@@ -255,6 +257,7 @@ function f27Html(tg){
   if(f.telefono){ const c=f.cliente, det=c? clienteDettaglio(c, f.telefono.ultimo) : t('ultimo arrivo dal telefono');
     if(c && c.zitto) v.push(A('allenamento', `${t('in silenzio da')} <b>${c.giorni} ${t(c.giorni===1? 'giorno' : 'giorni')}</b>`, det, 'var(--warn)'));
     else v.push(A('allenamento', `${t('telefono')} <b>${f.telefono.ultimo? esc(telOra(f.telefono.ultimo)) : t('niente ancora')}</b>`, det)); }
+  if(f.report){ const r=repcliVoce(f.report); if(r) v.push(A('report', r.html, repcliDettaglio(f.report), r.col)); }
   return v.join(' · '); }
 /* «per chi seguire prima»: possibile malattia, poi rosso, giallo, verde, senza dati; a pari merito chi aggiorna da più tempo */
 function f27Priorita(a,b){ const P={danger:1, warn:2, ok:3, none:4}, pa=a.malattia? 0 : P[a.level], pb=b.malattia? 0 : P[b.level];
@@ -272,6 +275,7 @@ function f27Riordina(dati){
   else ordine=righe.map(r=>r.dataset.slug).sort((a,b)=>String(nome(a)).localeCompare(String(nome(b))));
   ordine.forEach(s=>{ const r=righe.find(x=>x.dataset.slug===s); if(r) box.appendChild(r); }); }
 async function f27Vai(slug, dove){
+  if(dove==='report') return repcliElenco(slug);   /* l'elenco dei report si apre senza cambiare cliente */
   if(slug!==activeProfile) await switchProfile(slug);
   if(dove==='misure' || dove==='recupero'){ corpoVistaImposta(dove==='recupero'? 'recupero' : 'misure'); showTab('corpo'); }
   else showTab(dove==='alimentazione'? 'alimentazione' : 'allenamento'); }

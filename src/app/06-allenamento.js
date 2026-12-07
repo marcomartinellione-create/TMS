@@ -614,7 +614,8 @@ function renderAllenamento(){
     const r=fatte[i];
     if(r.giorno && r.giorno!==lastDay){ lastDay=r.giorno;
       const fcS=(DOC.scheda.fcSedute||{})[r.giorno];
-      body+=`<tr class="day-sep"><td colspan="12">▌ ${esc(giornoNome(r.giorno))}${useRpeActive()?rpeDayControls(r.giorno):''}${fcS?`<span class="fc-sed" style="float:right;display:inline-flex;gap:6px;align-items:center;font-weight:400;margin-right:10px">${sedutaFcPill(fcS, `data-fcsp="${esc(r.giorno)}"`)}</span>`:''}</td></tr>`; }
+      const ndg=schedaMode==='settimanale' && ((DOC.scheda.rpe && DOC.scheda.rpe.settimanale)||{})[r.giorno], ndc=String((ndg && ndg.nota)||'').trim();   /* la nota del giorno del cliente (15g) */
+      body+=`<tr class="day-sep"><td colspan="12">▌ ${esc(giornoNome(r.giorno))}${ndc? ` <span class="muted nota-cli" style="font-weight:400;font-size:12px" title="${esc(t('Scritta dal cliente sul telefono'))}">· ${t('Cliente:')} ${esc(ndc)}</span>` : ''}${useRpeActive()?rpeDayControls(r.giorno):''}${fcS?`<span class="fc-sed" style="float:right;display:inline-flex;gap:6px;align-items:center;font-weight:400;margin-right:10px">${sedutaFcPill(fcS, `data-fcsp="${esc(r.giorno)}"`)}</span>`:''}</td></tr>`; }
     const sd=rowSeduta(smap,r), bk=r.esercizio+'|'+sd;
     const firstOfBlock=r.esercizio && !blockSeen[bk]; if(r.esercizio) blockSeen[bk]=true;
     /* «⇄» delle alternative (B8): sulla prima riga dell'esercizio nel giorno, vale per tutto il blocco */
@@ -643,7 +644,7 @@ function renderAllenamento(){
     body+=`<tr data-i="${i}"${r.test?' style="background:rgba(122,62,168,.07)"':''}>
       <td class="l"><div class="ex-cell"><span class="drag-h no-print" title="${t('trascina per spostare')}">⠿</span><button type="button" class="cell-in txt ex-pick" style="min-width:150px;flex:1;text-align:left;cursor:pointer">${r0.esercizio?esc(exName(r0.esercizio)):`<span class="muted">${t('＋ scegli esercizio')}</span>`} <span style="opacity:.55;display:inline-flex">${ico('giu','p')}</span></button>${sdBadge}</div>
         <div class="ex-sub-row">${videoOf(r.esercizio)?`<button class="vidbtn no-print" data-vid="${esc(r.esercizio)}" title="${t('Guarda il video')}">${ico('play','p')}</button>`:''}${r0.esercizio? altCellaHTML(r0, i, primoAlt) : ''}${(()=>{const lp=lastPerf(r.esercizio);return lp?`<span class="muted" style="font-size:10px;line-height:1.2" title="${t('ultima registrazione (scheda')} ${lp.scheda})">${t('ult:')} ${nf(lp.peso,1)}×${nf(lp.rip,0)}${(lp.rir!==''&&lp.rir!=null)?(' · RIR '+lp.rir):''}</span>`:'';})()}${clib?`<span class="pill" style="font-size:9.5px;padding:1px 7px;white-space:nowrap" title="${esc(clibTip)}">${ico('corpo','p')} +${nf(clibKg,0)} kg${clibQ<1?` <span style="opacity:.7">(${Math.round(clibQ*100)}%)</span>`:''}</span>`:''}<span style="flex:1"></span>${caricoLedHTML(ledCarico)}</div></td>
-      <td class="l col-note"><textarea class="cell-in txt note-area" data-f="note" placeholder="${t('note')}" style="min-width:90px">${esc(r.note||'')}</textarea></td>
+      <td class="l col-note"><textarea class="cell-in txt note-area" data-f="note" placeholder="${t('note')}" style="min-width:90px">${esc(r.note||'')}</textarea>${notaCliHtml(r0.noteCli)}</td>
       <td><input class="cell-in" type="number" min="0" value="${r.serie??''}" data-f="serie" style="width:48px"></td>
       <td><input class="cell-in" type="number" min="0" value="${r.rip??''}" data-f="rip" style="width:52px"></td>
       <td><input class="cell-in" type="number" min="0" step="${salto||0.5}" value="${r.peso??''}" data-f="peso" style="width:60px"${kgFuori? ` data-kg-fuori="1" title="${esc(t('Non si carica coi dischi del cliente: il più vicino è')+' '+progKg(kgC)+' kg')}"` : pctDi(r)!=null? ` data-pct-kg="1" title="${esc(t('Calcolati dalla % del massimale: scrivendo i kg a mano la riga torna in kg.'))}"` : clib?` placeholder="0" title="${esc(t('Solo la zavorra: 0 = a corpo libero. Il peso del corpo lo somma l’app nei calcoli.'))}"`:''}></td>
@@ -948,7 +949,10 @@ function saveSchedaModal(){
         rir:(r.rir===''||r.rir==null)?null:+r.rir,set:(ensureSets()||{}).setAttivo||''});
       if(scar) DOC.storico[DOC.storico.length-1].scarico=true;
       if(r!==r0) DOC.storico[DOC.storico.length-1].alPosto=r0.esercizio;
+      if(String(r0.noteCli||'').trim()) DOC.storico[DOC.storico.length-1].noteCli=String(r0.noteCli).trim().slice(0, NOTA_CLI_MAX);   /* la nota del cliente (15g) */
       added++; });
+    /* le note dei giorni scritte dal cliente (15g): restano con la settimana, in DOC.storico_note */
+    if(notaGiornoSalva(code, schedaDays(schedaRows()), (ensureSets()||{}).setAttivo||'')) persist('corpo');
     /* poi la scheda torna com'era prima della sostituzione, anche sul telefono */
     const sostituite=sostChiudi(schedaRows());
     /* Foster: committa il carico interno dei giorni allenati in storico_rpe e azzera la bozza RPE della modalità salvata */
@@ -998,7 +1002,8 @@ function togliCaricoInterno(code){
   DOC.storico_rpe=(DOC.storico_rpe||[]).filter(x=>(+x.scheda)!==code);
   DOC.storico_risc=(DOC.storico_risc||[]).filter(x=>(+x.scheda)!==code);
   DOC.storico_fc=(DOC.storico_fc||[]).filter(x=>(+x.scheda)!==code);   /* anche il battito delle sedute */
-  const cambiato=DOC.storico_rpe.length!==nR||DOC.storico_risc.length!==nW||DOC.storico_fc.length!==nF;
+  const nN=(DOC.storico_note||[]).length; DOC.storico_note=(DOC.storico_note||[]).filter(x=>(+x.scheda)!==code);   /* e le note dei giorni del cliente */
+  const cambiato=DOC.storico_rpe.length!==nR||DOC.storico_risc.length!==nW||DOC.storico_fc.length!==nF||DOC.storico_note.length!==nN;
   if(cambiato) persist('corpo');
   return cambiato;
 }

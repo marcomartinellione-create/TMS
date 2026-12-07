@@ -149,7 +149,8 @@ function costruisciSchedaJSON(videoMap, modificabile){
       /* 06/12/2026: l'informativa privacy firmata e registrata dal personal nel profilo (data scritta o messa caricando il foglio
          firmato; {mio:true} per il profilo del personal). null = non ancora: il telefono ricorda al cliente di firmarla e
          riportarla. Dati scritti; il nome del foglio resta sul PC */
-      consenso:consensoPerTelefono(u)},
+      consenso:consensoPerTelefono(u),
+     reportCliente:repcliPerTelefono(u, repcliLista(DOC))},   /* il report che chiede il personal (15g-report-cliente.js) */
     righe:rows, riscaldamento:warm, ultima:ultimaPerEsercizio(conAlt),
     scarico:scaricoAttivoPer('settimanale'),   /* settimana di scarico preparata dal personal (A3): il telefono mostra la pill */
     /* esercizi col bilanciere (attrezzatura del catalogo, B6): il telefono dice cosa caricare per lato */
