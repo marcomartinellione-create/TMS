@@ -46,7 +46,7 @@ console.log('═══ Release TMS v' + VER + ' (' + DATA + ') ═══\n');
 console.log('── 1/4 · build degli artefatti');
 run('node tools/build.js');
 console.log('\n── 2/4 · test (sintassi + jsdom)');
-try { run('node tools/controlla-sintassi.js'); run('node tests/test-app.js'); }
+try { run('node tools/controlla-sintassi.js'); run('node --no-warnings tests/test-app-parallelo.js'); }   /* la suite jsdom in parallelo */
 catch (e) { fallisci('i test non passano — niente release con test rossi.'); }
 
 /* 4 ── note di rilascio dal changelog */

@@ -24,6 +24,43 @@ if (!VERSIONE) { console.error('ERRORE: APP_VERSION non trovata in src/app/01-co
 let pass = 0, fail = 0;
 function ok(cond, label){ if(cond){ pass++; console.log('  OK   ' + label); } else { fail++; console.log('  FAIL ' + label); } }
 
+/* ── scelta degli scenari (07/12/2026) ──
+   Ogni scenario comincia con `if (scenario('T14', '--- T14: … ---'))` seguito dal suo blocco `{ … }`; i blocchi in più
+   dello stesso scenario con `if (attivo()) {`. Senza argomenti girano tutti, come sempre. Con argomenti solo quelli:
+     node tests/test-app.js T14 T29      gli scenari con quei nomi
+     node tests/test-app.js telefono     gli scenari col titolo che contiene la parola
+   più gli scenari da cui dipendono (LEGAMI). `--elenco` stampa gli scenari scelti (nome, legami) e si ferma: lo usa
+   tests/test-app-parallelo.js, che fa girare gli scenari in più processi insieme (npm test). Uno scenario nuovo va
+   scritto come gli altri: un controllo qui sotto ferma la suite se un'intestazione o un blocco non sono protetti
+   (girerebbero in tutti i processi e le prove si conterebbero più volte). */
+const LEGAMI = { T14: ['T12b'] };   /* T14 riusa la corsa registrata in T12b (globalThis.__corsa) */
+const SCENARI = (() => {
+  const src = fs.readFileSync(__filename, 'utf8'), righe = src.split(/\r?\n/), out = [], storte = [];
+  const da = righe.findIndex(r => r.startsWith("console.log('Versione attesa"));
+  if (da < 0) return out;   /* una copia dei soli aiuti della suite (HANDOFF.md, collaudo a video) */
+  righe.forEach((r, i) => {
+    if (i <= da) return;
+    const m = r.match(/^if \(scenario\('(T\w+)', (.*)\)\)\s*$/);
+    if (m) { out.push({ id: m[1], titolo: m[2] }); return; }
+    if (/^console\.log\(['"]--- T/.test(r) || (r === '{' && !/^if \(scenario\(/.test(righe[i - 1]))) storte.push(i + 1);
+  });
+  if (storte.length) { console.error('ERRORE: scenario senza scenario(…) o blocco senza attivo() alle righe ' + storte.join(', ') + ' di tests/test-app.js'); process.exit(2); }
+  return out; })();
+const ARGOMENTI = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const SCELTI = new Set();
+{ const senza = [];
+  ARGOMENTI.forEach(a => { const tr = SCENARI.filter(x => x.id === a || (!/^T\d/i.test(a) && x.titolo.toLowerCase().includes(a.toLowerCase())));
+    if (!tr.length) senza.push(a); tr.forEach(x => SCELTI.add(x.id)); });
+  if (senza.length) { console.error('ERRORE: nessuno scenario per ' + senza.join(', ') + '. Scenari: ' + SCENARI.map(x => x.id).join(' ')); process.exit(2); }
+  const aggiungi = id => (LEGAMI[id] || []).forEach(d => { if (!SCELTI.has(d)) { SCELTI.add(d); aggiungi(d); } });
+  [...SCELTI].forEach(aggiungi); }
+if (process.argv.includes('--elenco')) {
+  SCENARI.filter(x => !ARGOMENTI.length || SCELTI.has(x.id)).forEach(x => console.log(x.id + '\t' + (LEGAMI[x.id] || []).join(',')));
+  process.exit(0); }
+let SCEN_SI = true;
+function scenario(id, titolo){ SCEN_SI = !ARGOMENTI.length || SCELTI.has(id); if (SCEN_SI) console.log(titolo); return SCEN_SI; }
+function attivo(){ return SCEN_SI; }
+
 /* ── mock IndexedDB minimale (jsdom non la implementa) ── */
 function makeIDB(seedHandle){
   const dbs = {};
@@ -179,8 +216,9 @@ async function settleConnect(dom, fsmem){
 (async () => {
 
 console.log('Versione attesa (da src): ' + VERSIONE);
+if (ARGOMENTI.length) console.log('Scenari scelti: ' + SCENARI.filter(x => SCELTI.has(x.id)).map(x => x.id).join(' '));
 
-console.log('--- T1: desktop (tmsFS + FSA come in Electron) con handle stantio in IndexedDB ---');
+if (scenario('T1', '--- T1: desktop (tmsFS + FSA come in Electron) con handle stantio in IndexedDB ---'))
 {
   const stale = makeStaleHandle();
   const idb = makeIDB(stale.handle);
@@ -460,7 +498,7 @@ console.log('--- T1: desktop (tmsFS + FSA come in Electron) con handle stantio i
   dom.window.close();
 }
 
-console.log('--- T1b: desktop con il SEED REALE (TMS_Dati) e profilo template ---');
+if (scenario('T1b', '--- T1b: desktop con il SEED REALE (TMS_Dati) e profilo template ---'))
 /* T1b legge la TMS_Dati/ locale (dati vivi, volutamente NON nel repo): dove non esiste
    — ad es. in CI su GitHub — lo scenario si salta e restano gli altri (T1, T1c, T2–T5).
    La suite completa gira sempre in locale, dove partono le release. */
@@ -2286,7 +2324,7 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
   dom.window.close();
 }
 
-console.log('--- T1c: video predefiniti/personali (toggle, override, scrittura binaria) ---');
+if (scenario('T1c', '--- T1c: video predefiniti/personali (toggle, override, scrittura binaria) ---'))
 {
   const idb = makeIDB(null);
   const fsmem = makeTmsFS();
@@ -2317,7 +2355,7 @@ console.log('--- T1c: video predefiniti/personali (toggle, override, scrittura b
   dom.window.close();
 }
 
-console.log('--- T2: desktop, nessun handle salvato ---');
+if (scenario('T2', '--- T2: desktop, nessun handle salvato ---'))
 {
   const idb = makeIDB(null);
   const fsmem = makeTmsFS();
@@ -2331,7 +2369,7 @@ console.log('--- T2: desktop, nessun handle salvato ---');
   dom.window.close();
 }
 
-console.log('--- T3: browser con FSA + handle stantio -> gate riconnetti ---');
+if (scenario('T3', '--- T3: browser con FSA + handle stantio -> gate riconnetti ---'))
 {
   const stale = makeStaleHandle();
   const idb = makeIDB(stale.handle);
@@ -2345,7 +2383,7 @@ console.log('--- T3: browser con FSA + handle stantio -> gate riconnetti ---');
   dom.window.close();
 }
 
-console.log('--- T4: browser con FSA, nessun handle -> gate connetti ---');
+if (scenario('T4', '--- T4: browser con FSA, nessun handle -> gate connetti ---'))
 {
   const idb = makeIDB(null);
   const { dom, errors } = await load({ idb, fsa: true });
@@ -2358,7 +2396,7 @@ console.log('--- T4: browser con FSA, nessun handle -> gate connetti ---');
   dom.window.close();
 }
 
-console.log('--- T5: browser senza FSA e senza ponte -> gate non supportato ---');
+if (scenario('T5', '--- T5: browser senza FSA e senza ponte -> gate non supportato ---'))
 {
   const { dom, errors } = await load({});
   await settle();
@@ -2368,7 +2406,7 @@ console.log('--- T5: browser senza FSA e senza ponte -> gate non supportato ---'
   dom.window.close();
 }
 
-console.log('--- T6: bilingue IT/EN (interruttore lingua, traduzione markup statico) ---');
+if (scenario('T6', '--- T6: bilingue IT/EN (interruttore lingua, traduzione markup statico) ---'))
 {
   /* default IT: il markup statico resta italiano */
   const { dom: domIt, errors: errIt } = await load({ idb: makeIDB(null), tmsFS: makeTmsFS(), fsa: true });
@@ -2404,7 +2442,7 @@ console.log('--- T6: bilingue IT/EN (interruttore lingua, traduzione markup stat
   domEn.window.close();
 }
 
-console.log('--- T7: revisione 2026-11 — protezione dei dati ---');
+if (scenario('T7', '--- T7: revisione 2026-11 — protezione dei dati ---'))
 {
   /* ricette CONDIVISE (2026-11-13): file proprio accanto al catalogo esercizi, migrazione
      delle ricette nate nei profili, rinomina seguita dagli altri profili, scarico in chiusura */
@@ -2445,7 +2483,7 @@ console.log('--- T7: revisione 2026-11 — protezione dei dati ---');
   ok(!w.eval('DOC.ricette.some(r=>r.nome==="Chiusura")'), 'ricette condivise: Ctrl+Z annulla anche le ricette');
   dom.window.close();
 }
-{
+if (attivo()) {
   /* ricette.json che c'è ma non si legge: non si riscrive vuoto, si bloccano le scritture */
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
   await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'anna', nome: 'Anna', creato: '2026-01-01' }], active: 'anna' }));
@@ -2458,7 +2496,7 @@ console.log('--- T7: revisione 2026-11 — protezione dei dati ---');
   ok(fsmem._files.get('TMS_Dati/ricette.json') === '[{"nome":"Porridge","ingre', 'ricette.json illeggibile: il file resta intatto');
   dom.window.close();
 }
-{
+if (attivo()) {
   /* profilo esistente su disco con lo STORICO illeggibile: l'app non deve riscriverlo */
   const fsmem = makeTmsFS();
   const J = o => JSON.stringify(o);
@@ -2482,7 +2520,7 @@ console.log('--- T7: revisione 2026-11 — protezione dei dati ---');
   ok(w.eval('scaricaSubito()') === 0, 'col blocco attivo nemmeno lo scarico in chiusura scrive');
   dom.window.close();
 }
-{
+if (attivo()) {
   /* cambio profilo verso un profilo con un file rotto: si resta dove si è */
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
   await fsmem.writeFile('TMS_Dati/profili.json', J({ list:[{slug:'anna',nome:'Anna',creato:'2026-01-01'},{slug:'bruno',nome:'Bruno',creato:'2026-01-02'}], active:'anna' }));
@@ -2543,7 +2581,7 @@ console.log('--- T7: revisione 2026-11 — protezione dei dati ---');
   dom.window.close();
 }
 
-console.log('--- T8: revisione 2026-11 — calcoli e scheda ---');
+if (scenario('T8', '--- T8: revisione 2026-11 — calcoli e scheda ---'))
 {
   /* scenario autosufficiente (gira anche in CI, senza TMS_Dati): catalogo minimo + un profilo */
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
@@ -2655,7 +2693,7 @@ console.log('--- T8: revisione 2026-11 — calcoli e scheda ---');
   dom.window.close();
 }
 
-console.log('--- T9: dati incorporati dimostrativi, correzione di una riga, Brzycki ---');
+if (scenario('T9', '--- T9: dati incorporati dimostrativi, correzione di una riga, Brzycki ---'))
 {
   /* l'artefatto non porta più i dati personali dell'autore */
   const html = fs.readFileSync(ARTEFATTO, 'utf8');
@@ -2746,7 +2784,7 @@ console.log('--- T9: dati incorporati dimostrativi, correzione di una riga, Brzy
   ok(errors.length === 0, 'nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
 }
-{
+if (attivo()) {
   /* cartella di una versione molto vecchia: file «piatti» nella radice = dati veri di qualcuno */
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
   await fsmem.writeFile('TMS_Dati/scheda.json', J({ settimanale: [], mensile: [] }));
@@ -2762,7 +2800,7 @@ console.log('--- T9: dati incorporati dimostrativi, correzione di una riga, Brzy
   dom.window.close();
 }
 
-console.log('--- T10: avvisi e conferme in stile app, pannelli laterali ---');
+if (scenario('T10', '--- T10: avvisi e conferme in stile app, pannelli laterali ---'))
 {
   const src = fs.readdirSync(path.join(ROOT, 'src', 'app')).filter(f => f.endsWith('.js') && !/^(13a-guida|00-i18n|04-modal)/.test(f))
     .map(f => fs.readFileSync(path.join(ROOT, 'src', 'app', f), 'utf8')).join('\n');
@@ -3205,7 +3243,7 @@ console.log('--- T10: avvisi e conferme in stile app, pannelli laterali ---');
   dom.window.close();
 }
 
-console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
+if (scenario('T11', '--- T11: pesate della bilancia (dal telefono collegato) ---'))
 {
   /* 2026-11-15: la bilancia parla con l'app del telefono; le pesate arrivano da sole e la
      media di ogni settimana va da sola nello Storico misure (una domanda solo se c'è già una
@@ -3341,7 +3379,7 @@ console.log('--- T11: pesate della bilancia (dal telefono collegato) ---');
   dom.window.close();
 }
 
-console.log('--- T12: bilancia nell\'app del telefono (PWA + trasporto finto) ---');
+if (scenario('T12', '--- T12: bilancia nell\'app del telefono (PWA + trasporto finto) ---'))
 {
   /* Messaggi COSTRUITI qui (valori inventati, nel formato della famiglia FitDays/iComon a 8
      elettrodi): 72,40 kg e 10 impedenze; a 180 cm la formula WLA25 deve dare 15,8 % di grasso e,
@@ -3464,7 +3502,7 @@ console.log('--- T12: bilancia nell\'app del telefono (PWA + trasporto finto) --
     dom.window.close(); }
 }
 
-console.log('--- T12b: fascia cardio nell\'app del telefono (PWA + fascia finta, profilo Bluetooth Heart Rate 0x180D) ---');
+if (scenario('T12b', '--- T12b: fascia cardio nell\'app del telefono (PWA + fascia finta, profilo Bluetooth Heart Rate 0x180D) ---'))
 {
   /* misure 0x2A37 COSTRUITE qui secondo la specifica Bluetooth SIG (flags, battito u8/u16, energia, RR in 1/1024 s) */
   const PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
@@ -3692,7 +3730,7 @@ console.log('--- T12b: fascia cardio nell\'app del telefono (PWA + fascia finta,
   sw.close();
 }
 
-console.log('--- T12c: seduta in corso nell\'app del telefono (parte aprendo il giorno, zona del battito, fine seduta) e battito della seduta sul PC ---');
+if (scenario('T12c', '--- T12c: seduta in corso nell\'app del telefono (parte aprendo il giorno, zona del battito, fine seduta) e battito della seduta sul PC ---'))
 {
   const PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
   const J = o => JSON.stringify(o);
@@ -3871,7 +3909,7 @@ console.log('--- T12c: seduta in corso nell\'app del telefono (parte aprendo il 
     dom.window.close(); }
 }
 
-console.log('--- T12d: bracciale Zepp OS con la chiave (canale cifrato; bracciale finto con la crittografia di Node) ---');
+if (scenario('T12d', '--- T12d: bracciale Zepp OS con la chiave (canale cifrato; bracciale finto con la crittografia di Node) ---'))
 {
   /* Il bracciale finto parla il protocollo descritto in Doc/bracciale/PROPOSTA.md (fase 1b) e cifra con Node
      (crypto.createECDH('sect163r2'), aes-128-ecb, zlib.crc32): così la crittografia scritta da zero nella pagina si
@@ -4326,7 +4364,7 @@ console.log('--- T12d: bracciale Zepp OS con la chiave (canale cifrato; braccial
   }
 }
 
-console.log('--- T12e: seduta in primo piano (servizio Android finto), battiti recuperati a schermo spento, finestra mobile ---');
+if (scenario('T12e', '--- T12e: seduta in primo piano (servizio Android finto), battiti recuperati a schermo spento, finestra mobile ---'))
 {
   const PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
   const J = o => JSON.stringify(o);
@@ -4419,7 +4457,7 @@ console.log('--- T12e: seduta in primo piano (servizio Android finto), battiti r
   sw.close();
 }
 
-console.log('--- T13: rapporto di composizione corporea (PDF da una pesata) ---');
+if (scenario('T13', '--- T13: rapporto di composizione corporea (PDF da una pesata) ---'))
 {
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
   await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'prova', nome: 'Cliente Prova', creato: '2026-01-01' }], active: 'prova' }));
@@ -4491,7 +4529,7 @@ console.log('--- T13: rapporto di composizione corporea (PDF da una pesata) ---'
   dom.window.close();
 }
 
-console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l\'hub: scheda collegata cifrata, pesate e foto, codici, promemoria, APK nuovo ---');
+if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l\'hub: scheda collegata cifrata, pesate e foto, codici, promemoria, APK nuovo ---'))
 {
   const PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
   const J = o => JSON.stringify(o);
@@ -4934,6 +4972,7 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
       ok(!/"distanza"/.test(w.eval('JSON.stringify(DOC.cardio.find(function(x){ return x.id===' + J(idG) + '; }))')), 'PC: i valori calcolati stanno solo in memoria (JSON.stringify non li vede)');
       w.eval('showTab("cardio")'); await settle(60);
       ok(d.getElementById('panel-cardio').textContent.indexOf(w.eval('nf(' + pc.d + ',1)')) >= 0, 'tab Cardio: la seduta col grezzo mostra la distanza calcolata (' + w.eval('nf(' + pc.d + ',1)') + ' km)'); }
+    else ok(false, 'PC: manca la corsa registrata in T12b (globalThis.__corsa): T12b deve girare prima di T14 (LEGAMI)');
     ok(w.eval('pulisciCardioTel({id:"x", data:"2026-11-22", durata:0})') === null && w.eval('pulisciCardioTel({id:"", data:"2026-11-22", durata:5})') === null &&
        w.eval('pulisciCardioTel({id:"x", data:"2026-11-22", durata:5, fcMedia:400}).fcMedia') === '', 'PC: sedute senza id o durata scartate, battiti impossibili tolti');
     /* il grafico del battito nel modulo della seduta; salvando il modulo la traccia resta */
@@ -5457,7 +5496,7 @@ console.log('--- T14: personal (TMS) ↔ cliente (app del telefono) attraverso l
   dom.window.close();
 }
 
-console.log('--- T15: gruppi di Training Set (solo per ordinare, filtrare e cercare: nessun effetto sui calcoli) ---');
+if (scenario('T15', '--- T15: gruppi di Training Set (solo per ordinare, filtrare e cercare: nessun effetto sui calcoli) ---'))
 {
   /* A · profilo VECCHIO senza gruppi, da file (scenario autosufficiente: gira anche in CI, senza TMS_Dati) */
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
@@ -5502,7 +5541,7 @@ console.log('--- T15: gruppi di Training Set (solo per ordinare, filtrare e cerc
   ok(errors.length === 0, 'gruppi/profilo vecchio: nessun errore runtime' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
   dom.window.close();
 }
-{
+if (attivo()) {
   /* B · profilo dimostrativo incorporato nell'HTML (cinque Training Set): assegnazione, filtro,
      ricerca, rinomina, rimozione, riquadro, nuovo set — e i numeri restano identici */
   const fsmem = makeTmsFS();
@@ -5684,7 +5723,7 @@ console.log('--- T15: gruppi di Training Set (solo per ordinare, filtrare e cerc
   dom.window.close();
 }
 
-console.log('--- T16: backup completo (.tmsb), ripristino di tutto o di un cliente, esercizi personalizzati nel .tms, profili fuori elenco ---');
+if (scenario('T16', '--- T16: backup completo (.tmsb), ripristino di tutto o di un cliente, esercizi personalizzati nel .tms, profili fuori elenco ---'))
 {
   /* scenario autosufficiente (gira anche in CI): due clienti, una foto, un video personale, un esercizio creato e uno cambiato */
   const fsmem = makeTmsFS(); const J = o => JSON.stringify(o);
@@ -6001,7 +6040,7 @@ console.log('--- T16: backup completo (.tmsb), ripristino di tutto o di un clien
   dom.window.close();
 }
 
-console.log('--- T17: Corpo › Recupero (sonno e dati del giorno dal bracciale), coi dati finti ---');
+if (scenario('T17', '--- T17: Corpo › Recupero (sonno e dati del giorno dal bracciale), coi dati finti ---'))
 {
   /* 26/11/2026, bozza da far approvare a Marco: DOC.recupero = {notti, giorni} in corpo.json, valori derivati
      (ore dormite, medie, «il suo solito», scarti) MAI salvati. I dati finti vengono da tools/recupero-finto.js
@@ -6223,7 +6262,7 @@ console.log('--- T17: Corpo › Recupero (sonno e dati del giorno dal bracciale)
     di.dom.window.close(); }
 }
 
-console.log('--- T17b: E23 · tendenza del peso, ritmo e data prevista (PC e telefono, stessi calcoli) ---');
+if (scenario('T17b', '--- T17b: E23 · tendenza del peso, ritmo e data prevista (PC e telefono, stessi calcoli) ---'))
 {
   /* 02/12/2026, E23 dell'elenco di Marco (fatta in autonomia, valori da confermare). Scenario autosufficiente (gira anche in CI):
      le date sono relative a oggi. Si salva solo il peso obiettivo; tendenza, ritmo e data si ricalcolano. */
@@ -6314,7 +6353,7 @@ console.log('--- T17b: E23 · tendenza del peso, ritmo e data prevista (PC e tel
   sub.window.close();
 }
 
-console.log('--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi calcoli) ---');
+if (scenario('T17c', '--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi calcoli) ---'))
 {
   /* 02/12/2026, C17 dell'elenco di Marco (fatta in autonomia, valori da confermare): bisogno per età (centro della fascia NSF) o
      scritto dal coach; debito = somma di (bisogno − dormito) delle notti dei 7 giorni fino all'ultima. Si salva solo il bisogno scritto. */
@@ -6382,7 +6421,7 @@ console.log('--- T17c: C17 · bisogno e debito di sonno (PC e telefono, stessi c
   sub.window.close();
 }
 
-console.log('--- T17c2: S1 · pisolini (telefono: scritti, conti, pallini, invio; PC: arrivo, debito, Recupero, calorie; HRV della settimana dalla notte) ---');
+if (scenario('T17c2', '--- T17c2: S1 · pisolini (telefono: scritti, conti, pallini, invio; PC: arrivo, debito, Recupero, calorie; HRV della settimana dalla notte) ---'))
 {
   /* 06/12/2026, S1 (decisioni di Marco in Doc/coordinamento/PISOLINI.md): pisolini scritti sul telefono, regola del pisolino da solo
      (fra le 9 e le 20, sotto le 3 ore) per ogni fonte, pisolini per intero nel debito, pallino giallo prima di allenarsi, HRV della
@@ -6568,7 +6607,7 @@ console.log('--- T17c2: S1 · pisolini (telefono: scritti, conti, pallini, invio
   dom.window.close();
 }
 
-console.log('--- T17c3: iPhone · web app collegata, Salute di Apple coi Comandi rapidi, pesata a mano ---');
+if (scenario('T17c3', '--- T17c3: iPhone · web app collegata, Salute di Apple coi Comandi rapidi, pesata a mano ---'))
 {
   /* 06/12/2026 (Doc/coordinamento/IPHONE.md): la web app sull'hub si collega come l'APK; il comando «TMS Salute» passa i dati di
      Salute alla pagina con gli appunti; la pagina li unisce come quelli di Health Connect; peso e grasso della bilancia nelle pesate */
@@ -6686,7 +6725,7 @@ console.log('--- T17c3: iPhone · web app collegata, Salute di Apple coi Comandi
   sub.window.close();
 }
 
-console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo del Profilo, telefono) ---');
+if (scenario('T17d', '--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo del Profilo, telefono) ---'))
 {
   /* 02/12/2026, C14 dell'elenco di Marco (fatta in autonomia, valori da confermare): battito a riposo, pelle e respirazione sopra
      il solito e HRV sotto, sull'ultimo giorno o su quello prima; mai una diagnosi; niente si salva. Date relative a oggi. */
@@ -6828,7 +6867,7 @@ console.log('--- T17d: C14 · avviso di possibile malattia (Recupero, semaforo d
   sub.window.close();
 }
 
-console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefono, stessi calcoli) ---');
+if (scenario('T17e', '--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefono, stessi calcoli) ---'))
 {
   /* 02/12/2026, E21 dell'elenco di Marco (fatta in autonomia, valori da confermare): consumo = kcal del piano nei giorni
      «seguita» − ritmo del peso (E23) ÷ 7 × energia per kg, sui 28 giorni fino all'ultima pesata; serve l'80 % dei giorni segnati.
@@ -6939,7 +6978,7 @@ console.log('--- T17e: E21 · consumo reale dal peso e dalla dieta (PC e telefon
   sub.window.close();
 }
 
-console.log('--- T17f: F27 · tutti i clienti in una vista (Profilo: righe allargate, voci cliccabili, ordine) ---');
+if (scenario('T17f', '--- T17f: F27 · tutti i clienti in una vista (Profilo: righe allargate, voci cliccabili, ordine) ---'))
 {
   /* 02/12/2026, F27 dell'elenco di Marco (fatta in autonomia, valori da confermare). Sola lettura; date relative a oggi. */
   const J = o => JSON.stringify(o);
@@ -7008,7 +7047,7 @@ console.log('--- T17f: F27 · tutti i clienti in una vista (Profilo: righe allar
   dom.window.close();
 }
 
-console.log('--- T17g: C20 · forma e andature, tempo nelle zone (PC e telefono, stessi calcoli) ---');
+if (scenario('T17g', '--- T17g: C20 · forma e andature, tempo nelle zone (PC e telefono, stessi calcoli) ---'))
 {
   /* 02/12/2026, C20 dell'elenco di Marco (fatta in autonomia, valori da confermare). Scenario autosufficiente (gira anche in CI):
      date relative a oggi. Si salvano solo le prove scritte dal coach (data, tipo, metri, secondi) e l'interruttore del telefono. */
@@ -7137,7 +7176,7 @@ console.log('--- T17g: C20 · forma e andature, tempo nelle zone (PC e telefono,
   sub.window.close();
 }
 
-console.log('--- T17h: E26 · qualità degli alimenti e del piano (punteggio nutrizionale, NOVA, allergeni) ---');
+if (scenario('T17h', '--- T17h: E26 · qualità degli alimenti e del piano (punteggio nutrizionale, NOVA, allergeni) ---'))
 {
   /* 02/12/2026, E26 dell'elenco di Marco. Scenario autosufficiente (gira anche in CI): si usa solo la banca dati incorporata.
      Niente si salva: lettere, gruppi NOVA e allergeni si ricalcolano dalla banca dati a ogni vista. */
@@ -7220,7 +7259,7 @@ console.log('--- T17h: E26 · qualità degli alimenti e del piano (punteggio nut
   dom.window.close();
 }
 
-console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---');
+if (scenario('T18', '--- T18: progressione suggerita (A1): regole, finestra «Prossima settimana», applica ---'))
 {
   /* 30/11/2026, A1 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): «Dalla scorsa» apre la finestra
      con le proposte; diventa scheda solo ciò che il personal applica. Scenario autosufficiente (gira anche in CI). */
@@ -7377,7 +7416,7 @@ console.log('--- T18: progressione suggerita (A1): regole, finestra «Prossima s
   dom.window.close();
 }
 
-console.log('--- T19: stato del carico e settimana di scarico (A3) ---');
+if (scenario('T19', '--- T19: stato del carico e settimana di scarico (A3) ---'))
 {
   /* 30/11/2026, A3 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): riquadro «Stato del carico» nei Pesi,
      regola «Scarico» nella finestra di Progressioni, casella in «Salva nello Storico», scheda che torna com'era.
@@ -7515,7 +7554,7 @@ console.log('--- T19: stato del carico e settimana di scarico (A3) ---');
   dom.window.close();
 }
 
-console.log('--- T20: carichi in % del massimale (A4) ---');
+if (scenario('T20', '--- T20: carichi in % del massimale (A4) ---'))
 {
   /* 30/11/2026, A4 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): la cella %1RM si scrive, i kg li
      calcola il TMS dal massimale di riferimento. Scenario autosufficiente (gira anche in CI). */
@@ -7630,7 +7669,7 @@ console.log('--- T20: carichi in % del massimale (A4) ---');
   dom.window.close();
 }
 
-console.log('--- T21: la palestra del cliente (B6) ---');
+if (scenario('T21', '--- T21: la palestra del cliente (B6) ---'))
 {
   /* 01/12/2026, B6 dell'elenco di Marco (Doc/coordinamento/PIANO_MIGLIORIE_UI.md): bilanciere e dischi arrivano dal
      telefono, il PC li mostra in sola lettura e li usa per arrotondare. Scenario autosufficiente (gira anche in CI). */
@@ -7714,7 +7753,7 @@ console.log('--- T21: la palestra del cliente (B6) ---');
   dom.window.close();
 }
 
-console.log('--- T22: «Salva nello Storico» propone la settimana giusta (allenamento finito il lunedì dopo) ---');
+if (scenario('T22', '--- T22: «Salva nello Storico» propone la settimana giusta (allenamento finito il lunedì dopo) ---'))
 {
   /* 01/12/2026, Marco: «mi è capitato di sforare e chiudere l'allenamento il lunedì di quella dopo: la scheda è conclusa ma
      l'allenamento mi viene salvato nella scheda successiva». Scenario autosufficiente (gira anche in CI). */
@@ -7769,7 +7808,7 @@ console.log('--- T22: «Salva nello Storico» propone la settimana giusta (allen
   dom.window.close();
 }
 
-console.log('--- T23: le palestre del coach (P1) ---');
+if (scenario('T23', '--- T23: le palestre del coach (P1) ---'))
 {
   /* 01/12/2026, Marco: «ogni training set (gruppo) può essere assegnata una palestra con i suoi dischi, bilancieri, set
      manubri e soprattutto macchinari: questo permette di filtrare la lista degli esercizi» e «le palestre vivono all'interno
@@ -7891,7 +7930,7 @@ console.log('--- T23: le palestre del coach (P1) ---');
   r2.dom.window.close();
 }
 
-console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach sul PC, «⇄ Cambia» sul telefono, Storico e Progressi ---');
+if (scenario('T24', '--- T24: sostituzione dell\'esercizio (B8): alternative del coach sul PC, «⇄ Cambia» sul telefono, Storico e Progressi ---'))
 {
   /* 02/12/2026, B8 dell'elenco di Marco («lo decide il coach se dare un esercizio sostitutivo o meno»; sul telefono una pill nel
      sommario, decisa da Marco il 02/12). Scenario autosufficiente (gira anche in CI): PC e telefono attraverso l'hub finto. */
@@ -8221,7 +8260,7 @@ console.log('--- T24: sostituzione dell\'esercizio (B8): alternative del coach s
   sub.window.close(); dom.window.close();
 }
 
-console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali, serie di costanza (PC e telefono) ---');
+if (scenario('T25', '--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali, serie di costanza (PC e telefono) ---'))
 {
   /* 02-03/12/2026, G34 dell'elenco di Marco: leghe dal modello della popolazione (tools/leghe), coppe, «I miei record» sul telefono,
      serie di costanza a settimane complete. Scenario autosufficiente (gira anche in CI). */
@@ -8577,7 +8616,7 @@ console.log('--- T25: G34 · leghe dei record (coppe), riquadro dei fondamentali
   sub.window.close(); dom.window.close();
 }
 
-console.log('--- T26: G34 · leghe della corsa e del vogatore (PC e telefono) ---');
+if (scenario('T26', '--- T26: G34 · leghe della corsa e del vogatore (PC e telefono) ---'))
 {
   /* 05/12/2026, Marco: «applichiamo lo stesso sistema di leghe per la parte di cardio», partendo dalla corsa. Tempo → VDOT
      (Daniels e Gilbert) → quota di adulti dello stesso sesso con un VO2max più basso (FRIEND, LEGHE_MOD.corsa). Autosufficiente. */
@@ -8811,7 +8850,7 @@ console.log('--- T26: G34 · leghe della corsa e del vogatore (PC e telefono) --
   sub.window.close(); dom.window.close();
 }
 
-console.log("--- T27: numeri onesti (stime a 50 kcal, forbici, «stimato») e condizioni d'uso da accettare all'avvio ---");
+if (scenario('T27', "--- T27: numeri onesti (stime a 50 kcal, forbici, «stimato») e condizioni d'uso da accettare all'avvio ---"))
 {
   /* 06/12/2026, Marco: soluzione B dei «numeri onesti» («non rendere troppo confusionari grafici e tabelle») e «le condizioni
      d'uso devono essere lette e accettate per forza prima di utilizzare l'app». Autosufficiente. */
@@ -8891,7 +8930,7 @@ console.log("--- T27: numeri onesti (stime a 50 kcal, forbici, «stimato») e co
   sub.window.close(); dom.window.close();
 }
 
-console.log("--- T28: promemoria dell'informativa privacy da firmare sul telefono ---");
+if (scenario('T28', "--- T28: promemoria dell'informativa privacy da firmare sul telefono ---"))
 {
   const PWA = path.join(ROOT, 'app-android', 'web', 'index.html'), J = o => JSON.stringify(o);
   const scheda = cons => ({ tipo: 'tms-scheda', versione: 1, app: '1.22.0', modificabile: false, rpe: false, profilo: { slug: 'cli', nome: 'Cli' }, esportata: '2026-12-06',
@@ -8931,7 +8970,7 @@ console.log("--- T28: promemoria dell'informativa privacy da firmare sul telefon
   s.window.close();
 }
 
-console.log("--- T29: clienti che tacciono (il semaforo guarda il cliente, non il telefono) ---");
+if (scenario('T29', "--- T29: clienti che tacciono (il semaforo guarda il cliente, non il telefono) ---"))
 {
   /* 06/12/2026, Marco: «fai la b come hai consigliato». Autosufficiente. */
   const J = o => JSON.stringify(o), PWA = path.join(ROOT, 'app-android', 'web', 'index.html'), GIORNO = 86400000, ora = Date.now();
