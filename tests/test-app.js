@@ -9422,6 +9422,133 @@ if (scenario('T31', "--- T31: piano e fatto (il previsto del personal resta, gli
   pw.close();
 }
 
+if (scenario('T32', "--- T32: chiudi le settimane di più clienti in una volta (tab Profilo) ---"))
+{
+  /* 07/12/2026, decisione 7 di OPINIONI (Marco: «Fai la A»), 13e-chiudi-settimane.js. Autosufficiente: PC attivato come personal
+     sull'hub finto, quattro clienti collegati, la scheda scritta da ogni telefono messa sull'hub (cifrata col codice del cliente). */
+  const J = o => JSON.stringify(o);
+  const H = await makeHub();
+  const fsmem = makeTmsFS();
+  const R = (g, es, se, ri, pe, rir, uid) => ({ uid, giorno: g, esercizio: es, note: '', serie: se, rip: ri, peso: pe, rir: rir, rest: '2:00' });
+  const profiliT = [['leo', 'Leo'], ['ada', 'Ada'], ['bob', 'Bob'], ['eva', 'Eva'], ['zed', 'Zed'], ['vuoto', 'Vuoto']];
+  const schede = {
+    leo: [R('Giorno 1', 'Squat con bilanciere', 3, 5, 100, 2, 'l1'), R('Giorno 1', 'Panca piana', 3, 8, 60, null, 'l2'), R('Giorno 2', 'Stacco da terra', 3, 5, 120, null, 'l3')],
+    ada: [R('Giorno 1', 'Squat con bilanciere', 3, 5, 70, null, 'a1'), R('Giorno 2', 'Panca piana', 3, 8, 40, null, 'a2')],
+    bob: [R('Giorno 1', 'Squat con bilanciere', 4, 6, 80, null, 'b1'), R('Giorno 1', 'Panca piana', 3, 10, 50, null, 'b2')],
+    eva: [R('Giorno 1', 'Squat con bilanciere', 3, 5, 60, null, 'e1')],
+    zed: [R('Giorno 1', 'Squat con bilanciere', 3, 5, 90, null, 'z1')],
+    vuoto: [] };
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: profiliT.map(([slug, nome]) => ({ slug, nome, creato: '2026-01-01' })), active: 'leo' }));
+  for (const [slug, nome] of profiliT) {
+    await fsmem.writeFile('TMS_Dati/' + slug + '/scheda.json', J({ settimanale: schede[slug], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + slug + '/storico.json', '[]');
+    await fsmem.writeFile('TMS_Dati/' + slug + '/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+    await fsmem.writeFile('TMS_Dati/' + slug + '/corpo.json', J({ dati_utente: { nome, sesso: 'M', nascita: '1990-01-01', altezza: 178, peso: 80 } }));
+  }
+  const pc = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true, hub: H.URL, fetch: H.fetchSolo });
+  await settleConnect(pc.dom, fsmem); await settle(200);
+  const w = pc.dom.window, d = w.document, E = x => w.eval(x), EJ = x => JSON.parse(E('JSON.stringify(' + x + ')'));
+  w.alert = () => {}; w.confirm = () => true;
+  const cur = E('(function(){var x=isoWeek(new Date());return schedaCode(x.anno,x.sett);})()');
+  const SR = (es, pe) => ({ scheda: cur, esercizio: es, seduta: 1, test: false, serie: 3, rip: 5, peso: pe, rest: '', rir: null, set: '' });
+  await fsmem.writeFile('TMS_Dati/zed/storico.json', J([SR('Squat con bilanciere', 90)]));   /* la settimana di Zed è già salvata */
+
+  /* pure: lo stato della settimana */
+  { const righe = [{ giorno: 'G1', esercizio: 'A' }, { giorno: 'G1', esercizio: 'B' }, { giorno: 'G2', esercizio: 'C' }];
+    const rr = f => righe.map((r, i) => Object.assign({ uid: 'u' + i, del: 0, fatto: !!f[i] }, r));
+    const st = a => EJ('chiudiStato(' + J(Object.assign({ righe, salvate: [], oggi: cur, coll: true, letta: true, settPC: 1 }, a)) + ')');
+    const T = Date.now();
+    let s = st({ remota: { settimana: 1, righeFatte: 1, righe: rr([1, 1, 0]), sedute: { G1: { fatto: true, t: { fatto: T } }, G2: { fatto: true, t: { fatto: T } } } } });
+    ok(s.stato === 'pronto' && s.spunta === true && s.fatti === 2 && s.previsti === 2 && s.segnate === 2 && s.righe === 3 && s.code === cur,
+       'stato: tutte le sedute segnate fatte dal telefono → pronto, spuntato; esercizi segnati 2 di 3; la settimana di oggi');
+    s = st({ remota: { settimana: 1, righeFatte: 1, righe: rr([1, 1, 0]), sedute: { G1: { fatto: true, t: { fatto: T } } } } });
+    ok(s.stato === 'meta' && s.spunta === false && s.fatti === 1, 'stato: una seduta ancora da fare → «forse non ha ancora finito», spento');
+    s = st({ remota: { settimana: 1, righeFatte: 1, righe: rr([1, 1, 1]), sedute: {} } });
+    ok(s.stato === 'pronto' && s.fatti === 2, 'stato: un giorno con tutti gli esercizi segnati conta fatto anche senza la spunta del giorno');
+    s = st({ remota: { settimana: 1, righe: rr([0, 0, 0]), sedute: { G1: { rpe: 7, min: 60, t: { rpe: T, min: T } }, G2: { rpe: 6, min: 50, t: { rpe: T, min: T } } } } });
+    ok(s.stato === 'pronto' && s.fatti === 2 && s.segnate === 0, 'stato: con la fatica, fatica e durata scritte valgono come giorno fatto (telefono che non manda il segno delle righe: niente conteggio degli esercizi)');
+    s = st({ settPC: 2, remota: { settimana: 1, righeFatte: 1, righe: rr([1, 1, 1]), sedute: { G1: { fatto: true }, G2: { fatto: true } } } });
+    ok(s.stato === 'niente' && s.fatti === 0, 'stato: il telefono non ha ancora ricevuto la chiusura di prima → le sue spunte sono della settimana già salvata, niente di nuovo');
+    s = st({ remota: null, letta: false, fattoRighe: true, ombra: { righe: rr([1, 0, 0]), sedute: { G1: { fatto: true } } } });
+    ok(s.stato === 'meta' && s.vecchi === true && s.segnate === 1, 'stato: hub non raggiungibile → si guarda l\'ultima scheda unita, e lo dice');
+    s = st({ coll: false });
+    ok(s.stato === 'senzatel' && s.spunta === false, 'stato: senza telefono → spento, si salverebbe quello che c\'è nei Pesi');
+    s = st({ salvate: [cur], remota: { settimana: 1, righe: rr([1, 1, 1]), righeFatte: 1, sedute: { G1: { fatto: true, t: { fatto: T } }, G2: { fatto: true, t: { fatto: T } } } } });
+    ok(s.stato === 'gia' && s.spunta === false, 'stato: la settimana proposta è già nello Storico → non si chiude da qui'); }
+
+  /* personal sull'hub; ogni cliente collegato mentre era aperto (come fa il personal), con un giro col telefono */
+  await E('telAttiva("INVITOPROVA1")');
+  const giroPC = () => E('(async function(){ clearTimeout(_telModT); while(_telGiroIn) await new Promise(function(r){ setTimeout(r,20); }); await telGiro(); })()');
+  for (const slug of ['ada', 'eva', 'zed', 'leo']) { await E('switchProfile("' + slug + '")'); await E('telCollega("' + slug + '")'); await giroPC(); }
+  ok(E('activeProfile') === 'leo' && ['leo', 'ada', 'eva', 'zed'].every(s => E('telCollegato(telProf("' + s + '"))') && E('!!telProf("' + s + '").ombra')) && !E('telProf("bob")'),
+     'prova: quattro clienti collegati all\'hub (Bob senza telefono), il PC sul profilo di Leo');
+  await settle(30);
+  /* la scheda che scrive il telefono: l'ultima unita, con i segni del cliente stampati adesso */
+  E('window.__telFile=async function(slug, righeFatte, giorniFatti, peso0, sett){ var p=telProf(slug), o=JSON.parse(JSON.stringify(p.ombra)), T=Date.now();' +
+    ' o.righe.forEach(function(r,i){ if(righeFatte[i]){ r.fatto=true; r.t.fatto=T; } if(i===0 && peso0){ r.peso=peso0; r.t.peso=T; } });' +
+    ' giorniFatti.forEach(function(g){ var s=o.sedute[g]||{rpe:null,min:null,fatto:false,nota:"",t:{}}; s.fatto=true; s.t=Object.assign({}, s.t, {fatto:T}); o.sedute[g]=s; });' +
+    ' return telCifra({tipo:"tms-collegata", v:1, profilo:{slug:slug}, settimana:sett||1, righe:o.righe, sedute:o.sedute, aggiornata:new Date(T).toISOString(), righeFatte:1}, p.codice); };');
+  const LID = s => E('telProf("' + s + '").lid');
+  H.metti(LID('leo'), 'dal-telefono/scheda.json', await E('__telFile("leo", [1,1,0], ["Giorno 1","Giorno 2"], 95)'));
+  H.metti(LID('ada'), 'dal-telefono/scheda.json', await E('__telFile("ada", [1,0], ["Giorno 1"])'));
+  H.metti(LID('eva'), 'dal-telefono/scheda.json', await E('__telFile("eva", [1], ["Giorno 1"])'));
+  E('telProf("eva").settimana=2; telSalva();');   /* Eva: il telefono non ha ancora ricevuto l'ultima chiusura */
+  H.metti(LID('zed'), 'dal-telefono/scheda.json', await E('__telFile("zed", [1], ["Giorno 1"])'));
+
+  /* la finestra */
+  E('showTab("profilo")'); await settle(60);
+  const bt = d.getElementById('prof-chiudi');
+  ok(bt && /Chiudi le settimane/.test(bt.textContent), 'Profilo: sopra l\'elenco dei clienti il tasto «Chiudi le settimane»');
+  bt.click();
+  for (let k = 0; k < 100 && !d.getElementById('chiudi-lista'); k++) await settle(50);
+  const voci = [...d.querySelectorAll('#chiudi-lista label')];
+  const voce = nome => voci.find(l => l.querySelector('b').textContent === nome);
+  const box = nome => voce(nome) && voce(nome).querySelector('input');
+  const testo = nome => (voce(nome) && voce(nome).querySelector('.muted').textContent) || '';
+  ok(voci.length === 5 && voci.map(l => l.querySelector('b').textContent).join(',') === 'Leo,Ada,Eva,Bob,Zed',
+     'finestra: una riga per ogni cliente con la scheda settimanale (non il profilo con la scheda vuota), prima chi è pronto');
+  ok(box('Leo').checked && /^sedute 2\/2 · esercizi segnati 2 di 3 · settimana del /.test(testo('Leo')),
+     'Leo (telefono, tutte le sedute fatte): spuntato, «sedute 2/2 · esercizi segnati 2 di 3 · settimana del …»');
+  ok(!box('Ada').checked && /sedute 1\/2: forse non ha ancora finito/.test(testo('Ada')), 'Ada (una seduta da fare): spenta, «sedute 1/2: forse non ha ancora finito»');
+  ok(!box('Eva').checked && /Niente di segnato sul telefono questa settimana/.test(testo('Eva')), 'Eva (telefono fermo alla settimana già chiusa): spenta, «niente di segnato»');
+  ok(!box('Bob').checked && /^Senza telefono: si salva quello che c'è nei Pesi · settimana del /.test(testo('Bob')), 'Bob (senza telefono): spento, si salverebbe quello che c\'è nei Pesi');
+  ok(!box('Zed').checked && box('Zed').disabled && /è già salvata/.test(testo('Zed')), 'Zed (settimana già salvata): non si può spuntare, si fa dai Pesi');
+  const okb = d.getElementById('chiudi-ok');
+  ok(/Chiudi 1 settimana/.test(okb.textContent) && !okb.disabled, 'il tasto conta le settimane spuntate («Chiudi 1 settimana»)');
+  box('Bob').checked = true; box('Bob').dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(/Chiudi 2 settimane/.test(okb.textContent), 'spuntato anche Bob: «Chiudi 2 settimane»');
+  okb.click();
+  for (let k = 0; k < 300 && !d.getElementById('chiudi-riepilogo'); k++) await settle(50);
+  const rie = (d.getElementById('chiudi-riepilogo') || {}).textContent || '';
+  ok(/Settimane chiuse: 2 di 2/.test(d.getElementById('modal').textContent) && /Leo: settimana del [^·]+ · 2 righe nello Storico · esercizi non segnati lasciati fuori: 1/.test(rie) && /Bob: settimana del [^·]+ · 2 righe nello Storico/.test(rie),
+     'riepilogo: «Settimane chiuse: 2 di 2», per Leo 2 righe e 1 esercizio non segnato lasciato fuori, per Bob 2 righe');
+  ok(E('activeProfile') === 'leo' && E('schedaMode') === 'settimanale', 'alla fine si torna al cliente di prima');
+  await settle(500);
+  { const st = JSON.parse(fsmem._files.get('TMS_Dati/leo/storico.json') || '[]'), co = JSON.parse(fsmem._files.get('TMS_Dati/leo/corpo.json') || '{}');
+    const sq = st.find(r => r.esercizio === 'Squat con bilanciere');
+    ok(st.length === 2 && st.every(r => r.scheda === cur) && sq && sq.peso === 95 && J(sq.previsto) === J({ peso: 100 }) && st.some(r => r.esercizio === 'Panca piana') &&
+       (co.storico_saltati || []).length === 1 && /^Stacco da terra/.test(co.storico_saltati[0].esercizio),
+       'Leo su disco: prese dal telefono le ultime modifiche (95 kg, previsto 100), squat e panca nello Storico, lo stacco non segnato fuori (storico_saltati), come «Salva nello Storico»'); }
+  { const st = JSON.parse(fsmem._files.get('TMS_Dati/bob/storico.json') || '[]');
+    ok(st.length === 2 && st.every(r => r.scheda === cur) && st.some(r => r.esercizio === 'Squat con bilanciere' && r.peso === 80 && r.serie === 4), 'Bob su disco: la settimana con quello che c\'era nei Pesi'); }
+  ok(fsmem._files.get('TMS_Dati/ada/storico.json') === '[]' && J(JSON.parse(fsmem._files.get('TMS_Dati/zed/storico.json'))) === J([SR('Squat con bilanciere', 90)]) &&
+     (fsmem._files.get('TMS_Dati/eva/storico.json') || '[]').replace(/\s/g, '') === '[]',
+     'Ada, Eva e Zed, non spuntati: niente salvato');
+  ok(E('telProf("leo").settimana') === 2 && E('telProf("ada").settimana') === 1 && EJ('DOC.scheda.settimanale').every(r => !('fatto' in r) && !('prev' in r)),
+     'Leo: la settimana del collegamento sale (2) e la scheda riparte senza segni; Ada resta alla 1');
+  { const f = H.file(LID('leo'), 'dal-pc/scheda.json'), dl = JSON.parse(await E('telDecifra(' + J(f) + ', telProf("leo").codice).then(function(o){ return JSON.stringify(o); })'));
+    ok(dl.settimana === 2 && Object.values(dl.sedute).every(s => !s.fatto) && dl.righe.every(r => !r.fatto), 'hub: al telefono di Leo è già arrivata la settimana nuova (settimana 2, spunte e segni a zero)'); }
+  /* il riepilogo dice anche chi è stato saltato */
+  E('closeModal()');
+  E('window.__sp=switchProfile; switchProfile=async function(s){ if(s==="ada") return; return window.__sp(s); };');
+  await E('chiudiSettimaneEsegui(["ada"])');
+  ok(/Ada: non chiusa, il profilo non si apre/.test((d.getElementById('chiudi-riepilogo') || {}).textContent || '') && fsmem._files.get('TMS_Dati/ada/storico.json') === '[]',
+     'un profilo che non si apre si salta e il riepilogo lo dice');
+  E('switchProfile=window.__sp; closeModal();');
+  ok(pc.errors.length === 0, 'PC: nessun errore' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
+  w.close();
+}
+
 console.log('');
 console.log('RISULTATO: ' + pass + ' OK, ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

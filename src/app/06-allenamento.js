@@ -939,67 +939,81 @@ function saveSchedaModal(){
     const nsEl=document.getElementById('m-nonsegnati'), fuori=!!(nsEl && !nsEl.checked && fattoAttivo());
     const exist=DOC.storico.filter(r=>(+r.scheda)===code).length;
     if(exist && !await conferma(t('Esiste già la scheda')+' '+code+' ('+exist+' '+t('righe). Le nuove righe verranno AGGIUNTE. Procedo?'))) return;
-    /* record: si confronta il peso SCRITTO — per trazioni, dip e leg raise la zavorra.
-       Sul totale, prendere peso corporeo produceva «record» senza aver sollevato di più. */
-    const preMax={}; DOC.storico.forEach(r=>{ if(r.esercizio)preMax[r.esercizio]=Math.max(preMax[r.esercizio]||0,pesoMostrato(r)); });
-    /* B8: una riga sostituita dal cliente si salva come l'esercizio FATTO, con alPosto = quello della scheda */
-    let added=0; const smap=sedutaMapFatta(schedaRows()); const prs={}, saltati=[];
-    schedaRows().forEach(r0=>{ if(!r0.esercizio||!String(r0.esercizio).trim())return;
-      if(fuori && !r0.fatto){ saltati.push(saltatoDi(r0, code, rowSeduta(smap, r0), (ensureSets()||{}).setAttivo||'')); return; }
-      const r=rigaFatta(r0);
-      const pe=pesoMostrato(r); if(pe>0 && pe>(preMax[r.esercizio]||0)) prs[r.esercizio]=Math.max(prs[r.esercizio]||0,pe);
-      /* `set`: Training Set con cui è stata svolta la settimana — serve al selettore dei
-         Progressi per analizzare un percorso alla volta (righe più vecchie: campo assente). */
-      DOC.storico.push({scheda:code,esercizio:r.esercizio,seduta:rowSeduta(smap,r),test:!!r.test,
-        serie:+r.serie||0,rip:+r.rip||0,peso:+r.peso||0,rest:r.rest||'',
-        rir:(r.rir===''||r.rir==null)?null:+r.rir,set:(ensureSets()||{}).setAttivo||''});
-      if(scar) DOC.storico[DOC.storico.length-1].scarico=true;
-      if(r!==r0) DOC.storico[DOC.storico.length-1].alPosto=r0.esercizio;
-      if(String(r0.noteCli||'').trim()) DOC.storico[DOC.storico.length-1].noteCli=String(r0.noteCli).trim().slice(0, NOTA_CLI_MAX);   /* la nota del cliente (15g) */
-      { const pd=previstoDiverso(r0); if(pd) DOC.storico[DOC.storico.length-1].previsto=pd; }   /* il previsto del personal, se diverso (06j) */
-      added++; });
-    if(saltati.length){ if(!Array.isArray(DOC.storico_saltati)) DOC.storico_saltati=[]; DOC.storico_saltati=DOC.storico_saltati.concat(saltati); persist('corpo'); }
-    /* le note dei giorni scritte dal cliente (15g): restano con la settimana, in DOC.storico_note */
-    if(notaGiornoSalva(code, schedaDays(schedaRows()), (ensureSets()||{}).setAttivo||'')) persist('corpo');
-    /* poi la scheda torna com'era prima della sostituzione, anche sul telefono */
-    const sostituite=sostChiudi(schedaRows());
-    /* Foster: committa il carico interno dei giorni allenati in storico_rpe e azzera la bozza RPE della modalità salvata */
-    if(useRpeActive()){ const days=schedaDays(schedaRows()), draft=schedaRpe();
-      if(!Array.isArray(DOC.storico_rpe)) DOC.storico_rpe=[];
-      days.forEach(g=>{ const d=draft[g]||{}, rp=+d.rpe||0, mn=+d.min||0;
-        DOC.storico_rpe=DOC.storico_rpe.filter(x=>!((+x.scheda)===code && x.giorno===g));
-        if(rp>0&&mn>0) DOC.storico_rpe.push({scheda:code,giorno:g,rpe:rp,min:mn,set:(ensureSets()||{}).setAttivo||''}); });
-      DOC.scheda.rpe[schedaMode]={}; persist('corpo'); }
-    /* battito delle sedute coi pesi (dal telefono): resta con la settimana salvata, fuori dal carico */
-    if(sedutaFcCristallizza(code, (ensureSets()||{}).setAttivo||'')) persist('corpo');
-    /* minuti di CARDIO del riscaldamento della settimana (scelta di Marco 2026-08-15):
-       entrano SOLO nel radar «Volume ed equilibrio», MAI in TL, ACWR, monotonia o sRPE —
-       per questo vivono in un array a parte (storico_risc) che nessun calcolo di carico legge. */
-    { if(!Array.isArray(DOC.storico_risc)) DOC.storico_risc=[];
-      DOC.storico_risc=DOC.storico_risc.filter(x=>(+x.scheda)!==code);
-      const gg=schedaDays(schedaRows()), setNome=(ensureSets()||{}).setAttivo||'';
-      riscaldaRows().forEach(r=>{ const mn=+r.min||0;
-        if(mn>0 && gg.indexOf(r.giorno)>=0 && isCardio(esLookup(r.esercizio)))
-          DOC.storico_risc.push({scheda:code,giorno:String(r.giorno||''),esercizio:String(r.esercizio||''),min:mn,set:setNome}); });
-      persist('corpo'); }
-    /* finita la settimana di scarico, torna la scheda di prima (la copia messa da parte da Progressioni) */
-    const tornata=scar && scaricoRipristina();
-    if(tornata) sostChiudi(schedaRows());   /* la scheda di prima dello scarico: niente sostituzioni rimaste */
-    fattoChiudi(schedaRows());   /* piano e fatto (06j): la settimana nuova parte senza previsti né segni */
-    const ricalcolate=pctRicalcola();   /* righe in % del massimale (A4): la settimana dopo parte dal massimale aggiornato */
-    persist('scheda'); persist('storico'); closeModal();
-    telSettimanaSalvata(code);   /* telefono collegato: la settimana si chiude anche lì */
-    const prk=Object.keys(prs);
-    let _msg=t('Scheda')+' '+code+' '+t('salvata —')+' '+added+' '+t('esercizi aggiunti allo Storico.');
-    if(prk.length) _msg+='\n\n'+t('Nuovo record:')+' '+prk.map(k=>exName(k)+' '+nf(prs[k],1)+' kg').join(', ');
-    if(tornata) _msg+='\n\n'+t('Settimana di scarico finita: la scheda torna com’era prima.');
-    if(saltati.length) _msg+='\n\n'+t('Esercizi non segnati dal cliente:')+' '+contaEsercizi(saltati)+(saltati.length!==contaEsercizi(saltati)? ' ('+saltati.length+' '+t('righe-set')+')' : '')+', '+t('lasciati fuori dallo Storico.');
-    if(sostituite) _msg+='\n\n'+t('Esercizi cambiati dal cliente:')+' '+sostituite+' '+(sostituite===1? t('riga salvata con l’esercizio fatto; nella scheda torna quello di prima.') : t('righe salvate con l’esercizio fatto; nella scheda torna quello di prima.'));
-    if(ricalcolate) _msg+='\n\n'+t('Righe in % del massimale:')+' '+ricalcolate+' '+t('con i kg ricalcolati dal massimale aggiornato.');
-    avviso(_msg);
+    const ris=salvaSettimana(code, {scarico:scar, fuori:fuori});
+    closeModal();
+    avviso(salvaSettimanaMessaggio(ris));
     if(curTab==='storico')renderStorico(); else renderAllenamento(); updateStatusDots();
   };
 }
+/* ── SALVA LA SETTIMANA (07/12/2026, decisione 7 di OPINIONI): la scheda aperta va nello Storico come settimana `code`.
+   o = {scarico, fuori}: settimana di scarico (A3); esercizi non segnati dal cliente fuori dallo Storico (06j). Niente
+   finestre né domande: la chiamano «Salva nello Storico» e «Chiudi le settimane» (13e-chiudi-settimane.js), così le due
+   strade salvano allo stesso modo. Restituisce quello che serve al messaggio. ── */
+function salvaSettimana(code, o){
+  o=o||{}; const scar=!!o.scarico, fuori=!!o.fuori;
+  /* record: si confronta il peso SCRITTO — per trazioni, dip e leg raise la zavorra.
+     Sul totale, prendere peso corporeo produceva «record» senza aver sollevato di più. */
+  const preMax={}; DOC.storico.forEach(r=>{ if(r.esercizio)preMax[r.esercizio]=Math.max(preMax[r.esercizio]||0,pesoMostrato(r)); });
+  /* B8: una riga sostituita dal cliente si salva come l'esercizio FATTO, con alPosto = quello della scheda */
+  let added=0; const smap=sedutaMapFatta(schedaRows()); const prs={}, saltati=[];
+  schedaRows().forEach(r0=>{ if(!r0.esercizio||!String(r0.esercizio).trim())return;
+    if(fuori && !r0.fatto){ saltati.push(saltatoDi(r0, code, rowSeduta(smap, r0), (ensureSets()||{}).setAttivo||'')); return; }
+    const r=rigaFatta(r0);
+    const pe=pesoMostrato(r); if(pe>0 && pe>(preMax[r.esercizio]||0)) prs[r.esercizio]=Math.max(prs[r.esercizio]||0,pe);
+    /* `set`: Training Set con cui è stata svolta la settimana — serve al selettore dei
+       Progressi per analizzare un percorso alla volta (righe più vecchie: campo assente). */
+    DOC.storico.push({scheda:code,esercizio:r.esercizio,seduta:rowSeduta(smap,r),test:!!r.test,
+      serie:+r.serie||0,rip:+r.rip||0,peso:+r.peso||0,rest:r.rest||'',
+      rir:(r.rir===''||r.rir==null)?null:+r.rir,set:(ensureSets()||{}).setAttivo||''});
+    if(scar) DOC.storico[DOC.storico.length-1].scarico=true;
+    if(r!==r0) DOC.storico[DOC.storico.length-1].alPosto=r0.esercizio;
+    if(String(r0.noteCli||'').trim()) DOC.storico[DOC.storico.length-1].noteCli=String(r0.noteCli).trim().slice(0, NOTA_CLI_MAX);   /* la nota del cliente (15g) */
+    { const pd=previstoDiverso(r0); if(pd) DOC.storico[DOC.storico.length-1].previsto=pd; }   /* il previsto del personal, se diverso (06j) */
+    added++; });
+  if(saltati.length){ if(!Array.isArray(DOC.storico_saltati)) DOC.storico_saltati=[]; DOC.storico_saltati=DOC.storico_saltati.concat(saltati); persist('corpo'); }
+  /* le note dei giorni scritte dal cliente (15g): restano con la settimana, in DOC.storico_note */
+  if(notaGiornoSalva(code, schedaDays(schedaRows()), (ensureSets()||{}).setAttivo||'')) persist('corpo');
+  /* poi la scheda torna com'era prima della sostituzione, anche sul telefono */
+  const sostituite=sostChiudi(schedaRows());
+  /* Foster: committa il carico interno dei giorni allenati in storico_rpe e azzera la bozza RPE della modalità salvata */
+  if(useRpeActive()){ const days=schedaDays(schedaRows()), draft=schedaRpe();
+    if(!Array.isArray(DOC.storico_rpe)) DOC.storico_rpe=[];
+    days.forEach(g=>{ const d=draft[g]||{}, rp=+d.rpe||0, mn=+d.min||0;
+      DOC.storico_rpe=DOC.storico_rpe.filter(x=>!((+x.scheda)===code && x.giorno===g));
+      if(rp>0&&mn>0) DOC.storico_rpe.push({scheda:code,giorno:g,rpe:rp,min:mn,set:(ensureSets()||{}).setAttivo||''}); });
+    DOC.scheda.rpe[schedaMode]={}; persist('corpo'); }
+  /* battito delle sedute coi pesi (dal telefono): resta con la settimana salvata, fuori dal carico */
+  if(sedutaFcCristallizza(code, (ensureSets()||{}).setAttivo||'')) persist('corpo');
+  /* minuti di CARDIO del riscaldamento della settimana (scelta di Marco 2026-08-15):
+     entrano SOLO nel radar «Volume ed equilibrio», MAI in TL, ACWR, monotonia o sRPE —
+     per questo vivono in un array a parte (storico_risc) che nessun calcolo di carico legge. */
+  { if(!Array.isArray(DOC.storico_risc)) DOC.storico_risc=[];
+    DOC.storico_risc=DOC.storico_risc.filter(x=>(+x.scheda)!==code);
+    const gg=schedaDays(schedaRows()), setNome=(ensureSets()||{}).setAttivo||'';
+    riscaldaRows().forEach(r=>{ const mn=+r.min||0;
+      if(mn>0 && gg.indexOf(r.giorno)>=0 && isCardio(esLookup(r.esercizio)))
+        DOC.storico_risc.push({scheda:code,giorno:String(r.giorno||''),esercizio:String(r.esercizio||''),min:mn,set:setNome}); });
+    persist('corpo'); }
+  /* finita la settimana di scarico, torna la scheda di prima (la copia messa da parte da Progressioni) */
+  const tornata=scar && scaricoRipristina();
+  if(tornata) sostChiudi(schedaRows());   /* la scheda di prima dello scarico: niente sostituzioni rimaste */
+  fattoChiudi(schedaRows());   /* piano e fatto (06j): la settimana nuova parte senza previsti né segni */
+  const ricalcolate=pctRicalcola();   /* righe in % del massimale (A4): la settimana dopo parte dal massimale aggiornato */
+  persist('scheda'); persist('storico');
+  telSettimanaSalvata(code);   /* telefono collegato: la settimana si chiude anche lì */
+  return {code:code, added:added, prs:prs, saltati:saltati, tornata:!!tornata, sostituite:sostituite||0, ricalcolate:ricalcolate||0};
+}
+/* il messaggio dopo il salvataggio (r = quello che restituisce salvaSettimana) */
+function salvaSettimanaMessaggio(r){
+  const code=r.code, added=r.added, prs=r.prs||{}, saltati=r.saltati||[], tornata=r.tornata, sostituite=r.sostituite, ricalcolate=r.ricalcolate;
+  const prk=Object.keys(prs);
+  let _msg=t('Scheda')+' '+code+' '+t('salvata —')+' '+added+' '+t('esercizi aggiunti allo Storico.');
+  if(prk.length) _msg+='\n\n'+t('Nuovo record:')+' '+prk.map(k=>exName(k)+' '+nf(prs[k],1)+' kg').join(', ');
+  if(tornata) _msg+='\n\n'+t('Settimana di scarico finita: la scheda torna com’era prima.');
+  if(saltati.length) _msg+='\n\n'+t('Esercizi non segnati dal cliente:')+' '+contaEsercizi(saltati)+(saltati.length!==contaEsercizi(saltati)? ' ('+saltati.length+' '+t('righe-set')+')' : '')+', '+t('lasciati fuori dallo Storico.');
+  if(sostituite) _msg+='\n\n'+t('Esercizi cambiati dal cliente:')+' '+sostituite+' '+(sostituite===1? t('riga salvata con l’esercizio fatto; nella scheda torna quello di prima.') : t('righe salvate con l’esercizio fatto; nella scheda torna quello di prima.'));
+  if(ricalcolate) _msg+='\n\n'+t('Righe in % del massimale:')+' '+ricalcolate+' '+t('con i kg ricalcolati dal massimale aggiornato.');
+  return _msg; }
 /* Elimina una settimana salvata nello Storico. Prende il posto del vecchio
    «Annulla ultimo», che sapeva togliere solo l'ULTIMA scheda: se lo sbaglio era due
    settimane fa bisognava cancellare anche quella buona in mezzo. Ora si sceglie

@@ -73,7 +73,8 @@ function renderProfilo(){
      <button class="btn btn--ember" id="prof-new">${t('＋ Nuovo profilo')}</button></span></div>
    <div class="pag"><div class="pag__main">
    ${profili.length>1? `<div class="bar no-print" style="margin:0 0 8px"><span class="muted" style="align-self:center;font-size:12px">${t('Ordina')}</span>
-     <span class="gruppo" role="group" aria-label="${esc(t('Ordine dei clienti'))}">${[['nome','per nome'],['priorita','per chi seguire prima']].map(([k,lab])=>`<button class="btn btn--sm${f27Ordine()===k?' is-on':''}" data-prof-ordine="${k}" aria-pressed="${f27Ordine()===k}">${t(lab)}</button>`).join('')}</span></div>` : ''}
+     <span class="gruppo" role="group" aria-label="${esc(t('Ordine dei clienti'))}">${[['nome','per nome'],['priorita','per chi seguire prima']].map(([k,lab])=>`<button class="btn btn--sm${f27Ordine()===k?' is-on':''}" data-prof-ordine="${k}" aria-pressed="${f27Ordine()===k}">${t(lab)}</button>`).join('')}</span>
+     <span style="flex:1"></span><button class="btn btn--sm" id="prof-chiudi" title="${esc(t('Salva nello Storico la settimana di più clienti in una volta (decidi tu chi)'))}">${ico('salva','p')}${t('Chiudi le settimane')}</button></div>` : ''}
    <div id="prof-elenco">${items||`<div class="empty">${t('Nessun profilo.')}</div>`}</div>
    </div><aside class="pag__side no-print">${riepilogoProfiloAperto()}
    <div class="sec no-print" style="margin-top:4px">${t('Backup (tutti i profili insieme)')}</div>
@@ -120,6 +121,7 @@ function renderProfilo(){
       getProfileData(want).then(d=>{ profParamCache[want]=d.dati_utente||{}; if(profOpen===want) renderProfilo(); }).catch(()=>{ profParamCache[want]={}; if(profOpen===want) renderProfilo(); }); }
   });
   document.querySelectorAll('#panel-profilo [data-pact]').forEach(b=>b.onclick=()=>switchProfile(b.dataset.pact));
+  { const pc=document.getElementById('prof-chiudi'); if(pc) pc.onclick=()=>chiudiSettimaneApri().catch(e=>logErrore('chiudi', e)); }   /* 13e-chiudi-settimane.js */
   /* F27: l'ordine dell'elenco (preferenza dell'app su questo PC, non un dato dei clienti) */
   document.querySelectorAll('#panel-profilo [data-prof-ordine]').forEach(b=>b.onclick=()=>{
     try{ localStorage.setItem(F27_ORDINE_KEY, b.dataset.profOrdine==='priorita'? 'priorita' : 'nome'); }catch(e){} renderProfilo(); });

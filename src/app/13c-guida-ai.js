@@ -1798,6 +1798,20 @@ la Bilancia, le Foto o l'Alimentazione.
     (non le righe sostituite, che hanno alPosto). Poi prev e fatto si tolgono da tutte le righe (fattoChiudi). Lo
     Storico mostra «previsto …» sotto la riga e, sotto la settimana, «Fatti N di M · non segnati dal cliente: …».
     Telefono non aggiornato o cliente senza telefono: nessuna domanda, si salva tutto come prima.
+  CHIUDI LE SETTIMANE (07/12/2026, decisione 7 di OPINIONI, Marco: «Fai la A»; 13e-chiudi-settimane.js). Nel tab Profilo,
+  sopra l'elenco dei clienti (con più di un profilo), il tasto «Chiudi le settimane». La finestra elenca i profili con la
+  scheda settimanale non vuota; per quelli col telefono collegato legge sull'hub la scheda scritta dal telefono (sola
+  lettura; senza risposta l'ultima unita, l'ombra, e lo dice). chiudiStato (pura): sedute fatte (giorno segnato fatto, o
+  fatica e durata, o tutti i suoi esercizi segnati) su quelle della scheda, esercizi segnati, settimana proposta con
+  settimanaDaSalvare come in Salva; un telefono con la settimana del collegamento più vecchia di quella del PC non ha
+  ancora ricevuto l'ultima chiusura e le sue spunte non contano. Stati: pronto (spuntato di serie), meta (sedute ancora
+  da fare), niente, senzatel (spenti, si possono spuntare), gia (settimana già nello Storico: non si spunta, si fa dai
+  Pesi). «Chiudi» apre ogni cliente spuntato con switchProfile, fa telGiro (unione col telefono; se l'hub non risponde il
+  cliente si salta), salva con salvaSettimana (06-allenamento.js, la stessa funzione di «Salva nello Storico») con
+  scarico = scaricoAttivo() e fuori = fattoAttivo(), fa un altro telGiro (la settimana si chiude subito sul telefono) e
+  torna al profilo di partenza. Riepilogo per cliente; un profilo che non si apre o una settimana già salvata si saltano
+  e il riepilogo lo dice. Nessun dato nuovo: si salva esattamente come da «Salva nello Storico».
+- «Salvare la settimana di tutti i clienti» → Profilo → «Chiudi le settimane» sopra l'elenco dei clienti.
 - «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
   di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 
