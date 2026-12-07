@@ -943,6 +943,8 @@
  .col-in:focus{outline:none;border-color:var(--acc);background:#fff;box-shadow:0 0 0 3px var(--acc-t)}
  .col-in::placeholder{color:var(--ink-4);letter-spacing:.08em}
  .col-lab{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-top:6px}
+ .col-personal{font-size:13.5px;color:var(--ink-2);line-height:1.5;margin:10px 0 0}
+ .col-personal small{display:block;font-size:12.5px;color:var(--ink-3);overflow-wrap:anywhere}
  .col-stato{font-size:14px;color:var(--ink-2);line-height:1.55;margin:12px 0 4px;padding:11px 13px;border-radius:10px;background:var(--carta-2);white-space:pre-line}
  .col-stato.ok{background:var(--ok-t);color:#1f5434}
  .col-stato.err{background:var(--err-t);color:var(--err)}
@@ -1462,6 +1464,7 @@
   <div class="box imp-box" id="col-box">
     <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-link"/></svg></span><span class="imp-tit"><span data-i18n>Collegamento</span><small data-i18n>col TMS del tuo personal</small></span><span class="imp-pill" id="col-pill"></span><button type="button" class="imp-apri" data-apri="col-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
     <p class="col-spieg" data-i18n-html>La scheda arriva dal tuo personal; allenamenti, pesate e foto gli tornano da soli. Tutto viaggia <b>cifrato</b> col tuo codice.</p>
+    <div class="col-personal" id="col-personal" hidden></div>
     <div class="col-catena" id="col-catena" role="img" hidden></div>
     <div class="col-stato" id="col-stato"></div>
     <div class="col-stato" id="rip-stato" hidden></div>
@@ -1649,7 +1652,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.34';
+const CVER='5.35';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1727,6 +1730,9 @@ const TT={en:{
   'Come si conta il record':'How the record is counted',
   /* G34: leghe della corsa (05/12/2026) */
   'Quali record':'Which records', 'Pesi':'Lifting',
+  'Il tuo personal':'Your coach', 'n.':'no.', 'Personal trainer o istruttore':'Personal trainer or instructor', 'Laurea in scienze motorie':'Degree in sport science',
+  'Preparatore atletico':'Strength and conditioning coach', 'Medico':'Doctor', 'Medico dietologo':'Dietologist (medical doctor)', 'Biologo nutrizionista':'Nutrition biologist',
+  'Dietista':'Dietitian', 'Fisioterapista':'Physiotherapist',
   'Il tempo migliore nella corsa e al vogatore, con la lega: quanto è raro avere quel fiato fra gli adulti del tuo sesso.':'The best time in running and on the rowing machine, with the league: how rare that fitness is among adults of your sex.',
   'Leghe e punteggi come Liftoff; VO2max degli adulti dal registro FRIEND (Kaminsky 2015); tempi della corsa trasformati col VDOT di Daniels e Gilbert, del vogatore col VO2max della formula di Concept2 (dati di Hagerman).':'Leagues and scores as in Liftoff; adult VO2max from the FRIEND registry (Kaminsky 2015); running times converted with the VDOT of Daniels and Gilbert, rowing times with the VO2max of the Concept2 formula (Hagerman’s data).', 'Mezza maratona':'Half marathon', 'Test di Cooper':'Cooper test',
   'corsa del':'run of', 'gara del':'race of', 'test di Cooper del':'Cooper test of', 'il tratto più veloce':'the fastest stretch',
@@ -2658,6 +2664,21 @@ function apriGiorno(gi){
   mostraFase(gi,(haW&&!iniziato)?'w':'e');
   sedApri(gi);   /* la seduta parte qui (e non riparte se è già aperta) */
 }
+/* ── IL TUO PERSONAL (07/12/2026): il PC manda in SCHEDA.corpo.coach il nome del personal e i titoli che ha dichiarato nel
+      suo profilo (15i-profilo-coach.js), con ordine o ente e numero, così il cliente può controllarli (Impostazioni › TMS sul
+      PC). Con un titolo che in Italia permette la dieta su misura (medico, dietologo, biologo nutrizionista, dietista) la «i»
+      del piano alimentare non si mostra; nemmeno sul profilo del personal stesso o col TMS solo per sé (corpo.consenso
+      {mio:true}). Niente si salva: arriva con la scheda. ── */
+const COACH_TIPI={'pt':'Personal trainer o istruttore', 'scienze-motorie':'Laurea in scienze motorie', 'preparatore':'Preparatore atletico', 'medico':'Medico',
+  'dietologo':'Medico dietologo', 'biologo-nutrizionista':'Biologo nutrizionista', 'dietista':'Dietista', 'fisioterapista':'Fisioterapista', 'altro':'Altro'};
+const COACH_DIETA_TEL=['medico', 'dietologo', 'biologo-nutrizionista', 'dietista'];
+function coachTel(){ const c=SCHEDA && SCHEDA.corpo && SCHEDA.corpo.coach; if(!c || typeof c!=='object') return null;
+  return {nome:String(c.nome||''), titoli:(Array.isArray(c.titoli)? c.titoli : []).filter(x=>x && COACH_TIPI[x.tipo])}; }
+function pianoMio(){ const c=SCHEDA && SCHEDA.corpo; return !!(c && c.consenso && c.consenso.mio); }
+function dietaInfoServe(){ if(pianoMio()) return false; const c=coachTel(); return !(c && c.titoli.some(x=>COACH_DIETA_TEL.includes(x.tipo))); }
+function coachTelHtml(){ const c=coachTel(); if(!c || pianoMio() || !(c.nome || c.titoli.length)) return '';
+  return '<span>'+esc(tt('Il tuo personal'))+(c.nome? ': <b>'+esc(c.nome)+'</b>' : '')+'</span>'+
+    c.titoli.map(x=>'<small>'+esc([tt(COACH_TIPI[x.tipo]), String(x.descrizione||''), [String(x.ente||''), x.numero? tt('n.')+' '+x.numero : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · '))+'</small>').join(''); }
 /* piano alimentare del coach (sola lettura): pasti nell'ordine del piano, grammi in evidenza */
 function renderAlim(){
   notifAggiorna();
@@ -2667,7 +2688,7 @@ function renderAlim(){
   D.righe.forEach(r=>{ const m=(r.pasto||'').trim()||'Piano'; if(!byP[m]){ byP[m]=[]; pasti.push(m); } byP[m].push(r); });
   const mac=(v,n)=>'<span><b>'+(+v||0)+' <small>g</small></b><i>'+tt(n)+'</i></span>';
   /* (i) in alto a sinistra: cos'è il piano e chi in Italia può fare una dieta su misura (Marco, 07/12/2026) */
-  let h='<div class="box alim-sint"><div class="alim-piano"><span class="alim-piano-t">'+infoBtn('dieta-piano')+'<span>'+tt('Piano')+'</span></span><b>'+esc(tt(D.label||D.fase||''))+'</b></div>'+
+  let h='<div class="box alim-sint"><div class="alim-piano"><span class="alim-piano-t">'+(dietaInfoServe()? infoBtn('dieta-piano') : '')+'<span>'+tt('Piano')+'</span></span><b>'+esc(tt(D.label||D.fase||''))+'</b></div>'+
     (D.tot?((kcalDieta()? '<div class="alim-kcal"><b>'+(D.tot.kcal||0)+'</b><span>'+tt('kcal/giorno')+'</span></div>' : '')+   /* le kcal: le nasconde il personal */
       '<div class="alim-macro">'+mac(D.tot.proteine,'Proteine')+mac(D.tot.grassi,'Grassi')+mac(D.tot.carboidrati,'Carboidrati')+'</div>'):'')+
     '<div class="alim-nota">'+tt('Segui i grammi indicati: è il piano della tua fase attuale (lo cambia il coach).')+'</div></div>';
@@ -9080,6 +9101,7 @@ async function ripFoglio(){
 function colRender(){
   notifAggiorna();
   const P=colPuo(), conf=colConf(), att=colAttivo();
+  { const cp=$('col-personal'); if(cp){ const h=att? coachTelHtml() : ''; cp.innerHTML=h; cp.hidden=!h; } }
   { const b=$('col-da-ben'); if(b) b.hidden=!P; }
   { const cb=$('col-box'); if(cb) cb.hidden=!P; const sz=$('imp-sez-pc'); if(sz) sz.hidden=!P;
     const sn=$('imp-sez-sens'); if(sn) sn.hidden=!window.tmsBLE; const sa=$('imp-sez-avv'); if(sa) sa.hidden=!window.tmsAvvisi;

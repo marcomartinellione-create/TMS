@@ -109,7 +109,7 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   Alimentazione.) «Modifica parametri» apre una finestra a gruppi, su due colonne quando c'è posto: Anagrafica (nome,
   sesso, altezza, data di nascita, esperienza), Pesi e calcoli (formula 1RM, RIR, Session-RPE), Cardio (FC a riposo e
   massima), Obiettivi e recupero (peso obiettivo, bisogno di sonno, kcal della dieta nel telefono), Palestra, Report del
-  cliente e Privacy. Nella
+  cliente e Privacy (solo se il TMS segue dei clienti, vedi IL TUO PROFILO). Nella
   Privacy: il giorno in cui il cliente ha firmato il consenso (dati_utente.consenso = {data, versione}; oppure «Non serve:
   è il mio profilo», {mio:true}). Al telefono va solo lo stato, nella scheda (corpo.consenso = {data, versione}, {mio:true}
   o null se manca): con null l'app del cliente mostra in cima al menu una riga, col pallino blu «Da fare», che gli
@@ -117,7 +117,7 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   scrive il giorno o carica il foglio firmato (la stessa condizione di «consenso privacy mancante» nel semaforo).
   «Scarica il PDF» fa il foglio da firmare (informativa e consenso
   del kit, 2 pagine A4, italiano o inglese, col nome del cliente scritto nella finestra e i dati del titolare, che si
-  scrivono lì sotto una volta per tutti i clienti, impostazione tms-titolare); «Carica il foglio firmato» conserva
+  scrivono lì sotto una volta per tutti i clienti e sono quelli del tuo profilo, coach.json › titolare); «Carica il foglio firmato» conserva
   quello firmato (PDF, JPG o PNG fino a 15 MB) nella cartella del profilo, documenti/consenso_<giorno del
   caricamento>.<pdf|jpg|png>, così com'è; nel profilo resta solo il nome del file (dati_utente.consenso.file). Si carica
   subito, senza «Salva»; se il giorno della firma era vuoto diventa quello di oggi (si corregge). «Apri» lo apre col
@@ -130,8 +130,8 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
   **Backup** = un solo file TMS-backup-AAAA-MM-GG.tmsb con TUTTO quello che c'è nella cartella dei dati,
   copiato così com'è (anche un file che il TMS non conosce): ogni file di ogni profilo (scheda, storico,
   corpo, alimentazione, copie delle migrazioni) con le foto, profili.json, esercizi.json (catalogo),
-  ricette.json, palestre.json, modelli.json, taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
-  le impostazioni (tema, stile della notte, lingua, video personali sì/no, dati del personal per il kit di benvenuto). È un archivio ZIP senza
+  ricette.json, palestre.json, modelli.json, coach.json (il tuo profilo), taccuino.json, i video personali (TMS_Dati/video), le cartelle rimaste fuori dall'elenco,
+  le impostazioni (tema, stile della notte, lingua, video personali sì/no). È un archivio ZIP senza
   compressione come il .tms: tms.json (formato «tms-backup», versione, app, data, profili, conteggi),
   libreria/, profili/<slug>/, profili/<slug>/foto/, profili/<slug>/documenti/ (il consenso privacy firmato), video/,
   orfani/<slug>/, impostazioni.json. Dopo averlo
@@ -1114,6 +1114,25 @@ accende solo dopo aver fatto scorrere il testo fino in fondo, poi si tocca «Acc
 passa da italiano a inglese. Il giorno e la versione accettati restano su questo PC (localStorage tms-condizioni, nei
 backup con le altre impostazioni) e, se c'è già un personal attivo, vanno anche in personal.condizioni. Creare l'hub o
 attivarsi le fa accettare ancora una volta, con la casella dell'hub.
+IL TUO PROFILO (15i-profilo-coach.js, file TMS_Dati/coach.json, uno per installazione del TMS, nei backup in
+libreria/): in alto a destra nella fila delle schede, dopo il simbolo o-o-o del collegamento (quando c'è), la foto del
+personal (o le iniziali, o la sagoma); finché non è compilato ha un pallino arancio. Cliccandola si apre «Il tuo
+profilo», finestra a gruppi: «Chi sei» (foto ridotta a 256x256 dentro il file, nome e cognome, attività facoltativa),
+«Come usi il TMS» (due caselle, almeno una: «Seguo dei clienti» e «Seguo me stesso»; mai compilato = come se seguisse
+dei clienti), «Titoli» (un elenco, al massimo 12: tipo fra personal trainer o istruttore, laurea in scienze motorie,
+preparatore atletico, medico, medico dietologo, biologo nutrizionista, dietista, fisioterapista, altro; descrizione,
+ordine o ente, numero, anno), «Competenze» (otto caselle e «Altre competenze», poi la casella «Dichiaro sotto la mia
+responsabilità che titoli e competenze scritti qui sono veri», che salva il giorno) e «Dati del titolare» (nome o
+ragione sociale, P.IVA o codice fiscale, telefono, indirizzo, email, conservazione: gli stessi del kit di benvenuto e della
+Privacy; senza un nome a parte vale l'attività o il nome del profilo). Il TMS non controlla quello che si dichiara.
+Con la dichiarazione, nella scheda del telefono va corpo.coach = {nome, titoli: tipo, descrizione, ente, numero}
+(senza l'anno; senza dichiarazione i titoli restano sul PC): il telefono li mostra in «Impostazioni» › «TMS sul PC»
+(«Il tuo personal: …») e, con medico, medico dietologo, biologo nutrizionista o dietista, non mostra la «i» del piano
+alimentare. Solo «Seguo me stesso»: titoli, competenze e dati del titolare restano al loro posto ma spenti (la finestra
+non cambia misura), spariscono kit di benvenuto, Privacy in Modifica parametri, tessera del consenso e «consenso privacy
+mancante»; al telefono va corpo.consenso = {mio:true} (niente promemoria della firma, niente «i» della dieta) e niente
+corpo.coach. Con tutte e due le caselle il TMS fa come con i clienti; il profilo d'allenamento del personal si segna
+in Modifica parametri › Privacy con «Non serve: è il mio profilo».
 KIT DI BENVENUTO: accanto al codice di un cliente collegato, «Kit di benvenuto» apre l'anteprima e «Scarica il PDF» fa
 Kit_benvenuto_<cliente>.pdf, cinque fogli A4 coi colori del giorno: (1) come si installa l'app, col QR di una pagina
 fissa del sito (https://marcomartinellione-create.github.io/TMS/APP/: su Android scarica l'ultimo APK letto da
@@ -1124,7 +1143,7 @@ ha la data di nascita; (4) DOMANDE PRIMA DI COMINCIARE (otto sì/no; con un sì,
 STORIA E I SUOI OBIETTIVI (righe da compilare). Informativa e consenso sono un testo base (versione 2 del 6/12/2026)
 che il personal controlla e usa sotto la sua responsabilità. Nel riquadro il personal scrive i suoi dati (nome o
 ragione sociale, telefono, indirizzo, email, per quanto tiene i dati dopo la fine del rapporto: vuoto = 12 mesi) e
-sceglie la lingua (italiano o inglese); i dati restano su questo PC (impostazione tms-titolare, nei backup). Dentro c'è
+sceglie la lingua (italiano o inglese); i dati restano su questo PC, nel tuo profilo (coach.json › titolare, nei backup). Dentro c'è
 il codice del cliente: va mandato solo a lui. Il consenso firmato il personal lo carica nel profilo (Modifica
 parametri › Privacy › Carica il foglio firmato), col giorno della firma.
 TUTTI I CLIENTI: oltre al profilo aperto, all'avvio il PC controlla subito i telefoni di tutti i clienti collegati,
@@ -1304,7 +1323,8 @@ sul PC e sul telefono.
 
 **SUL TELEFONO** l'app si apre su un menu: «Allenamento» (palestra e cardio), «Alimentazione» (piano in
 sola lettura, grammi in evidenza; in alto a sinistra la «i» con la nota dieta-piano: cos'è il piano e chi in
-Italia può preparare una dieta su misura, cioè medico, biologo nutrizionista o dietista; dall'ora dei promemoria, predefinita 21:00, in cima chiede «Oggi hai
+Italia può preparare una dieta su misura, cioè medico, biologo nutrizionista o dietista (non c'è con corpo.coach che dichiara
+uno di questi titoli né con corpo.consenso.mio, vedi IL TUO PROFILO); dall'ora dei promemoria, predefinita 21:00, in cima chiede «Oggi hai
 seguito la dieta?» Sì/No, e prima di quell'ora chiede di ieri se è rimasto in sospeso; in fondo il CALENDARIO
 DELLA DIETA del mese, verde sì, rosso no; toccando un giorno compare la matita e sotto la modifica con
 «Seguita», «Non seguita» e, se è già segnato, «Togli la scelta»; ogni cambio va al PC

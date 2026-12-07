@@ -3,7 +3,7 @@
    Un archivio dello stesso tipo del file .tms (ZIP senza compressione, 14b-pacchetto.js) con dentro TUTTO quello che
    sta nella cartella dei dati, copiato così com'è (anche un file che non si legge si salva, non si perde):
      tms.json                    {formato:'tms-backup', versione, app, creato, profili:[{slug,nome}], conta, telefono}
-     libreria/<file>             profili.json, esercizi.json, ricette.json, palestre.json, modelli.json, taccuino.json
+     libreria/<file>             profili.json, esercizi.json, ricette.json, palestre.json, modelli.json, coach.json, taccuino.json
      profili/<slug>/<file>       OGNI file di ogni profilo (scheda, storico, corpo, alimentazione, copie delle migrazioni…)
      profili/<slug>/foto/<file>  tutte le foto
      profili/<slug>/bracciale/<AAAA-MM>.json   i campioni grezzi del bracciale (PK_GREZZI: le sottocartelle dei dati grezzi)
@@ -19,7 +19,7 @@
 /* BK_VERSIONE = la versione più alta che questa app sa LEGGERE; il backup completo si scrive ancora come versione 1 (lo
    aprono anche le app di prima), quello «a deposito» come versione 2 (un'app di prima lo rifiuta invece di riprenderlo a metà) */
 const BK_FORMATO='tms-backup', BK_VERSIONE=2, BK_V_COMPLETO=1, BK_V_DEPOSITO=2, BK_SPECIALI=['_eliminati','backup_automatici','video'];
-const BK_IMPOSTAZIONI=['tms-theme','tms-notte','tms-lang','tms-video-pers','tms-titolare','tms-condizioni'];   /* tms-titolare: i dati del personal per il kit di benvenuto; tms-condizioni: le condizioni accettate all'avvio (15e-kit.js) */
+const BK_IMPOSTAZIONI=['tms-theme','tms-notte','tms-lang','tms-video-pers','tms-titolare','tms-condizioni'];   /* tms-titolare: i dati del personal per il kit di benvenuto fino al 07/12/2026 (da allora nel tuo profilo, coach.json: quelli di un backup di prima ci passano da soli); tms-condizioni: le condizioni accettate all'avvio (15e-kit.js) */
 async function bkElenco(dh){ try{ if(dh && typeof dh.elenca==='function'){ const l=await dh.elenca(); if(Array.isArray(l)) return l; } }catch(e){}
   /* cartella del browser (File System Access): si scorre */
   try{ if(dh && typeof dh.values==='function'){ const l=[]; for await (const h of dh.values()) l.push({nome:h.name, cartella:h.kind==='directory'}); return l; } }catch(e){}
@@ -58,7 +58,7 @@ async function bkEnumera(password){
   if(!dataDir) throw new Error(t('Il TMS non è collegato ai dati.'));
   if(profileDir){ clearTimeout(saveTimer); try{ await persistAll(); }catch(e){ logErrore('backup/salva', e); } }   /* le ultime modifiche, su disco */
   const voci=[], conta={profili:0, foto:0, video:0, orfani:0};
-  for(const f of [FILES.profili, FILES.esercizi, FILES.ricette, FILES.palestre, FILES.modelli, 'taccuino.json']) voci.push({nome:'libreria/'+f, leggi:()=>bkLeggiFile(dataDir, f), muto:true});
+  for(const f of [FILES.profili, FILES.esercizi, FILES.ricette, FILES.palestre, FILES.modelli, FILES.coach, 'taccuino.json']) voci.push({nome:'libreria/'+f, leggi:()=>bkLeggiFile(dataDir, f), muto:true});
   for(const p of profili){
     let pd; try{ pd=await dataDir.getDirectoryHandle(p.slug,{create:false}); }catch(e){ continue; }
     conta.foto+=await bkCartellaProfilo(pd, 'profili/'+p.slug+'/', voci); conta.profili++; }
@@ -202,7 +202,7 @@ async function backupLeggi(bytes, chiediPw){
   return {man, file, orfani, video, libreria:voci.filter(v=>/^libreria\/[^/]+$/.test(v.nome)).map(v=>({nome:v.nome.slice(9), dati:v.dati})),
     impostazioni:js(voce('impostazioni.json'))||{}, telefono:tv? dec.decode(tv.dati) : null, attivo:pl.active,
     snap:{_tms:'backup', version:man.app, date:man.creato, profili:Array.isArray(pl.list)? pl.list : [], esercizi:js(voce('libreria/'+FILES.esercizi))||[], ricette:js(voce('libreria/'+FILES.ricette))||[],
-      palestre:js(voce('libreria/'+FILES.palestre)), modelli:js(voce('libreria/'+FILES.modelli)), profiles}}; }
+      palestre:js(voce('libreria/'+FILES.palestre)), modelli:js(voce('libreria/'+FILES.modelli)), coach:js(voce('libreria/'+FILES.coach)), profiles}}; }
 
 /* ── ripristino di tutto: i profili di adesso vanno nel cestino (e prima c'è la copia di sicurezza) ── */
 async function backupRipristinaTutto(bk){
@@ -225,6 +225,9 @@ async function backupRipristinaTutto(bk){
     if(Array.isArray(bk.snap.palestre)) DOC.palestre=bk.snap.palestre.map(pulisciPalestraCoach).filter(Boolean);
     /* i modelli del coach (07/12/2026): idem, un backup di prima dei modelli lascia quelli di adesso */
     if(Array.isArray(bk.snap.modelli)) DOC.modelli=bk.snap.modelli.map(pulisciModello).filter(Boolean);
+    /* il tuo profilo (15i-profilo-coach.js): idem, un backup di prima del profilo lascia quello di adesso */
+    if(bk.snap.coach && typeof bk.snap.coach==='object') DOC.coach=pulisciCoach(bk.snap.coach);
+    coachMigraTitolare(); try{ coachAvatarRender(); }catch(e){}   /* i dati del titolare di un backup di prima (impostazione tms-titolare) passano nel profilo */
     activeProfile=(profili.some(p=>p.slug===bk.attivo)? bk.attivo : (profili[0]||{}).slug)||PROFILO_DEMO.slug;
     if(!bk.libreria.some(f=>f.nome===FILES.profili)) await writeJson(dataDir, FILES.profili, {list:profili, active:activeProfile});
     profileDir=await dataDir.getDirectoryHandle(activeProfile,{create:true});

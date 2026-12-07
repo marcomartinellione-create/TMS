@@ -1,7 +1,7 @@
 /* ════════════════ PERSISTENZA (FSA + IndexedDB, concetto todo.html) ════════════════ */
 const SUBDIR='TMS_Dati';
 const EXPECTED_DIR='TMS';  /* nome cartella suggerita nei testi del gate di connessione (browser) */
-const FILES={scheda:'scheda.json',storico:'storico.json',corpo:'corpo.json',alimentazione:'alimentazione.json',esercizi:'esercizi.json',ricette:'ricette.json',palestre:'palestre.json',modelli:'modelli.json',profili:'profili.json'};
+const FILES={scheda:'scheda.json',storico:'storico.json',corpo:'corpo.json',alimentazione:'alimentazione.json',esercizi:'esercizi.json',ricette:'ricette.json',palestre:'palestre.json',modelli:'modelli.json',coach:'coach.json',profili:'profili.json'};
 const IDB_NAME='tms-store', IDB_STORE='handles', IDB_KEY='dirHandle';
 const CACHE_KEY='tms-doc';
 const HAS_FSA=typeof window.showDirectoryPicker==='function';
@@ -20,7 +20,8 @@ function pslug(n){ return String(n||'').toLowerCase().normalize('NFD').replace(/
 function profNome(){ const p=profili.find(x=>x.slug===activeProfile); return p?p.nome:''; }
 /* il tab "Profilo" mostra il nome del profilo attivo (richiesta Marco, v1.0.66) */
 function aggiornaTabProfilo(){ const b=document.querySelector('.tab[data-tab="profilo"]'); if(b) b.innerHTML='<span class="ico">'+ico('utente')+'</span> '+esc(profNome()||t('Profilo'));
-  try{ if(typeof telSimboloAggiorna==='function') telSimboloAggiorna(); }catch(e){} }   /* il simbolo o-o-o è del profilo aperto */
+  try{ if(typeof telSimboloAggiorna==='function') telSimboloAggiorna(); }catch(e){}   /* il simbolo o-o-o è del profilo aperto */
+  try{ if(typeof coachAvatarRender==='function') coachAvatarRender(); }catch(e){} }   /* e accanto la tua foto (15i-profilo-coach.js) */
 
 function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(IDB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(IDB_STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});}
 async function idbSet(k,v){const db=await idbOpen();return new Promise((res,rej)=>{const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(v,k);tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>{db.close();rej(tx.error)}});}
@@ -61,7 +62,7 @@ function corpoDaFile(co){ co=co||{}; return {storico_io:co.storico_io, storico_r
 function saveCache(){ try{
   const data={};
   if(activeProfile) data[activeProfile]=docProfileData();
-  localStorage.setItem(CACHE_KEY,JSON.stringify({esercizi:DOC.esercizi,ricette:DOC.ricette,palestre:DOC.palestre,modelli:DOC.modelli,profili:profili,active:activeProfile,data:data}));
+  localStorage.setItem(CACHE_KEY,JSON.stringify({esercizi:DOC.esercizi,ricette:DOC.ricette,palestre:DOC.palestre,modelli:DOC.modelli,coach:DOC.coach,profili:profili,active:activeProfile,data:data}));
 }catch(e){} }
 function loadCache(){ try{
   let _raw=localStorage.getItem(CACHE_KEY);
@@ -71,6 +72,7 @@ function loadCache(){ try{
   if(Array.isArray(r.ricette)) DOC.ricette=r.ricette;
   if(Array.isArray(r.palestre)) DOC.palestre=r.palestre;
   if(Array.isArray(r.modelli)) DOC.modelli=r.modelli;
+  if(r.coach && typeof r.coach==='object') DOC.coach=r.coach;
   if(r.profili&&r.profili.length){ profili=r.profili; activeProfile=r.active||r.profili[0].slug; if(r.data&&r.data[activeProfile]) applyProfileData(r.data[activeProfile]); }
   else if(r.scheda||r.storico){ applyProfileData(r); }  /* retro-compat vecchia cache piatta */
   return true;
@@ -237,6 +239,12 @@ async function connectFlow(){
     const moR=await leggiJson(dataDir,FILES.modelli);
     if(moR.stato==='illeggibile') throw erroreIlleggibile(FILES.modelli, moR);
     DOC.modelli=(Array.isArray(moR.dati)? moR.dati : (moR.stato==='assente'? (Array.isArray(DOC.modelli)?DOC.modelli:[]) : [])).map(pulisciModello).filter(Boolean);
+    /* il profilo di chi usa il TMS (15i-profilo-coach.js, 07/12/2026): accanto ai modelli, stessa lettura rigorosa;
+       la prima volta ci passano i dati del titolare scritti nel kit */
+    const coR=await leggiJson(dataDir,FILES.coach);
+    if(coR.stato==='illeggibile') throw erroreIlleggibile(FILES.coach, coR);
+    DOC.coach=pulisciCoach(coR.stato==='assente'? DOC.coach : coR.dati);
+    coachMigraTitolare();
     /* profili */
     const pjR=await leggiJson(dataDir,FILES.profili);
     if(pjR.stato==='illeggibile') throw erroreIlleggibile(FILES.profili, pjR);
@@ -296,6 +304,7 @@ async function persistAll(){
   await writeJson(dataDir,FILES.ricette,DOC.ricette||[]);
   await writeJson(dataDir,FILES.palestre,DOC.palestre||[]);
   await writeJson(dataDir,FILES.modelli,DOC.modelli||[]);
+  await writeJson(dataDir,FILES.coach,coach());
   await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
 }
 async function flushSaves(){
@@ -311,6 +320,7 @@ async function flushSaves(){
     else if(which==='ricette') await writeJson(dataDir,FILES.ricette,DOC.ricette||[]);
     else if(which==='palestre') await writeJson(dataDir,FILES.palestre,DOC.palestre||[]);
     else if(which==='modelli') await writeJson(dataDir,FILES.modelli,DOC.modelli||[]);
+    else if(which==='coach') await writeJson(dataDir,FILES.coach,coach());
     else if(which==='profili') await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
     else await persistAll();
   }
@@ -325,7 +335,7 @@ function scaricaSubito(){
   try{
     if(!window.tmsFS||!dataDir||!dataDir._local||scrittureBloccate||!pendingSaves.size) return 0;
     clearTimeout(saveTimer); const keys=[...pendingSaves]; pendingSaves.clear();
-    const tutto=keys.some(k=>['scheda','storico','corpo','alimentazione','esercizi','ricette','palestre','modelli','profili'].indexOf(k)<0);
+    const tutto=keys.some(k=>['scheda','storico','corpo','alimentazione','esercizi','ricette','palestre','modelli','coach','profili'].indexOf(k)<0);
     const vuole=k=>tutto||keys.indexOf(k)>=0;
     const W=(rel,obj)=>{ try{ const p=window.tmsFS.writeFile(rel, JSON.stringify(obj,null,2)); if(p&&p.catch) p.catch(()=>{}); n++; }catch(e){} };
     let n=0; const base=SUBDIR+'/', pb=base+activeProfile+'/';
@@ -339,6 +349,7 @@ function scaricaSubito(){
     if(vuole('ricette')) W(base+FILES.ricette, DOC.ricette||[]);
     if(vuole('palestre')) W(base+FILES.palestre, DOC.palestre||[]);
     if(vuole('modelli')) W(base+FILES.modelli, DOC.modelli||[]);
+    if(vuole('coach')) W(base+FILES.coach, coach());
     if(vuole('profili')) W(base+FILES.profili, {list:profili,active:activeProfile});
     return n;
   }catch(e){ return 0; }

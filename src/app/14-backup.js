@@ -257,6 +257,7 @@ async function restoreDataJson(file){
   if(Array.isArray(snap.ricette)) DOC.ricette=snap.ricette;   /* i backup di prima delle ricette condivise non le toccano */
   if(Array.isArray(snap.palestre)) DOC.palestre=snap.palestre.map(pulisciPalestraCoach).filter(Boolean);   /* idem le palestre (P1) */
   if(Array.isArray(snap.modelli)) DOC.modelli=snap.modelli.map(pulisciModello).filter(Boolean);   /* e i modelli del coach */
+  if(snap.coach && typeof snap.coach==='object') DOC.coach=pulisciCoach(snap.coach);   /* e il tuo profilo (un backup di prima lo lascia com'è) */
   activeProfile=(profili[0]&&profili[0].slug)||PROFILO_DEMO.slug;
   applyProfileData(snap.profiles[activeProfile]||blankDOC());
   let fotoRipristinate=0;
@@ -278,6 +279,7 @@ async function restoreDataJson(file){
     await writeJson(dataDir,FILES.ricette,DOC.ricette||[]);
     await writeJson(dataDir,FILES.palestre,DOC.palestre||[]);
     await writeJson(dataDir,FILES.modelli,DOC.modelli||[]);
+    await writeJson(dataDir,FILES.coach,coach());
     await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
     profileDir=await dataDir.getDirectoryHandle(activeProfile,{create:true});
   } else {

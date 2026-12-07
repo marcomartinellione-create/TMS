@@ -36,21 +36,23 @@ function kitL(l){ return (l||LANG)==='en'? 'en' : 'it'; }
 function kitData(iso, L){ if(!iso) return ''; const d=new Date(String(iso).length===10? iso+'T12:00:00' : iso); return isNaN(d)? String(iso) : d.toLocaleDateString(kitL(L)==='en'?'en-GB':'it-IT'); }
 function kitSost(s, o){ return String(s).replace(/\{(\w+)\}/g, (m,k)=> (o && o[k]!=null)? o[k] : m); }
 
-/* ── i dati del personal (titolare del trattamento), su questo PC ── */
+/* ── i dati del personal (titolare del trattamento), su questo PC. Dal 07/12/2026 stanno nel tuo profilo
+      (15i-profilo-coach.js, DOC.coach.titolare, in coach.json); l'impostazione tms-titolare di prima ci passa da sola.
+      Senza un nome scritto a parte vale quello dell'attività o della persona, e quel nome di ripiego non si salva ── */
 function kitTitolare(){
-  let o={}; try{ o=JSON.parse(localStorage.getItem(KIT_TITOLARE_KEY)||'{}')||{}; }catch(e){ o={}; }
-  const s=v=>String(v==null?'':v).trim().slice(0,200);
-  return {nome:s(o.nome), indirizzo:s(o.indirizzo), email:s(o.email), telefono:s(o.telefono), conservazione:s(o.conservazione)};
+  const ti=coach().titolare;
+  return {nome:ti.nome||coachNomeTitolare(), piva:ti.piva, indirizzo:ti.indirizzo, email:ti.email, telefono:ti.telefono, conservazione:ti.conservazione};
 }
 function kitSalvaTitolare(o){
   const s=v=>String(v==null?'':v).trim().slice(0,200), d={nome:s(o.nome), indirizzo:s(o.indirizzo), email:s(o.email), telefono:s(o.telefono), conservazione:s(o.conservazione)};
-  try{ localStorage.setItem(KIT_TITOLARE_KEY, JSON.stringify(d)); }catch(e){ logErrore('kit/titolare', e); }
-  return d;
+  if(d.nome && d.nome===coachNomeTitolare()) d.nome='';
+  coachSalvaTitolare(d);
+  return kitTitolare();
 }
 
 /* ── consenso del cliente (scritto nel profilo dal personal) ── */
 function kitConsensoOk(u){ const c=u&&u.consenso; return !!(c && (c.mio || /^\d{4}-\d{2}-\d{2}$/.test(String(c.data||'')))); }
-function kitConsensoManca(slug, u){ return typeof telCollegato==='function' && telCollegato(telProf(slug)) && !kitConsensoOk(u); }
+function kitConsensoManca(slug, u){ return !coachSoloMe() && typeof telCollegato==='function' && telCollegato(telProf(slug)) && !kitConsensoOk(u); }
 function kitConsensoTesto(u){
   const c=u&&u.consenso;
   if(c && c.mio) return t('non serve: è il profilo del personal');
@@ -60,6 +62,7 @@ function kitConsensoTesto(u){
 /* per la scheda del telefono (corpo.consenso): null finché il personal non ha registrato l'informativa firmata, e il
    telefono lo ricorda al cliente; la stessa condizione del promemoria del semaforo, così si spengono insieme */
 function consensoPerTelefono(u){
+  if(coachSoloMe()) return {mio:true};   /* il TMS è solo per te (15i-profilo-coach.js): niente promemoria né «i» della dieta */
   if(!kitConsensoOk(u)) return null;
   const c=u.consenso;
   return c.mio? {mio:true} : {data:String(c.data), versione:+c.versione||1};
@@ -215,7 +218,7 @@ const KIT_TESTI={
     dubbi:'Per qualsiasi dubbio', versioneKit:'Kit versione {v}',
     inf:'Informativa sul trattamento dei dati personali', infSotto:'art. 13 del Regolamento UE 2016/679 («GDPR»)',
     infTit:'Chi è il titolare', infTitT:'Il titolare del trattamento è il tuo personal:',
-    nomeL:'Nome', indirizzoL:'Indirizzo', emailL:'Email', telefonoL:'Telefono',
+    nomeL:'Nome', indirizzoL:'Indirizzo', emailL:'Email', telefonoL:'Telefono', pivaL:'P.IVA o C.F.',
     infDati:'Quali dati', infDatiL:[
       'dati anagrafici e di contatto: nome, data di nascita, sesso, altezza;',
       'dati sulla salute e sul corpo: peso, misure, composizione corporea stimata dalla bilancia, foto dei progressi, risposte alle domande prima di cominciare e alla tua storia; se usi bilancia, fascia cardio, bracciale o l\'app Salute del telefono, anche battito, sonno, ossigeno nel sangue, passi e calorie stimate;',
@@ -280,7 +283,7 @@ const KIT_TESTI={
     dubbi:'For any doubt', versioneKit:'Kit version {v}',
     inf:'Privacy notice on the processing of personal data', infSotto:'art. 13 of EU Regulation 2016/679 («GDPR»)',
     infTit:'Who the controller is', infTitT:'The data controller is your trainer:',
-    nomeL:'Name', indirizzoL:'Address', emailL:'Email', telefonoL:'Phone',
+    nomeL:'Name', indirizzoL:'Address', emailL:'Email', telefonoL:'Phone', pivaL:'VAT or tax code',
     infDati:'Which data', infDatiL:[
       'personal and contact data: name, date of birth, sex, height;',
       'health and body data: weight, measurements, body composition estimated by the scale, progress photos, answers to the questions before starting and to your history; if you use a scale, heart rate strap, band or the phone Health app, also heart rate, sleep, blood oxygen, steps and estimated calories;',
@@ -359,7 +362,7 @@ function kitPagine(L, d){
   const p2=`<div class="comp-pg kit-pg">${kitTesta(T.inf, esc(T.infSotto))}
     <div class="sec">${esc(T.infTit)}</div><p>${esc(T.infTitT)}</p>
     <div class="kit-titolare"><span>${esc(T.nomeL)}: <b>${kitCampo(ti.nome,70)}</b></span><span>${esc(T.indirizzoL)}: ${kitCampo(ti.indirizzo,80)}</span>
-      <span>${esc(T.emailL)}: ${kitCampo(ti.email,55)}</span><span>${esc(T.telefonoL)}: ${kitCampo(ti.telefono,40)}</span></div>
+      <span>${esc(T.emailL)}: ${kitCampo(ti.email,55)}</span><span>${esc(T.telefonoL)}: ${kitCampo(ti.telefono,40)}</span>${ti.piva? `<span>${esc(T.pivaL)}: ${esc(ti.piva)}</span>` : ''}</div>
     <div class="sec">${esc(T.infDati)}</div>${lista(T.infDatiL)}
     <div class="sec">${esc(T.infPerche)}</div>${lista(T.infPercheL)}
     <div class="sec">${esc(T.infCome)}</div>${lista(T.infComeL)}
@@ -519,6 +522,7 @@ async function kitConsensoTogli(){
 }
 /* la sezione «Privacy» di Profilo › Modifica parametri */
 function kitPrivacySezione(u){
+  if(coachSoloMe()) return '';   /* il TMS è solo per te: niente consenso da raccogliere */
   const c=(u && u.consenso)||{}, mio=!!c.mio, ti=kitTitolare(), L=kitL(_kitLingua||LANG);
   const campo=(id,lab,v,ph)=>`<div class="field"><label for="${id}">${t(lab)}</label><input id="${id}" value="${esc(v)}"${ph? ` placeholder="${esc(ph)}"` : ''} autocomplete="off"></div>`;
   return `<section class="imp-sez anag-largo" id="m-privacy"><h4>${t('Privacy')}</h4>

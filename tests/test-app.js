@@ -3280,11 +3280,11 @@ if (scenario('T11', '--- T11: pesate della bilancia (dal telefono collegato) ---
 
   /* la scheda per il telefono porta altezza, sesso ed età */
   { const c = JSON.parse(w.eval('JSON.stringify(costruisciSchedaJSON({}).corpo)'));
-    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga,consenso,reportCliente,kcalDieta' && c.kcalDieta === true && (c.consenso === null || typeof c.consenso === 'object') && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
+    ok(c.altezza === 170 && c.sesso === 'F' && c.eta === w.eval('etaOf(DOC.dati_utente)') && c.eta > 30 && Object.keys(c).join() === 'altezza,sesso,eta,fcMax,fcRiposo,peso,massa_grassa,fase,esperienza,metab_basale,livello_attivita,peso_obiettivo,pesi,sonno_bisogno,andature,corsa,voga,consenso,coach,reportCliente,kcalDieta' && c.kcalDieta === true && (c.consenso === null || typeof c.consenso === 'object') && (c.coach === null || typeof c.coach.nome === 'string') && c.andature === null && (c.corsa === null || (Array.isArray(c.corsa.test) && Array.isArray(c.corsa.sedute))) && (c.voga === null || (Array.isArray(c.voga.test) && Array.isArray(c.voga.sedute))) &&
        Array.isArray(c.pesi) && c.pesi.every(p => Array.isArray(p) && p.length === 2) &&
        c.metab_basale === (+w.eval('DOC.dati_utente.metab_basale')||0) && c.livello_attivita === (+w.eval('DOC.dati_utente.livello_attivita')||0) && ['','bulk','mant','cut'].includes(c.fase) && c.fcMax === (+w.eval('DOC.dati_utente.fcMax')||0) &&
        c.peso === (+w.eval('DOC.dati_utente.peso')||0) && c.massa_grassa === (+w.eval('DOC.dati_utente.massa_grassa')||0),
-       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa e prove e sedute del vogatore (G34), lo stato del consenso privacy, il report chiesto dal personal, e nient\'altro del corpo'); }
+       'scheda per il telefono: porta altezza, sesso ed età per la bilancia, FC max e FC a riposo per le zone della fascia cardio, peso e massa grassa per la stima delle calorie, fase, esperienza, metabolismo basale e livello di attività per il suggerimento della dieta, peso obiettivo e punti della tendenza del peso (E23), bisogno di sonno (C17), la prova delle andature solo se accese (C20), gare e corse scritte per le leghe della corsa e prove e sedute del vogatore (G34), lo stato del consenso privacy, il nome e i titoli dichiarati del personal, il report chiesto dal personal, e nient\'altro del corpo'); }
 
   /* pesate arrivate dal telefono */
   const pesate1 = [
@@ -4625,7 +4625,7 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
   { await w.eval('impostazioniModal()'); await settle(30);
     ok(d.getElementById('imp-tel-kit') && d.getElementById('imp-tel-kit').closest('.imp-codice-azioni') && d.getElementById('imp-tel-togli').closest('.imp-codice-azioni') && d.getElementById('imp-tel-copia').closest('.imp-codice'),
        'impostazioni: sotto il codice del cliente «Kit di benvenuto», «Nuovo codice» e «Stacca» su una riga a parte (accanto al codice solo Copia e QR)');
-    w.eval('localStorage.removeItem("tms-titolare")');
+    w.eval('localStorage.removeItem("tms-titolare"); DOC.coach=pulisciCoach({})');
     await clic('imp-tel-kit', 60);
     const pag = () => [...d.querySelectorAll('#kit-anteprima .kit-pg')];
     const testo = () => (d.getElementById('kit-anteprima') || {}).textContent || '';
@@ -4642,8 +4642,8 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
     ok(/L'hub del tuo personal: prova-pt/.test(testo()) && /scrivi l'hub e il codice/.test(testo()), 'kit: col QR e il codice c\'è anche l\'hub del personal da scrivere');
     ok(/il tuo personal/.test(pag()[1].textContent) && pag()[1].querySelectorAll('.kit-riga').length >= 4, 'kit: senza i dati del personal l\'informativa ha le righe da completare a mano');
     d.getElementById('kit-nome').value = 'Mario Rossi PT'; d.getElementById('kit-email').value = 'mario@example.com'; d.getElementById('kit-nome').dispatchEvent(new w.Event('change')); await settle(30);
-    ok(pag()[1].textContent.includes('Mario Rossi PT') && pag()[2].textContent.includes('Mario Rossi PT') && JSON.parse(w.eval('localStorage.getItem("tms-titolare")')).nome === 'Mario Rossi PT' &&
-       w.eval('BK_IMPOSTAZIONI.includes("tms-titolare")'), 'kit: i dati del personal (titolare) entrano in informativa e consenso, restano su questo PC e vanno nei backup');
+    ok(pag()[1].textContent.includes('Mario Rossi PT') && pag()[2].textContent.includes('Mario Rossi PT') && w.eval('coach().titolare.nome') === 'Mario Rossi PT' &&
+       w.eval('FILES.coach') === 'coach.json', 'kit: i dati del personal (titolare) entrano in informativa e consenso e restano nel tuo profilo (coach.json, nei backup)');
     ok(!/Firma del genitore/.test(pag()[2].textContent) && pag()[2].textContent.includes('Cliente Prova'), 'kit: cliente maggiorenne (nato nel 1995): il consenso porta il suo nome e niente firma del genitore');
     w.eval('DOC.dati_utente.nascita="2012-05-01"'); await clic('kit-indietro', 60); await clic('imp-tel-kit', 60);
     ok(/Firma del genitore/.test(pag()[2].textContent) && /Firma del genitore/.test(pag()[3].textContent), 'kit: cliente minorenne: consenso e domande con la firma del genitore');
@@ -4699,7 +4699,7 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
     ok(/Mario Rossi PT/.test(d.getElementById('m-tit-sint').textContent) && d.getElementById('m-tit-nome').value === 'Mario Rossi PT' && /non ancora caricato/.test(d.getElementById('m-cons-file').textContent) && d.getElementById('m-cons-carica') && !d.getElementById('m-cons-apri'),
        'Privacy: i dati del titolare già scritti, il foglio firmato non ancora caricato');
     d.getElementById('m-tit-tel').value = '333 1234567'; d.getElementById('m-tit-tel').dispatchEvent(new w.Event('change'));
-    ok(JSON.parse(w.eval('localStorage.getItem("tms-titolare")')).telefono === '333 1234567' && JSON.parse(w.eval('localStorage.getItem("tms-titolare")')).nome === 'Mario Rossi PT',
+    ok(w.eval('coach().titolare.telefono') === '333 1234567' && w.eval('coach().titolare.nome') === 'Mario Rossi PT',
        'Privacy: i dati del titolare si cambiano anche da qui e valgono per tutti (stessa impostazione del kit)');
     /* il foglio da firmare: 2 pagine, col nome scritto nella finestra anche prima di «Salva» */
     w.eval('window.__pg=[]; window.html2canvas=function(pg){ window.__pg.push(pg.textContent); return Promise.resolve({width:16,height:22,toDataURL:function(){ return "data:image/jpeg;base64,/9j/AAAA"; }}); };' +
@@ -9993,6 +9993,118 @@ if (scenario('T34', "--- T34: cambio di telefono (stesso codice, storia rimandat
   E('closeModal()');
   ok(pc.errors.length === 0 && erroriTel.length === 0, 'cambio di telefono: nessun errore runtime' + (pc.errors.length || erroriTel.length ? ' -> ' + pc.errors.concat(erroriTel).join(' | ') : ''));
   t1.window.close(); t2.window.close(); pc.dom.window.close();
+}
+
+if (scenario('T35', "--- T35: il tuo profilo (coach o solo per te, titoli, foto in alto, «i» della dieta al telefono) ---"))
+{
+  /* 07/12/2026, punto 18 di OPINIONI (Marco: profilo con titoli e competenze autodichiarati; «Seguo dei clienti» e «Seguo
+     me stesso»; foto accanto ai tre pallini). Autosufficiente: PC su file in memoria, telefono sulla sua pagina. */
+  const J = o => JSON.stringify(o);
+  const PWA = path.join(ROOT, 'app-android', 'web', 'index.html');
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'mia', nome: 'Mia', creato: '2026-01-01' }], active: 'mia' }));
+  await fsmem.writeFile('TMS_Dati/mia/scheda.json', J({ settimanale: [{ uid: 'u1', giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 80, rir: null, rest: '2:00' }], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/mia/storico.json', '[]');
+  await fsmem.writeFile('TMS_Dati/mia/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  await fsmem.writeFile('TMS_Dati/mia/corpo.json', J({ dati_utente: { nome: 'Mia', sesso: 'F', nascita: '1992-01-01', altezza: 168, peso: 62 } }));
+  const pc = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(pc.dom, fsmem); await settle(200);
+  const w = pc.dom.window, d = w.document, E = x => w.eval(x), EJ = x => JSON.parse(E('JSON.stringify(' + x + ')'));
+  const h4 = () => [...d.querySelectorAll('#modal .imp-sez h4')].map(h => h.textContent.trim());
+  /* la foto in alto a destra, accanto al simbolo o-o-o; mai compilato = come prima (segue dei clienti) col pallino */
+  { const av = d.getElementById('coach-av');
+    ok(av && !av.hidden && av.parentElement.id === 'tabs' && av.previousElementSibling && av.previousElementSibling.id === 'tel-simbolo' && av.querySelector('.coach-av__p') && /da compilare/.test(av.title) &&
+       E('coachClienti()') && !E('coachSoloMe()') && !E('coachCompilato()'),
+       'profilo: la foto sta nella fila delle schede dopo il simbolo del collegamento; mai compilato ha il pallino e il TMS fa come prima (clienti)'); }
+  /* la finestra */
+  d.getElementById('coach-av').click(); await settle(30);
+  ok(/Il tuo profilo/.test(d.querySelector('#modal h3').textContent) && J(h4()) === J(['Chi sei', 'Come usi il TMS', 'Titoli', 'Competenze', 'Dati del titolare']) &&
+     d.querySelectorAll('#modal [data-cp-comp]').length === 8 && /Nessun titolo/.test(d.getElementById('cp-titoli').textContent),
+     'profilo: la finestra a gruppi (chi sei, come usi il TMS, titoli, competenze, dati del titolare)');
+  d.getElementById('cp-ok').click(); await settle(20);
+  ok(/almeno una/.test(d.getElementById('cp-uso-err').textContent) && !d.getElementById('modal-bk').classList.contains('hidden'), 'profilo: senza scegliere come lo usi non si salva');
+  d.getElementById('cp-nome').value = 'Laura Bianchi';
+  d.getElementById('cp-uso-clienti').checked = true; d.getElementById('cp-uso-clienti').dispatchEvent(new w.Event('change'));
+  d.getElementById('cp-tit-agg').click(); await settle(10);
+  { const r = d.querySelector('#cp-titoli [data-cp-tit="0"]'), set = (f, v) => { const el = r.querySelector('[data-cp-f="' + f + '"]'); el.value = v; el.dispatchEvent(new w.Event('change')); };
+    set('tipo', 'dietista'); set('ente', 'Ordine TSRM-PSTRP di Firenze'); set('numero', '123'); set('anno', '2015'); }
+  d.getElementById('cp-tit-agg').click(); await settle(10);
+  { const r = d.querySelector('#cp-titoli [data-cp-tit="1"]'); r.querySelector('[data-cp-f="tipo"]').value = 'pt'; r.querySelector('[data-cp-f="tipo"]').dispatchEvent(new w.Event('change')); }
+  d.querySelector('#modal [data-cp-comp="alimentazione"]').checked = true;
+  d.getElementById('cp-dich').checked = true;
+  d.getElementById('cp-tit-piva').value = '01234567890';
+  d.getElementById('cp-ok').click(); await settle(500);
+  { const c = EJ('coach()'), f = JSON.parse(fsmem._files.get('TMS_Dati/coach.json') || 'null'), av = d.getElementById('coach-av');
+    ok(c.nome === 'Laura Bianchi' && J(c.uso) === J({ clienti: true, me: false }) && c.titoli.length === 2 && c.titoli[0].tipo === 'dietista' && c.titoli[0].numero === '123' && c.titoli[0].anno === '2015' &&
+       J(c.competenze) === J(['alimentazione']) && /^\d{4}-\d{2}-\d{2}$/.test(c.dichiarazione.data) && c.titolare.piva === '01234567890' && c.titolare.nome === '' &&
+       f && f.nome === 'Laura Bianchi' && d.getElementById('modal-bk').classList.contains('hidden') &&
+       av.textContent.trim() === 'LB' && !av.querySelector('.coach-av__p') && /Laura Bianchi/.test(av.title),
+       'profilo: salvato in TMS_Dati/coach.json (nome, uso, titoli, competenze, dichiarazione con la data, P.IVA); in alto le iniziali LB senza pallino'); }
+  ok(E('coachAbilitaDieta()') && J(EJ('coachPerTelefono()')) === J({ nome: 'Laura Bianchi', titoli: [{ tipo: 'dietista', descrizione: '', ente: 'Ordine TSRM-PSTRP di Firenze', numero: '123' }, { tipo: 'pt', descrizione: '', ente: '', numero: '' }] }) &&
+     EJ('costruisciSchedaJSON({}, false).corpo.coach').nome === 'Laura Bianchi',
+     'profilo: un titolo da dieta dichiarato; al telefono, con la scheda, nome e titoli (senza l\'anno)');
+  ok(E('kitTitolare().nome') === 'Laura Bianchi' && /01234567890/.test(E('kitPagine("it", kitDati()).join("")')),
+     'kit: senza un nome del titolare scritto a parte vale il nome del profilo; la P.IVA va nell\'informativa');
+  E('DOC.coach.dichiarazione=null');
+  ok(!E('coachAbilitaDieta()') && EJ('coachPerTelefono()').titoli.length === 0, 'profilo: senza la dichiarazione i titoli non vanno al telefono e non contano per la dieta');
+  /* i dati del titolare scritti nel kit di prima passano nel profilo, una volta */
+  { const salvato = E('JSON.stringify(DOC.coach)');
+    E('DOC.coach=pulisciCoach({}); localStorage.setItem("tms-titolare", JSON.stringify({nome:"Studio Uno", email:"a@b.it", conservazione:"2 anni"})); coachMigraTitolare()');
+    ok(E('coach().titolare.nome') === 'Studio Uno' && E('coach().titolare.email') === 'a@b.it' && E('coach().nome') === 'Studio Uno' && E('localStorage.getItem("tms-titolare")') === null,
+       'profilo: i dati del titolare del kit di prima passano nel profilo e l\'impostazione vecchia si toglie');
+    E('DOC.coach=pulisciCoach(JSON.parse(' + J(salvato) + ')); DOC.coach.dichiarazione={data:"2026-12-07"}; coachAvatarRender()'); }
+  /* pulizia: niente foto strane, tipi sconosciuti, al massimo 12 titoli */
+  { const x = EJ('pulisciCoach({foto:"javascript:alert(1)", uso:{}, titoli:[{tipo:"mago"}].concat(Array.from({length:14}, function(){ return {tipo:"pt"}; }))})');
+    ok(x.foto === '' && x.uso === null && x.titoli.length === 12 && x.titoli.every(v => v.tipo === 'pt') && x.versione === 1, 'profilo: foto solo come immagine, tipi sconosciuti fuori, al massimo 12 titoli, uso vuoto = mai compilato'); }
+  /* solo per sé: le parti dei clienti si spengono (la finestra non cambia misura) e spariscono kit e consenso */
+  E('coachModal()'); await settle(30);
+  d.getElementById('cp-uso-clienti').checked = false; d.getElementById('cp-uso-clienti').dispatchEvent(new w.Event('change'));
+  d.getElementById('cp-uso-me').checked = true; d.getElementById('cp-uso-me').dispatchEvent(new w.Event('change'));
+  { const cl = [...d.querySelectorAll('#modal .coach-cl')];
+    ok(cl.length >= 3 && cl.every(x => x.classList.contains('coach-off')) && d.getElementById('cp-tit-piva').disabled && d.getElementById('cp-tit-agg').disabled && !d.getElementById('cp-nome').disabled && h4().includes('Titoli'),
+       'solo per sé: titoli, competenze e titolare restano al loro posto ma spenti (' + cl.length + ' parti)'); }
+  d.getElementById('cp-ok').click(); await settle(400);
+  ok(E('coachSoloMe()') && !E('kitConsensoManca("mia", {})') && J(EJ('consensoPerTelefono({})')) === J({ mio: true }) && E('coachPerTelefono()') === null && !E('coachAbilitaDieta()'),
+     'solo per sé: niente consenso mancante, al telefono «è il mio profilo» (niente promemoria né «i» della dieta), niente titoli');
+  E('DOC.dati_utente.consenso={data:"2026-01-02", versione:2}; anagraficaModal()'); await settle(30);
+  ok(!h4().includes('Privacy') && !d.getElementById('m-privacy'), 'solo per sé: in Modifica parametri niente Privacy');
+  d.getElementById('m-ok').click(); await settle(30);
+  ok(J(EJ('DOC.dati_utente.consenso')) === J({ data: '2026-01-02', versione: 2 }), 'solo per sé: salvando i parametri il consenso registrato prima resta com\'è');
+  /* tutte e due: tornano kit e consenso, coi titoli */
+  E('DOC.coach.uso={clienti:true, me:true}; coachAvatarRender()');
+  ok(E('coachClienti()') && !E('coachSoloMe()') && EJ('consensoPerTelefono({})') === null && E('coachAbilitaDieta()'),
+     'clienti e se stesso: consenso dei clienti e titoli tornano');
+  /* inglese: le scritte nuove ci sono */
+  { const src = fs.readFileSync(path.join(ROOT, 'src', 'app', '15i-profilo-coach.js'), 'utf8'), chiavi = new Set();
+    for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)*)'\)/g)) chiavi.add(m[1].replace(/\\'/g, "'"));
+    for (const m of src.matchAll(/n:'([^']+)'/g)) chiavi.add(m[1]);
+    const senza = [...chiavi].filter(k => E('typeof EN[' + J(k) + ']') !== 'string');
+    ok(senza.length === 0 && chiavi.size > 30, 'profilo: le scritte in inglese (' + chiavi.size + ')' + (senza.length ? ' -> mancano: ' + senza.join(' | ') : '')); }
+  ok(pc.errors.length === 0, 'profilo sul PC: nessun errore runtime' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
+  pc.dom.window.close();
+
+  /* il telefono: chi è il personal e la «i» del piano alimentare */
+  const dieta = { label: 'Massa', fase: 'bulk', tot: { kcal: 2600, proteine: 150, grassi: 70, carboidrati: 330 }, righe: [{ pasto: 'Colazione', alimento: 'Avena', grammi: 80, kcal: 300 }] };
+  const telefono = async (corpo, lang) => { const s = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', lang || 'it'); win.scrollTo = () => {};
+      win.localStorage.setItem('tms-scheda-corrente', J({ tipo: 'tms-scheda', versione: 1, app: '1.23.0', modificabile: false, rpe: false, profilo: { slug: 'cli', nome: 'Cli' }, esportata: '2026-12-07',
+        corpo: Object.assign({ altezza: 178, sesso: 'M', eta: 30, peso: 80 }, corpo), riscaldamento: [], ultima: {}, video: {}, dieta: dieta,
+        righe: [{ giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 80, rest: '2:00', rir: null, test: false, note: '', video: '' }] })); } });
+    await settle(250); return s; };
+  const iDieta = s => { s.window.eval('renderAlim()'); return !!s.window.document.querySelector('#alim-body .alim-piano-t [data-info="dieta-piano"]'); };
+  { const s = await telefono({ coach: { nome: 'Laura Bianchi', titoli: [{ tipo: 'dietista', descrizione: '', ente: 'Ordine TSRM-PSTRP di Firenze', numero: '123' }, { tipo: 'mago' }] }, consenso: { data: '2026-01-02', versione: 2 } });
+    const h = s.window.eval('coachTelHtml()');
+    ok(!iDieta(s) && /Laura Bianchi/.test(h) && /Dietista/.test(h) && /Ordine TSRM-PSTRP di Firenze/.test(h) && /123/.test(h) && !/mago/.test(h),
+       'telefono: personal dietista → niente «i» del piano; il nome e il titolo con ordine e numero');
+    s.window.close(); }
+  { const s = await telefono({ coach: { nome: 'Marco', titoli: [{ tipo: 'pt' }] }, consenso: { data: '2026-01-02', versione: 2 } });
+    ok(iDieta(s) && /Personal trainer o istruttore/.test(s.window.eval('coachTelHtml()')), 'telefono: personal trainer → la «i» del piano c\'è'); s.window.close(); }
+  { const s = await telefono({ consenso: { mio: true } });
+    ok(!iDieta(s) && s.window.eval('coachTelHtml()') === '', 'telefono: il profilo è del personal stesso (o il TMS è solo per sé) → niente «i» e niente riga del personal'); s.window.close(); }
+  { const s = await telefono({}); ok(iDieta(s), 'telefono: da un PC che non manda il profilo la «i» resta'); s.window.close(); }
+  { const s = await telefono({ coach: { nome: 'Laura', titoli: [{ tipo: 'biologo-nutrizionista', numero: '9' }] } }, 'en');
+    const h = s.window.eval('coachTelHtml()');
+    ok(!iDieta(s) && /Your coach/.test(h) && /no\. 9/.test(h) && !/Biologo/.test(h), 'telefono in inglese: il personal e il titolo tradotti'); s.window.close(); }
 }
 
 console.log('');

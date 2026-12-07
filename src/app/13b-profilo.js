@@ -37,7 +37,7 @@ function renderProfilo(){
           <div class="card ${kOpz(u.useRir)}"><div class="card__k">${t('RIR nei calcoli')}</div><div class="card__v" style="font-size:18px">${u.useRir?t('Sì'):t('No')}</div></div>
           <div class="card ${kOpz(u.useRpe)}"><div class="card__k">Session-RPE</div><div class="card__v" style="font-size:18px">${u.useRpe?t('Sì'):t('No')}</div></div>
           <div class="card k--niente"><div class="card__k">${t('Formula 1RM')}</div><div class="card__v" style="font-size:17px">${FL[u.e1rm||'epley']}</div></div>
-          <div class="card ${kCons}" id="prof-consenso-${esc(p.slug)}"><div class="card__k">${t('Consenso privacy')}</div><div class="card__v" style="font-size:15px">${u.consenso&&u.consenso.mio? t('non serve') : kitConsensoOk(u)? esc(kitData(u.consenso.data)) : '—'}</div><div class="card__sub">${u.consenso&&u.consenso.mio? t('profilo del personal') : kitConsensoOk(u)? t('versione')+' '+(+u.consenso.versione||1) : (kitConsensoManca(p.slug,u)? `<span style="color:var(--warn)">${t('mancante')}</span>` : '')}${kitDocFile(u)? ` · <a href="#" data-pcons="${esc(p.slug)}">${t('apri il foglio')}</a>` : ''}</div></div>
+          ${coachSoloMe()? '' : `<div class="card ${kCons}" id="prof-consenso-${esc(p.slug)}"><div class="card__k">${t('Consenso privacy')}</div><div class="card__v" style="font-size:15px">${u.consenso&&u.consenso.mio? t('non serve') : kitConsensoOk(u)? esc(kitData(u.consenso.data)) : '—'}</div><div class="card__sub">${u.consenso&&u.consenso.mio? t('profilo del personal') : kitConsensoOk(u)? t('versione')+' '+(+u.consenso.versione||1) : (kitConsensoManca(p.slug,u)? `<span style="color:var(--warn)">${t('mancante')}</span>` : '')}${kitDocFile(u)? ` · <a href="#" data-pcons="${esc(p.slug)}">${t('apri il foglio')}</a>` : ''}</div></div>`}
           <div class="card k--niente"><div class="card__k">${t('Report del cliente')}</div><div class="card__v" style="font-size:15px">${esc(repcliImpostTesto(u))}</div><div class="card__sub">${repcliImpost(u).chiesto? t('chiesto una volta')+' · ' : ''}<a href="#" data-repcli-vedi="${esc(p.slug)}">${t('vedi i report')}</a></div></div>
         </div>
         <div class="bar no-print" style="margin-top:8px">
@@ -212,7 +212,7 @@ function anagraficaModal(){
     /* il consenso privacy del kit di benvenuto (15e-kit.js): il giorno scritto dal personal e la versione del testo firmato.
        Al telefono va solo se c'è (promemoria della privacy). La versione si prende quando il giorno cambia: un giorno già
        segnato tiene la sua. Il nome del foglio firmato (caricato subito, non con «Salva») resta */
-    { const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'), v=dt? dt.value : '', prima=u.consenso||null, foglio=kitDocFile(u);
+    if(document.getElementById('m-privacy')){ const mio=document.getElementById('m-consenso-mio'), dt=document.getElementById('m-consenso'), v=dt? dt.value : '', prima=u.consenso||null, foglio=kitDocFile(u);   /* niente Privacy (il TMS è solo per te): il consenso resta com'è */
       if(mio && mio.checked) u.consenso={mio:true};
       else if(/^\d{4}-\d{2}-\d{2}$/.test(v)) u.consenso={data:v, versione:(prima && prima.data===v && +prima.versione>0)? +prima.versione : KIT_VERSIONE};
       else delete u.consenso;

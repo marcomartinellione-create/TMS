@@ -150,6 +150,7 @@ function costruisciSchedaJSON(videoMap, modificabile){
          firmato; {mio:true} per il profilo del personal). null = non ancora: il telefono ricorda al cliente di firmarla e
          riportarla. Dati scritti; il nome del foglio resta sul PC */
       consenso:consensoPerTelefono(u),
+      coach:coachPerTelefono(),   /* il tuo nome e i titoli dichiarati (15i-profilo-coach.js): con un titolo da dieta il telefono non mostra la «i» del piano */
      reportCliente:repcliPerTelefono(u, repcliLista(DOC)),   /* il report che chiede il personal (15g-report-cliente.js) */
      /* le kcal della dieta (07/12/2026): false = il telefono non le mostra (piano, pasti, dieta suggerita); l'unica scelta del
         personal su cosa vede il cliente, il resto lo sceglie il cliente in Impostazioni › Cosa vedi */

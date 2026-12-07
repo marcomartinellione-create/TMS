@@ -21,6 +21,7 @@ const UNDO_PARTI={
   ricette:{ leggi:()=>DOC.ricette, scrivi:v=>{ DOC.ricette=v; }, nome:'le ricette' },
   palestre:{ leggi:()=>DOC.palestre, scrivi:v=>{ DOC.palestre=v; }, nome:'le palestre' },
   modelli:{ leggi:()=>DOC.modelli, scrivi:v=>{ DOC.modelli=v; }, nome:'i modelli' },
+  coach:{ leggi:()=>DOC.coach, scrivi:v=>{ DOC.coach=v; try{ coachAvatarRender(); }catch(e){} }, nome:'il tuo profilo' },
 };
 function undoFoto(quale){ try{ return JSON.stringify(UNDO_PARTI[quale].leggi()); }catch(e){ return null; } }
 /* punto di partenza: com'è ora ogni parte. Si chiama quando i dati arrivano da fuori

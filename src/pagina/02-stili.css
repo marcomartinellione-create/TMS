@@ -702,6 +702,40 @@ table.recu-sett td:first-child{white-space:nowrap}
 .tabs:has(> .tel-simbolo:not([hidden])){padding-right:66px}
 .tel-simbolo > .tel-simbolo__p{width:6px; height:6px; box-shadow:none !important}
 .tel-simbolo > .tel-simbolo__f{width:7px; height:1px; border-radius:0}
+/* la tua foto (15i-profilo-coach.js, 07/12/2026, Marco: «il profilo lo metterei accanto ai 3 pallini di connessione, sulla
+   destra, con la foto profilo»): nell'angolo in alto a destra della fila delle schede, il simbolo o-o-o alla sua sinistra.
+   Senza foto le iniziali, senza nome la sagoma; il pallino ocra solo finché il profilo non è compilato */
+.coach-av{position:absolute; right:12px; top:26px; transform:translateY(-50%); width:30px; height:30px; padding:0; margin:0; border:1px solid var(--border);
+  border-radius:50%; background:var(--paper-3); color:var(--ink-3); cursor:pointer; display:inline-grid; place-items:center;
+  transition:border-color var(--rapida), box-shadow var(--rapida)}
+.coach-av[hidden]{display:none}
+.coach-av:hover{border-color:var(--border-2)}
+.coach-av:focus-visible{outline:none; border-color:var(--orange); box-shadow:0 0 0 3px rgba(194,80,10,.14)}
+.coach-av__img{width:100%; height:100%; border-radius:50%; object-fit:cover; display:block}
+.coach-av__ini{font-family:var(--font-body); font-size:11.5px; font-weight:600; letter-spacing:.03em; line-height:1}
+.coach-av__ini .ic{width:15px; height:15px}
+.coach-av__p{position:absolute; top:-1px; right:-1px; width:8px; height:8px; border-radius:50%; background:var(--warn); box-shadow:0 0 0 2px var(--paper-2)}
+.tabs:has(> .coach-av:not([hidden])){padding-right:54px}
+.tabs:has(> .coach-av:not([hidden])) > .tel-simbolo{right:48px}
+.tabs:has(> .coach-av:not([hidden])):has(> .tel-simbolo:not([hidden])){padding-right:110px}
+/* la finestra «Il tuo profilo» */
+.coach-foto-riga{display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; margin-bottom:9px}
+.coach-foto{width:64px; height:64px; flex:none; border-radius:50%; border:1px solid var(--border); background:var(--paper-3); color:var(--ink-3); display:inline-grid; place-items:center; overflow:hidden}
+.coach-foto__img{width:100%; height:100%; object-fit:cover; display:block}
+.coach-foto__ini{font-family:var(--font-body); font-size:21px; font-weight:600; letter-spacing:.03em}
+.coach-foto__ini .ic{width:28px; height:28px}
+.coach-tit{display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--border)}
+.anag .coach-tit .field{margin:0; flex:1 1 170px; min-width:0}
+.anag .coach-tit .field:first-child{flex:0 1 200px}
+.anag .coach-tit .coach-tit__n{flex:0 1 110px}
+.anag .coach-tit .coach-tit__a{flex:0 0 72px}
+.coach-tit__x{flex:none; margin-bottom:2px}
+.coach-vuoto{margin:0 0 8px}
+.coach-comp{display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:0 14px; margin-bottom:9px}
+.anag .coach-comp label.optchk{margin-top:6px}
+.coach-off{opacity:.45}
+.coach-err{color:var(--danger)}
+.coach-err:empty{display:none}
 .tel-simbolo__p{display:inline-block; flex:none; width:9px; height:9px; border-radius:50%; background:var(--ink-4); box-shadow:0 0 0 3px rgba(168,150,122,.2)}
 .tel-simbolo__p.is-on{background:var(--ok-b); box-shadow:0 0 0 3px rgba(67,196,99,.25)}
 .tel-simbolo__p.is-warn{background:var(--warn); box-shadow:0 0 0 3px rgba(201,150,31,.25)}
@@ -1496,6 +1530,10 @@ div.empty{border:1px dashed var(--border-2); border-radius:var(--r-md); backgrou
   .tabs{padding:5px 6px 0; gap:2px}
   .tabs:has(> .tel-simbolo:not([hidden])){padding-right:52px}
   .tel-simbolo{right:2px; top:21px}
+  .coach-av{right:4px; top:21px; width:28px; height:28px}
+  .tabs:has(> .coach-av:not([hidden])){padding-right:40px}
+  .tabs:has(> .coach-av:not([hidden])) > .tel-simbolo{right:36px}
+  .tabs:has(> .coach-av:not([hidden])):has(> .tel-simbolo:not([hidden])){padding-right:86px}
   .tab{padding:8px 9px 7px; font-size:12.5px}
   .tab .ico{font-size:14px}
   .bar{gap:7px}
