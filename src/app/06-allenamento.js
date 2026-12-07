@@ -643,12 +643,12 @@ function renderAllenamento(){
       : t('Solleva solo una parte del corpo: al peso scritto si somma il')+' '+Math.round(clibQ*100)+'% '+t('del tuo peso corporeo (massa delle gambe, tabelle di de Leva; a ginocchia piegate la leva conta meno). Lo aggiorni dal tab Corpo.');
     body+=`<tr data-i="${i}"${r.test?' style="background:rgba(122,62,168,.07)"':''}>
       <td class="l"><div class="ex-cell"><span class="drag-h no-print" title="${t('trascina per spostare')}">⠿</span><button type="button" class="cell-in txt ex-pick" style="min-width:150px;flex:1;text-align:left;cursor:pointer">${r0.esercizio?esc(exName(r0.esercizio)):`<span class="muted">${t('＋ scegli esercizio')}</span>`} <span style="opacity:.55;display:inline-flex">${ico('giu','p')}</span></button>${sdBadge}</div>
-        <div class="ex-sub-row">${videoOf(r.esercizio)?`<button class="vidbtn no-print" data-vid="${esc(r.esercizio)}" title="${t('Guarda il video')}">${ico('play','p')}</button>`:''}${r0.esercizio? altCellaHTML(r0, i, primoAlt) : ''}${(()=>{const lp=lastPerf(r.esercizio);return lp?`<span class="muted" style="font-size:10px;line-height:1.2" title="${t('ultima registrazione (scheda')} ${lp.scheda})">${t('ult:')} ${nf(lp.peso,1)}×${nf(lp.rip,0)}${(lp.rir!==''&&lp.rir!=null)?(' · RIR '+lp.rir):''}</span>`:'';})()}${clib?`<span class="pill" style="font-size:9.5px;padding:1px 7px;white-space:nowrap" title="${esc(clibTip)}">${ico('corpo','p')} +${nf(clibKg,0)} kg${clibQ<1?` <span style="opacity:.7">(${Math.round(clibQ*100)}%)</span>`:''}</span>`:''}<span style="flex:1"></span>${caricoLedHTML(ledCarico)}</div></td>
+        <div class="ex-sub-row">${videoOf(r.esercizio)?`<button class="vidbtn no-print" data-vid="${esc(r.esercizio)}" title="${t('Guarda il video')}">${ico('play','p')}</button>`:''}${r0.esercizio? altCellaHTML(r0, i, primoAlt) : ''}${fattoPillHtml(r0)}${(()=>{const lp=lastPerf(r.esercizio);return lp?`<span class="muted" style="font-size:10px;line-height:1.2" title="${t('ultima registrazione (scheda')} ${lp.scheda})">${t('ult:')} ${nf(lp.peso,1)}×${nf(lp.rip,0)}${(lp.rir!==''&&lp.rir!=null)?(' · RIR '+lp.rir):''}</span>`:'';})()}${clib?`<span class="pill" style="font-size:9.5px;padding:1px 7px;white-space:nowrap" title="${esc(clibTip)}">${ico('corpo','p')} +${nf(clibKg,0)} kg${clibQ<1?` <span style="opacity:.7">(${Math.round(clibQ*100)}%)</span>`:''}</span>`:''}<span style="flex:1"></span>${caricoLedHTML(ledCarico)}</div></td>
       <td class="l col-note"><textarea class="cell-in txt note-area" data-f="note" placeholder="${t('note')}" style="min-width:90px">${esc(r.note||'')}</textarea>${notaCliHtml(r0.noteCli)}</td>
-      <td><input class="cell-in" type="number" min="0" value="${r.serie??''}" data-f="serie" style="width:48px"></td>
-      <td><input class="cell-in" type="number" min="0" value="${r.rip??''}" data-f="rip" style="width:52px"></td>
-      <td><input class="cell-in" type="number" min="0" step="${salto||0.5}" value="${r.peso??''}" data-f="peso" style="width:60px"${kgFuori? ` data-kg-fuori="1" title="${esc(t('Non si carica coi dischi del cliente: il più vicino è')+' '+progKg(kgC)+' kg')}"` : pctDi(r)!=null? ` data-pct-kg="1" title="${esc(t('Calcolati dalla % del massimale: scrivendo i kg a mano la riga torna in kg.'))}"` : clib?` placeholder="0" title="${esc(t('Solo la zavorra: 0 = a corpo libero. Il peso del corpo lo somma l’app nei calcoli.'))}"`:''}></td>
-      <td class="rir-col"><input class="cell-in" type="number" min="0" max="10" value="${r.rir??''}" data-f="rir" style="width:42px" placeholder="–" title="Reps In Reserve · RPE=10−RIR"></td>
+      <td><input class="cell-in" type="number" min="0" value="${r.serie??''}" data-f="serie" style="width:48px">${prevCellaHtml(r0,'serie')}</td>
+      <td><input class="cell-in" type="number" min="0" value="${r.rip??''}" data-f="rip" style="width:52px">${prevCellaHtml(r0,'rip')}</td>
+      <td><input class="cell-in" type="number" min="0" step="${salto||0.5}" value="${r.peso??''}" data-f="peso" style="width:60px"${kgFuori? ` data-kg-fuori="1" title="${esc(t('Non si carica coi dischi del cliente: il più vicino è')+' '+progKg(kgC)+' kg')}"` : pctDi(r)!=null? ` data-pct-kg="1" title="${esc(t('Calcolati dalla % del massimale: scrivendo i kg a mano la riga torna in kg.'))}"` : clib?` placeholder="0" title="${esc(t('Solo la zavorra: 0 = a corpo libero. Il peso del corpo lo somma l’app nei calcoli.'))}"`:''}>${prevCellaHtml(r0,'peso')}</td>
+      <td class="rir-col"><input class="cell-in" type="number" min="0" max="10" value="${r.rir??''}" data-f="rir" style="width:42px" placeholder="–" title="Reps In Reserve · RPE=10−RIR">${prevCellaHtml(r0,'rir')}</td>
       <td class="col-rest"><input class="cell-in" value="${esc(r.rest||'')}" data-f="rest" style="width:54px" placeholder="m:ss"></td>
       <td class="cell-calc num col-rm"${clib?` title="${esc(t('Massimale stimato come ZAVORRA: quanto potresti appenderti per una ripetizione singola (il peso del corpo è già scontato).'))}"`:''}>${m?nf(m,1):'—'}</td>
       <td class="cell-calc num col-rm">${pctCella(r,i,p)}</td>
@@ -709,6 +709,8 @@ function renderAllenamento(){
       let v=e.target.value; if(['serie','rip','peso','rir'].includes(f)) v=v===''?'':+v;
       /* kg scritti a mano su una riga in % del massimale (A4): la riga torna in kg */
       if(f==='peso' && pctDi(schedaRows()[i])!=null){ delete schedaRows()[i].pct; e.target.removeAttribute('data-pct-kg'); e.target.removeAttribute('title'); }
+      /* piano e fatto (06j): il personal riscrive il campo, il previsto è il valore nuovo */
+      if(PREV_CAMPI.includes(f) && prevTogli(schedaRows()[i], f)){ const pv=e.target.parentNode && e.target.parentNode.querySelector('.prev-val'); if(pv) pv.remove(); }
       schedaRows()[i][f]=v; persist('scheda');
       if(['serie','rip','peso','rir'].includes(f)) refreshSchedaCalc();  /* aggiornamento dal vivo, mantiene il focus */
     });
@@ -921,6 +923,7 @@ function saveSchedaModal(){
     <p class="muted" style="font-size:13px;margin:6px 0 0">${t('Codice scheda:')} <b id="m-codeprev">${schedaCode(w.anno,w.sett)}</b></p>
     ${perche? `<div class="callout callout--info" id="m-perche" style="margin:8px 0 0;padding:8px 11px;font-size:12.5px"><div>${perche}</div></div>` : ''}
     ${telRigaSalva()}
+    ${nonSegnatiSalvaHtml(schedaRows())}
     ${scaricoCasellaSalva()}
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button>
       <button class="btn btn--ember" id="m-ok">${t('Salva')}</button></div>`);
@@ -932,14 +935,17 @@ function saveSchedaModal(){
     if(!anno||sett<1||sett>53){avviso(t('Anno/settimana non validi'));return;}
     const code=schedaCode(anno,sett);
     const scar=!!(document.getElementById('m-scarico')||{}).checked;   /* A3: settimana di scarico, scelta del personal */
+    /* piano e fatto (06j): gli esercizi non segnati dal cliente restano fuori, salvo la casella */
+    const nsEl=document.getElementById('m-nonsegnati'), fuori=!!(nsEl && !nsEl.checked && fattoAttivo());
     const exist=DOC.storico.filter(r=>(+r.scheda)===code).length;
     if(exist && !await conferma(t('Esiste già la scheda')+' '+code+' ('+exist+' '+t('righe). Le nuove righe verranno AGGIUNTE. Procedo?'))) return;
     /* record: si confronta il peso SCRITTO — per trazioni, dip e leg raise la zavorra.
        Sul totale, prendere peso corporeo produceva «record» senza aver sollevato di più. */
     const preMax={}; DOC.storico.forEach(r=>{ if(r.esercizio)preMax[r.esercizio]=Math.max(preMax[r.esercizio]||0,pesoMostrato(r)); });
     /* B8: una riga sostituita dal cliente si salva come l'esercizio FATTO, con alPosto = quello della scheda */
-    let added=0; const smap=sedutaMapFatta(schedaRows()); const prs={};
+    let added=0; const smap=sedutaMapFatta(schedaRows()); const prs={}, saltati=[];
     schedaRows().forEach(r0=>{ if(!r0.esercizio||!String(r0.esercizio).trim())return;
+      if(fuori && !r0.fatto){ saltati.push(saltatoDi(r0, code, rowSeduta(smap, r0), (ensureSets()||{}).setAttivo||'')); return; }
       const r=rigaFatta(r0);
       const pe=pesoMostrato(r); if(pe>0 && pe>(preMax[r.esercizio]||0)) prs[r.esercizio]=Math.max(prs[r.esercizio]||0,pe);
       /* `set`: Training Set con cui è stata svolta la settimana — serve al selettore dei
@@ -950,7 +956,9 @@ function saveSchedaModal(){
       if(scar) DOC.storico[DOC.storico.length-1].scarico=true;
       if(r!==r0) DOC.storico[DOC.storico.length-1].alPosto=r0.esercizio;
       if(String(r0.noteCli||'').trim()) DOC.storico[DOC.storico.length-1].noteCli=String(r0.noteCli).trim().slice(0, NOTA_CLI_MAX);   /* la nota del cliente (15g) */
+      { const pd=previstoDiverso(r0); if(pd) DOC.storico[DOC.storico.length-1].previsto=pd; }   /* il previsto del personal, se diverso (06j) */
       added++; });
+    if(saltati.length){ if(!Array.isArray(DOC.storico_saltati)) DOC.storico_saltati=[]; DOC.storico_saltati=DOC.storico_saltati.concat(saltati); persist('corpo'); }
     /* le note dei giorni scritte dal cliente (15g): restano con la settimana, in DOC.storico_note */
     if(notaGiornoSalva(code, schedaDays(schedaRows()), (ensureSets()||{}).setAttivo||'')) persist('corpo');
     /* poi la scheda torna com'era prima della sostituzione, anche sul telefono */
@@ -977,6 +985,7 @@ function saveSchedaModal(){
     /* finita la settimana di scarico, torna la scheda di prima (la copia messa da parte da Progressioni) */
     const tornata=scar && scaricoRipristina();
     if(tornata) sostChiudi(schedaRows());   /* la scheda di prima dello scarico: niente sostituzioni rimaste */
+    fattoChiudi(schedaRows());   /* piano e fatto (06j): la settimana nuova parte senza previsti né segni */
     const ricalcolate=pctRicalcola();   /* righe in % del massimale (A4): la settimana dopo parte dal massimale aggiornato */
     persist('scheda'); persist('storico'); closeModal();
     telSettimanaSalvata(code);   /* telefono collegato: la settimana si chiude anche lì */
@@ -984,6 +993,7 @@ function saveSchedaModal(){
     let _msg=t('Scheda')+' '+code+' '+t('salvata —')+' '+added+' '+t('esercizi aggiunti allo Storico.');
     if(prk.length) _msg+='\n\n'+t('Nuovo record:')+' '+prk.map(k=>exName(k)+' '+nf(prs[k],1)+' kg').join(', ');
     if(tornata) _msg+='\n\n'+t('Settimana di scarico finita: la scheda torna com’era prima.');
+    if(saltati.length) _msg+='\n\n'+t('Esercizi non segnati dal cliente:')+' '+contaEsercizi(saltati)+(saltati.length!==contaEsercizi(saltati)? ' ('+saltati.length+' '+t('righe-set')+')' : '')+', '+t('lasciati fuori dallo Storico.');
     if(sostituite) _msg+='\n\n'+t('Esercizi cambiati dal cliente:')+' '+sostituite+' '+(sostituite===1? t('riga salvata con l’esercizio fatto; nella scheda torna quello di prima.') : t('righe salvate con l’esercizio fatto; nella scheda torna quello di prima.'));
     if(ricalcolate) _msg+='\n\n'+t('Righe in % del massimale:')+' '+ricalcolate+' '+t('con i kg ricalcolati dal massimale aggiornato.');
     avviso(_msg);
@@ -1003,7 +1013,8 @@ function togliCaricoInterno(code){
   DOC.storico_risc=(DOC.storico_risc||[]).filter(x=>(+x.scheda)!==code);
   DOC.storico_fc=(DOC.storico_fc||[]).filter(x=>(+x.scheda)!==code);   /* anche il battito delle sedute */
   const nN=(DOC.storico_note||[]).length; DOC.storico_note=(DOC.storico_note||[]).filter(x=>(+x.scheda)!==code);   /* e le note dei giorni del cliente */
-  const cambiato=DOC.storico_rpe.length!==nR||DOC.storico_risc.length!==nW||DOC.storico_fc.length!==nF||DOC.storico_note.length!==nN;
+  const nS=(DOC.storico_saltati||[]).length; DOC.storico_saltati=(DOC.storico_saltati||[]).filter(x=>(+x.scheda)!==code);   /* e gli esercizi non segnati (06j) */
+  const cambiato=DOC.storico_rpe.length!==nR||DOC.storico_risc.length!==nW||DOC.storico_fc.length!==nF||DOC.storico_note.length!==nN||DOC.storico_saltati.length!==nS;
   if(cambiato) persist('corpo');
   return cambiato;
 }

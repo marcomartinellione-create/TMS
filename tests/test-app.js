@@ -5377,11 +5377,44 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
       sw.eval('colSalvaOmbra(' + J(om) + ')'); sd.getElementById('n-0').value = 'mi tirava la spalla'; }
     w.eval('showTab("allenamento")'); await settle(50); }
   ok(sd.getElementById('ck-0').textContent === '✔', 'telefono: la riga dello squat è spuntata ✔ (toccata questa settimana)');
+  /* PIANO E FATTO (07/12/2026, 06j-previsto.js; Marco: «Fai la B»), PC e telefono veri: il previsto del personal resta a vista
+     anche dopo che il cliente ci ha scritto sopra, il segno «fatto» di ogni riga arriva al PC */
+  { await giroTel(); await giroPC(); await settle(30);
+    const orig = righePC()[0];
+    ok(w.eval('telProf().fattoRighe') === true && righePC()[0].fatto === true, 'piano e fatto: il telefono dice che manda il segno «fatto»; lo squat, toccato, arriva fatto al PC');
+    w.eval('(function(r){ r.serie=3; r.rip=5; r.peso=100; r.rir=2; delete r.prev; })(DOC.scheda.settimanale[0]); persist("scheda");');
+    await giroPC(); await giroTel(); await settle(50);
+    const sub = () => (sd.querySelector('#ex-0 .ex-sub') || {}).textContent || '';
+    ok(/previsto 3 × 5 × 100 kg · RIR 2/.test(sub()) && sd.getElementById('p-0').value === '100', 'telefono: nel sommario della riga il previsto del personal (3 × 5 × 100 kg · RIR 2)');
+    scrivi('p-0', '95'); await giroTel(); await giroPC(); await giroTel(); await settle(50);
+    ok(righePC()[0].peso === 95 && J(righePC()[0].prev) === J({ peso: 100 }) && /previsto 3 × 5 × 100 kg/.test(sub()) && sd.getElementById('p-0').value === '95',
+       'il cliente scrive 95 kg: al PC arrivano i 95, il previsto (100) resta nella riga del PC e nel sommario del telefono');
+    w.eval('renderAllenamento()'); await settle(30);
+    const tr0 = () => d.querySelector('#panel-allenamento tr[data-i="0"]');
+    ok(tr0().querySelector('td:nth-child(5) .prev-val') && tr0().querySelector('td:nth-child(5) .prev-val').textContent.trim() === '100' && /✓ fatto/.test(tr0().textContent),
+       'Pesi: sotto i kg del cliente (95) il previsto piccolo (100), e «✓ fatto» accanto all\'esercizio');
+    { const inP = tr0().querySelector('input[data-f="peso"]'); inP.value = '97'; inP.dispatchEvent(new w.Event('input', { bubbles: true })); }
+    ok(!righePC()[0].prev && !tr0().querySelector('.prev-val'), 'il personal riscrive i kg sul PC: il previsto diventa il suo valore e la riga piccola sparisce');
+    await giroPC(); await giroTel(); await settle(50);
+    ok(sd.getElementById('p-0').value === '97' && /previsto 3 × 5 × 97 kg/.test(sub()), 'telefono: arrivano i 97 kg del personal, anche come previsto');
+    const okb = () => sd.querySelector('[data-ok="0"]');
+    ok(okb() && okb().classList.contains('on'), 'telefono: lo squat è fatto e il suo tasto «Fatto» è acceso');
+    okb().click(); await settle(20);
+    ok(!okb().classList.contains('on') && sd.getElementById('ck-0').textContent === '' && sd.getElementById('p-0').value === '97', 'telefono: «Fatto» toccato su una riga fatta, non è più fatta (i valori restano)');
+    await giroTel(); await giroPC(); await settle(30);
+    ok(!righePC()[0].fatto, 'PC: la riga arriva non fatta');
+    okb().click(); await settle(20); await giroTel(); await giroPC(); await settle(30);
+    ok(okb().classList.contains('on') && sd.getElementById('ck-0').textContent === '✔' && righePC()[0].fatto === true, '«Fatto» di nuovo: ✔ sul telefono e segno al PC');
+    /* la riga torna com'era per le prove che seguono */
+    w.eval('(function(r, o){ r.serie=o.serie; r.rip=o.rip; r.peso=o.peso; r.rir=o.rir; delete r.prev; })(DOC.scheda.settimanale[0], ' + J(orig) + '); persist("scheda");');
+    await giroPC(); await giroTel(); await settle(50); }
   w.eval('telSettimanaSalvata(202647)'); await settle(20); await giroPC(); await giroTel(); await settle(50);
   ok(w.eval('telProf().settimana') === 2 && sw.eval('SCHEDA.sync.settimana') === 2, 'Salva nello Storico: la settimana sale a 2 sul PC e sul telefono');
   ok(sd.getElementById('rpe-0').value === '' && sd.getElementById('min-0').value === '' && sd.getElementById('ck-0').textContent === '' && sd.getElementById('s-0').value === '4',
      'telefono: fatica, durata e spunte ripartono da zero; la scheda resta quella (4 serie) ed è ancora collegata');
   ok(/Settimana salvata/.test(sd.getElementById('col-avvisi').textContent), 'telefono: «✔ Settimana salvata nello Storico sul PC»');
+  ok(!righePC()[0].fatto && !sd.querySelector('[data-ok="0"]').classList.contains('on') && w.eval('telProf().ombra.righe.every(function(r){ return !r.fatto; })'),
+     'settimana salvata: i segni «fatto» delle righe ripartono da zero sul PC e sul telefono');
   ok(sd.getElementById('n-0').value === '' && sd.getElementById('nd-0').value === '' && !righePC()[0].noteCli && !w.eval('JSON.stringify((DOC.scheda.rpe||{}).settimanale||{})').includes('nota') &&
      /scendi piano/.test((sd.querySelector('#ex-0 .ex-coach') || {}).textContent || ''),
      'settimana salvata: le note del cliente (riga e giorno) ripartono vuote sul PC e sul telefono, la nota del coach resta');
@@ -8209,6 +8242,12 @@ if (scenario('T24', '--- T24: sostituzione dell\'esercizio (B8): alternative del
      'un telefono più vecchio (senza il campo sost) non toglie la sostituzione dal PC');
   /* Salva nello Storico: si salva l'esercizio fatto con alPosto, poi la scheda torna com'era */
   d.getElementById('btn-save-sched').click(); await settle(60);
+  /* piano e fatto (06j): il telefono manda il segno «fatto» e qui solo la prima riga della panca con manubri è stata scritta;
+     gli altri esercizi si salvano lo stesso, come previsti, per provare la sostituzione */
+  { const c = d.getElementById('m-nonsegnati');
+    ok(c && !c.checked && /esercizi non segnati dal cliente sul telefono: .*Squat con bilanciere/.test(d.getElementById('m-nonsegnati-box').textContent),
+       'Salva nello Storico col telefono collegato: elenca gli esercizi non segnati dal cliente (casella «Salvali lo stesso» spenta)');
+    if (c) c.checked = true; }
   d.getElementById('m-ok').click(); await settle(400);
   { const st = JSON.parse(E('JSON.stringify(DOC.storico.filter(function(r){ return +r.scheda===' + cur + '; }))'));
     const pm = st.filter(r => r.esercizio === 'Panca con manubri');
@@ -9245,6 +9284,140 @@ if (scenario('T30', "--- T30: cosa vede il cliente sul telefono (interruttori de
   ok(pd.getElementById('m-kcaltel').checked === false, 'PC: riaprendo la finestra resta spento');
   pd.getElementById('m-kcaltel').checked = true; pd.getElementById('m-ok').click(); await settle(500);
   ok(P('"kcalDietaTel" in DOC.dati_utente') === false && corpoPC().kcalDieta === true, 'PC: riacceso, la voce si toglie (di serie acceso)');
+  ok(pc.errors.length === 0, 'PC: nessun errore' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
+  pw.close();
+}
+
+if (scenario('T31', "--- T31: piano e fatto (il previsto del personal resta, gli esercizi non segnati restano fuori dallo Storico) ---"))
+{
+  /* 07/12/2026, decisione 6 di OPINIONI (Marco: «Fai la B»), 06j-previsto.js. Autosufficiente; la parte con PC e telefono veri
+     collegati attraverso l'hub sta in T14. */
+  const PWA = path.join(ROOT, 'app-android', 'web', 'index.html'), J = o => JSON.stringify(o);
+  const scheda = extra => ({ tipo: 'tms-scheda', versione: 1, app: '1.22.0', collegata: true, modificabile: true, rpe: false, profilo: { slug: 'cli', nome: 'Cli' }, esportata: 'collegata',
+    corpo: { altezza: 178, sesso: 'M', eta: 30, peso: 80 }, riscaldamento: [], ultima: {}, video: {}, dieta: null, extra: extra || {}, sync: { settimana: 1 },
+    righe: [{ uid: 'u1', giorno: 'Lunedì', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 100, rest: '2:00', rir: 2, test: false, note: '', video: '' },
+      { uid: 'u2', giorno: 'Lunedì', esercizio: 'Panca piana', serie: 3, rip: 8, peso: 60, rest: '2:00', rir: null, test: false, note: '', video: '' }] });
+  const apri = async (extra, lang) => { const s = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://tms.test/app/index.html',
+    beforeParse(win){ win.localStorage.setItem('tms-scheda-lang', lang || 'it'); win.localStorage.setItem('tms-scheda-corrente', J(scheda(extra))); win.scrollTo = () => {};
+      win.HTMLMediaElement.prototype.play = function(){ return Promise.resolve(); }; win.HTMLMediaElement.prototype.pause = function(){}; } });
+    await settle(250); return s; };
+  let s = await apri({ previsto: { u1: [3, 5, 100, 2], u2: [3, 8, 60, null] } });
+  let w = s.window, d = w.document;
+  const E = x => w.eval(x);
+  const scrivi = (id, v) => { const el = d.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  const sub = i => (d.querySelector('#ex-' + i + ' .ex-sub') || {}).textContent || '', okb = i => d.querySelector('[data-ok="' + i + '"]');
+  const fattoLoc = () => JSON.parse(E('JSON.stringify(colLocale().righe.map(function(r){ return r.fatto; }))'));
+  ok(/previsto 3 × 5 × 100 kg · RIR 2/.test(sub(0)) && /rest 2:00/.test(sub(0)) && /previsto 3 × 8 × 60 kg/.test(sub(1)) && !/RIR/.test(sub(1)),
+     'telefono: nel sommario della riga collegata il previsto del personal (serie × ripetizioni × kg, RIR se c\'è) e il recupero');
+  ok(okb(0) && /Fatto/.test(okb(0).textContent) && !okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '' && J(fattoLoc()) === J([false, false]),
+     'telefono: in ogni riga il tasto «Fatto», spento finché il cliente non segna niente');
+  okb(0).click(); await settle(20);
+  ok(okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '✔' && E('TOCCATI.has("ok-0")') && J(fattoLoc()) === J([true, false]) && /1\/2 fatti/.test(d.getElementById('dmeta-0').textContent),
+     '«Fatto» toccato: la riga è fatta come prevista (✔, 1/2 fatti) e il segno va nella scheda per il PC');
+  okb(0).click(); await settle(20);
+  ok(!okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '' && J(fattoLoc()) === J([false, false]), '«Fatto» toccato di nuovo: la riga non è più fatta');
+  scrivi('n-1', 'non l\'ho fatta, mi faceva male la spalla'); await settle(20);
+  ok(!okb(1).classList.contains('on') && d.getElementById('ck-1').textContent === '' && J(fattoLoc()) === J([false, false]),
+     'la sola nota del cliente non segna la riga come fatta (si scrive anche per dire che non l\'ha fatta)');
+  scrivi('p-1', '57.5'); await settle(20);
+  ok(okb(1).classList.contains('on') && d.getElementById('ck-1').textContent === '✔' && J(fattoLoc()) === J([false, true]), 'scritti i kg: la riga è fatta e il tasto «Fatto» si accende');
+  okb(1).click(); await settle(20);
+  ok(!okb(1).classList.contains('on') && d.getElementById('p-1').value === '57.5' && J(fattoLoc()) === J([false, false]) && E('colLocale().righe[1].peso') === 57.5,
+     '«Fatto» su una riga coi kg scritti: non è più fatta per il personal, ma i kg scritti restano');
+  E('caricaBozza(); aggiornaStato();');
+  ok(J(fattoLoc()) === J([false, false]) && !okb(1).classList.contains('on'), 'la scelta resta anche ricaricando la bozza');
+  okb(0).click(); await settle(20); E('caricaBozza(); aggiornaStato();');
+  ok(E('TOCCATI.has("ok-0")') && J(fattoLoc()) === J([true, false]), '«Fatto» resta nella bozza (riaprendo l\'app la riga è ancora fatta)');
+  ok(E('COL_CAMPI.indexOf("fatto")>=0') && E('colNorm("fatto", 1)') === true && E('colUguale({}, "fatto", false)') === true && E('colUguale({fatto:true}, "fatto", false)') === false,
+     'scheda collegata: «fatto» è un campo della riga (vero o falso); un\'ombra di prima senza il campo non lo conta come cambiato');
+  { const scritto = JSON.parse(await E('(async function(){ var c=colCifra, s=colScrivi, out=null; colCifra=async function(o){ return JSON.stringify(o); }; colScrivi=async function(p,t){ out=t; };' +
+      ' try{ colScrittaAzzera(); await colScriviScheda({settimana:1, righe:[], sedute:{}}); } finally{ colCifra=c; colScrivi=s; } return out; })()'));
+    ok(scritto && scritto.righeFatte === 1, 'telefono: la scheda che scrive per il PC dice che manda il segno «fatto» (righeFatte)'); }
+  s.window.close();
+  /* un TMS più vecchio sul PC non manda il previsto: nel sommario niente riga */
+  s = await apri({}); w = s.window; d = w.document;
+  ok(!/previsto/.test(sub(0)) && /rest 2:00/.test(sub(0)) && okb(0), 'PC più vecchio (niente previsto negli extra): il sommario resta com\'era, il tasto «Fatto» c\'è');
+  s.window.close();
+  s = await apri({ previsto: { u1: [3, 5, 100, 2] } }, 'en'); w = s.window; d = w.document;
+  ok(/planned 3 × 5 × 100 kg · RIR 2/.test(sub(0)) && /Done/.test(okb(0).textContent) && /Mark the exercise as done/.test(okb(0).title), 'telefono EN: «planned» e «Done»');
+  s.window.close();
+
+  /* PC */
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'leo', nome: 'Leo', creato: '2026-01-01' }], active: 'leo' }));
+  await fsmem.writeFile('TMS_Dati/leo/scheda.json', J({ settimanale: [], mensile: [] }));
+  await fsmem.writeFile('TMS_Dati/leo/storico.json', J([]));
+  await fsmem.writeFile('TMS_Dati/leo/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  await fsmem.writeFile('TMS_Dati/leo/corpo.json', J({ dati_utente: { nome: 'Leo', sesso: 'M', nascita: '1990-01-01', altezza: 178 } }));
+  const pc = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(pc.dom, fsmem); await settle(200);
+  const pw = pc.dom.window, pd = pw.document, P = x => pw.eval(x), PJ = x => JSON.parse(P('JSON.stringify(' + x + ')')); pw.alert = () => {}; pw.confirm = () => true;
+  /* il previsto: quello che cambia il telefono */
+  ok(J(PJ('(function(){ var n={serie:4,rip:5,peso:100,rir:2}; prevApplica(n, {serie:3,rip:5,peso:100,rir:2}); return n.prev; })()')) === J({ serie: 3 }) &&
+     P('(function(){ var n={serie:3,rip:5,peso:100,rir:2}; prevApplica(n, {serie:4,rip:5,peso:100,rir:2,prev:{serie:3}}); return "prev" in n; })()') === false &&
+     J(PJ('(function(){ var n={serie:5,rip:5,peso:100,rir:""}; prevApplica(n, {serie:4,rip:5,peso:100,rir:null,prev:{serie:3}}); return n.prev; })()')) === J({ serie: 3 }),
+     'previsto: il campo cambiato dal telefono tiene il valore del personal; tornato al previsto si toglie; il secondo cambio non lo sposta; RIR vuoto = nessuno');
+  const righe0 = [{ uid: 'u1', giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', serie: 3, rip: 5, peso: 100, rir: 2, rest: '2:00', note: '' },
+    { uid: 'u2', giorno: 'Giorno 1', esercizio: 'Panca piana', serie: 3, rip: 8, peso: 60, rir: '', rest: '2:00', note: '' }];
+  const dalTel = (peso, fatti) => J({ righe: righe0.map((r, i) => ({ uid: r.uid, pos: i, del: 0, giorno: r.giorno, esercizio: r.esercizio, serie: r.serie, rip: r.rip, peso: i === 0 ? peso : r.peso,
+    rir: r.rir === '' ? null : r.rir, note: '', rest: r.rest, test: false, sost: '', noteCli: '', fatto: !!fatti[i], t: {} })), sedute: {} });
+  P('DOC.scheda.settimanale=' + J(righe0) + '; persist("scheda");');
+  P('telApplica(' + dalTel(95, [true, false]) + ')');
+  { const r = PJ('DOC.scheda.settimanale');
+    ok(r[0].peso === 95 && J(r[0].prev) === J({ peso: 100 }) && r[0].fatto === true && !('prev' in r[1]) && !('fatto' in r[1]),
+       'PC: dal telefono arrivano i 95 kg e il segno «fatto» dello squat; il previsto del personal (100) resta nella riga, la panca non fatta non ha segni'); }
+  ok(J(PJ('telExtra({}).dati.previsto')) === J({ u1: [3, 5, 100, 2], u2: [3, 8, 60, null] }), 'PC: al telefono va il previsto di ogni riga, col valore del personal al posto di quello scritto dal cliente');
+  P('DOC.scheda.settimanale[1].peso=62.5; telApplica(' + dalTel(95, [true, false]).replace('"peso":60', '"peso":65') + ', true)');
+  ok(P('"prev" in DOC.scheda.settimanale[1]') === false && P('DOC.scheda.settimanale[1].peso') === 65, 'PC: la scheda ripresa dall\'hub su un PC nuovo non inventa previsti');
+  P('DOC.scheda.settimanale[1].peso=60; persist("scheda"); showTab("allenamento")'); await settle(80);
+  const tr = i => pd.querySelector('#panel-allenamento tr[data-i="' + i + '"]');
+  ok(tr(0).querySelector('td:nth-child(5) .prev-val') && tr(0).querySelector('td:nth-child(5) .prev-val').textContent.trim() === '100' && tr(0).querySelectorAll('.prev-val').length === 1 &&
+     /✓ fatto/.test(tr(0).querySelector('.ex-sub-row').textContent) && !tr(1).querySelector('.prev-val') && !/✓ fatto/.test(tr(1).textContent),
+     'Pesi: sotto i kg del cliente il previsto piccolo e grigio (100) e «✓ fatto» accanto allo squat; la panca senza niente');
+  { const inp = tr(0).querySelector('input[data-f="peso"]'); inp.value = '97'; inp.dispatchEvent(new pw.Event('input', { bubbles: true })); }
+  ok(P('"prev" in DOC.scheda.settimanale[0]') === false && P('DOC.scheda.settimanale[0].peso') === 97 && !tr(0).querySelector('.prev-val'),
+     'Pesi: il personal riscrive i kg, il previsto diventa il suo valore e la riga piccola sparisce');
+  /* «Salva nello Storico» */
+  P('window.__cfP=conferma; conferma=function(){ return Promise.resolve(true); }; window.__avP=avviso; window.__msg=""; avviso=function(m){ window.__msg=String(m); return Promise.resolve(); };');
+  const salva = async (sett, casella) => { P('saveSchedaModal()'); await settle(20);
+    pd.getElementById('m-anno').value = '2026'; pd.getElementById('m-sett').value = String(sett); pd.getElementById('m-sett').dispatchEvent(new pw.Event('input', { bubbles: true }));
+    const c = pd.getElementById('m-nonsegnati'); if (c && casella) c.checked = true;
+    pd.getElementById('m-ok').click(); await settle(500); };
+  const prepara = fatti => P('DOC.scheda.settimanale=' + J(righe0.map((r, i) => Object.assign({}, r, i === 0 ? { peso: 95, prev: { peso: 100 } } : {}, fatti[i] ? { fatto: true } : {}))) + '; persist("scheda"); showTab("allenamento")');
+  prepara([true, false]); await settle(60);
+  P('saveSchedaModal()'); await settle(20);
+  ok(!pd.getElementById('m-nonsegnati-box'), 'Salva nello Storico senza telefono collegato (o con un telefono non aggiornato): nessuna domanda sugli esercizi non segnati');
+  P('closeModal(); window.__faP=fattoAttivo; fattoAttivo=function(){ return true; };');
+  P('saveSchedaModal()'); await settle(20);
+  { const b = pd.getElementById('m-nonsegnati-box');
+    ok(b && /1 esercizio non segnato dal cliente sul telefono: Panca piana \(Giorno 1\)\./.test(b.textContent) && /Restano fuori dallo Storico/.test(b.textContent) && pd.getElementById('m-nonsegnati').checked === false,
+       'telefono che manda il segno: «1 esercizio non segnato dal cliente sul telefono: Panca piana (Giorno 1)», restano fuori; «Salvali lo stesso, come previsti» spenta'); }
+  P('closeModal()');
+  await salva(49, false);
+  { const st = PJ('DOC.storico.filter(function(r){ return r.scheda===202649; })'), sa = PJ('DOC.storico_saltati'), sc = PJ('DOC.scheda.settimanale');
+    ok(st.length === 1 && st[0].esercizio === 'Squat con bilanciere' && st[0].peso === 95 && J(st[0].previsto) === J({ peso: 100 }) &&
+       sa.length === 1 && J(sa[0]) === J({ scheda: 202649, giorno: 'Giorno 1', esercizio: 'Panca piana', seduta: 1, serie: 3, rip: 8, peso: 60, rir: null, set: sa[0].set }),
+       'Salva: lo squat fatto va nello Storico coi 95 kg e il previsto del personal (100); la panca non segnata resta fuori, col suo previsto in storico_saltati');
+    ok(sc.every(r => !('prev' in r) && !('fatto' in r)) && sc[0].peso === 95 && /Esercizi non segnati dal cliente: 1, lasciati fuori dallo Storico/.test(P('window.__msg')) && !/Nuovo record:.*Panca/.test(P('window.__msg')),
+       'dopo il salvataggio la settimana nuova parte senza previsti né segni; il messaggio dice quanti esercizi sono rimasti fuori (e niente record per la panca)');
+    ok(/storico_saltati/.test(String(fsmem._files.get('TMS_Dati/leo/corpo.json') || '')) && /"previsto":\s*\{\s*"peso":\s*100\s*\}/.test(String(fsmem._files.get('TMS_Dati/leo/storico.json') || '')),
+       'su disco: il previsto nella riga dello Storico (storico.json) e gli esercizi rimasti fuori (corpo.json)'); }
+  P('showTab("storico")'); await settle(60);
+  { const tx = pd.getElementById('panel-storico').textContent;
+    ok(/Fatti 1 di 2 · non segnati dal cliente: Panca piana \(Giorno 1\)/.test(tx) && /previsto 3 × 5 × 100 kg · RIR 2/.test(tx),
+       'Storico: «Fatti 1 di 2 · non segnati dal cliente: Panca piana (Giorno 1)» sotto la settimana, il previsto sotto lo squat'); }
+  ok(P('pannelloStorico(DOC.storico).length>0') && P('sTL(DOC.storico[0])') > 0 && P('DOC.storico.length') === 1, 'gli esercizi rimasti fuori non entrano in nessun calcolo: lo Storico ha la sola riga fatta');
+  P('DOC.storico=DOC.storico.filter(function(r){ return r.scheda!==202649; }); persist("storico"); togliCaricoInterno(202649);');
+  ok(PJ('DOC.storico_saltati').length === 0, 'settimana eliminata dallo Storico: se ne vanno anche gli esercizi rimasti fuori');
+  prepara([true, false]); await settle(60);
+  await salva(50, true);
+  ok(PJ('DOC.storico.filter(function(r){ return r.scheda===202650; })').length === 2 && PJ('DOC.storico_saltati').length === 0 && !/non segnati/.test(P('window.__msg')),
+     '«Salvali lo stesso, come previsti» accesa: tutti e due nello Storico, come prima');
+  prepara([false, false]); await settle(60);
+  P('saveSchedaModal()'); await settle(20);
+  ok(/Il cliente non ha segnato nessun esercizio sul telefono\./.test((pd.getElementById('m-nonsegnati-box') || {}).textContent || ''), 'nessun esercizio segnato: il riquadro lo dice');
+  P('closeModal(); fattoAttivo=window.__faP; conferma=window.__cfP; avviso=window.__avP;');
+  ok(P('fattoAttivo()') === false, 'senza telefono collegato «Salva» non chiede niente (fattoAttivo falso)');
   ok(pc.errors.length === 0, 'PC: nessun errore' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
   pw.close();
 }

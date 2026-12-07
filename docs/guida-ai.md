@@ -1774,6 +1774,26 @@ la Bilancia, le Foto o l'Alimentazione.
   (dati_utente.kcalDietaTel = false solo se spento; nella scheda corpo.kcalDieta): spento, il telefono non mostra le kcal
   del piano (totale, pasti, alimenti e riga del menu) né la dieta suggerita e il consumo reale in Salute; grammi e
   macronutrienti restano. Un telefono vecchio ignora corpo.kcalDieta; senza la chiave (PC vecchio) le kcal si vedono.
+  PIANO E FATTO (07/12/2026, decisione 6 di Doc/coordinamento/OPINIONI_APP_2026-12-06.md, Marco: «Fai la B»; 06j-previsto.js).
+  Con la scheda collegata il cliente scrive sul telefono serie, ripetizioni, kg e RIR sopra quelli del personal.
+  - Previsto: quando dal telefono arriva un valore diverso da quello della riga (telApplica → prevApplica), il PC tiene il
+    valore di prima in prev della riga ({serie, rip, peso, rir}, solo i campi cambiati); tornato al previsto il campo si
+    toglie; il personal che riscrive il campo sul PC (tabella dei Pesi, o un cambio visto da telSincronizza: Progressioni,
+    % del massimale) lo toglie (prevTogli): il previsto è il suo valore nuovo. Al telefono va extra.previsto = {uid: [serie,
+    rip, kg, RIR]} di ogni riga non sostituita, e il sommario della riga collegata dice «previsto 4 × 8 × 80 kg · RIR 2».
+    Nei Pesi il previsto sta sotto il campo, piccolo e grigio. La scheda ripresa dall'hub su un PC nuovo non crea previsti.
+  - Fatto: sul telefono la riga è fatta (exFatto) quando il cliente ha scritto serie, ripetizioni, kg o RIR, o ha toccato il
+    tasto «Fatto» della riga (ok- nella bozza; toccato su una riga fatta la rende non fatta, i valori restano); la sola nota
+    non basta. Il segno va al PC come campo fatto della riga (TEL_CAMPI, COL_CAMPI) e il telefono scrive righeFatte:1
+    nella sua scheda (→ telProf().fattoRighe). Nei Pesi la riga segnata ha «✓ fatto». telSettimanaSalvata azzera i segni.
+  - «Salva nello Storico» (solo modalità settimanale, telefono collegato che manda il segno: fattoAttivo): il riquadro elenca
+    gli esercizi non segnati, con la casella «Salvali lo stesso, come previsti» spenta di serie. Spenta: le righe non
+    segnate non entrano nello Storico (quindi in nessun calcolo, record compresi) e il loro previsto va in
+    DOC.storico_saltati = [{scheda, giorno, esercizio, seduta, serie, rip, peso, rir, test, set}] (corpo.json; tolte con la
+    settimana), che nessun calcolo legge. Le righe salvate col previsto diverso hanno previsto coi soli campi diversi
+    (non le righe sostituite, che hanno alPosto). Poi prev e fatto si tolgono da tutte le righe (fattoChiudi). Lo
+    Storico mostra «previsto …» sotto la riga e, sotto la settimana, «Fatti N di M · non segnati dal cliente: …».
+    Telefono non aggiornato o cliente senza telefono: nessuna domanda, si salva tutto come prima.
 - «Serve una settimana di scarico?» → Pesi → riquadro «Stato del carico» → «Prepara la settimana
   di scarico»; poi «Salva nello Storico» con la casella «Settimana di scarico».
 - «Cambiare formula 1RM, RIR, session-RPE» → Profilo → tendina del profilo → 

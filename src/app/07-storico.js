@@ -39,9 +39,10 @@ function renderStorico(){
       <button class="btn btn--sm btn--del no-print" data-delsched="${r.scheda}" title="${esc(t('Elimina tutte le righe di questa settimana'))}" aria-label="${esc(t('Elimina tutte le righe di questa settimana'))}">${ico('cestino','p')}</button></div></td></tr>`;
       /* le note dei giorni scritte dal cliente (15g) */
       const nd=(DOC.storico_note||[]).filter(x=>(+x.scheda)===(+r.scheda) && String(x.testo||'').trim());
-      if(nd.length) body+=`<tr><td colspan="12" class="l muted nota-cli" style="font-size:12px;white-space:normal" title="${esc(t('Scritte dal cliente sul telefono'))}">${t('Note del cliente:')} ${nd.map(x=>'<b>'+esc(giornoNome(x.giorno))+'</b> '+esc(x.testo)).join(' · ')}</td></tr>`;}
+      if(nd.length) body+=`<tr><td colspan="12" class="l muted nota-cli" style="font-size:12px;white-space:normal" title="${esc(t('Scritte dal cliente sul telefono'))}">${t('Note del cliente:')} ${nd.map(x=>'<b>'+esc(giornoNome(x.giorno))+'</b> '+esc(x.testo)).join(' · ')}</td></tr>`;
+      body+=saltatiStoricoHtml(r.scheda);}   /* piano e fatto (06j): fatti e non segnati della settimana */
     const [fl,fc]=fascia(sPct(r));
-    body+=`<tr${r.test?' style="background:rgba(122,62,168,.06)"':''}><td class="l">${esc(exName(r.esercizio))}${alPostoPill(r)}${notaCliHtml(r.noteCli)}</td><td>${esc(t(macroDi(r))||'')}</td><td class="num">${(+r.seduta||1)}${r.test?' '+ico('stella','p pieno'):''}</td>
+    body+=`<tr${r.test?' style="background:rgba(122,62,168,.06)"':''}><td class="l">${esc(exName(r.esercizio))}${alPostoPill(r)}${previstoStoricoHtml(r)}${notaCliHtml(r.noteCli)}</td><td>${esc(t(macroDi(r))||'')}</td><td class="num">${(+r.seduta||1)}${r.test?' '+ico('stella','p pieno'):''}</td>
       <td class="num">${nf(r.serie,0)}</td><td class="num">${nf(r.rip,0)}</td><td class="num">${nf(r.peso,1)}</td>
       <td class="num">${(r.rir==null||r.rir==='')?'–':r.rir}</td><td class="num cell-calc">${nf(rmMostrato(r),1)}</td><td class="num cell-calc">${nf(sPct(r),1)}</td>
       <td class="num cell-out">${nfk(sTL(r))}</td><td><span class="fascia ${fc}">${t(fl)}</span></td>

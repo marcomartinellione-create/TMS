@@ -46,7 +46,9 @@ const TEL_OGNI=20000;                                /* un giro ogni 20 s a TMS 
    coach (06h-sostituzione.js). Un telefono più vecchio non lo conosce: per lui il campo non c'è e vince quello del PC */
 /* `noteCli` e `nota` (07/12/2026, dialogo col cliente, 15g-report-cliente.js): la nota del cliente per riga e per giorno,
    scritte sul telefono; qui si leggono e basta. Un telefono più vecchio non le conosce: per lui vince quello del PC */
-const TEL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost','noteCli'];
+/* `fatto` (07/12/2026, piano e fatto, 06j-previsto.js): il segno ✔ della riga, scritto solo dal telefono; qui si legge e si
+   azzera a settimana salvata. Un telefono più vecchio non lo manda: resta falso (e «Salva» non chiede niente, righeFatte) */
+const TEL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost','noteCli','fatto'];
 const TEL_CAMPI_S=['rpe','min','fatto','nota'];
 const TEL_TOLTE_GIORNI=30;                           /* i segni delle righe tolte si tengono un mese */
 let TEL=null, _telId={}, _telGiroIn=false, _telTimer=null, _telModT=null, _telUltimoGiro=null, _telErr='', _telInterno=false, _telMostraRec=false;
@@ -237,14 +239,14 @@ async function telStacca(slug){
 function telNorm(c,v){
   if(c==='serie'||c==='rip'||c==='peso'||c==='pos') return +v||0;
   if(c==='rir') return (v===''||v==null||isNaN(+v))? null : +v;
-  if(c==='test') return !!v;
+  if(c==='test'||c==='fatto') return !!v;
   if(c==='del') return v? 1 : 0;
   return String(v==null?'':v).trim();
 }
 function telNormS(c,v){ return c==='fatto'? !!v : c==='nota'? String(v==null?'':v).trim().slice(0, NOTA_CLI_MAX) : ((+v>0)? +v : null); }
 /* data i campi cambiati rispetto all'ultima scheda unita (ombra); le righe sparite diventano «tolte» */
 /* un campo che l'ombra non ha ancora (campo nuovo, come noteCli e nota) e che qui è vuoto non è un cambio */
-function telUguale(o, c, v){ return !!o && (o[c]===v || (o[c]===undefined && v==='')); }
+function telUguale(o, c, v){ return !!o && (o[c]===v || (o[c]===undefined && (v==='' || v===false))); }
 function telTimbra(righe, sedute, ombra, adesso){
   const om=new Map(((ombra&&ombra.righe)||[]).map(r=>[r.uid,r]));
   const out=[];
@@ -307,7 +309,7 @@ function telLocale(p){
     sedute[g]={rpe:x.rpe, min:x.min, fatto:!!(om[g] && om[g].fatto), nota:x.nota||''}; });   /* «giorno fatto» si spunta solo sul telefono, la nota la scrive il cliente */
   return {righe, sedute, nuovi};
 }
-function telApplica(d){
+function telApplica(d, senzaPrevisto){
   if(!DOC.scheda || typeof DOC.scheda!=='object') DOC.scheda={settimanale:[],mensile:[]};
   const prima=Array.isArray(DOC.scheda.settimanale)? DOC.scheda.settimanale : [];
   const perUid=new Map(prima.filter(r=>r && r.uid).map(r=>[r.uid,r]));
@@ -315,6 +317,8 @@ function telApplica(d){
     const n=Object.assign({}, prev||{}, {uid:r.uid,
       giorno:r.giorno, esercizio:r.esercizio, serie:r.serie, rip:r.rip, peso:r.peso, rir:(r.rir==null? '' : r.rir), note:r.note, rest:r.rest, test:!!r.test});
     if(r.noteCli) n.noteCli=String(r.noteCli); else delete n.noteCli;   /* la nota del cliente (15g) */
+    if(r.fatto) n.fatto=true; else delete n.fatto;   /* piano e fatto (06j): il segno ✔ del telefono */
+    if(!senzaPrevisto) prevApplica(n, prev);   /* e il previsto del personal, se il telefono ha cambiato un valore */
     sostApplica(n, prev, r.sost);   /* B8: l'esercizio cambiato dal cliente, col piano della riga di prima (06h) */
     return n; });
   prima.forEach(r=>{ if(r && !String(r.esercizio||'').trim()) nuove.push(r); });
@@ -346,6 +350,8 @@ function telExtra(p){
   const alt={}, altv={}; ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ const a=altDi(r); if(r && r.uid && a.length){ alt[r.uid]=a; const v=altValori(r); if(v) altv[r.uid]=v; } });
   if(Object.keys(alt).length) dati.alt=alt;
   if(Object.keys(altv).length) dati.altv=altv;
+  /* piano e fatto (06j): il previsto del personal per ogni riga, {uid: [serie, rip, kg, RIR]}; il telefono lo mostra nel sommario */
+  dati.previsto=previstoPerTelefono((DOC.scheda && DOC.scheda.settimanale)||[]);
   return {dati:dati, firma:telHash(JSON.stringify(dati))};
 }
 async function telVideo(slug, p){
@@ -380,17 +386,20 @@ async function telSincronizza(slug, p, lista){
      non dal backup, che può essere più vecchio */
   if(p.riparti && p.ombra){
     if(activeProfile!==slug) return false;
-    telApplica(p.ombra); delete p.riparti;
+    telApplica(p.ombra, true); delete p.riparti;
     _telInterno=true; try{ persist('scheda'); } finally{ _telInterno=false; }
     if(curTab==='allenamento') renderAllenamento();
   }
   const adesso=Date.now(), loc=telLocale(p);
   const timbrata=telTimbra(loc.righe, loc.sedute, p.ombra, adesso);
+  /* piano e fatto (06j): un campo cambiato qui dall'ultimo giro (Progressioni, % del massimale, …) è il previsto nuovo */
+  loc.righe.forEach((r,i)=>{ const n=timbrata.righe[i]; if(!r.prev || !n || n.uid!==r.uid) return; PREV_CAMPI.forEach(c=>{ if(n.t[c]===adesso) prevTogli(r, c); }); });
   let remota=null;
   const f=(lista||[]).find(x=>x.nome==='scheda.json');
   if(f && typeof f.testo==='string'){ try{ const d=await telDecifra(f.testo, p.codice); if(d && d.tipo==='tms-collegata' && Array.isArray(d.righe)) remota=d; }catch(e){ /* illeggibile: al giro dopo */ } }
   if(remota && remota.aggiornata) p.ultimoTelefono=String(remota.aggiornata);
   telSegnaAzione(p, remota);   /* clienti che tacciono: l'ultima cosa fatta dal cliente nell'app */
+  if(remota){ if(remota.righeFatte) p.fattoRighe=true; else delete p.fattoRighe; }   /* piano e fatto: il telefono manda il segno «fatto» */
   const unita=telPota(telUnisci(timbrata, remota), adesso);
   const cambia=telValori(unita)!==telValori(timbrata);
   _telNoteNuove=cambia? telNoteNuove(timbrata, unita) : 0;
@@ -461,7 +470,9 @@ function telSettimanaSalvata(code){
   if(DOC.scheda && DOC.scheda.rpe) DOC.scheda.rpe.settimanale={};
   /* le note del cliente sulle righe sono già nello Storico (15g): ripartono vuote, sul PC e sul telefono */
   if(p.ombra && Array.isArray(p.ombra.righe)) p.ombra.righe.forEach(r=>{ if(r && r.noteCli){ r.noteCli=''; r.t=Object.assign({}, r.t, {noteCli:adesso}); } });
-  ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ if(r) delete r.noteCli; });
+  /* e i segni «fatto» delle righe (piano e fatto, 06j): la settimana nuova parte da zero */
+  if(p.ombra && Array.isArray(p.ombra.righe)) p.ombra.righe.forEach(r=>{ if(r && r.fatto){ r.fatto=false; r.t=Object.assign({}, r.t, {fatto:adesso}); } });
+  ((DOC.scheda && DOC.scheda.settimanale)||[]).forEach(r=>{ if(r){ delete r.noteCli; delete r.fatto; } });
   telSalva(); telAggiornaVista();
   _telSporco=true;
   clearTimeout(_telModT); _telModT=setTimeout(()=>{ telGiro(); }, 300);

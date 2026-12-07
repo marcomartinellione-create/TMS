@@ -1692,7 +1692,8 @@ const TT={en:{
   'Scelti':'Chosen',
   'Dal catalogo del coach':'From your coach\'s catalogue',
   'Per gli altri esercizi del catalogo scrivi nella ricerca.':'For the other exercises in the catalogue, type in the search box.',
-  'Fatto':'Done',
+  'Fatto':'Done', 'previsto':'planned',
+  'Segna l’esercizio come fatto (come previsto, o coi valori che hai scritto); toccalo di nuovo per toglierlo':'Mark the exercise as done (as planned, or with the values you wrote); tap again to remove it',
   'Legno':'Wood',
   'Bronzo':'Bronze',
   'Argento':'Silver',
@@ -2514,6 +2515,11 @@ function paginaGiorno(g,gi){
     '</div>'+
     '</div>';
 }
+/* il previsto del personal (07/12/2026, piano e fatto): il PC lo manda negli extra (previsto = {uid: [serie, rip, kg, RIR]}), così
+   resta a vista nel sommario anche dopo che il cliente ci ha scritto sopra. Un TMS più vecchio non lo manda: niente riga */
+function previstoTel(r){
+  const v=((SCHEDA && SCHEDA.extra && SCHEDA.extra.previsto)||{})[r && r.uid]; if(!Array.isArray(v)) return '';
+  return tt('previsto')+' '+(+v[0]||0)+' × '+(+v[1]||0)+' × '+(+v[2]||0)+' kg'+((v[3]!=null && v[3]!=='')? ' · RIR '+(+v[3]) : ''); }
 /* riga esercizio: sommario compatto sempre visibile + corpo coi campi (si apre a schermo
    pieno sulla STESSA riga: un solo set di input nel DOM, gli id restano s-/r-/p-/rir-/n-). */
 function rigaEsercizio(r){
@@ -2524,13 +2530,14 @@ function rigaEsercizio(r){
      massimale è di quello della scheda e non si mostra */
   const fatto=nomeFatto(r), sost=fatto!==r.esercizio, alt=altDiRiga(r);
   const pc=(!sost && r.pct!=null&&+r.pct>0)? (+r.pct)+' %' : '';
-  const prev=coll? [r.rest?('rest '+esc(r.rest)):'', pc].filter(Boolean).join(' · ') : (+r.serie||0)+' × '+(+r.rip||0)+' × '+(+r.peso||0)+' kg'+(pc?' ('+pc+')':'')+(rir!=null?(' · RIR '+rir):'')+(r.rest?(' · rest '+esc(r.rest)):'');
+  const prev=coll? [sost? '' : previstoTel(r), r.rest?('rest '+esc(r.rest)):'', pc].filter(Boolean).join(' · ') : (+r.serie||0)+' × '+(+r.rip||0)+' × '+(+r.peso||0)+' kg'+(pc?' ('+pc+')':'')+(rir!=null?(' · RIR '+rir):'')+(r.rest?(' · rest '+esc(r.rest)):'');
   const u=ultimaDi(fatto);
   const ultima=u?('<div class="ex-last">'+tt('ultima volta:')+' <b>'+(+u.peso||0)+' kg × '+(+u.rip||0)+'</b>'+(u.rir!=null?(' · RIR '+u.rir):'')+'</div>'):'';
   const vid=sost? videoDiNome(fatto) : r.video;
   const vb=(vid&&SCHEDA.video&&SCHEDA.video[vid])?'<button type="button" class="vbtn" data-v="'+esc(vid)+'" title="'+esc(tt('Guarda il video'))+'">'+ico('play','p')+tt('Video')+'</button>':'';
   const sec=restSec(r.rest);
   const rec=sec>0?'<button type="button" class="mini rec" data-rec="'+i+'" title="'+esc(tt('Avvia il timer di recupero'))+'">'+ico('timer','p')+fmtSec(sec)+'</button>':'';
+  const okb='<button type="button" class="mini'+(exFatto(i)?' on':'')+'" data-ok="'+i+'" title="'+esc(tt('Segna l’esercizio come fatto (come previsto, o coi valori che hai scritto); toccalo di nuovo per toglierlo'))+'">'+ico('check','p')+tt('Fatto')+'</button>';
   const star='<button type="button" class="mini'+(r.test?' on':'')+'" data-star="'+i+'" title="'+esc(tt('Segna come test del massimale (1RM): il coach lo vedrà a parte, escluso dalla progressione.'))+'">'+ico('stella','p')+tt('Test')+'</button>';
   return '<div class="ex-row'+(r.custom?' custom':'')+'" id="ex-'+i+'">'+
     '<div class="ex-sum">'+
@@ -2553,7 +2560,7 @@ function rigaEsercizio(r){
         '<div class="fld wide"><label>'+tt('Note')+'</label><input id="n-'+i+'" type="text" value="'+(coll?esc(r.noteCli||''):'')+'" placeholder="'+esc(tt('com’è andata?'))+'"></div>'+
       '</div>'+
       (attrezzoDi(fatto)?'<div class="ex-dischi" id="dischi-'+i+'"></div>':'')+
-      '<div class="ex-actions">'+vb+rec+(ed?(star+
+      '<div class="ex-actions">'+vb+rec+okb+(ed?(star+
         '<button type="button" class="mini solo dx" data-edit="'+i+'" title="'+esc(tt('Modifica'))+'" aria-label="'+esc(tt('Modifica'))+'">'+ico('matita')+'</button>'+
         '<button type="button" class="mini del solo" data-del="'+i+'" title="'+esc(tt('Elimina'))+'" aria-label="'+esc(tt('Elimina'))+'">'+ico('cestino')+'</button>'):'')+'</div>'+
       (ed?'<div class="ex-edit" id="edit-'+i+'" hidden></div>':'')+
@@ -2982,7 +2989,12 @@ function caricaBozza(){ TOCCATI=new Set(); if(!stOk) return; let raw=null; try{ 
       if(el.type==='checkbox') el.checked=(o[id]==='1'); else el.value=o[id]; });
     TOCCATI=new Set(Array.isArray(o._t)? o._t : Object.keys(o).filter(k=>k!=='_t'&&k!=='_wrows'));
     const n=$('bozza-stato'); if(n) n.textContent=tt('Ho ricaricato quello che avevi scritto.'); }catch(e){} }
-function exFatto(rid){ return ['s-','r-','p-','rir-','n-'].some(p=>TOCCATI.has(p+rid)); }
+/* un esercizio è «fatto» quando il cliente ha scritto serie, ripetizioni, kg o RIR, oppure ha toccato «Fatto» (ok-, per quando
+   l'ha fatto esattamente come previsto). La sola nota non basta: «com'è andata?» si scrive anche per dire che non l'ha fatto.
+   Piano e fatto (07/12/2026): il segno va al PC con la scheda collegata (campo `fatto` della riga) e il PC lascia fuori dallo
+   Storico gli esercizi non segnati, se il personal non dice altro */
+const FATTO_PX=['s-','r-','p-','rir-','ok-'];
+function exFatto(rid){ return FATTO_PX.some(p=>TOCCATI.has(p+rid)); }
 /* un giorno è «completato» SOLO con un gesto esplicito di fine seduta: la spunta «Giorno
    completato» (modalità senza fatica) oppure fatica+durata inseriti (modalità con RPE).
    Modificare un campo — es. aumentare le serie — NON conta come seduta conclusa. */
@@ -2994,7 +3006,8 @@ function aggiornaStato(){ notifAggiorna(); if(!SCHEDA) return;
   GIORNI.forEach((g,gi)=>{
     const rows=wrowsDelGiorno(g); let fatti=0;
     rows.forEach(r=>{ const ok=exFatto(r.rid); if(ok) fatti++;
-      const ck=$('ck-'+r.rid); if(ck) ck.innerHTML=ok?SPUNTA:''; });
+      const ck=$('ck-'+r.rid); if(ck) ck.innerHTML=ok?SPUNTA:'';
+      const ob=document.querySelector('[data-ok="'+r.rid+'"]'); if(ob) ob.classList.toggle('on', ok); });
     const s=$('stato-'+gi); if(s) s.innerHTML=giornoCompletato(gi)?SPUNTA:'';
     const dm=$('dmeta-'+gi); if(dm) dm.textContent=(fatti?fatti+'/'+rows.length+' '+tt('fatti'):rows.length+' '+tt(rows.length===1?'esercizio':'esercizi'));
     const pb=$('prog-'+gi); if(pb) pb.style.width=(rows.length?Math.round(fatti/rows.length*100):0)+'%';
@@ -7730,6 +7743,7 @@ function wire(){
   document.querySelectorAll('[data-add]').forEach(b=>{ b.onclick=()=>addEsercizio(+b.getAttribute('data-add')); });
   document.querySelectorAll('[data-del]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); delEsercizio(+b.getAttribute('data-del')); }; });
   document.querySelectorAll('[data-star]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleStar(+b.getAttribute('data-star')); }; });
+  document.querySelectorAll('[data-ok]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleFatto(+b.getAttribute('data-ok')); }; });
   document.querySelectorAll('[data-edit]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); openEdit(+b.getAttribute('data-edit')); }; });
   document.querySelectorAll('[data-rec]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); const r=rowById(+b.getAttribute('data-rec')); if(r) startTimer(nomeFatto(r)||tt('Recupero'), restSec(r.rest)); }; });
   document.querySelectorAll('[data-cambia]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); sostApri(+b.getAttribute('data-cambia')); }; });   /* B8 */
@@ -7759,13 +7773,20 @@ function delEsercizio(rid){
   if(!confirm(tt('Vuoi eliminare questo esercizio dalla scheda?'))) return;
   const gi=giornoIndex(r.giorno);
   WROWS=WROWS.filter(x=>x.rid!==+rid);
-  ['s-','r-','p-','rir-','n-'].forEach(p=>TOCCATI.delete(p+rid));
+  ['s-','r-','p-','rir-','n-','ok-'].forEach(p=>TOCCATI.delete(p+rid));
   salvaBozza(); renderScheda(); mostra('day-'+gi); mostraFase(gi,'e');
 }
 function toggleStar(rid){
   const r=rowById(rid); if(!r) return; r.test=!r.test;
   const b=document.querySelector('[data-star="'+rid+'"]'); if(b) b.classList.toggle('on', r.test);
   salvaBozza();
+}
+/* «Fatto» della riga (07/12/2026, piano e fatto): non ancora fatto = fatto come previsto; già fatto (anche per un campo
+   scritto) = non fatto: i valori scritti restano, ma il personal lo vede non segnato */
+function toggleFatto(rid){
+  if(!rowById(rid)) return;
+  if(exFatto(rid)) FATTO_PX.forEach(p=>TOCCATI.delete(p+rid)); else TOCCATI.add('ok-'+rid);
+  azioneSegna(); salvaBozza(); aggiornaStato(); sedAttivita();
 }
 /* ── PANNELLO GENERICO (#fogliov, regola R3 del piano: Doc/coordinamento/PIANO_MIGLIORIE_UI.md): un pannello sopra la
       pagina, stesso stile della nota «i»; mai aperto da un altro pannello. Si chiude con la ✕, toccando fuori o col
@@ -7865,7 +7886,7 @@ function sostScegli(rid, nome){
     w.serie=+ser||0; w.peso=+kg||0; w.rip=+rip||0; w.rir=rir===''? null : +rir;
     w.rest=cv.rest!=null? cv.rest : (w.piano? w.piano.rest||'' : (w.rest||''));
     w.note=cv.note!=null? cv.note : (w.piano? w.piano.note||'' : (w.note||''));   /* la nota del personal; il campo «Note» è del cliente e resta */
-    campi.forEach(px=>TOCCATI.delete(px+id)); });
+    campi.forEach(px=>TOCCATI.delete(px+id)); TOCCATI.delete('ok-'+id); });
   foglioChiudi();
   const y=(typeof window.scrollY==='number')? window.scrollY : 0;
   salvaBozza(); colRidisegna(); aggiornaStato();
@@ -8216,20 +8237,22 @@ async function colRicevute(st){
    vecchio non lo conosce: per lui il campo non c'è e qui resta quello del telefono */
 /* `noteCli` e `nota` (07/12/2026, dialogo col personal): la nota del cliente per ogni riga («com'è andata?») e per ogni giorno.
    `note` resta quella del personal, che qui si legge e basta. Un TMS più vecchio non le conosce: qui restano quelle del telefono */
-const COL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost','noteCli'], COL_CAMPI_S=['rpe','min','fatto','nota'];
+/* `fatto` (07/12/2026, piano e fatto): il segno ✔ della riga (exFatto), che scrive solo il telefono; il PC lo azzera a settimana
+   salvata. Un TMS più vecchio non lo conosce e lo ignora */
+const COL_CAMPI=['giorno','esercizio','serie','rip','peso','rir','note','rest','test','pos','del','sost','noteCli','fatto'], COL_CAMPI_S=['rpe','min','fatto','nota'];
 const COL_CAMPI_V=COL_CAMPI.filter(c=>c!=='pos' && c!=='del');   /* i campi coi valori (l'ordine e le righe tolte si guardano a parte) */
 function colCollegata(){ return !!(SCHEDA && SCHEDA.collegata); }
 function colUid(){ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function colNorm(c,v){
   if(c==='serie'||c==='rip'||c==='peso'||c==='pos') return +v||0;
   if(c==='rir') return (v===''||v==null||isNaN(+v))? null : +v;
-  if(c==='test') return !!v;
+  if(c==='test'||c==='fatto') return !!v;
   if(c==='del') return v? 1 : 0;
   return String(v==null?'':v).trim(); }
 function colNormS(c,v){ return c==='fatto'? !!v : c==='nota'? String(v==null?'':v).trim().slice(0, COL_NOTA_MAX) : ((+v>0)? +v : null); }
 const COL_NOTA_MAX=300;
 /* un campo che l'ombra non ha ancora (campo nuovo, come noteCli e nota) e che qui è vuoto non è un cambio */
-function colUguale(o, c, v){ return !!o && (o[c]===v || (o[c]===undefined && v==='')); }
+function colUguale(o, c, v){ return !!o && (o[c]===v || (o[c]===undefined && (v==='' || v===false))); }
 function colTimbra(righe, sedute, ombra, adesso){
   const om=new Map(((ombra&&ombra.righe)||[]).map(r=>[r.uid,r])), out=[];
   righe.forEach((r,i)=>{ const o=om.get(r.uid), n={uid:r.uid, t:{}};
@@ -8273,7 +8296,7 @@ function colLocale(){
     if(!w.uid || visti.has(w.uid)){ w.uid=colUid(); nuovi=true; } visti.add(w.uid);
     const nt=$('n-'+w.rid);
     righe.push({uid:w.uid, giorno:w.giorno, esercizio:nome, serie:num('s-'+w.rid)||0, rip:num('r-'+w.rid)||0, peso:num('p-'+w.rid)||0,
-      rir:num('rir-'+w.rid), note:w.note||'', rest:w.rest||'', test:!!w.test, sost:w.sost||'',
+      rir:num('rir-'+w.rid), note:w.note||'', rest:w.rest||'', test:!!w.test, sost:w.sost||'', fatto:exFatto(w.rid),
       noteCli:nt? ((vecchio(w) && nt.value.trim()===String(w.note||'').trim())? '' : nt.value) : (w.noteCli||'')}); });
   const sedute={};
   GIORNI.forEach((g,gi)=>{ const c=$('fatto-'+gi), nd=$('nd-'+gi); sedute[g]={rpe:num('rpe-'+gi), min:num('min-'+gi), fatto:!!(c&&c.checked), nota:nd? nd.value : ''}; });
@@ -8285,7 +8308,7 @@ function colApplica(d, ex, prima){
   ex=ex||(SCHEDA&&SCHEDA.extra)||{};
   const stessa=colCollegata() && sett===settPrima;
   const tocc=new Set();
-  if(stessa){ WROWS.forEach(w=>{ if(w.uid) ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(TOCCATI.has(px+w.rid)) tocc.add(px+w.uid); }); });
+  if(stessa){ WROWS.forEach(w=>{ if(w.uid) ['s-','r-','p-','rir-','n-','ok-'].forEach(px=>{ if(TOCCATI.has(px+w.rid)) tocc.add(px+w.uid); }); });
     GIORNI.forEach((g,gi)=>{ ['rpe-','min-','fatto-','nd-'].forEach(px=>{ if(TOCCATI.has(px+gi)) tocc.add(px+'|'+g); }); }); }
   /* B8: la sostituzione che resta tiene i campi di prima (per tornare all'originale); le alternative arrivano negli extra */
   const pianoDi={}; WROWS.forEach(w=>{ if(w && w.uid && w.sost && w.piano) pianoDi[w.uid]=w.piano; });
@@ -8302,7 +8325,7 @@ function colApplica(d, ex, prima){
     serie:r.serie, rip:r.rip, peso:r.peso, rir:r.rir, rest:r.rest, custom:false, test:r.test, pct:r.pct, alt:r.alt, sost:r.sost, piano:r.piano}))};
   righe.forEach((r,i)=>{ if(r.serie) n['s-'+i]=String(r.serie); if(r.rip) n['r-'+i]=String(r.rip); if(r.peso) n['p-'+i]=String(r.peso);
     if(r.rir!=null) n['rir-'+i]=String(r.rir); if(r.noteCli) n['n-'+i]=r.noteCli;
-    ['s-','r-','p-','rir-','n-'].forEach(px=>{ if(tocc.has(px+r.uid)) n._t.push(px+i); }); });
+    ['s-','r-','p-','rir-','n-','ok-'].forEach(px=>{ if(tocc.has(px+r.uid)) n._t.push(px+i); }); });
   giorniDi(righe).forEach((g,gi)=>{ const sd=(d.sedute||{})[g]; if(sd){ if(sd.rpe) n['rpe-'+gi]=String(sd.rpe); if(sd.min) n['min-'+gi]=String(sd.min); if(sd.fatto) n['fatto-'+gi]='1'; if(sd.nota) n['nd-'+gi]=String(sd.nota); }
     ['rpe-','min-','fatto-','nd-'].forEach(px=>{ if(tocc.has(px+'|'+g)) n._t.push(px+gi); }); });
   try{ localStorage.setItem('tms-bozza-'+slug+'-collegata', JSON.stringify(n)); }catch(e){}
@@ -8374,7 +8397,8 @@ async function colScriviScheda(d){
   const az=azioneUltima(), firma=colHash(JSON.stringify([d.settimana, d.righe, d.sedute, az])), st=colScritta();
   if(st && st.firma===firma && Date.now()-(+st.t||0)<COL_VIVO) return;
   await colScrivi('dal-telefono/scheda.json', await colCifra({tipo:'tms-collegata', v:1, profilo:{slug:colConf().slug},
-    settimana:d.settimana, righe:d.righe, sedute:d.sedute, aggiornata:new Date().toISOString(), azione:az||undefined}));
+    settimana:d.settimana, righe:d.righe, sedute:d.sedute, aggiornata:new Date().toISOString(), azione:az||undefined,
+    righeFatte:1}));   /* piano e fatto (07/12/2026): questo telefono manda il segno «fatto» di ogni riga */
   COL.firmaScritta=firma; COL.inviata=new Date();
   try{ localStorage.setItem(COL_SCRITTA_KEY, JSON.stringify({slug:colConf().slug, firma:firma, t:Date.now()})); }catch(e){}
 }
