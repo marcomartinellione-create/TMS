@@ -423,9 +423,14 @@
  .day-name{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--ink)}
  .day-meta{color:var(--ink-3);font-size:13px}
  .day-r{display:flex;align-items:center;gap:10px}
- .day-done,.ex-ck{display:inline-grid;place-items:center}
- .day-done:not(:empty),.ex-ck:not(:empty){width:26px;height:26px;border-radius:50%;background:var(--ok);color:#fff}
+ /* la spunta tiene il suo posto anche vuota: comparendo non sposta niente (Marco, 07/12/2026: niente spostamenti alla selezione) */
+ .day-done,.ex-ck{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%}
+ .day-done:not(:empty){background:var(--ok);color:#fff}
  .day-done .ic,.ex-ck .ic{width:16px;height:16px;stroke-width:2.6}
+ /* spunta dell'esercizio (07/12/2026, Marco): fatto = cerchio verde con la spunta; non fatto = cerchio tratteggiato da toccare */
+ button.ex-ck{position:relative;padding:0;border:1.5px dashed var(--ink-4);background:none;color:#fff;cursor:pointer;font:inherit;-webkit-appearance:none;appearance:none}
+ button.ex-ck.on{border-style:solid;border-color:var(--ok);background:var(--ok)}
+ button.ex-ck::after{content:'';position:absolute;inset:-9px}
  #bozza-stato{color:var(--ink-3);font-size:12.5px;text-align:center;margin:8px 0;min-height:16px}
 
  /* ── pagina del giorno: avanzamento + fasi ── */
@@ -1631,7 +1636,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.31';
+const CVER='5.32';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2546,7 +2551,8 @@ function rigaEsercizio(r){
         /* B8 (Marco, 02/12): nel sommario, non nella fila dei pulsanti; solo se il coach ha dato alternative */
         ((alt.length||sost)?'<button type="button" class="ex-tag" data-cambia="'+i+'" aria-label="'+esc(tt('Cambia esercizio'))+'">⇄ '+tt('Cambia')+'</button>':'')+
         '<span class="ex-tag ex-rec" data-rid="'+i+'" hidden>'+ico('coppa','p')+tt('Record')+'</span>'+   /* G34: sopra ogni settimana prima */
-        '<span class="ex-ck" id="ck-'+i+'"></span></div>'+
+        /* la spunta: verde se fatto, tratteggiata se no; toccata fa come «Fatto» (Marco, 07/12/2026) */
+        '<button type="button" class="ex-ck'+(exFatto(i)?' on':'')+'" id="ck-'+i+'" data-okc="'+i+'" aria-pressed="'+(exFatto(i)?'true':'false')+'" aria-label="'+esc(tt('Fatto'))+'" title="'+esc(tt('Segna l’esercizio come fatto (come previsto, o coi valori che hai scritto); toccalo di nuovo per toglierlo'))+'">'+(exFatto(i)?SPUNTA:'')+'</button></div>'+
       (sost?'<div class="ex-sub">⇄ '+tt('al posto di')+' <b>'+esc(r.esercizio)+'</b></div>':'')+
       ((r.custom||!prev)?'':'<div class="ex-sub">'+prev+'</div>')+ultima+
     '</div>'+
@@ -3006,7 +3012,7 @@ function aggiornaStato(){ notifAggiorna(); if(!SCHEDA) return;
   GIORNI.forEach((g,gi)=>{
     const rows=wrowsDelGiorno(g); let fatti=0;
     rows.forEach(r=>{ const ok=exFatto(r.rid); if(ok) fatti++;
-      const ck=$('ck-'+r.rid); if(ck) ck.innerHTML=ok?SPUNTA:'';
+      const ck=$('ck-'+r.rid); if(ck){ ck.innerHTML=ok?SPUNTA:''; ck.classList.toggle('on', ok); ck.setAttribute('aria-pressed', ok?'true':'false'); }
       const ob=document.querySelector('[data-ok="'+r.rid+'"]'); if(ob) ob.classList.toggle('on', ok); });
     const s=$('stato-'+gi); if(s) s.innerHTML=giornoCompletato(gi)?SPUNTA:'';
     const dm=$('dmeta-'+gi); if(dm) dm.textContent=(fatti?fatti+'/'+rows.length+' '+tt('fatti'):rows.length+' '+tt(rows.length===1?'esercizio':'esercizi'));
@@ -7744,6 +7750,7 @@ function wire(){
   document.querySelectorAll('[data-del]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); delEsercizio(+b.getAttribute('data-del')); }; });
   document.querySelectorAll('[data-star]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleStar(+b.getAttribute('data-star')); }; });
   document.querySelectorAll('[data-ok]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleFatto(+b.getAttribute('data-ok')); }; });
+  document.querySelectorAll('[data-okc]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleFatto(+b.getAttribute('data-okc')); }; });   /* la spunta nel sommario */
   document.querySelectorAll('[data-edit]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); openEdit(+b.getAttribute('data-edit')); }; });
   document.querySelectorAll('[data-rec]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); const r=rowById(+b.getAttribute('data-rec')); if(r) startTimer(nomeFatto(r)||tt('Recupero'), restSec(r.rest)); }; });
   document.querySelectorAll('[data-cambia]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); sostApri(+b.getAttribute('data-cambia')); }; });   /* B8 */

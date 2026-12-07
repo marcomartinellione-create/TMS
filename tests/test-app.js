@@ -9316,6 +9316,15 @@ if (scenario('T31', "--- T31: piano e fatto (il previsto del personal resta, gli
      '«Fatto» toccato: la riga è fatta come prevista (✔, 1/2 fatti) e il segno va nella scheda per il PC');
   okb(0).click(); await settle(20);
   ok(!okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '' && J(fattoLoc()) === J([false, false]), '«Fatto» toccato di nuovo: la riga non è più fatta');
+  { const ck = () => d.getElementById('ck-0'), largo = () => w.getComputedStyle(ck()).width;
+    ok(ck().tagName === 'BUTTON' && !ck().classList.contains('on') && ck().getAttribute('aria-pressed') === 'false' && largo() === '26px',
+       "telefono: il cerchio della spunta c'è anche quando la riga non è fatta (tratteggiato, si tocca), largo come quello verde");
+    ck().click(); await settle(20);
+    ok(ck().classList.contains('on') && ck().textContent === '✔' && okb(0).classList.contains('on') && J(fattoLoc()) === J([true, false]) && largo() === '26px',
+       'tocco sul cerchio tratteggiato: la riga è fatta (spunta verde, «Fatto» acceso, segno per il PC) e niente si sposta');
+    ck().click(); await settle(20);
+    ok(!ck().classList.contains('on') && ck().textContent === '' && !okb(0).classList.contains('on') && J(fattoLoc()) === J([false, false]),
+       'tocco sulla spunta verde: la riga non è più fatta'); }
   scrivi('n-1', 'non l\'ho fatta, mi faceva male la spalla'); await settle(20);
   ok(!okb(1).classList.contains('on') && d.getElementById('ck-1').textContent === '' && J(fattoLoc()) === J([false, false]),
      'la sola nota del cliente non segna la riga come fatta (si scrive anche per dire che non l\'ha fatta)');
