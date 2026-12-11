@@ -4,6 +4,17 @@
 
 ---
 
+### 2026-12-11 — TMS Scheda 1.25.1 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.0 (solo il telefono)
+**Descrizione**:
+- modifiche varie
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-11)
+
+---
+
 ### 2026-12-11 — TMS v1.25.0 e TMS Scheda 1.25.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.24.0 (PC e telefono)

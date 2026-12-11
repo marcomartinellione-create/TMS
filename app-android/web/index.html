@@ -525,6 +525,7 @@
 
  /* fine seduta */
  .seduta{background:var(--carta);border:1px solid var(--filo);border-radius:var(--r-md);padding:6px 16px;margin:0 0 12px;box-shadow:var(--om-2)}
+ .fine-box{margin-top:16px}
  .seduta-t{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--ink);padding:10px 0 4px}
  .f.fatto{justify-content:flex-start;gap:12px;min-height:56px}
  .f.fatto input{width:24px;height:24px;flex:none;accent-color:var(--ok);margin:0}
@@ -1652,7 +1653,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.37';
+const CVER='5.38';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1704,7 +1705,7 @@ const TT={en:{
   'Andamento del massimale':'Estimated 1RM over time',
   'primo':'first',
   'record':'record',
-  'settimane':'weeks',
+  'settimane':'weeks','tier max':'top tier',
   'settimana':'week',
   'con lega':'with league',
   'Cerca un esercizio':'Search an exercise',
@@ -2309,7 +2310,7 @@ const TT={en:{
   'Da fare: chiudi la seduta in corso':'To do: close the session in progress',
   'Da fare: la seduta è aperta da molte ore, chiudila':'To do: the session has been open for many hours, close it',
   'Da fare: chiudi la registrazione cardio':'To do: stop the cardio recording', 'Da fare: salva la registrazione cardio':'To do: save the cardio recording',
-  'Da fare: giorno iniziato, chiudilo con «Fine»':'To do: day started, close it with “Done”',
+  'Da fare: giorno iniziato, segnalo come fatto in fondo':'To do: day started, mark it done at the bottom',
   'Da fare: segna se hai seguito la dieta':'To do: log whether you followed the diet',
   'Da fare: la pesata di stasera':'To do: tonight’s weigh-in', 'Da fare: le foto di questa settimana':'To do: this week’s photos',
   'Da fare: collega il bracciale':'To do: connect the band', 'Da fare: consenti i dati in Health Connect':'To do: allow the data in Health Connect',
@@ -2541,17 +2542,16 @@ function paginaGiorno(g,gi){
       '</div><div class="fine">'+tt('Solo da leggere: il riscaldamento lo decide il coach e non torna indietro.')+'</div></div>'):'';
   return '<div class="day-page" id="day-'+gi+'" hidden>'+
     '<div class="giorno-testa"><div class="prog"><i id="prog-'+gi+'"></i></div><div class="plab" id="plab-'+gi+'"></div></div>'+
-    '<div class="fasi">'+
-      (haW?'<button type="button" data-f="w" data-gi="'+gi+'">'+tt('Riscaldamento')+'</button>':'')+
+    /* le linguette solo col riscaldamento; senza, resta la sola lista degli esercizi (niente tab inutile) */
+    (haW?'<div class="fasi">'+
+      '<button type="button" data-f="w" data-gi="'+gi+'">'+tt('Riscaldamento')+'</button>'+
       '<button type="button" data-f="e" data-gi="'+gi+'" class="on">'+tt('Esercizi')+'</button>'+
-      '<button type="button" data-f="f" data-gi="'+gi+'">'+tt('Fine')+'</button>'+
-    '</div>'+
+    '</div>':'')+
     faseW+
     '<div class="fase" data-fase="e">'+esercizi+
       (canEdit()?'<button type="button" class="add-ex" data-add="'+gi+'">'+ico('piu')+tt('Aggiungi esercizio')+'</button>':'')+
-    '</div>'+
-    '<div class="fase" data-fase="f" hidden>'+
-      '<div class="seduta"><div class="seduta-t">'+tt('Fine giornata')+'</div>'+
+      /* la fine giornata: prima in una tab «Fine» a parte, dall'11/12/2026 è il box in fondo agli esercizi (Marco) */
+      '<div class="seduta fine-box" id="fine-'+gi+'"><div class="seduta-t">'+tt('Fine giornata')+'</div>'+
       /* il coach usa la fatica di seduta? se no (campo `rpe` false nel file) niente RPE e
          durata: resta solo la casella per dire «questo giorno l'ho fatto». */
       (useRpeScheda()
@@ -2647,7 +2647,7 @@ $('barra-ind').onclick=()=>navIndietro();
 { const oss=new MutationObserver(barraAggiorna);
   ['benvenuto','menu','home','rec','alim','foto','bil','fc','sal','col'].forEach(x=>{ const el=$(x); if(el) oss.observe(el,{attributes:true,attributeFilter:['hidden']}); });
   oss.observe($('pagine'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']}); }
-/* fase visibile dentro la pagina-giorno ('w' riscaldamento · 'e' esercizi · 'f' fine) */
+/* fase visibile dentro la pagina-giorno ('w' riscaldamento · 'e' esercizi, con in fondo il box di fine giornata) */
 function mostraFase(gi,fase){
   const page=$('day-'+gi); if(!page) return;
   page.querySelectorAll('.fase').forEach(f=>{ f.hidden=(f.dataset.fase!==fase); });
@@ -7240,10 +7240,12 @@ function widgetDati(){
   let bpm=salBpm(), bpmT=bpm? Date.now() : 0;
   if(!bpm){ const u=((ZPD && ZPD.s[1])||[]).reduce((a,v)=>(v[2]>0 && (!a || v[0]>a[0]))? v : a, null); if(u){ bpm=u[2]; bpmT=u[0]; } }
   const c=(SCHEDA&&SCHEDA.corpo)||{}, gv=(ZPD && zpGiornoValori(oggi))||{}, mx=fcMaxScheda(), cons=dsConsumoTel();
+  /* la serie di costanza per il totem del widget (variante C): settimane di fila, tappa raggiunta e la prossima */
+  const sc=serieCostanza(oggi), sn=sc.settimane, SER={n:sn, tier:SERIE_TAPPE.filter(x=>sn>=x).length, tappe:SERIE_TAPPE.length, prossima:SERIE_TAPPE.find(x=>x>sn)||0, max:sn>=SERIE_TAPPE[SERIE_TAPPE.length-1]};
   return {g:oggi, t:Date.now(), passi:p.v, obi:salObiettivo(), kcal:k? stimaKcal(k.tot) : null, kp:k? (f=>[k.bas*f, k.vit*f, k.mov*f, k.dig*f])(k.tot>0? stimaKcal(k.tot)/k.tot : 1) : null,   /* le parti sommano al totale mostrato (numeri onesti) */
-    tipica:cons? stimaKcal(cons.kcal) : null, bpm:bpm||null, bpmT:bpmT||0, fcRip:+gv.fcRiposo||+c.fcRiposo||0, fcMax:mx? mx.v : 0, sonno:sonno,
+    tipica:cons? stimaKcal(cons.kcal) : null, bpm:bpm||null, bpmT:bpmT||0, fcRip:+gv.fcRiposo||+c.fcRiposo||0, fcMax:mx? mx.v : 0, sonno:sonno, serie:SER,
     L:{passi:tt('passi'), di:tt('di'), sonno:tt('sonno'), agg:tt('aggiornato alle'), stima:tt('stima'), battito:tt('battito'), kcalL:tt('calorie'),
-       riposo:tt('a riposo'), punt:tt('punteggio'), oggi:tt('Oggi')}}; }
+       riposo:tt('a riposo'), punt:tt('punteggio'), oggi:tt('Oggi'), settimane:tt('settimane'), tierMax:tt('tier max')}}; }
 function widgetAggiorna(forza){
   const ts=window.tmsSeduta, srv=window.TmsServizio;
   if(!(ts && ts.widget) && !(srv && srv.widget)) return;
@@ -9272,12 +9274,12 @@ function notifSegnali(adesso, tutti){
   prova(()=>{ const r=FC.reg || FC.chiudi; if(!r) return;
     metti('scheda', 'blu', FC.reg? 'Da fare: chiudi la registrazione cardio' : 'Da fare: salva la registrazione cardio',
       ['#home-fasi [data-hf="c"]', '#home-sport [data-fcvai="'+notifSel(fcDiscDi(r))+'"] .day-name'], 'fc'); });
-  /* BLU · un giorno iniziato (qualcosa segnato) e non chiuso con «Fine»; quello della seduta aperta ha già il suo */
+  /* BLU · un giorno iniziato (qualcosa segnato) e non ancora segnato come fatto in fondo; quello della seduta aperta ha già il suo */
   prova(()=>{ const sg=sedGi();
     GIORNI.forEach((g,gi)=>{ if(gi===sg || giornoCompletato(gi)) return;
       if(wrowsDelGiorno(g).some(r=>exFatto(r.rid)) || TOCCATI.has('rpe-'+gi) || TOCCATI.has('min-'+gi))
-        metti('scheda', 'blu', 'Da fare: giorno iniziato, chiudilo con «Fine»',
-          ['#home-fasi [data-hf="p"]', '#days [data-go="'+gi+'"] .day-name', '#day-'+gi+' .fasi [data-f="f"]'], 'giorno|'+g); }); });
+        metti('scheda', 'blu', 'Da fare: giorno iniziato, segnalo come fatto in fondo',
+          ['#home-fasi [data-hf="p"]', '#days [data-go="'+gi+'"] .day-name', '#fine-'+gi], 'giorno|'+g); }); });
   /* BLU · la domanda della dieta in Alimentazione (la stessa che compare nella pagina) */
   prova(()=>{ if(dietaDaChiedere(adesso)) metti('alim', 'blu', 'Da fare: segna se hai seguito la dieta', ['#alim-body .dieta-q .pick-title > span'], 'dieta'); });
   /* BLU · la pesata: la regola dei promemoria della sera (accesi; dall'ora scelta a mezzanotte, finché non è fatta) */

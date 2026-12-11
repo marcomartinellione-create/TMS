@@ -553,8 +553,9 @@ async function apri(opz = {}) {
        JSON.stringify(wg[1].sonno.f) === '[60,30,310,20]' && wg[1].sonno.min === 400 && wg[1].L.passi === 'passi',
        'widget: la pagina manda passi, obiettivo, calorie, sonno (punteggio 82, fasi profondo/REM/leggero/sveglio in minuti) e i testi nella lingua dell\'app');
     ok(Array.isArray(wg[1].kp) && wg[1].kp.length === 4 && Math.abs(wg[1].kp.reduce((a, b) => a + b, 0) - wg[1].kcal) <= 2 && wg[1].fcRip === 55 && wg[1].fcMax === 180 &&
-       wg[1].L.battito === 'battito' && wg[1].L.kcalL === 'calorie' && wg[1].L.oggi === 'Oggi' && 'tipica' in wg[1],
-       'widget a fasce: le quattro parti delle calorie (somma = totale), battito a riposo e massimo (208 − 0,7 × 40 = 180) per la barra del battito, la giornata tipica e i nomi delle fasce');
+       wg[1].L.battito === 'battito' && wg[1].L.kcalL === 'calorie' && wg[1].L.oggi === 'Oggi' && 'tipica' in wg[1] &&
+       wg[1].serie && wg[1].serie.tappe === 5 && typeof wg[1].serie.n === 'number' && typeof wg[1].serie.tier === 'number' && 'max' in wg[1].serie && wg[1].L.settimane === 'settimane' && wg[1].L.tierMax === 'tier max',
+       'widget variante C: le quattro parti delle calorie (somma = totale), battito a riposo e massimo (208 − 0,7 × 40 = 180), la giornata tipica, i nomi delle fasce e i dati del totem della serie (settimane di fila, tappe, tier)');
     /* C17: con quella notte (400 minuti dormiti, 40 anni → bisogno 8 h) il debito dei 7 giorni è 1 h 20, su una notte sola */
     ok(E('sonRigaTel()') === 'bisogno 8 h (per l’età) · debito degli ultimi 7 giorni 1 h 20 (1 notte)' && /class="fine sal-bisogno"/.test(E('salHtmlBisogno()')),
        'Salute › Ultimo riposo: bisogno e debito di sonno (' + E('sonRigaTel()') + ')');
@@ -860,10 +861,10 @@ async function apri(opz = {}) {
     ok(!pt('#vai-scheda .macro-name') && d.getElementById('sed-avviso').textContent === '', 'pallini: seduta annullata → il blu si spegne');
     /* BLU: un giorno iniziato (un esercizio segnato) e non chiuso; si spegne con fatica e durata */
     E('TOCCATI.add("s-"+wrowsDelGiorno("Giorno 2")[0].rid); aggiornaStato()'); await attendi(20);
-    ok(col('#days [data-go="1"] .day-name') === 'blu' && col('#day-1 .fasi [data-f="f"]') === 'blu' && /Fine/.test(lab('#vai-scheda .macro-name')),
-       'pallini, blu: giorno iniziato e non chiuso → pallino sul giorno e sulla linguetta «Fine»');
+    ok(col('#days [data-go="1"] .day-name') === 'blu' && col('#fine-1') === 'blu' && /in fondo/.test(lab('#vai-scheda .macro-name')),
+       'pallini, blu: giorno iniziato e non chiuso → pallino sul giorno e sul box di fine in fondo');
     E('document.getElementById("rpe-1").value="7"; document.getElementById("min-1").value="50"; aggiornaStato()'); await attendi(20);
-    ok(!pt('#days [data-go="1"] .day-name') && !pt('#day-1 .fasi [data-f="f"]') && !pt('#vai-scheda .macro-name'), 'pallini: giorno chiuso con fatica e durata → il blu si spegne');
+    ok(!pt('#days [data-go="1"] .day-name') && !pt('#fine-1') && !pt('#vai-scheda .macro-name'), 'pallini: giorno chiuso con fatica e durata → il blu si spegne');
     /* BLU: pesata coi promemoria accesi, dall'ora scelta; si spegne a pesata fatta */
     E('localStorage.setItem("tms-avvisi", JSON.stringify({on:true, dieta:false, ora:"00:00"})); avvRender()'); await attendi(20);
     ok(col('#vai-bil .macro-name') === 'blu' && col('#bil-tit') === 'blu' && !pt('#vai-foto .macro-name'),
@@ -1034,11 +1035,12 @@ async function apri(opz = {}) {
       const basso = fs.existsSync(path.join(res, 'layout/tms_widget_basso.xml')) ? fs.readFileSync(path.join(res, 'layout/tms_widget_basso.xml'), 'utf8') : '';
       const info = fs.readFileSync(path.join(res, 'xml/tms_widget_info.xml'), 'utf8');
       ok(lay && basso && ids.length >= 18 && ids.every(i => lay.includes('@+id/' + i + '"') && basso.includes('@+id/' + i + '"')) &&
+         (lay.match(/@\+id\/tms_w_totem"/g) || []).length === 1 && (basso.match(/@\+id\/tms_w_totem"/g) || []).length === 1 &&
          ['tms_w_cuore', 'tms_w_passi', 'tms_w_fiamma', 'tms_w_luna', 'tms_widget_sfondo'].every(n => fs.existsSync(path.join(res, 'drawable', n + '.xml'))) &&
          /targetCellWidth="4"/.test(info) && /targetCellHeight="3"/.test(info) && /your day/.test(fs.readFileSync(path.join(res, 'values-en/tms_widget.xml'), 'utf8')) &&
          /name="tms_w_oggi">Oggi</.test(fs.readFileSync(path.join(res, 'values/tms_widget.xml'), 'utf8')) &&
          ['tms_w_bpm_b', 'tms_w_passi_b', 'tms_w_kcal_b', 'tms_w_sonno_b'].every(i => (lay.match(new RegExp('@\\+id/' + i + '"', 'g')) || []).length === 1),
-         'patch-android: widget a fasce, layout alto e basso con tutti gli id che TmsWidget.java usa (' + ids.length + ', una barra per fascia), icone col sonno, sfondo, informazioni (4 × 3) e testi IT/EN');
+         'patch-android: widget variante C, layout alto e basso con le quattro fasce a sinistra e il totem della serie (tms_w_totem) a destra, tutti gli id che TmsWidget.java usa (' + ids.length + '), icone, sfondo, informazioni (4 × 3) e testi IT/EN');
       const mainJ = fs.readFileSync(path.join(QUI, 'nativo/MainActivity.java'), 'utf8');
       const icone = [...mainJ.matchAll(/"(tms_pip_\w+)"/g)].map(m => m[1]);
       ok(fs.existsSync(path.join(java, 'TmsSalutePlugin.java')) && /android\.permission\.health\.READ_SLEEP/.test(man1) && man1.split('ViewPermissionUsageActivity').length === 2 &&

@@ -57,6 +57,8 @@ public class TmsWidget extends AppWidgetProvider {
     static final int[] ZONE = {0xFF5B6F86, 0xFF2B7A9A, 0xFF2F7D4F, 0xFFB4470D, 0xFF991B1B};
     static final double[] SOGLIE = {0.5, 0.6, 0.7, 0.8, 0.9};
     static final int SONNO_OBI = 480;   /* 8 ore */
+    /* il totem della serie (variante C): fondo scuro in sfumatura, oro per coppa, numero e bordo */
+    static final int ORO = 0xFFE8C45A, ORO_SCURO = 0xFFB8860B, TOTEM_A = 0xFF3D230B, TOTEM_B = 0xFF1C0D02, TOTEM_TXT = 0xFFD9C49A;
     private static long ultimoBattito = 0;
 
     static SharedPreferences pref(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE); }
@@ -126,7 +128,9 @@ public class TmsWidget extends AppWidgetProvider {
         boolean basso = hDp > 0 && hDp < 170;
         RemoteViews v = new RemoteViews(c.getPackageName(), id(c, "layout", basso ? "tms_widget_basso" : "tms_widget"));
         float dens = c.getResources().getDisplayMetrics().density;
-        int barraW = Math.max(80, Math.round(((basso ? (wDp - 28 - 14) / 2f : wDp - 28)) * dens)), barraH = Math.max(6, Math.round((basso ? 7 : 9) * dens));
+        int totemDp = basso ? 80 : 96;
+        int sinDp = wDp - 28 - totemDp - 11;   /* la colonna di sinistra: tolti il totem e il suo margine */
+        int barraW = Math.max(70, Math.round((basso ? (sinDp - 14) / 2f : sinDp) * dens)), barraH = Math.max(6, Math.round((basso ? 7 : 9) * dens));
 
         JSONObject d = new JSONObject();
         try { d = new JSONObject(pref(c).getString("dati", "{}")); } catch (Exception e) { }
@@ -195,6 +199,15 @@ public class TmsWidget extends AppWidgetProvider {
         else { fS = new double[]{(double) min / SONNO_OBI}; colS = new int[]{PROFONDO}; }
         v.setImageViewBitmap(id(c, "id", "tms_w_sonno_b"), barra(barraW, barraH, fS, colS, min > 0));
 
+        /* ── TOTEM della serie di costanza (variante C): la colonna di destra ── */
+        JSONObject se = d.optJSONObject("serie");
+        int sn = se != null ? se.optInt("n", 0) : 0, tier = se != null ? se.optInt("tier", 0) : 0;
+        int tappe = se != null ? se.optInt("tappe", 5) : 5, prossima = se != null ? se.optInt("prossima", 0) : 0;
+        boolean sMax = se != null && se.optBoolean("max", false);
+        int totW = Math.max(70, Math.round(totemDp * dens)), totH = Math.max(90, Math.round((basso ? 104 : 150) * dens));
+        v.setImageViewBitmap(id(c, "id", "tms_w_totem"), totem(totW, totH, sn, tier, tappe, prossima, sMax,
+            L.optString("settimane", "settimane"), L.optString("tierMax", "tier max")));
+
         long t = d.optLong("t", 0);
         v.setTextViewText(id(c, "id", "tms_w_agg"), t > 0 ? L.optString("agg", "aggiornato alle") + " " + ora(t) : "TMS Scheda");
         v.setTextViewText(id(c, "id", "tms_w_titolo"), L.optString("oggi", "Oggi"));
@@ -236,6 +249,58 @@ public class TmsWidget extends AppWidgetProvider {
         }
         if (x < pieno) { a.setColor(colori[colori.length - 1]); k.drawRect(x, 0, pieno, H, a); }
         k.restoreToCount(salva);
+        return b;
+    }
+
+    /* il totem verticale della serie di costanza: card scura in sfumatura col bordo oro, una coppa, il numero di
+       settimane di fila, i pallini delle tappe (1·4·13·26·52) e in fondo «tier max» o «→ prossima». Un solo bitmap. */
+    static Bitmap totem(int W, int H, int n, int tier, int tappe, int prossima, boolean max, String settLab, String maxLab) {
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas k = new Canvas(b);
+        Paint a = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float cx = W / 2f, r = W * 0.15f;
+        a.setShader(new android.graphics.LinearGradient(0, 0, 0, H, TOTEM_A, TOTEM_B, android.graphics.Shader.TileMode.CLAMP));
+        k.drawRoundRect(new RectF(0, 0, W, H), r, r, a);
+        a.setShader(null);
+        float bordo = Math.max(1.3f, W * 0.013f);
+        a.setStyle(Paint.Style.STROKE); a.setStrokeWidth(bordo); a.setColor(0x80E8C45A);
+        k.drawRoundRect(new RectF(bordo / 2, bordo / 2, W - bordo / 2, H - bordo / 2), r, r, a);
+        a.setStyle(Paint.Style.FILL);
+        /* coppa/medaglia in oro */
+        float ic = W * 0.30f, sc = ic / 24f, ox = cx - ic / 2f, oy = H * 0.10f;
+        float[][] pts = {{4, 18}, {20, 18}, {21, 8}, {16, 12}, {12, 5}, {8, 12}, {3, 8}};
+        android.graphics.Path cp = new android.graphics.Path();
+        cp.moveTo(ox + pts[0][0] * sc, oy + pts[0][1] * sc);
+        for (int i = 1; i < pts.length; i++) cp.lineTo(ox + pts[i][0] * sc, oy + pts[i][1] * sc);
+        cp.close();
+        a.setColor(ORO); k.drawPath(cp, a);
+        k.drawRect(ox + 4 * sc, oy + 18.3f * sc, ox + 20 * sc, oy + 20.6f * sc, a);
+        /* numero grande delle settimane */
+        a.setTextAlign(Paint.Align.CENTER);
+        a.setColor(ORO); a.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
+        a.setTextSize(H * 0.20f);
+        float ny = H * 0.53f;
+        k.drawText(String.valueOf(Math.max(0, n)), cx, ny, a);
+        a.setTypeface(android.graphics.Typeface.DEFAULT); a.setColor(TOTEM_TXT); a.setTextSize(H * 0.062f);
+        k.drawText(settLab, cx, ny + H * 0.085f, a);
+        /* pallini delle tappe (pieni fino alla tappa raggiunta) */
+        float dy = H * 0.76f, drad = Math.max(2.5f, W * 0.032f), dgap = W * 0.165f, sx = cx - (tappe - 1) * dgap / 2f;
+        for (int i = 0; i < tappe; i++) {
+            if (i < tier) { a.setStyle(Paint.Style.FILL); a.setColor(ORO); k.drawCircle(sx + i * dgap, dy, drad, a); }
+            else { a.setStyle(Paint.Style.STROKE); a.setStrokeWidth(Math.max(1f, W * 0.01f)); a.setColor(0x66E8C45A); k.drawCircle(sx + i * dgap, dy, drad, a); }
+        }
+        a.setStyle(Paint.Style.FILL);
+        /* in fondo: «tier max» (pillola oro) o «→ prossima tappa» */
+        float by = H * 0.915f;
+        if (max) {
+            a.setTextSize(H * 0.058f);
+            float tw = a.measureText(maxLab), pw = tw + W * 0.2f, ph = H * 0.105f;
+            a.setColor(ORO); k.drawRoundRect(new RectF(cx - pw / 2, by - ph * 0.74f, cx + pw / 2, by + ph * 0.3f), ph / 2, ph / 2, a);
+            a.setColor(0xFF1C0D02); k.drawText(maxLab, cx, by, a);
+        } else if (prossima > 0) {
+            a.setColor(ORO_SCURO); a.setTextSize(H * 0.064f);
+            k.drawText("→ " + prossima, cx, by, a);
+        }
         return b;
     }
 }

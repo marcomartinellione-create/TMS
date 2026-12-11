@@ -1117,7 +1117,7 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     ok(sd.querySelector('.vbtn') !== null, 'app cliente: bottone ▶ video presente (video nel file)');
     /* v2.0: la giornata è una SEDUTA in fasi (🔥 riscaldamento · 🏋 esercizi · ✅ fine) */
     { const pag0 = sd.getElementById('day-0');
-      ok(pag0.querySelector('.fasi') !== null && pag0.querySelectorAll('.fase').length === 3, 'app cliente v2: la pagina-giorno ha le 3 fasi (riscaldamento, esercizi, fine)');
+      ok(pag0.querySelector('.fasi') !== null && pag0.querySelectorAll('.fase').length === 2 && pag0.querySelector('.fasi [data-f="f"]') === null, 'app cliente v2: la pagina-giorno ha 2 fasi (riscaldamento, esercizi); la tab Fine è tolta');
       ok(pag0.querySelector('[data-fase="w"] .w-row') !== null && /Allungamento/.test(pag0.querySelector('[data-fase="w"]').textContent), 'app cliente v2: fase Riscaldamento con l\'esercizio del coach');
       ok(pag0.querySelector('[data-fase="w"] input') === null, 'app cliente v2: il riscaldamento è SOLA LETTURA (nessun campo da compilare)');
       { const w0=pag0.querySelector('[data-fase="w"]');
@@ -1127,9 +1127,12 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
       /* il giorno senza riscaldamento non mostra la fase (niente spazi vuoti) */
       const senzaW = [...sd.querySelectorAll('.day-page')].find(p => p.id !== 'day-0');
       ok(!senzaW || senzaW.querySelector('[data-fase="w"]') === null, 'app cliente v2: i giorni senza riscaldamento non mostrano la fase');
-      /* i tab cambiano fase */
-      pag0.querySelector('.fasi [data-f="f"]').click();
-      ok(pag0.querySelector('[data-fase="f"]').hidden === false && pag0.querySelector('[data-fase="e"]').hidden === true, 'app cliente v2: il tab ✅ Fine mostra RPE e durata');
+      /* la fine giornata (RPE e durata) è ora il box in fondo agli esercizi, non più una tab a parte */
+      ok(pag0.querySelector('[data-fase="e"] #fine-0') !== null && pag0.querySelector('#fine-0 #rpe-0') !== null && pag0.querySelector('#fine-0 #min-0') !== null,
+         'app cliente v2: in fondo agli esercizi il box «Fine giornata» con RPE e durata');
+      /* i tab cambiano fase (riscaldamento ↔ esercizi) */
+      pag0.querySelector('.fasi [data-f="w"]').click();
+      ok(pag0.querySelector('[data-fase="w"]').hidden === false && pag0.querySelector('[data-fase="e"]').hidden === true, 'app cliente v2: il tab 🔥 Riscaldamento mostra il riscaldamento');
       pag0.querySelector('.fasi [data-f="e"]').click();
       ok(pag0.querySelector('[data-fase="e"]').hidden === false, 'app cliente v2: si torna al tab 🏋 Esercizi'); }
     /* «l'ultima volta» dallo Storico, sotto il previsto */
@@ -1266,7 +1269,7 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
     sub.window.close();
   }
   {
-    /* modalità SENZA Session-RPE: la fase Fine mostra solo la casella «Giorno completato».
+    /* modalità SENZA Session-RPE: il box di fine (in fondo agli esercizi) mostra solo la casella «Giorno completato».
        REGRESSIONE bug 1 (2026-08-18): spuntare e poi TOGLIERE la spunta deve riportare il
        giorno a «non completato» (prima restava segnato per sempre). */
     const sNoRpe = JSON.parse(JSON.stringify(schedaCli)); sNoRpe.rpe = false;
@@ -1274,7 +1277,7 @@ if (!fs.existsSync(path.join(ROOT, 'TMS_Dati', 'profili.json'))) {
       beforeParse(win){ win.localStorage.setItem('tms-scheda-lang','it'); win.localStorage.setItem('tms-scheda-corrente', JSON.stringify(sNoRpe)); } });
     await settle(400);
     const sd = sub.window.document;
-    ok(sd.getElementById('rpe-0') === null && sd.getElementById('fatto-0') !== null, 'app cliente senza RPE: la fase Fine ha la casella «Giorno completato», non RPE/durata');
+    ok(sd.getElementById('rpe-0') === null && sd.getElementById('fatto-0') !== null && sd.querySelector('[data-fase="e"] #fatto-0') !== null, 'app cliente senza RPE: il box di fine in fondo ha la casella «Giorno completato», non RPE/durata');
     const box = sd.getElementById('fatto-0');
     box.checked = true; box.dispatchEvent(new sub.window.Event('input', { bubbles: true }));
     ok(sd.getElementById('stato-0').textContent === '✔', 'app cliente senza RPE: la spunta marca il giorno ✔');
@@ -5296,7 +5299,7 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
      tantum che in automatico, magari il coach non vuole il report dal cliente»): note del cliente e report, PC e telefono veri */
   { const g0 = righePC()[0].giorno, notaCoach = righePC()[0].note || '';
     const notizia = () => (d.getElementById('tel-notizia') || {}).textContent || '';
-    ok(!!sd.getElementById('nd-0') && !!sd.querySelector('#day-0 label[for="nd-0"]'), 'telefono: nella Fine giornata della scheda collegata c\'è la «Nota per il tuo personal»');
+    ok(!!sd.getElementById('nd-0') && !!sd.querySelector('#day-0 label[for="nd-0"]'), 'telefono: nel box di fine giornata (in fondo agli esercizi) c\'è la «Nota per il tuo personal»');
     scrivi('n-0', 'mi tirava la spalla'); scrivi('nd-0', 'giornata pesante al lavoro');
     await giroTel(); await giroPC(); await settle(50);
     { const r0 = righePC()[0], nG = JSON.parse(w.eval('JSON.stringify(((DOC.scheda.rpe||{}).settimanale||{})[' + J(g0) + ']||null)'));
@@ -8619,7 +8622,7 @@ if (scenario('T25', '--- T25: G34 · leghe dei record (coppe), riquadro dei fond
   ok(sd.querySelectorAll('#info-corpo .lega-gal .lg-c img.coppa').length === 9 && sd.querySelectorAll('#info-corpo .lega-gal .lega.l8').length === 1, 'telefono: anche qui la nota finisce con le leghe in ordine e le coppe');
   T('infoChiudi(); REC_SEL=""; recApri(); apriGiorno(0)'); await settle(40);
   T('(function(){ var p=$("p-0"); p.value="130"; TOCCATI.add("p-0"); aggiornaStato(); })()'); await settle(30);
-  ok(!sd.querySelector('.ex-rec[data-rid="0"]').hidden && /Oggi\s*1\s*record/.test(sd.getElementById('recoggi-0').textContent), 'telefono: 130 kg × 5 supera la settimana migliore → «Record» sulla riga e «Oggi 1 record» nella Fine');
+  ok(!sd.querySelector('.ex-rec[data-rid="0"]').hidden && /Oggi\s*1\s*record/.test(sd.getElementById('recoggi-0').textContent), 'telefono: 130 kg × 5 supera la settimana migliore → «Record» sulla riga e «Oggi 1 record» nel box di fine');
   T('(function(){ var c=$("fatto-0"); if(c){ c.checked=true; TOCCATI.add("fatto-0"); } aggiornaStato(); })()'); await settle(30);
   { const reg = JSON.parse(sw.localStorage.getItem('tms-allen-lea') || '{}'), voci = Object.values(reg.e || {});
     ok(voci.length === 1 && voci[0].v === 1 && voci[0].g === 'Giorno 1' && voci[0].s === 202649 && voci[0].p === 2 && voci[0].d === dl(new Date()),

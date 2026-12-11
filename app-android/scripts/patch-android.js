@@ -312,13 +312,19 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
     '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: widget della giornata a fasce (battito, passi, calorie, sonno). Generato da scripts/patch-android.js -->\n' +
     '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n    android:id="@+id/tms_w_radice"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"\n' +
     '    android:background="@drawable/tms_widget_sfondo"\n    android:gravity="center_vertical"\n    android:orientation="vertical"\n    android:padding="' + pad + '">\n\n' + corpo + '</LinearLayout>\n';
-  /* alto (4 × 3 e più): le quattro fasce una sopra l'altra */
+  /* il totem verticale della serie di costanza (variante C, 11/12/2026): un unico bitmap disegnato da TmsWidget.java */
+  const totem = (wdp) =>
+    '    <ImageView\n        android:id="@+id/tms_w_totem"\n        android:layout_width="' + wdp + 'dp"\n        android:layout_height="match_parent"\n        android:layout_marginStart="11dp"\n        android:importantForAccessibility="no"\n        android:scaleType="fitXY" />\n';
+  /* alto (4 × 3 e più): le quattro fasce a sinistra, il totem della serie a destra (variante C) */
   scrivi(path.join(RES, 'layout', 'tms_widget.xml'), radice(testa('14sp') +
-    '    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:layout_marginTop="4dp"\n        android:orientation="vertical">\n' +
+    '    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:layout_marginTop="4dp"\n        android:orientation="horizontal">\n' +
+    '        <LinearLayout\n            android:layout_width="0dp"\n            android:layout_height="wrap_content"\n            android:layout_weight="1"\n            android:orientation="vertical">\n' +
     fascia('tms_w_cuore', 'tms_w_bpm', false, '') + fascia('tms_w_passi', 'tms_w_passi', false, '8dp') +
     fascia('tms_w_fiamma', 'tms_w_kcal', false, '8dp') + fascia('tms_w_luna', 'tms_w_sonno', false, '8dp') +
+    '        </LinearLayout>\n' +
+    totem(96) +
     '    </LinearLayout>\n', '14dp'));
-  /* basso (4 × 2, com'era prima): due colonne di due fasce */
+  /* basso (4 × 2): due colonne di due fasce e, a destra, il totem della serie */
   const colonna = (a, b, sinistra) =>
     '    <LinearLayout\n        android:layout_width="0dp"\n        android:layout_height="wrap_content"\n        android:layout_weight="1"\n' +
     (sinistra ? '' : '        android:layout_marginStart="14dp"\n') + '        android:orientation="vertical">\n' + a + b + '    </LinearLayout>\n';
@@ -326,6 +332,7 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
     '    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:layout_marginTop="4dp"\n        android:orientation="horizontal">\n' +
     colonna(fascia('tms_w_cuore', 'tms_w_bpm', true, ''), fascia('tms_w_fiamma', 'tms_w_kcal', true, '6dp'), true) +
     colonna(fascia('tms_w_passi', 'tms_w_passi', true, ''), fascia('tms_w_luna', 'tms_w_sonno', true, '6dp'), false) +
+    totem(80) +
     '    </LinearLayout>\n', '11dp'));
   scrivi(path.join(RES, 'xml', 'tms_widget_info.xml'),
     '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: informazioni del widget della giornata. Generato da scripts/patch-android.js -->\n' +
