@@ -13,8 +13,8 @@ function giornoNumero(g){ const m=GIORNO_RE.exec(String(g==null?'':g).trim()); r
 function giornoNome(g){ const n=giornoNumero(g); return n? t('Giorno')+' '+n : t(g); }
 function giornoOrdine(g){ const n=giornoNumero(g); if(n) return n; const i=GIORNI.indexOf(g); return i>=0? 100+i : 999; }
 const GRUPPI = ['Gambe','Pettorali','Schiena','Spalle','Braccia','Core','Cardio'];
-const APP_VERSION='1.24.0', APP_DATE='2026-12-07';
-const RELEASE_NOTE='Novità: Il tuo profilo: foto accanto ai pallini del collegamento, titoli e competenze dichiarati, uso per sé o coi clienti; Telefono: «i» sul piano alimentare (cos’è il piano e chi in Italia può fare una dieta su misura), I miei record con Pesi | Cardio (corsa e vogatore dentro Cardio), Titano e Olimpico spiegati come gioco nelle note delle leghe; Cambio di telefono: «Riprendi i miei dati dal personal» sul telefono nuovo, pannello per il telefono vecchio, «Nuovo codice» solo per telefoni persi; Simbolo del collegamento più piccolo e asciutto, fisso nell’angolo in alto a destra della fila delle schede; Simbolo o-o-o del collegamento nella fila delle schede, con lo schema al clic; finestre e menù che non si accorciano; Modelli di programma: 33 inclusi per categoria (dalle schede pubblicate), modelli del coach e copia da un altro cliente; Spunta degli esercizi sul telefono sempre al suo posto e niente spostamenti alla selezione.'; /* mini-changelog della versione; aggiornala a ogni release */
+const APP_VERSION='1.25.0', APP_DATE='2026-12-11';
+const RELEASE_NOTE='Novità: modifiche varie.'; /* mini-changelog della versione; aggiornala a ogni release */
 const GH_REPO_URL='https://github.com/marcomartinellione-create/TMS';
 /* L'app del cliente «TMS Scheda» è SOLO l'APK Android (Marco, 16/11/2026): niente più link alla PWA.
    Il sorgente sta in app-android/web/ e lo impacchetta app-android (vedi app-android/LEGGIMI.md). */

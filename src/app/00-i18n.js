@@ -1927,8 +1927,6 @@ const EN={
   "Nuovo codice":"New code",
   "Codice copiato.":"Code copied.",
   "scheda aggiornata dal telefono":"program updated from the phone",
-  "Scheda collegata al telefono":"Program linked to the phone",
-  "Quello che cambi qui o sul telefono si allinea da solo. «Salva nello Storico» chiude la settimana anche sul telefono; la scheda resta collegata per la settimana dopo.":"What you change here or on the phone lines up by itself. «Save to History» closes the week on the phone too; the program stays linked for the next week.",
   "Ultimo aggiornamento dal telefono:":"Last update from the phone:",
   "Dal telefono non è ancora arrivato niente.":"Nothing has arrived from the phone yet.",
   "Salvando, la settimana si chiude anche sul telefono.":"Saving closes the week on the phone too.",

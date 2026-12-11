@@ -1227,7 +1227,7 @@
  .ciao{margin:2px 2px 12px}
  .ciao h2{font-size:22px}
 </style>
-<script>window.TMS_WEB_VERSIONE="1.24.0";</script>
+<script>window.TMS_WEB_VERSIONE="1.25.0";</script>
 </head>
 <body data-schermo="menu">
 <!-- ── icone: disegnate a tratto, tutte sulla stessa griglia (24) e con lo stesso spessore; si usano
@@ -1653,7 +1653,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.35';
+const CVER='5.37';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2588,7 +2588,6 @@ function rigaEsercizio(r){
   const vb=(vid&&SCHEDA.video&&SCHEDA.video[vid])?'<button type="button" class="vbtn" data-v="'+esc(vid)+'" title="'+esc(tt('Guarda il video'))+'">'+ico('play','p')+tt('Video')+'</button>':'';
   const sec=restSec(r.rest);
   const rec=sec>0?'<button type="button" class="mini rec" data-rec="'+i+'" title="'+esc(tt('Avvia il timer di recupero'))+'">'+ico('timer','p')+fmtSec(sec)+'</button>':'';
-  const okb='<button type="button" class="mini'+(exFatto(i)?' on':'')+'" data-ok="'+i+'" title="'+esc(tt('Segna l’esercizio come fatto (come previsto, o coi valori che hai scritto); toccalo di nuovo per toglierlo'))+'">'+ico('check','p')+tt('Fatto')+'</button>';
   const star='<button type="button" class="mini'+(r.test?' on':'')+'" data-star="'+i+'" title="'+esc(tt('Segna come test del massimale (1RM): il coach lo vedrà a parte, escluso dalla progressione.'))+'">'+ico('stella','p')+tt('Test')+'</button>';
   return '<div class="ex-row'+(r.custom?' custom':'')+'" id="ex-'+i+'">'+
     '<div class="ex-sum">'+
@@ -2612,7 +2611,7 @@ function rigaEsercizio(r){
         '<div class="fld wide"><label>'+tt('Note')+'</label><input id="n-'+i+'" type="text" value="'+(coll?esc(r.noteCli||''):'')+'" placeholder="'+esc(tt('com’è andata?'))+'"></div>'+
       '</div>'+
       (attrezzoDi(fatto)?'<div class="ex-dischi" id="dischi-'+i+'"></div>':'')+
-      '<div class="ex-actions">'+vb+rec+okb+(ed?(star+
+      '<div class="ex-actions">'+vb+rec+(ed?(star+
         '<button type="button" class="mini solo dx" data-edit="'+i+'" title="'+esc(tt('Modifica'))+'" aria-label="'+esc(tt('Modifica'))+'">'+ico('matita')+'</button>'+
         '<button type="button" class="mini del solo" data-del="'+i+'" title="'+esc(tt('Elimina'))+'" aria-label="'+esc(tt('Elimina'))+'">'+ico('cestino')+'</button>'):'')+'</div>'+
       (ed?'<div class="ex-edit" id="edit-'+i+'" hidden></div>':'')+
@@ -4619,7 +4618,7 @@ function fcZonaRender(z){
   }
   z.innerHTML=h;
   const on=(id,f)=>{ const b=$(id); if(b) b.onclick=f; };
-  on('sed-fc', ()=>{ if(!FC.id) fcCollegaDa(); });
+  on('sed-fc', ()=>{ if(!FC.id && !(SEMPRE.st && SEMPRE.st.collegato)) fcCollegaDa(); });
   on('fc-avvia', ()=>{ fcRegistra(); });
   on('fc-fine', ()=>{ fcFine(); });
   on('fc-annulla-s', ()=>{ FC.annulla=true; sedZona(); });
@@ -4674,7 +4673,7 @@ function fcChip(){
 function sedZonaFc(){
   const z=$('sed-zona'), b=$('sed-fc'); if(!z || z.hidden || !b) return;
   const t=document.createElement('div'); t.innerHTML=sedBattitoHtml(); const n=t.firstChild; if(!n) return;
-  b.replaceWith(n); n.onclick=()=>{ if(!FC.id) fcCollegaDa(); }; }
+  b.replaceWith(n); n.onclick=()=>{ if(!FC.id && !(SEMPRE.st && SEMPRE.st.collegato)) fcCollegaDa(); }; }
 function fcApri(){ if(!SCHEDA) return; navEntra(); mostra('fc'); renderFc(); if(window.tmsBLE && fcIdNoto() && !FC.id) fcAvvia(); }
 function renderFc(){
   fcAggiornaMenu();
@@ -4775,7 +4774,16 @@ function sedCampione(ora, bpm){
   if(bpm>(s.picco||0)) s.picco=bpm;
   if(FC.nome) s.nome=FC.nome;
   sedSalva(false); }
-function sedTimer(){ clearInterval(SED.timer); SED.timer=(SED.s || FC.reg)? setInterval(()=>{ sedTempo(); }, 1000) : null; }
+function sedTimer(){ clearInterval(SED.timer); SED.pollN=0; SED.timer=(SED.s || FC.reg)? setInterval(()=>{ sedTempo(); if(((++SED.pollN)%8)===0) sedPollBand(); }, 1000) : null; }
+/* ogni 8 s, col solo bracciale come sorgente (niente fascia nella pagina): prende i battiti dal servizio
+   — così riempiono la traccia a mano a mano — e aggiorna la zona col battito del bracciale */
+async function sedPollBand(){
+  const ts=window.tmsSeduta; if(!ts) return;
+  if(FC.id || !(SED.s || FC.reg)) return;
+  const d=sempreDispositivo(); if(!d || d.tipo!=='bracciale') return;
+  try{ if(ts.stato){ const st=await ts.stato(); if(st) SEMPRE.st=st; } }catch(e){}
+  try{ await natRecupera(); }catch(e){}
+  if(!(SED.chiudi || SED.annulla || SED.dimenticata)){ try{ sedZona(); }catch(e){} } }
 /* «Fine seduta»: si apre la riga per chiudere (durata già compilata, fatica da scegliere) */
 function sedFineApri(fineAt){ if(!SED.s) return; SED.chiudi=true; SED.fineAt=fineAt||0; SED.rpe=null; sedZona(); }
 function sedCampo(id, v){ const el=$(id); if(!el) return;
@@ -4804,9 +4812,10 @@ async function sedChiudi(){
 function sedContinua(){ if(!SED.s) return; SED.dimenticata=false; SED.chiudi=false; SED.s.ultima=Date.now(); sedSalva(true); sedZona(); sedAvvisoMenu(); }
 function sedBattitoHtml(){
   if(!window.tmsBLE) return '';
-  const v=(FC.id && FC.bpm)? FC.bpm : null, z=v? fcZona(v) : null;
+  const v=salBpm(), z=v? fcZona(v) : null;   /* la fascia della pagina o, se non c'è, il bracciale del «sempre collegato» */
   if(v) return '<button type="button" class="sed-fc" id="sed-fc">'+ico('cuore')+'<b>'+v+'</b><span>'+(z&&z.n? esc(tt(FC_ZONE[z.n-1][1])) : 'bpm')+'</span>'+(z&&z.n? '<i class="z'+z.n+'"></i>' : '')+'</button>';
-  if(FC.id || FC.collegando || FC.cercando) return '<button type="button" class="sed-fc" id="sed-fc">'+ico('cuore')+'<b>…</b><span>'+esc(tt(FC.id? 'aspetto il battito' : 'cerco la fascia'))+'</span></button>';
+  const st=SEMPRE.st, bracc=((sempreDispositivo()||{}).tipo==='bracciale'), atteso=FC.id || FC.collegando || FC.cercando || (bracc && st && st.collegato);
+  if(atteso) return '<button type="button" class="sed-fc" id="sed-fc">'+ico('cuore')+'<b>…</b><span>'+esc(tt((FC.id || (bracc && st && st.collegato))? 'aspetto il battito' : 'cerco la fascia'))+'</span></button>';
   return '<button type="button" class="sed-fc sed-no" id="sed-fc">'+ico('cuore')+'<span class="sed-due"><span>'+esc(tt('nessuna fascia'))+'</span><u>'+esc(tt('Collega'))+'</u></span></button>'; }
 function sedTempo(){
   const t0=$('sed-t'); if(!t0) return;
@@ -4838,7 +4847,7 @@ function sedZona(){
     z.hidden=false; document.body.classList.add('con-seduta'); fcChip();
     z.innerHTML=sedBattitoHtml()+'<div class="sed-tempo"><b id="sed-t">0:00</b><span>'+esc(natTitolo())+' · '+esc(tt('in corso'))+'</span></div>'+
       '<button type="button" class="sed-btn" id="sed-torna">'+esc(tt('Torna all’allenamento'))+'</button>';
-    sedTempo(); const tb=$('sed-torna'); if(tb) tb.onclick=allenTorna; const fb=$('sed-fc'); if(fb) fb.onclick=()=>{ if(!FC.id) fcCollegaDa(); };
+    sedTempo(); const tb=$('sed-torna'); if(tb) tb.onclick=allenTorna; const fb=$('sed-fc'); if(fb) fb.onclick=()=>{ if(!FC.id && !(SEMPRE.st && SEMPRE.st.collegato)) fcCollegaDa(); };
     return; }
   z.hidden=!vis; document.body.classList.toggle('con-seduta', vis);
   fcChip();
@@ -4871,7 +4880,7 @@ function sedZona(){
         : '<button type="button" class="sed-btn'+(chiusa? '' : ' ok')+'" id="sed-nuova">'+esc(tt(chiusa? 'Nuova seduta' : 'Inizia la seduta'))+'</button>'); }
   z.innerHTML=h; sedTempo();
   const on=(id,f)=>{ const b=$(id); if(b) b.onclick=f; };
-  on('sed-fc', ()=>{ if(!FC.id) fcCollegaDa(); });
+  on('sed-fc', ()=>{ if(!FC.id && !(SEMPRE.st && SEMPRE.st.collegato)) fcCollegaDa(); });
   on('sed-fine', ()=>sedFineApri(0));
   on('sed-ok', ()=>{ sedChiudi(); });
   on('sed-annulla', ()=>{ SED.chiudi=false; SED.fineAt=0; SED.rpe=null; sedZona(); });
@@ -6149,7 +6158,7 @@ async function natSempreAvvio(){
   if(r && r.spentoDaNotifica){ try{ localStorage.setItem(SEMPRE_KEY, '0'); }catch(e){} }
   if(r) SEMPRE.st=r;
   natSempre(); }
-window.tmsSempreStato=function(st){ SEMPRE.st=st||null; sempreRender(); try{ salAggiornaMenu(); renderSal(); }catch(e){} };
+window.tmsSempreStato=function(st){ SEMPRE.st=st||null; sempreRender(); try{ salAggiornaMenu(); renderSal(); }catch(e){} if(!FC.id && (SED.s || FC.reg)){ try{ sedZona(); }catch(e){} } };
 function sempreRender(){
   notifAggiorna();
   const box=$('sempre-box'); if(!box) return;
@@ -7265,13 +7274,17 @@ const NAT={on:false, ultimo:0, pip:false, pipT:null, pipFirma:null};
 function natAttiva(){ return !!(FC.reg || SED.s); }
 function natTitolo(){ return FC.reg? tt(FC.reg.disc||'Cardio')+' · '+tt(FC.reg.variante||FC.reg.tipo||'') : SED.s? tt('Seduta')+' · '+SED.s.giorno : ''; }
 function natInizio(){ return FC.reg? FC.reg.inizio : SED.s? SED.s.inizio : 0; }
+/* la sorgente del battito della seduta: la fascia collegata nella pagina, poi il dispositivo che il «sempre
+   collegato» tiene già (bracciale smart o fascia), poi una fascia salvata. Così il battito del bracciale entra
+   nella traccia della seduta senza doverlo ricollegare a mano (Marco, 11/12/2026) */
+function sedutaDispositivo(){ if(FC.id) return FC.id; const d=sempreDispositivo(); return (d && d.dispositivo) || fcIdNoto() || ''; }
 /* a ogni inizio, fine o cambio (anche la fascia che si collega dopo): servizio e finestra mobile come serve */
 function natAggiorna(){
   const ts=window.tmsSeduta; if(!ts) return;
   const att=natAttiva();
   if(att){
     const nuovo=!NAT.on; NAT.on=true; if(nuovo) NAT.ultimo=natInizio();
-    try{ Promise.resolve(ts.avvia({titolo:natTitolo(), inizio:natInizio(), dispositivo:FC.id||fcIdNoto()||'', gps:!!(FC.reg && FC.reg.gps)})).catch(()=>{}); }catch(e){}
+    try{ Promise.resolve(ts.avvia({titolo:natTitolo(), inizio:natInizio(), dispositivo:sedutaDispositivo(), gps:!!(FC.reg && FC.reg.gps)})).catch(()=>{}); }catch(e){}
     if(nuovo) Promise.resolve(natBatteria()).then(natPermessoNotifiche).catch(()=>{}); }
   else if(NAT.on){ NAT.on=false; try{ Promise.resolve(ts.ferma()).catch(()=>{}); }catch(e){} }
   natPip(); }
@@ -7817,8 +7830,7 @@ function wire(){
   document.querySelectorAll('[data-add]').forEach(b=>{ b.onclick=()=>addEsercizio(+b.getAttribute('data-add')); });
   document.querySelectorAll('[data-del]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); delEsercizio(+b.getAttribute('data-del')); }; });
   document.querySelectorAll('[data-star]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleStar(+b.getAttribute('data-star')); }; });
-  document.querySelectorAll('[data-ok]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleFatto(+b.getAttribute('data-ok')); }; });
-  document.querySelectorAll('[data-okc]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleFatto(+b.getAttribute('data-okc')); }; });   /* la spunta nel sommario */
+  document.querySelectorAll('[data-okc]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); toggleFatto(+b.getAttribute('data-okc')); }; });   /* la spunta in alto a destra fa il «fatto» */
   document.querySelectorAll('[data-edit]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); openEdit(+b.getAttribute('data-edit')); }; });
   document.querySelectorAll('[data-rec]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); const r=rowById(+b.getAttribute('data-rec')); if(r) startTimer(nomeFatto(r)||tt('Recupero'), restSec(r.rest)); }; });
   document.querySelectorAll('[data-cambia]').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); sostApri(+b.getAttribute('data-cambia')); }; });   /* B8 */

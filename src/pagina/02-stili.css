@@ -775,9 +775,6 @@ table.recu-sett td:first-child{white-space:nowrap}
 .imp-tel-percorso{margin:-6px 0 12px; word-break:break-all; font-family:var(--font-mono,monospace)}
 .tel-codice{font-family:var(--font-mono,monospace); font-size:14px; letter-spacing:.06em; padding:3px 8px; border:1px solid var(--border-2);
   border-radius:var(--r-sm); background:var(--sup); color:var(--ink); user-select:all}
-.tel-riga{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:8px 12px;
-  border:1px solid var(--border-2); border-radius:var(--r-md); background:var(--ok-t); font-size:12.5px; line-height:1.45}
-.tel-riga .btn{flex:none}
 .tel-notizia{position:fixed; right:18px; bottom:18px; z-index:60; max-width:420px; padding:10px 14px; border-radius:var(--r-md);
   background:var(--ember); color:#f5ead6; font-size:13px; line-height:1.4; box-shadow:0 6px 20px rgba(0,0,0,.28);
   opacity:0; transform:translateY(8px); pointer-events:none; transition:opacity var(--rapida), transform var(--rapida)}

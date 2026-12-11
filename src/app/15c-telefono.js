@@ -881,15 +881,6 @@ function _telSchemaFuori(e){ const box=document.getElementById('tel-schema'), b=
 function _telSchemaTasti(e){ if(e.key!=='Escape') return; e.preventDefault(); e.stopPropagation(); telSchemaChiudi();
   const b=document.getElementById('tel-simbolo'); if(b){ try{ b.focus({preventScroll:true}); }catch(_){} } }
 
-/* riga nel tab Pesi: la scheda è collegata al telefono */
-function telRigaPesi(){
-  if(!telDisponibile()) return '';
-  const p=telProf(); if(!telCollegato(p)) return '';
-  const s=t('Scheda collegata al telefono')+' · '+t('settimana')+' <b>'+(+p.settimana||1)+'</b>'+
-    ' · '+(p.ultimoTelefono? t('ultimo dal telefono')+' <b>'+esc(telOra(p.ultimoTelefono))+'</b>' : t('il telefono non ha ancora scritto niente'))+
-    '<br><span class="muted">'+t('Quello che cambi qui o sul telefono si allinea da solo. «Salva nello Storico» chiude la settimana anche sul telefono; la scheda resta collegata per la settimana dopo.')+'</span>';
-  return `<div class="tel-riga no-print" id="tel-riga"><span>${s}</span></div>`;   /* lo stato del collegamento: il simbolo o-o-o nella fila delle schede */
-}
 /* riga nella finestra di «Salva nello Storico»: quanto è fresco quello che è arrivato dal telefono */
 function telRigaSalva(){
   if(!telDisponibile()) return '';
@@ -897,8 +888,6 @@ function telRigaSalva(){
   return `<p class="muted" style="font-size:13px;margin:6px 0 0">${p.ultimoTelefono? t('Ultimo aggiornamento dal telefono:')+' <b>'+esc(telOra(p.ultimoTelefono))+'</b>' : t('Dal telefono non è ancora arrivato niente.')} ${t('Salvando, la settimana si chiude anche sul telefono.')}</p>`;
 }
 function telAggiornaVista(){
-  const r=document.getElementById('tel-riga');
-  if(r){ const tmp=document.createElement('div'); tmp.innerHTML=telRigaPesi(); const nuovo=tmp.firstElementChild; if(nuovo) r.replaceWith(nuovo); }
   const s=document.getElementById('imp-tel-stato'); if(s) s.innerHTML=telStatoHtml();
   telSimboloAggiorna();
 }

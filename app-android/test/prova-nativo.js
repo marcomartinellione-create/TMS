@@ -466,6 +466,21 @@ async function apri(opz = {}) {
        'senza fascia né bracciale salvati il servizio non parte e la pagina spiega cosa fare');
     a.dom.window.close(); }
 
+  /* ── col solo bracciale (nessuna fascia): è lui la sorgente del battito della seduta, così i suoi campioni
+        entrano nella traccia e in zona si vede il battito senza doverlo ricollegare a mano (Marco, 11/12/2026) ── */
+  { const a = await apri({ seduta: true, ble: true, ls: { 'tms-bracciale-id': 'DD:EE:FF:00:11:22' } }), { w, reg } = a;
+    await attendi(60);
+    w.eval("ZP.chiave='0123456789abcdef0123456789abcdef'; ZP.nome='Helio Strap';");
+    w.eval('sedInizia(GIORNI[0])'); await attendi(60);
+    const av = reg.chiamate.filter(x => x[0] === 'avvia').pop();
+    ok(av && av[1].dispositivo === 'DD:EE:FF:00:11:22',
+       'seduta col solo bracciale: il servizio lo registra come dispositivo della seduta (i suoi battiti entrano nella traccia)');
+    reg.ascolti['seduta:sempre']({ attivo: true, collegato: true, id: 'DD:EE:FF:00:11:22', bpm: 128 }); await attendi(20);
+    const hb = w.eval('sedBattitoHtml()');
+    ok(/128/.test(hb) && !/Collega/.test(hb),
+       'in zona si vede il battito del bracciale (128), senza il tasto «Collega» per cercare una fascia');
+    a.dom.window.close(); }
+
   /* ── calorie di oggi e widget della giornata (1.10.0) ── */
   { const sc = JSON.parse(JSON.stringify(SCHEDA)); sc.corpo = { altezza: 180, sesso: 'M', eta: 40, fcMax: 0, fcRiposo: 55, peso: 80, massa_grassa: 0.15 };
     const a = await apri({ seduta: true, ble: true, scheda: sc }), { w, d, reg } = a, E = s => w.eval(s);

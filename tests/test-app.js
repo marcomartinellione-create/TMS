@@ -4617,7 +4617,7 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
   ok(H.file(LID, 'dal-pc/scheda.json') && H.file(LID, 'dal-pc/stato.json') && !/Squat/.test(H.file(LID, 'dal-pc/scheda.json')),
      'collega: la scheda dei Pesi va sull\'hub nel legame del profilo, cifrata');
   { const r = righePC(); ok(r.length === 2 && r[0].uid && r[1].uid && r[0].uid !== r[1].uid, 'collega: ogni riga della scheda Pesi prende un id suo'); }
-  ok(d.getElementById('tel-riga') && /collegata/.test(d.getElementById('tel-riga').textContent) && !d.getElementById('tel-manda'), 'tab Pesi: riga «Scheda collegata al telefono», nessun pulsante da premere');
+  ok(!d.getElementById('tel-riga') && !d.getElementById('tel-manda'), 'tab Pesi: nessun avviso del collegamento (lo dice il simbolo o-o-o nella fila delle schede)');
   { const cod = d.getElementById('imp-tel-codice');
     ok(cod && cod.parentElement.classList.contains('imp-codice') && !cod.closest('.gruppo') && cod.parentElement.querySelector('.gruppo #imp-tel-copia'),
        'impostazioni: il codice del telefono sta fuori dal gruppo dei pulsanti (la riga va a capo invece di uscire dalla finestra)'); }
@@ -5413,14 +5413,14 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
     ok(!righePC()[0].prev && !tr0().querySelector('.prev-val'), 'il personal riscrive i kg sul PC: il previsto diventa il suo valore e la riga piccola sparisce');
     await giroPC(); await giroTel(); await settle(50);
     ok(sd.getElementById('p-0').value === '97' && /previsto 3 × 5 × 97 kg/.test(sub()), 'telefono: arrivano i 97 kg del personal, anche come previsto');
-    const okb = () => sd.querySelector('[data-ok="0"]');
-    ok(okb() && okb().classList.contains('on'), 'telefono: lo squat è fatto e il suo tasto «Fatto» è acceso');
+    const okb = () => sd.querySelector('[data-okc="0"]');
+    ok(okb() && okb().classList.contains('on'), 'telefono: lo squat è fatto e la sua spunta è accesa');
     okb().click(); await settle(20);
-    ok(!okb().classList.contains('on') && sd.getElementById('ck-0').textContent === '' && sd.getElementById('p-0').value === '97', 'telefono: «Fatto» toccato su una riga fatta, non è più fatta (i valori restano)');
+    ok(!okb().classList.contains('on') && sd.getElementById('ck-0').textContent === '' && sd.getElementById('p-0').value === '97', 'telefono: spunta toccata su una riga fatta, non è più fatta (i valori restano)');
     await giroTel(); await giroPC(); await settle(30);
     ok(!righePC()[0].fatto, 'PC: la riga arriva non fatta');
     okb().click(); await settle(20); await giroTel(); await giroPC(); await settle(30);
-    ok(okb().classList.contains('on') && sd.getElementById('ck-0').textContent === '✔' && righePC()[0].fatto === true, '«Fatto» di nuovo: ✔ sul telefono e segno al PC');
+    ok(okb().classList.contains('on') && sd.getElementById('ck-0').textContent === '✔' && righePC()[0].fatto === true, 'spunta di nuovo: ✔ sul telefono e segno al PC');
     /* la riga torna com'era per le prove che seguono */
     w.eval('(function(r, o){ r.serie=o.serie; r.rip=o.rip; r.peso=o.peso; r.rir=o.rir; delete r.prev; })(DOC.scheda.settimanale[0], ' + J(orig) + '); persist("scheda");');
     await giroPC(); await giroTel(); await settle(50); }
@@ -5429,7 +5429,7 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
   ok(sd.getElementById('rpe-0').value === '' && sd.getElementById('min-0').value === '' && sd.getElementById('ck-0').textContent === '' && sd.getElementById('s-0').value === '4',
      'telefono: fatica, durata e spunte ripartono da zero; la scheda resta quella (4 serie) ed è ancora collegata');
   ok(/Settimana salvata/.test(sd.getElementById('col-avvisi').textContent), 'telefono: «✔ Settimana salvata nello Storico sul PC»');
-  ok(!righePC()[0].fatto && !sd.querySelector('[data-ok="0"]').classList.contains('on') && w.eval('telProf().ombra.righe.every(function(r){ return !r.fatto; })'),
+  ok(!righePC()[0].fatto && !sd.querySelector('[data-okc="0"]').classList.contains('on') && w.eval('telProf().ombra.righe.every(function(r){ return !r.fatto; })'),
      'settimana salvata: i segni «fatto» delle righe ripartono da zero sul PC e sul telefono');
   ok(sd.getElementById('n-0').value === '' && sd.getElementById('nd-0').value === '' && !righePC()[0].noteCli && !w.eval('JSON.stringify((DOC.scheda.rpe||{}).settimanale||{})').includes('nota') &&
      /scendi piano/.test((sd.querySelector('#ex-0 .ex-coach') || {}).textContent || ''),
@@ -9337,23 +9337,23 @@ if (scenario('T31', "--- T31: piano e fatto (il previsto del personal resta, gli
   let w = s.window, d = w.document;
   const E = x => w.eval(x);
   const scrivi = (id, v) => { const el = d.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
-  const sub = i => (d.querySelector('#ex-' + i + ' .ex-sub') || {}).textContent || '', okb = i => d.querySelector('[data-ok="' + i + '"]');
+  const sub = i => (d.querySelector('#ex-' + i + ' .ex-sub') || {}).textContent || '', okb = i => d.querySelector('[data-okc="' + i + '"]');
   const fattoLoc = () => JSON.parse(E('JSON.stringify(colLocale().righe.map(function(r){ return r.fatto; }))'));
   ok(/previsto 3 × 5 × 100 kg · RIR 2/.test(sub(0)) && /rest 2:00/.test(sub(0)) && /previsto 3 × 8 × 60 kg/.test(sub(1)) && !/RIR/.test(sub(1)),
      'telefono: nel sommario della riga collegata il previsto del personal (serie × ripetizioni × kg, RIR se c\'è) e il recupero');
-  ok(okb(0) && /Fatto/.test(okb(0).textContent) && !okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '' && J(fattoLoc()) === J([false, false]),
-     'telefono: in ogni riga il tasto «Fatto», spento finché il cliente non segna niente');
+  ok(okb(0) && okb(0).getAttribute('aria-label') === 'Fatto' && !okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '' && J(fattoLoc()) === J([false, false]),
+     'telefono: in ogni riga la spunta in alto a destra, spenta finché il cliente non segna niente');
   okb(0).click(); await settle(20);
   ok(okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '✔' && E('TOCCATI.has("ok-0")') && J(fattoLoc()) === J([true, false]) && /1\/2 fatti/.test(d.getElementById('dmeta-0').textContent),
-     '«Fatto» toccato: la riga è fatta come prevista (✔, 1/2 fatti) e il segno va nella scheda per il PC');
+     'spunta toccata: la riga è fatta come prevista (✔, 1/2 fatti) e il segno va nella scheda per il PC');
   okb(0).click(); await settle(20);
-  ok(!okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '' && J(fattoLoc()) === J([false, false]), '«Fatto» toccato di nuovo: la riga non è più fatta');
+  ok(!okb(0).classList.contains('on') && d.getElementById('ck-0').textContent === '' && J(fattoLoc()) === J([false, false]), 'spunta toccata di nuovo: la riga non è più fatta');
   { const ck = () => d.getElementById('ck-0'), largo = () => w.getComputedStyle(ck()).width;
     ok(ck().tagName === 'BUTTON' && !ck().classList.contains('on') && ck().getAttribute('aria-pressed') === 'false' && largo() === '26px',
        "telefono: il cerchio della spunta c'è anche quando la riga non è fatta (tratteggiato, si tocca), largo come quello verde");
     ck().click(); await settle(20);
     ok(ck().classList.contains('on') && ck().textContent === '✔' && okb(0).classList.contains('on') && J(fattoLoc()) === J([true, false]) && largo() === '26px',
-       'tocco sul cerchio tratteggiato: la riga è fatta (spunta verde, «Fatto» acceso, segno per il PC) e niente si sposta');
+       'tocco sul cerchio tratteggiato: la riga è fatta (spunta verde, segno per il PC) e niente si sposta');
     ck().click(); await settle(20);
     ok(!ck().classList.contains('on') && ck().textContent === '' && !okb(0).classList.contains('on') && J(fattoLoc()) === J([false, false]),
        'tocco sulla spunta verde: la riga non è più fatta'); }
@@ -9361,14 +9361,14 @@ if (scenario('T31', "--- T31: piano e fatto (il previsto del personal resta, gli
   ok(!okb(1).classList.contains('on') && d.getElementById('ck-1').textContent === '' && J(fattoLoc()) === J([false, false]),
      'la sola nota del cliente non segna la riga come fatta (si scrive anche per dire che non l\'ha fatta)');
   scrivi('p-1', '57.5'); await settle(20);
-  ok(okb(1).classList.contains('on') && d.getElementById('ck-1').textContent === '✔' && J(fattoLoc()) === J([false, true]), 'scritti i kg: la riga è fatta e il tasto «Fatto» si accende');
+  ok(okb(1).classList.contains('on') && d.getElementById('ck-1').textContent === '✔' && J(fattoLoc()) === J([false, true]), 'scritti i kg: la riga è fatta e la spunta si accende');
   okb(1).click(); await settle(20);
   ok(!okb(1).classList.contains('on') && d.getElementById('p-1').value === '57.5' && J(fattoLoc()) === J([false, false]) && E('colLocale().righe[1].peso') === 57.5,
-     '«Fatto» su una riga coi kg scritti: non è più fatta per il personal, ma i kg scritti restano');
+     'spunta su una riga coi kg scritti: non è più fatta per il personal, ma i kg scritti restano');
   E('caricaBozza(); aggiornaStato();');
   ok(J(fattoLoc()) === J([false, false]) && !okb(1).classList.contains('on'), 'la scelta resta anche ricaricando la bozza');
   okb(0).click(); await settle(20); E('caricaBozza(); aggiornaStato();');
-  ok(E('TOCCATI.has("ok-0")') && J(fattoLoc()) === J([true, false]), '«Fatto» resta nella bozza (riaprendo l\'app la riga è ancora fatta)');
+  ok(E('TOCCATI.has("ok-0")') && J(fattoLoc()) === J([true, false]), 'il segno «fatto» resta nella bozza (riaprendo l\'app la riga è ancora fatta)');
   ok(E('COL_CAMPI.indexOf("fatto")>=0') && E('colNorm("fatto", 1)') === true && E('colUguale({}, "fatto", false)') === true && E('colUguale({fatto:true}, "fatto", false)') === false,
      'scheda collegata: «fatto» è un campo della riga (vero o falso); un\'ombra di prima senza il campo non lo conta come cambiato');
   { const scritto = JSON.parse(await E('(async function(){ var c=colCifra, s=colScrivi, out=null; colCifra=async function(o){ return JSON.stringify(o); }; colScrivi=async function(p,t){ out=t; };' +
@@ -9377,10 +9377,10 @@ if (scenario('T31', "--- T31: piano e fatto (il previsto del personal resta, gli
   s.window.close();
   /* un TMS più vecchio sul PC non manda il previsto: nel sommario niente riga */
   s = await apri({}); w = s.window; d = w.document;
-  ok(!/previsto/.test(sub(0)) && /rest 2:00/.test(sub(0)) && okb(0), 'PC più vecchio (niente previsto negli extra): il sommario resta com\'era, il tasto «Fatto» c\'è');
+  ok(!/previsto/.test(sub(0)) && /rest 2:00/.test(sub(0)) && okb(0), 'PC più vecchio (niente previsto negli extra): il sommario resta com\'era, la spunta c\'è');
   s.window.close();
   s = await apri({ previsto: { u1: [3, 5, 100, 2] } }, 'en'); w = s.window; d = w.document;
-  ok(/planned 3 × 5 × 100 kg · RIR 2/.test(sub(0)) && /Done/.test(okb(0).textContent) && /Mark the exercise as done/.test(okb(0).title), 'telefono EN: «planned» e «Done»');
+  ok(/planned 3 × 5 × 100 kg · RIR 2/.test(sub(0)) && okb(0).getAttribute('aria-label') === 'Done' && /Mark the exercise as done/.test(okb(0).title), 'telefono EN: «planned» e spunta «Done»');
   s.window.close();
 
   /* PC */

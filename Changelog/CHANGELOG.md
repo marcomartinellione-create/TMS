@@ -4,6 +4,17 @@
 
 ---
 
+### 2026-12-11 — TMS v1.25.0 e TMS Scheda 1.25.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.24.0 (PC e telefono)
+**Descrizione**:
+- modifiche varie
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-11)
+
+---
+
 ### 2026-12-07 — TMS v1.24.0 e TMS Scheda 1.24.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.23.0 (PC e telefono)
