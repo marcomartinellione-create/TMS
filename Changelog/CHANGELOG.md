@@ -4,6 +4,18 @@
 
 ---
 
+### 2026-12-12 — TMS Scheda 1.25.3 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.2 (solo il telefono)
+**Descrizione**:
+- Telefono: prova del battito di 10 minuti da fare quando vuoi, senza seduta (Impostazioni > Sensori > Test del battito), con il file da condividere che resta anche nei Download; widget a misura: anelli, numeri e manubrio si adattano alla grandezza del widget e il battito e il manubrio stanno ai lati, senza il vuoto in mezzo.
+- Telefono: prova del battito di 10 minuti fuori dalle sedute col file da condividere, widget a misura
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-12)
+
+---
+
 ### 2026-12-12 — TMS Scheda 1.25.2 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.1 (solo il telefono)
