@@ -5165,7 +5165,19 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
        'PC: il battito arriva nella scheda, legato a quel giorno (non nel tab Cardio)');
     ok(!H.file(LID, evS[0]), 'PC: salvato, il file del battito se ne va dall\'hub');
     await giroTel();
-    ok(sw.eval('SEDUTE_PESI_FC[0].pc===true'), 'telefono: il battito della seduta risulta «al PC»'); }
+    ok(sw.eval('SEDUTE_PESI_FC[0].pc===true'), 'telefono: il battito della seduta risulta «al PC»');
+    /* col GREZZO, come lo manda il telefono dalla 1.10.0 ({inizio, hr} senza FC media): fino al 12/12/2026 il PC lo scartava */
+    const g1 = sw.eval('GIORNI[GIORNI.length>1? 1 : 0]'), ini = Date.parse('2026-11-25T17:00:00.000Z');
+    sw.eval('SEDUTE_PESI_FC.push(' + J({ id: 'p|2026-11-25T17:00:00.000Z', giorno: g1, settimana: sett, data: '2026-11-25', ora: '18:00:00', durataSec: 600, dispositivo: 'Amazfit Helio Strap', rpe: '' }) +
+      '); SEDUTE_PESI_FC[SEDUTE_PESI_FC.length-1].inizio=' + ini + '; SEDUTE_PESI_FC[SEDUTE_PESI_FC.length-1].hr=fcHrB64(Array.from({length:600}, (v,i)=>100+(i%21)));');
+    await sw.eval('colEventi()');
+    const evG = H.nomi(LID, 'dal-telefono/eventi/').filter(k => /sedutafc-/.test(k));
+    ok(evG.length === 1 && !/"fcMedia"/.test(H.file(LID, evG[0])), 'telefono: la seduta col grezzo (battito al secondo, niente FC media) va sull\'hub');
+    await giroPC(); await settle(450);
+    const sg = w.eval('JSON.stringify((DOC.scheda.fcSedute||{})[' + J(g1) + ']||null)'), fm = w.eval('((DOC.scheda.fcSedute||{})[' + J(g1) + ']||{}).fcMedia');
+    const so = JSON.parse(sg || 'null');
+    ok(so && so.grezzo === 1 && so.inizio === ini && !('hr' in so) && fm === 110 && !H.file(LID, evG[0]),
+       'PC: il battito col grezzo entra nella scheda (grezzo:1, il battito nel file della seduta, FC media 110 calcolata) e il file lascia l\'hub' + (so && fm === 110 ? '' : ' → ' + sg + ' fm ' + fm)); }
   /* sonno e dati del giorno dal bracciale (27/11/2026): telefono → hub (cifrati) → PC → DOC.recupero → Corpo › Recupero */
   { const z = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
     const ieri = new Date(); ieri.setHours(0, 0, 0, 0); ieri.setDate(ieri.getDate() - 1);

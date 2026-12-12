@@ -494,7 +494,10 @@ function pulisciSedutaFc(x){
   const data=String(x.data||'').slice(0,10);
   if(!id || !giorno || !/^\d{4}-\d{2}-\d{2}$/.test(data) || isNaN(new Date(data+'T12:00:00').getTime())) return null;
   const bpm=v=>{ const n=Math.round(+v); return (v!=null && v!=='' && n>=25 && n<=250)? n : null; };
-  const media=bpm(x.fcMedia), grezzo=!!(x.grezzo && +x.inizio>0); if(media==null && !grezzo) return null;
+  /* col grezzo: segnato (grezzo:1, dopo sgSalvaArrivate) o come lo manda il telefono, col battito al secondo in hr. Fino al
+     12/12/2026 contava solo il segno, e telEventi controlla l'evento PRIMA che il grezzo sia salvato: dal telefono 1.10.0
+     (27/11/2026) il battito delle sedute coi pesi restava sull'hub senza entrare (trovato dalla prova del battito di Marco) */
+  const media=bpm(x.fcMedia), grezzo=!!((x.grezzo || (typeof x.hr==='string' && x.hr.length>0)) && +x.inizio>0); if(media==null && !grezzo) return null;
   const durataSec=Math.round(+x.durataSec); if(!(durataSec>=30 && durataSec<=86400)) return null;
   const out={id:id, giorno:giorno, settimana:Math.max(0, Math.round(+x.settimana)||0), data:data,
     ora:/^\d{2}:\d{2}(:\d{2})?$/.test(String(x.ora||''))? String(x.ora) : '', durataSec:durataSec, fcMedia:media, fcPicco:bpm(x.fcPicco)||media,
