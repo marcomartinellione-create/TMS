@@ -4,6 +4,18 @@
 
 ---
 
+### 2026-12-12 — TMS Scheda 1.25.4 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.3 (solo il telefono)
+**Descrizione**:
+- Telefono: tolto il test del battito provvisorio (la prova ha confermato che il bracciale manda un battito al secondo alla seduta, senza buchi); corretto un errore della 1.25.3 per cui le tracce del battito delle sedute coi pesi non restavano salvate sul telefono.
+- Telefono: tolto il test del battito provvisorio; di nuovo salvate le tracce del battito delle sedute (la prova aveva rifatto fcpSalva)
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-12)
+
+---
+
 ### 2026-12-12 — TMS Scheda 1.25.3 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.2 (solo il telefono)
