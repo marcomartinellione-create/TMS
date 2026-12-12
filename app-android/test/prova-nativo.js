@@ -1035,12 +1035,14 @@ async function apri(opz = {}) {
       const basso = fs.existsSync(path.join(res, 'layout/tms_widget_basso.xml')) ? fs.readFileSync(path.join(res, 'layout/tms_widget_basso.xml'), 'utf8') : '';
       const info = fs.readFileSync(path.join(res, 'xml/tms_widget_info.xml'), 'utf8');
       ok(lay && basso && ids.length >= 18 && ids.every(i => lay.includes('@+id/' + i + '"') && basso.includes('@+id/' + i + '"')) &&
-         (lay.match(/@\+id\/tms_w_totem"/g) || []).length === 1 && (basso.match(/@\+id\/tms_w_totem"/g) || []).length === 1 &&
+         (lay.match(/@\+id\/tms_w_anelli"/g) || []).length === 1 && (basso.match(/@\+id\/tms_w_anelli"/g) || []).length === 1 &&
+         [0, 1, 2, 3, 4, 5].every(k => fs.existsSync(path.join(res, 'drawable-nodpi', 'tms_w_man_' + k + '.webp'))) && !/tms_w_totem/.test(lay + basso) &&
          ['tms_w_cuore', 'tms_w_passi', 'tms_w_fiamma', 'tms_w_luna', 'tms_widget_sfondo'].every(n => fs.existsSync(path.join(res, 'drawable', n + '.xml'))) &&
          /targetCellWidth="4"/.test(info) && /targetCellHeight="3"/.test(info) && /your day/.test(fs.readFileSync(path.join(res, 'values-en/tms_widget.xml'), 'utf8')) &&
          /name="tms_w_oggi">Oggi</.test(fs.readFileSync(path.join(res, 'values/tms_widget.xml'), 'utf8')) &&
-         ['tms_w_bpm_b', 'tms_w_passi_b', 'tms_w_kcal_b', 'tms_w_sonno_b'].every(i => (lay.match(new RegExp('@\\+id/' + i + '"', 'g')) || []).length === 1),
-         'patch-android: widget variante C, layout alto e basso con le quattro fasce a sinistra e il totem della serie (tms_w_totem) a destra, tutti gli id che TmsWidget.java usa (' + ids.length + '), icone, sfondo, informazioni (4 × 3) e testi IT/EN');
+         ['tms_w_man', 'tms_w_serie', 'tms_w_cuore_i', 'tms_w_bpm_r', 'tms_w_titolo'].every(i => (lay.match(new RegExp('@\\+id/' + i + '"', 'g')) || []).length === 1) &&
+         /tms_w_piede|android:visibility="gone"/.test(basso) && !/android:visibility="gone"/.test(lay),
+         'patch-android: widget variante B, layout alto e basso col battito, gli anelli (tms_w_anelli) e il manubrio della serie (i sei disegni dell\'app), tutti gli id che TmsWidget.java usa (' + ids.length + '), icone, sfondo, informazioni (4 × 3) e testi IT/EN');
       const mainJ = fs.readFileSync(path.join(QUI, 'nativo/MainActivity.java'), 'utf8');
       const icone = [...mainJ.matchAll(/"(tms_pip_\w+)"/g)].map(m => m[1]);
       ok(fs.existsSync(path.join(java, 'TmsSalutePlugin.java')) && /android\.permission\.health\.READ_SLEEP/.test(man1) && man1.split('ViewPermissionUsageActivity').length === 2 &&

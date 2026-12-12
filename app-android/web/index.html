@@ -1548,6 +1548,14 @@
     <div class="bil-stato" id="sempre-stato"></div>
     <p class="col-spieg" data-i18n-html>Il telefono resta collegato al bracciale (o alla fascia) anche con l’app chiusa e dopo il riavvio; con la chiave del bracciale scarica sonno e dati del giorno <b>ogni 30 minuti</b> e li manda al tuo personal. Consuma un po’ di batteria in più: poca sul telefono (Bluetooth a basso consumo e uno scarico ogni mezz’ora), qualcosa sul bracciale, che resta collegato. <b>Finché è acceso, Zepp non può collegarsi al bracciale</b>: per usare Zepp spegnilo qui, o tocca «Scollega» nella notifica.</p>
   </div>
+  <!-- TEST DEL BATTITO PROVVISORIO (11/12/2026): da togliere nella prossima versione pubblicata, con fct* nello script -->
+  <div class="box imp-box" id="fct-box" hidden>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-cuore"/></svg></span><span class="imp-tit"><span data-i18n>Test del battito</span><small data-i18n>provvisorio: sparisce con il prossimo aggiornamento</small></span></div>
+    <label class="col-riga"><input type="checkbox" id="fct-on"><span data-i18n>Registra il test durante le sedute</span></label>
+    <div class="bil-stato" id="fct-stato"></div>
+    <p class="col-spieg" data-i18n-html>Accendilo e fai una seduta come al solito, <b>almeno 15 minuti</b>, col bracciale o con la fascia, anche col telefono a schermo spento. Dopo 5 minuti il test chiede al bracciale il battito <b>in tempo reale</b>, per vedere se ne arrivano di più. Alla fine torna qui, tocca «Copia il test» e incollalo in un messaggio a chi ti ha chiesto il test.</p>
+    <details class="zp-diag" id="fct-reg" hidden><summary data-i18n>L’ultimo test registrato</summary><pre id="fct-testo"></pre><button type="button" class="btn-lite quieto" id="fct-copia" data-i18n>Copia il test</button></details>
+  </div>
   </div>
   <div class="imp-pag" data-imp="pal" hidden>
   <div class="imp-sez" id="imp-sez-pal" data-i18n>La mia palestra</div>
@@ -1653,7 +1661,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.38';
+const CVER='5.39';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2174,6 +2182,11 @@ const TT={en:{
   'Il bracciale è collegato ma non risponde all’app. Chiudi Zepp (Impostazioni del telefono › App › Zepp › Arresto forzato), spegni e riaccendi il Bluetooth e riprova.':'The band is connected but doesn’t answer the app. Close Zepp (phone Settings › Apps › Zepp › Force stop), turn Bluetooth off and on again and try again.',
   'Il bracciale chiede di essere abbinato di nuovo: abbinalo in Zepp, prendi la chiave nuova e incollala qui.':'The band asks to be paired again: pair it in Zepp, get the new key and paste it here.',
   'Dettagli tecnici dell’ultimo collegamento':'Technical details of the last connection', 'Copia i dettagli':'Copy the details', 'Dettagli copiati.':'Details copied.',
+  'Test del battito':'Heart rate test', 'provvisorio: sparisce con il prossimo aggiornamento':'temporary: it goes away with the next update',
+  'Registra il test durante le sedute':'Record the test during workouts', 'L’ultimo test registrato':'The last recorded test', 'Copia il test':'Copy the test',
+  'Test copiato: incollalo in un messaggio.':'Test copied: paste it into a message.', 'Sto registrando il test di questo allenamento.':'Recording the test of this workout.',
+  'Acceso: parte con la prossima seduta.':'On: it starts with the next workout.',
+  'Accendilo e fai una seduta come al solito, <b>almeno 15 minuti</b>, col bracciale o con la fascia, anche col telefono a schermo spento. Dopo 5 minuti il test chiede al bracciale il battito <b>in tempo reale</b>, per vedere se ne arrivano di più. Alla fine torna qui, tocca «Copia il test» e incollalo in un messaggio a chi ti ha chiesto il test.':'Turn it on and do a workout as usual, <b>at least 15 minutes</b>, with the band or the strap, even with the phone screen off. After 5 minutes the test asks the band for <b>real-time</b> heart rate, to see whether more readings arrive. At the end come back here, tap “Copy the test” and paste it into a message to whoever asked you for the test.',
   'Copia non riuscita: tieni premuto sul testo per selezionarlo.':'Copy failed: press and hold the text to select it.',
   'Il bracciale non lascia aprire il canale: chiudi Zepp e riprova.':'The band won’t open the channel: close Zepp and try again.',
   'Chiudi prima la registrazione o la seduta in corso: il bracciale serve a quella.':'Close the recording or session in progress first: the band is busy with it.',
@@ -4019,6 +4032,7 @@ function fcDati(car, b){
   if(m.bpm>=25 && m.bpm<=250 && m.contatto!==false){
     FC.bpm=m.bpm; FC.ultimoBuono=ora;
     if(FC.reg) fcCampione(ora, m.bpm); else if(SED.s) sedCampione(ora, m.bpm);
+    fctCampione('p', ora, m.bpm);
     if(FC.stato!=='collegata') fcStato('collegata'); else fcMostraBattito(); }
   else if(m.contatto===false){ FC.bpm=null; if(FC.stato!=='contatto') fcStato('contatto'); else fcMostraBattito(); }
   fcChip(); sedZonaFc(); }
@@ -4773,15 +4787,14 @@ function sedCampione(ora, bpm){
   if(bpm>(s.picco||0)) s.picco=bpm;
   if(FC.nome) s.nome=FC.nome;
   sedSalva(false); }
-function sedTimer(){ clearInterval(SED.timer); SED.pollN=0; SED.timer=(SED.s || FC.reg)? setInterval(()=>{ sedTempo(); if(((++SED.pollN)%8)===0) sedPollBand(); }, 1000) : null; }
+function sedTimer(){ clearInterval(SED.timer); SED.pollN=0; SED.timer=(SED.s || FC.reg)? setInterval(()=>{ sedTempo(); if(((++SED.pollN)%8)===0) sedPollBand(); fctTick(); }, 1000) : null; }
 /* ogni 8 s, col solo bracciale come sorgente (niente fascia nella pagina): prende i battiti dal servizio
    — così riempiono la traccia a mano a mano — e aggiorna la zona col battito del bracciale */
 async function sedPollBand(){
   const ts=window.tmsSeduta; if(!ts) return;
-  if(FC.id || !(SED.s || FC.reg)) return;
-  const d=sempreDispositivo(); if(!d || d.tipo!=='bracciale') return;
+  if(FC.id || !(SED.s || FC.reg) || !sedutaDispositivo()) return;   /* bracciale o fascia tenuti dal servizio (11/12/2026: prima solo il bracciale) */
   try{ if(ts.stato){ const st=await ts.stato(); if(st) SEMPRE.st=st; } }catch(e){}
-  try{ await natRecupera(); }catch(e){}
+  try{ await natRecupera(); }catch(e){ fctRiga('servizio: battiti non letti ('+((e&&e.message)||e)+')'); }
   if(!(SED.chiudi || SED.annulla || SED.dimenticata)){ try{ sedZona(); }catch(e){} } }
 /* «Fine seduta»: si apre la riga per chiudere (durata già compilata, fatica da scegliere) */
 function sedFineApri(fineAt){ if(!SED.s) return; SED.chiudi=true; SED.fineAt=fineAt||0; SED.rpe=null; sedZona(); }
@@ -4795,6 +4808,7 @@ async function sedChiudi(){
   const fine=SED.fineAt||Date.now(), gi=sedGi(), min=Math.max(1, Math.round((fine-s.inizio)/60000));
   if(gi>=0){ if(useRpeScheda()){ sedCampo('min-'+gi, min); if(SED.rpe!=null) sedCampo('rpe-'+gi, SED.rpe); } else sedCampo('fatto-'+gi, true); }
   const c=fcComponi({inizio:s.inizio, secchi:s.secchi||{}, picco:s.picco||0, hr:Array.isArray(s.hr)? s.hr : null}, fine, s.nome||'');
+  try{ fctChiudi(s, c, fine); }catch(e){}
   if(c.fcMedia){
     const id='p|'+new Date(s.inizio).toISOString();
     if(!SEDUTE_PESI_FC.some(x=>x.id===id)){
@@ -4813,8 +4827,9 @@ function sedBattitoHtml(){
   if(!window.tmsBLE) return '';
   const v=salBpm(), z=v? fcZona(v) : null;   /* la fascia della pagina o, se non c'è, il bracciale del «sempre collegato» */
   if(v) return '<button type="button" class="sed-fc" id="sed-fc">'+ico('cuore')+'<b>'+v+'</b><span>'+(z&&z.n? esc(tt(FC_ZONE[z.n-1][1])) : 'bpm')+'</span>'+(z&&z.n? '<i class="z'+z.n+'"></i>' : '')+'</button>';
-  const st=SEMPRE.st, bracc=((sempreDispositivo()||{}).tipo==='bracciale'), atteso=FC.id || FC.collegando || FC.cercando || (bracc && st && st.collegato);
-  if(atteso) return '<button type="button" class="sed-fc" id="sed-fc">'+ico('cuore')+'<b>…</b><span>'+esc(tt((FC.id || (bracc && st && st.collegato))? 'aspetto il battito' : 'cerco la fascia'))+'</span></button>';
+  const st=SEMPRE.st, bracc=((sempreDispositivo()||{}).tipo==='bracciale'), servizio=!!(st && st.seduta && natAttiva() && sedutaDispositivo()),
+    atteso=FC.id || FC.collegando || FC.cercando || (bracc && st && st.collegato) || servizio;
+  if(atteso) return '<button type="button" class="sed-fc" id="sed-fc">'+ico('cuore')+'<b>…</b><span>'+esc(tt((FC.id || (bracc && st && st.collegato) || servizio)? 'aspetto il battito' : 'cerco la fascia'))+'</span></button>';
   return '<button type="button" class="sed-fc sed-no" id="sed-fc">'+ico('cuore')+'<span class="sed-due"><span>'+esc(tt('nessuna fascia'))+'</span><u>'+esc(tt('Collega'))+'</u></span></button>'; }
 function sedTempo(){
   const t0=$('sed-t'); if(!t0) return;
@@ -6159,7 +6174,7 @@ async function natSempreAvvio(){
   natSempre(); }
 window.tmsSempreStato=function(st){ SEMPRE.st=st||null; sempreRender(); try{ salAggiornaMenu(); renderSal(); }catch(e){} if(!FC.id && (SED.s || FC.reg)){ try{ sedZona(); }catch(e){} } };
 function sempreRender(){
-  notifAggiorna();
+  notifAggiorna(); try{ fctRender(); }catch(e){}
   const box=$('sempre-box'); if(!box) return;
   box.hidden=!(window.tmsSeduta && window.tmsSeduta.sempre) || !(dispVuole('zepp') || dispVuole('battito'));
   const on=sempreVoluto(), d=sempreDispositivo(), st=SEMPRE.st||{};
@@ -6262,7 +6277,9 @@ function stimaKcal(v){ return (v===''||v==null||isNaN(v))? null : Math.round(Mat
 const salKcal=v=>salNum(stimaKcal(v)), salK10=v=>salNum(Math.round((+v||0)/10)*10);
 function salBpm(){
   if(FC.id && FC.bpm) return FC.bpm;
-  const st=SEMPRE.st; return (st && st.collegato && st.bpm>0)? st.bpm : null; }
+  /* il servizio: il dispositivo del «sempre collegato» o, durante una seduta, quello che il servizio tiene per la seduta
+     (una fascia salvata col «sempre collegato» spento: prima la zona diceva «nessuna fascia» mentre la traccia si riempiva) */
+  const st=SEMPRE.st; return (st && (st.collegato || st.seduta) && st.bpm>0)? st.bpm : null; }
 function salAggiornaMenu(){
   notifAggiorna();
   const v=$('vai-sal'); if(v) v.hidden=!((window.tmsBLE || apPuo()) && SCHEDA);
@@ -7284,10 +7301,10 @@ function natAggiorna(){
   const ts=window.tmsSeduta; if(!ts) return;
   const att=natAttiva();
   if(att){
-    const nuovo=!NAT.on; NAT.on=true; if(nuovo) NAT.ultimo=natInizio();
+    const nuovo=!NAT.on; NAT.on=true; if(nuovo){ NAT.ultimo=natInizio(); fctInizio(); }
     try{ Promise.resolve(ts.avvia({titolo:natTitolo(), inizio:natInizio(), dispositivo:sedutaDispositivo(), gps:!!(FC.reg && FC.reg.gps)})).catch(()=>{}); }catch(e){}
     if(nuovo) Promise.resolve(natBatteria()).then(natPermessoNotifiche).catch(()=>{}); }
-  else if(NAT.on){ NAT.on=false; try{ Promise.resolve(ts.ferma()).catch(()=>{}); }catch(e){} }
+  else if(NAT.on){ NAT.on=false; fctFine(); try{ Promise.resolve(ts.ferma()).catch(()=>{}); }catch(e){} }
   natPip(); }
 /* la notifica «Allenamento in corso» (27/11/2026, Marco: «notifica di sistema allenamento in corso»): da Android 13 serve il
    permesso delle notifiche; si chiede alla prima seduta, una volta (poi decide Android) */
@@ -7310,10 +7327,123 @@ async function natRecupera(){
   const l=(r && r.campioni) || []; let n=0;
   for(const c of l){ const t=+c[0], bpm=+c[1]; if(!(t>0) || !(bpm>=25 && bpm<=250)) continue;
     if(t>NAT.ultimo) NAT.ultimo=t;
+    fctCampione('s', t, bpm);
     if(FC.reg){ if(t>=FC.reg.inizio){ natRiempi(FC.reg, t, bpm); n++; } }
     else if(SED.s){ if(t>=SED.s.inizio){ natRiempi(SED.s, t, bpm); n++; } } }
   if(n){ if(FC.reg) fcSalvaBozza(true); else if(SED.s) sedSalva(true); }
   return n; }
+
+/* ── TEST DEL BATTITO (PROVVISORIO, 11/12/2026, Marco: «in questa versione dell'app facciamo un test che posso inviarti per
+      correggere, il test poi verrà eliminato nella versione successiva che pubblichiamo»). DA TOGLIERE NELLA PROSSIMA VERSIONE
+      PUBBLICATA: questo blocco, il riquadro #fct-box in Impostazioni › Sensori, i suoi agganci (cerca «fct») e le sue frasi
+      nel dizionario inglese.
+      Acceso in Impostazioni, durante una seduta (o una registrazione Cardio) scrive un registro: da dove arriva ogni battito
+      (p = fascia collegata nella pagina, s = servizio in sottofondo, cioè bracciale o fascia tenuti dal servizio), quanti al
+      minuto, per quanti secondi la zona in alto ha mostrato un battito, schermo spento / finestra mobile, collegamento; alla
+      chiusura la traccia: secondi coperti, primo battito, buchi più lunghi, FC media e picco.
+      Dopo 5 minuti, se la sorgente è il bracciale del «sempre collegato», prova il battito IN TEMPO REALE col comando
+      standard del profilo Heart Rate (servizio 0x180D, control point 0x2A39: 15 01 01 per partire, 16 ogni 10 s per tenerlo
+      acceso, 15 01 00 alla fine; «path B» della documentazione di unstrap, §5.6, lo stesso che usa Gadgetbridge), così il
+      registro dice quanti battiti arrivano prima e dopo. Il mantenimento lo manda la pagina: a schermo spento si ferma, e
+      anche questo il registro lo mostra. In localStorage «fc-test» e «fc-test-log» (non «tms-»: non viaggia al PC);
+      dentro solo orari, bpm e stati, niente chiavi. ── */
+const FCT_KEY='fc-test', FCT_LOG='fc-test-log', FCT_TR_DOPO=5*60000;
+const FCT={t0:0, righe:[], min:{}, tr:0, trT:0, trSec:-1, trOk:0, trErr:0, ult:{}, salvaT:0};
+function fctOn(){ try{ return localStorage.getItem(FCT_KEY)==='1'; }catch(e){ return false; } }
+function fctSalva(subito){
+  if(!FCT.t0 && !subito) return;
+  if(!subito && Date.now()-FCT.salvaT<5000) return; FCT.salvaT=Date.now();
+  try{ localStorage.setItem(FCT_LOG, JSON.stringify({t0:FCT.t0||FCT.t0v, fine:!FCT.t0, righe:FCT.righe, min:FCT.min})); }catch(e){}
+  fctRender(); }
+function fctRiga(t){ if(!FCT.t0) return; FCT.righe.push(oraLoc(new Date())+' · '+t); if(FCT.righe.length>300) FCT.righe.splice(6, 1); fctSalva(true); }
+function fctMin(t){ const k=Math.max(0, Math.floor((t-FCT.t0)/60000)); return FCT.min[k]||(FCT.min[k]={p:0, s:0, lo:0, hi:0, sv:0, sn:0}); }
+function fctCampione(da, t, bpm){ if(!FCT.t0 || !(t>=FCT.t0)) return; const m=fctMin(t); m[da]++; if(!m.lo || bpm<m.lo) m.lo=bpm; if(bpm>m.hi) m.hi=bpm; }
+function fctInizio(){
+  if(!fctOn() || !window.tmsSeduta || !natAttiva()) return;
+  const ini=natInizio(); let v=null; try{ v=JSON.parse(localStorage.getItem(FCT_LOG)||'null'); }catch(e){}
+  FCT.tr=0; FCT.trT=0; FCT.trSec=-1; FCT.trOk=0; FCT.trErr=0; FCT.ult={};
+  if(v && v.t0===ini && !v.fine){ FCT.t0=ini; FCT.righe=v.righe||[]; FCT.min=v.min||{}; fctRiga('app riaperta, l’allenamento era già in corso'); return; }
+  FCT.t0=ini; FCT.t0v=ini; FCT.righe=[]; FCT.min={};
+  const d=sempreDispositivo()||{}, st=SEMPRE.st||{}, adesso=Date.now();
+  fctRiga('INIZIO '+(FC.reg? 'registrazione Cardio' : 'seduta')+' delle '+oraLoc(new Date(ini)).slice(0,5)+(adesso-ini>60000? ' (test acceso '+Math.round((adesso-ini)/60000)+' min dopo l’inizio)' : '')+
+    ' · TMS Scheda '+CVER+' · '+((/Android [\d.]+/.exec(navigator.userAgent||'')||['?'])[0]));
+  fctRiga('sorgente: '+(FC.id? 'fascia collegata nella pagina («'+(FC.nome||'?')+'»)' : d.dispositivo? (d.tipo||'dispositivo')+' «'+(d.nome||'?')+'»'+(d.chiave? ' con la chiave' : '') : 'nessuna')+
+    ' · al servizio: '+(sedutaDispositivo()? (sedutaDispositivo()===FC.id? 'la fascia della pagina' : sedutaDispositivo()===d.dispositivo? 'il dispositivo del «sempre collegato»' : 'una fascia salvata') : 'nessun dispositivo'));
+  fctRiga('sempre collegato: '+(sempreVoluto()? 'acceso' : 'spento')+', '+(st.collegato? 'collegato' : 'non collegato')+(st.bpm? ', ultimo battito '+st.bpm : '')+(st.bluetooth===false? ', Bluetooth spento' : '')); }
+function fctFine(){ if(!FCT.t0) return; fctFermaTr(); fctRiga('FINE dell’allenamento (servizio fermato)'); FCT.t0v=FCT.t0; FCT.t0=0; fctSalva(true); }
+function fctTick(){
+  if(!FCT.t0 || !natAttiva()) return;
+  const now=Date.now(), m=fctMin(now); if(salBpm()) m.sv++; else m.sn++;
+  const st=SEMPRE.st||{}, col=!!st.collegato, fid=!!FC.id;
+  if(FCT.ult.col!==col){ if(FCT.ult.col!=null) fctRiga('«sempre collegato»: '+(col? 'di nuovo collegato' : 'NON collegato')); FCT.ult.col=col; }
+  if(FCT.ult.fid!==fid){ if(FCT.ult.fid!=null) fctRiga('fascia nella pagina: '+(fid? 'collegata' : 'staccata')); FCT.ult.fid=fid; }
+  fctTempoReale(now);
+  fctSalva(false); }
+/* il battito in tempo reale del bracciale (vedi sopra): parte dopo 5 minuti, mantenimento ogni 10 s */
+async function fctTempoReale(now){
+  const P=window.tmsPonte; if(!P || FC.id) return;
+  const d=sempreDispositivo(), st=SEMPRE.st||{};
+  if(!d || d.tipo!=='bracciale' || !st.collegato) return;
+  if(FCT.tr===0 && now-FCT.t0>=FCT_TR_DOPO){
+    FCT.tr=3;
+    try{ await P.scrivi('180d', '2a39', [0x15, 0x01, 0x01]); FCT.tr=1; FCT.trT=Date.now(); FCT.trSec=Math.round((FCT.trT-FCT.t0)/1000);
+      fctRiga('TEMPO REALE: chiesto al bracciale (180D/2A39 15 01 01); da qui si confrontano i battiti al minuto'); }
+    catch(e){ const m=String((e&&e.message)||e); if(/staccato/.test(m)) FCT.tr=0; else { FCT.tr=-1; fctRiga('TEMPO REALE: il bracciale non lo accetta ('+m+')'); } }
+    return; }
+  if(FCT.tr===1 && now-FCT.trT>=10000){
+    const gap=now-FCT.trT; FCT.trT=now;
+    if(gap>25000) fctRiga('TEMPO REALE: mantenimento fermo per '+Math.round(gap/1000)+' s (app in sottofondo o schermo spento)');
+    try{ await P.scrivi('180d', '2a39', [0x16]); FCT.trOk++; }
+    catch(e){ FCT.trErr++; if(FCT.trErr<=5) fctRiga('TEMPO REALE: mantenimento non riuscito ('+((e&&e.message)||e)+')'); } } }
+async function fctFermaTr(){
+  if(FCT.tr!==1) return; FCT.tr=2;
+  try{ await window.tmsPonte.scrivi('180d', '2a39', [0x15, 0x01, 0x00]); fctRiga('TEMPO REALE: fermato (15 01 00) · mantenimenti riusciti '+FCT.trOk+', non riusciti '+FCT.trErr); }
+  catch(e){ fctRiga('TEMPO REALE: stop non riuscito ('+((e&&e.message)||e)+')'); } }
+/* alla «Fine seduta»: com'è venuta la traccia (s.hr = un battito al secondo) */
+function fctChiudi(s, c, fine){
+  if(!FCT.t0) return;
+  const hr=Array.isArray(s.hr)? s.hr : [], dur=Math.max(1, Math.round((fine-s.inizio)/1000));
+  let pieni=0, primo=-1, prec=-1; const buchi=[];
+  for(let i=0;i<hr.length && i<=dur;i++) if(hr[i]>0){ pieni++; if(primo<0) primo=i; if(prec>=0 && i-prec>30) buchi.push([prec, i-prec]); prec=i; }
+  if(prec>=0 && dur-prec>30) buchi.push([prec, dur-prec]);
+  buchi.sort((a,b)=>b[1]-a[1]);
+  fctRiga('TRACCIA · durata '+fcDur(dur)+' · secondi col battito '+pieni+' su '+dur+' ('+Math.round(pieni*100/dur)+' %) · primo battito dopo '+(primo<0? '—' : primo+' s')+
+    ' · FC media '+(c.fcMedia||'—')+' · picco '+(c.fcPicco||'—'));
+  fctRiga('buchi oltre 30 s: '+(buchi.length? buchi.length+'; i più lunghi '+buchi.slice(0,6).map(b=>'da '+fcDur(b[0])+' per '+b[1]+' s').join(', ') : 'nessuno'));
+  if(FCT.trSec>0){
+    const conta=(a,b)=>{ let n=0; for(let i=a;i<b && i<hr.length;i++) if(hr[i]>0) n++; return n; };
+    const p1=conta(0, FCT.trSec), p2=conta(FCT.trSec, dur), m1=FCT.trSec/60, m2=(dur-FCT.trSec)/60;
+    fctRiga('battiti al minuto nella traccia: prima del tempo reale '+(m1>0? (p1/m1).toFixed(1) : '—')+', dopo '+(m2>0? (p2/m2).toFixed(1) : '—')+' (60 = uno al secondo)'); } }
+/* il testo da copiare: gli avvenimenti, poi minuto per minuto */
+function fctTesto(){
+  let v=null; try{ v=JSON.parse(localStorage.getItem(FCT_LOG)||'null'); }catch(e){}
+  if(!v || !Array.isArray(v.righe) || !v.righe.length) return '';
+  const r=v.righe.slice(), ks=Object.keys(v.min||{}).map(Number).sort((a,b)=>a-b);
+  if(!v.fine) r.push('(allenamento ancora in corso)');
+  if(ks.length){ r.push('— minuto per minuto: battiti arrivati dalla pagina / dal servizio · bpm min-max · secondi con battito a video / senza (a schermo spento non si contano) —');
+    ks.forEach(k=>{ const m=v.min[k]; r.push(k+'’ · '+m.p+' / '+m.s+' · '+(m.hi? m.lo+'-'+m.hi : '—')+' · '+m.sv+' / '+m.sn); }); }
+  return r.join('\n'); }
+function fctRender(){
+  const box=$('fct-box'); if(!box) return;
+  box.hidden=!window.tmsSeduta;
+  const on=$('fct-on'); if(on) on.checked=fctOn();
+  const st=$('fct-stato'); if(st) st.textContent=FCT.t0? tt('Sto registrando il test di questo allenamento.') : fctOn()? tt('Acceso: parte con la prossima seduta.') : '';
+  const d=$('fct-reg'), t=$('fct-testo'); if(!d || !t) return;
+  const s=fctTesto(); d.hidden=!s; if(t.textContent!==s) t.textContent=s; }
+function fctAccendi(on){
+  try{ localStorage.setItem(FCT_KEY, on? '1' : '0'); }catch(e){}
+  if(on && !FCT.t0 && natAttiva()) fctInizio();
+  if(!on && FCT.t0){ fctFermaTr(); fctRiga('test spento a mano'); FCT.t0v=FCT.t0; FCT.t0=0; fctSalva(true); }
+  fctRender(); }
+async function fctCopia(){
+  const s=fctTesto(); let ok=false;
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(s); ok=true; } }catch(e){}
+  if(!ok){ try{ const t=$('fct-testo'), r=document.createRange(), sel=getSelection(); r.selectNodeContents(t); sel.removeAllRanges(); sel.addRange(r); ok=!!document.execCommand('copy'); }catch(e){} }
+  const b=$('fct-copia'); if(!b) return;
+  b.textContent=tt(ok? 'Test copiato: incollalo in un messaggio.' : 'Copia non riuscita: tieni premuto sul testo per selezionarlo.');
+  setTimeout(()=>{ b.textContent=tt('Copia il test'); }, 3000); }
+document.addEventListener('visibilitychange', ()=>{ if(FCT.t0 && natAttiva()) fctRiga(document.hidden? 'app in sottofondo o schermo spento' : 'app di nuovo davanti'); });
+/* ── fine del TEST DEL BATTITO provvisorio ── */
 /* ottimizzazione della batteria: si chiede UNA volta, spiegandola prima */
 async function natBatteria(sempre){
   const ts=window.tmsSeduta; if(!ts || !ts.batteria) return;
@@ -7369,6 +7499,7 @@ function pipRender(){
     '<div class="pip-cosa">'+esc(pipEsercizio())+'</div>'+
     '<div class="pip-t">'+esc(fcDur(sec))+'</div>'; }
 window.tmsInPip=function(on){
+  if(!!on!==NAT.pip) fctRiga(on? 'finestra mobile aperta' : 'finestra mobile chiusa, di nuovo nell’app');
   NAT.pip=!!on;
   document.body.classList.toggle('in-pip', NAT.pip);
   const v=$('pip-vista'); if(v) v.hidden=!NAT.pip;
@@ -9359,6 +9490,7 @@ $('dispov').onclick=e=>{ if(e.target===$('dispov')) dispChiudi(); };
 $('hc-consenti').onclick=()=>{ hcConsenti(); }; $('hc-leggi').onclick=()=>{ hcSincronizza(true); };
 $('hc-apri').onclick=()=>{ try{ if(window.tmsSalute && window.tmsSalute.apri) window.tmsSalute.apri(); }catch(e){} };
 $('zp-diag-copia').onclick=()=>{ zpDiagCopia(); };
+$('fct-copia').onclick=()=>{ fctCopia(); }; $('fct-on').onchange=e=>fctAccendi(e.target.checked);   /* test del battito provvisorio */
 document.querySelectorAll('#fc-fasi [data-ff]').forEach(b=>{ b.onclick=()=>fcFasi(b.dataset.ff); });
 $('sal-aggiorna').onclick=()=>{ salAggiorna(); };
 $('sempre-on').onchange=e=>{ try{ localStorage.setItem(SEMPRE_KEY, e.target.checked? '1' : '0'); }catch(x){} natSempre(); };

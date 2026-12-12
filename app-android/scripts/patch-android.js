@@ -282,58 +282,63 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
   icPip('tms_pip_pausa', 'M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z');
   icPip('tms_pip_stop', 'M6.5 6.5h11v11h-11z');
   icPip('tms_pip_piu', 'M10.9 5h2.2v5.9H19v2.2h-5.9V19h-2.2v-5.9H5v-2.2h5.9z');
-  /* una FASCIA (1.11.0, Marco: «fasce una sopra all'altra che si completano»): icona, nome, numero grande, dettaglio e,
-     sotto, la barra che si riempie (la disegna TmsWidget.java). Gli id: <pre>_l nome, <pre> numero, <pre>_u dettaglio,
-     <pre>_b barra. Nel widget basso il nome non si vede (resta l'icona), ma gli id ci sono tutti: RemoteViews si
-     rifiuta di disegnare un widget a cui manca una vista che il codice tocca. */
-  const fascia = (icona, pre, basso, sopra) =>
-    '        <LinearLayout\n            android:layout_width="match_parent"\n            android:layout_height="wrap_content"\n' +
-    (sopra ? '            android:layout_marginTop="' + sopra + '"\n' : '') + '            android:orientation="vertical">\n' +
-    '            <LinearLayout\n                android:layout_width="match_parent"\n                android:layout_height="wrap_content"\n                android:gravity="center_vertical"\n                android:orientation="horizontal">\n' +
-    '                <ImageView\n                    android:layout_width="15dp"\n                    android:layout_height="15dp"\n                    android:importantForAccessibility="no"\n                    android:src="@drawable/' + icona + '" />\n' +
-    '                <TextView\n                    android:id="@+id/' + pre + '_l"\n                    android:layout_width="0dp"\n                    android:layout_height="wrap_content"\n                    android:layout_marginStart="6dp"\n                    android:layout_weight="1"\n' +
-    '                    android:ellipsize="end"\n                    android:maxLines="1"\n                    android:textColor="#FF6B5A40"\n                    android:textSize="12sp"' + (basso ? '\n                    android:visibility="gone"' : '') + ' />\n' +
-    '                <TextView\n                    android:id="@+id/' + pre + '"\n                    android:layout_width="wrap_content"\n                    android:layout_height="wrap_content"\n                    android:layout_marginStart="' + (basso ? '6dp' : '0dp') + '"\n' +
-    '                    android:fontFamily="serif"\n                    android:maxLines="1"\n                    android:text="—"\n                    android:textColor="#FF1C1208"\n                    android:textSize="' + (basso ? '15sp' : '17sp') + '"\n                    android:textStyle="bold" />\n' +
-    '                <TextView\n                    android:id="@+id/' + pre + '_u"\n                    android:layout_width="' + (basso ? '0dp' : 'wrap_content') + '"\n                    android:layout_height="wrap_content"\n                    android:layout_marginStart="5dp"\n' +
-    (basso ? '                    android:layout_weight="1"\n' : '') +
-    '                    android:ellipsize="end"\n                    android:maxLines="1"\n                    android:textColor="#FF6B5A40"\n                    android:textSize="' + (basso ? '10sp' : '11sp') + '" />\n' +
-    '            </LinearLayout>\n' +
-    '            <ImageView\n                android:id="@+id/' + pre + '_b"\n                android:layout_width="match_parent"\n                android:layout_height="' + (basso ? '7dp' : '9dp') + '"\n                android:layout_marginTop="' + (basso ? '3dp' : '4dp') + '"\n' +
-    '                android:importantForAccessibility="no"\n                android:scaleType="fitXY" />\n' +
-    '        </LinearLayout>\n';
-  const testa = (dim) =>
-    '    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:gravity="center_vertical"\n        android:orientation="horizontal">\n' +
-    '        <TextView\n            android:id="@+id/tms_w_titolo"\n            android:layout_width="0dp"\n            android:layout_height="wrap_content"\n            android:layout_weight="1"\n            android:fontFamily="serif"\n            android:maxLines="1"\n' +
-    '            android:text="@string/tms_w_oggi"\n            android:textColor="#FF1C1208"\n            android:textSize="' + dim + '"\n            android:textStyle="bold" />\n' +
-    '        <TextView\n            android:id="@+id/tms_w_agg"\n            android:layout_width="wrap_content"\n            android:layout_height="wrap_content"\n            android:maxLines="1"\n' +
-    '            android:text="TMS Scheda"\n            android:textColor="#FFA08D6E"\n            android:textSize="10sp" />\n    </LinearLayout>\n';
-  const radice = (corpo, pad) =>
-    '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: widget della giornata a fasce (battito, passi, calorie, sonno). Generato da scripts/patch-android.js -->\n' +
-    '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n    android:id="@+id/tms_w_radice"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"\n' +
-    '    android:background="@drawable/tms_widget_sfondo"\n    android:gravity="center_vertical"\n    android:orientation="vertical"\n    android:padding="' + pad + '">\n\n' + corpo + '</LinearLayout>\n';
-  /* il totem verticale della serie di costanza (variante C, 11/12/2026): un unico bitmap disegnato da TmsWidget.java */
-  const totem = (wdp) =>
-    '    <ImageView\n        android:id="@+id/tms_w_totem"\n        android:layout_width="' + wdp + 'dp"\n        android:layout_height="match_parent"\n        android:layout_marginStart="11dp"\n        android:importantForAccessibility="no"\n        android:scaleType="fitXY" />\n';
-  /* alto (4 × 3 e più): le quattro fasce a sinistra, il totem della serie a destra (variante C) */
-  scrivi(path.join(RES, 'layout', 'tms_widget.xml'), radice(testa('14sp') +
-    '    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:layout_marginTop="4dp"\n        android:orientation="horizontal">\n' +
-    '        <LinearLayout\n            android:layout_width="0dp"\n            android:layout_height="wrap_content"\n            android:layout_weight="1"\n            android:orientation="vertical">\n' +
-    fascia('tms_w_cuore', 'tms_w_bpm', false, '') + fascia('tms_w_passi', 'tms_w_passi', false, '8dp') +
-    fascia('tms_w_fiamma', 'tms_w_kcal', false, '8dp') + fascia('tms_w_luna', 'tms_w_sonno', false, '8dp') +
-    '        </LinearLayout>\n' +
-    totem(96) +
-    '    </LinearLayout>\n', '14dp'));
-  /* basso (4 × 2): due colonne di due fasce e, a destra, il totem della serie */
-  const colonna = (a, b, sinistra) =>
-    '    <LinearLayout\n        android:layout_width="0dp"\n        android:layout_height="wrap_content"\n        android:layout_weight="1"\n' +
-    (sinistra ? '' : '        android:layout_marginStart="14dp"\n') + '        android:orientation="vertical">\n' + a + b + '    </LinearLayout>\n';
-  scrivi(path.join(RES, 'layout', 'tms_widget_basso.xml'), radice(testa('12sp') +
-    '    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:layout_marginTop="4dp"\n        android:orientation="horizontal">\n' +
-    colonna(fascia('tms_w_cuore', 'tms_w_bpm', true, ''), fascia('tms_w_fiamma', 'tms_w_kcal', true, '6dp'), true) +
-    colonna(fascia('tms_w_passi', 'tms_w_passi', true, ''), fascia('tms_w_luna', 'tms_w_sonno', true, '6dp'), false) +
-    totem(80) +
-    '    </LinearLayout>\n', '11dp'));
+  /* VARIANTE B (12/12/2026, Marco: «facciamo la b ma usiamo come contatore delle settimane il manubrio dorato come è adesso
+     dentro l'app, e togli l'ora dell'ultimo aggiornamento sotto ai battiti»; poi: «voglio il bilanciere con il numero nella
+     parte cerchiata, solo bilanciere e numero sotto, che non dice tra quante settimane il passaggio»): in testa «Oggi»; sotto
+     il BATTITO grande a sinistra (cuore nel colore della zona, «bpm», a riposo), gli ANELLI (passi fuori, calorie in mezzo,
+     sonno dentro: un unico bitmap disegnato da TmsWidget.java), i loro numeri e, all'estrema destra, il MANUBRIO della serie
+     (lo stesso disegno dell'app per tappa, tms_w_man_0…5 da nativo/) col numero di settimane sotto; in fondo «aggiornato
+     alle». Nel widget basso il fondo non si vede, ma gli id ci sono tutti: RemoteViews si rifiuta di disegnare un widget a
+     cui manca una vista che il codice tocca. */
+  for (let k = 0; k < 6; k++) {
+    const da = path.join(QUI, 'nativo', 'tms_w_man_' + k + '.webp');
+    must(da); fs.mkdirSync(path.join(RES, 'drawable-nodpi'), { recursive: true });
+    fs.copyFileSync(da, path.join(RES, 'drawable-nodpi', 'tms_w_man_' + k + '.webp'));
+  }
+  const tv = (id, o) =>
+    '<TextView\n    android:id="@+id/' + id + '"\n    android:layout_width="' + (o.w || 'wrap_content') + '"\n    android:layout_height="wrap_content"\n' +
+    (o.peso ? '    android:layout_weight="1"\n' : '') + (o.ms ? '    android:layout_marginStart="' + o.ms + '"\n' : '') +
+    (o.serif ? '    android:fontFamily="serif"\n    android:textStyle="bold"\n' : '') + '    android:ellipsize="end"\n    android:maxLines="1"\n' +
+    (o.testo ? '    android:text="' + o.testo + '"\n' : '') + '    android:textColor="' + (o.col || '#FF6B5A40') + '"\n    android:textSize="' + o.sp + '" />\n';
+  const iv = (id, dp, o) =>
+    '<ImageView\n    android:id="@+id/' + id + '"\n    android:layout_width="' + (o.w || dp + 'dp') + '"\n    android:layout_height="' + (o.h || dp + 'dp') + '"\n' +
+    (o.ms ? '    android:layout_marginStart="' + o.ms + '"\n' : '') + (o.src ? '    android:src="@drawable/' + o.src + '"\n' : '') +
+    '    android:importantForAccessibility="no"\n    android:scaleType="fitCenter" />\n';
+  const fila = (corpo, o) =>
+    '<LinearLayout\n    android:layout_width="' + (o.w || 'match_parent') + '"\n    android:layout_height="' + (o.h || 'wrap_content') + '"\n' +
+    (o.peso ? '    android:layout_weight="1"\n' : '') + (o.mt ? '    android:layout_marginTop="' + o.mt + '"\n' : '') + (o.ms ? '    android:layout_marginStart="' + o.ms + '"\n' : '') +
+    (o.vis ? '    android:visibility="' + o.vis + '"\n' : '') + '    android:gravity="' + (o.grav || 'center_vertical') + '"\n    android:orientation="' + (o.vert ? 'vertical' : 'horizontal') + '">\n' + corpo + '</LinearLayout>\n';
+  /* una riga accanto agli anelli: icona nel colore del suo anello, numero, dettaglio */
+  const riga = (icona, pre, basso, mt) => fila(
+    iv(pre + '_i', basso ? 13 : 15, { src: icona }) +
+    tv(pre, { serif: true, ms: '6dp', testo: '—', col: '#FF1C1208', sp: basso ? '14sp' : '15sp' }) +
+    tv(pre + '_u', { w: '0dp', peso: true, ms: '4dp', sp: '10sp' }), { mt: mt });
+  const widget = (basso) => {
+    const testa = fila(
+      tv('tms_w_titolo', { w: '0dp', peso: true, serif: true, testo: '@string/tms_w_oggi', col: '#FF1C1208', sp: basso ? '13sp' : '15sp' }), {});
+    /* la serie: solo il manubrio della tappa e, sotto, le settimane di fila */
+    const serie = fila(
+      iv('tms_w_man', basso ? 38 : 44, {}) +
+      tv('tms_w_serie', { serif: true, testo: '0', col: '#FFB8860B', sp: basso ? '15sp' : '18sp' }), { w: 'wrap_content', vert: true, grav: 'center_horizontal', ms: '6dp' });
+    const cuore = fila(
+      iv('tms_w_cuore_i', basso ? 15 : 19, { src: 'tms_w_cuore' }) +
+      tv('tms_w_bpm', { serif: true, testo: '—', col: '#FF1C1208', sp: basso ? '24sp' : '32sp' }) +
+      tv('tms_w_bpm_u', { testo: 'bpm', sp: basso ? '10sp' : '11sp' }) +
+      tv('tms_w_bpm_r', { sp: basso ? '10sp' : '11sp' }), { w: 'wrap_content', vert: true, grav: 'center_horizontal' });
+    const anelli = iv('tms_w_anelli', basso ? 70 : 80, { ms: basso ? '10dp' : '8dp' });
+    const righe = fila(
+      riga('tms_w_passi', 'tms_w_passi', basso, '') + riga('tms_w_fiamma', 'tms_w_kcal', basso, basso ? '4dp' : '7dp') +
+      riga('tms_w_luna', 'tms_w_sonno', basso, basso ? '4dp' : '7dp'), { w: '0dp', peso: true, vert: true, ms: basso ? '10dp' : '8dp', grav: 'center_vertical' });
+    const corpo = fila(cuore + anelli + righe + serie, { h: '0dp', peso: true, mt: basso ? '4dp' : '6dp' });
+    const piede = fila(
+      tv('tms_w_agg', { w: '0dp', peso: true, testo: 'TMS Scheda', col: '#FFA08D6E', sp: '10sp' }), { mt: '6dp', vis: basso ? 'gone' : '' });
+    return '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: widget della giornata, variante B (battito, anelli di passi, calorie e sonno, manubrio della serie). Generato da scripts/patch-android.js -->\n' +
+      '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n    android:id="@+id/tms_w_radice"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"\n' +
+      '    android:background="@drawable/tms_widget_sfondo"\n    android:orientation="vertical"\n    android:padding="' + (basso ? '11dp' : '14dp') + '">\n\n' +
+      testa + corpo + piede + '</LinearLayout>\n';
+  };
+  scrivi(path.join(RES, 'layout', 'tms_widget.xml'), widget(false));
+  scrivi(path.join(RES, 'layout', 'tms_widget_basso.xml'), widget(true));
   scrivi(path.join(RES, 'xml', 'tms_widget_info.xml'),
     '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: informazioni del widget della giornata. Generato da scripts/patch-android.js -->\n' +
     '<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"\n    android:description="@string/tms_w_desc"\n    android:initialLayout="@layout/tms_widget"\n' +
@@ -342,8 +347,8 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
   const testi = (cart, nome, desc, oggi) => scrivi(path.join(RES, cart, 'tms_widget.xml'),
     '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: testi del widget. Generato da scripts/patch-android.js -->\n<resources>\n' +
     '    <string name="tms_w_nome">' + nome + '</string>\n    <string name="tms_w_desc">' + desc + '</string>\n    <string name="tms_w_oggi">' + oggi + '</string>\n</resources>\n');
-  testi('values', 'TMS · la giornata', 'Battito, passi, calorie e sonno di oggi, a fasce', 'Oggi');
-  testi('values-en', 'TMS · your day', 'Heart rate, steps, calories and sleep today, in bands', 'Today');
+  testi('values', 'TMS · la giornata', 'Battito, passi, calorie e sonno di oggi, con la serie di costanza', 'Oggi');
+  testi('values-en', 'TMS · your day', 'Heart rate, steps, calories and sleep today, with your consistency streak', 'Today');
   console.log('widget della giornata: layout, informazioni, sfondo, icone e testi');
 }
 
