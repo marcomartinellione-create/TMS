@@ -4,6 +4,17 @@
 
 ---
 
+### 2026-12-12 — TMS Scheda 1.25.2 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.1 (solo il telefono)
+**Descrizione**:
+- Telefono: widget a anelli col manubrio della serie, battito della seduta anche dalla fascia tenuta dal servizio, test del battito provvisorio
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-12)
+
+---
+
 ### 2026-12-11 — TMS Scheda 1.25.1 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.0 (solo il telefono)
