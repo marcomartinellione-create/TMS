@@ -4,6 +4,18 @@
 
 ---
 
+### 2026-12-12 — TMS Scheda 1.25.6 (PC invariato, v1.25.5): pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.5 (solo il telefono)
+**Descrizione**:
+- Telefono: le sedute col battito preso dal bracciale (tramite il collegamento sempre attivo) arrivano al PC col nome del dispositivo.
+- Telefono: la seduta col battito del servizio va al PC col nome del dispositivo (letto da Android)
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-12)
+
+---
+
 ### 2026-12-12 — TMS v1.25.5 (telefono invariato, 1.25.4): pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.4 (solo il PC)
