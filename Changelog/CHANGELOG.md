@@ -4,6 +4,18 @@
 
 ---
 
+### 2026-12-12 — TMS v1.25.5 (telefono invariato, 1.25.4): pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.4 (solo il PC)
+**Descrizione**:
+- PC: di nuovo ricevuto il battito delle sedute coi pesi registrato dal telefono (dal 27/11 restava in attesa sull hub); le tracce rimaste in attesa arrivano da sole al prossimo collegamento.
+- PC: di nuovo accettato il battito delle sedute coi pesi mandato col grezzo dal telefono (dalla 1.10.0 restava sull'hub)
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-12)
+
+---
+
 ### 2026-12-12 — TMS Scheda 1.25.4 (PC invariato, v1.25.0): pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.3 (solo il telefono)
