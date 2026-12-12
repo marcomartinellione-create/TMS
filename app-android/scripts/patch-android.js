@@ -312,7 +312,7 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
   const riga = (icona, pre, basso, mt) => fila(
     iv(pre + '_i', basso ? 13 : 15, { src: icona }) +
     tv(pre, { serif: true, ms: '6dp', testo: '—', col: '#FF1C1208', sp: basso ? '14sp' : '15sp' }) +
-    tv(pre + '_u', { w: '0dp', peso: true, ms: '4dp', sp: '10sp' }), { mt: mt });
+    tv(pre + '_u', { ms: '4dp', sp: '10sp' }), { w: 'wrap_content', mt: mt });
   const widget = (basso) => {
     const testa = fila(
       tv('tms_w_titolo', { w: '0dp', peso: true, serif: true, testo: '@string/tms_w_oggi', col: '#FF1C1208', sp: basso ? '13sp' : '15sp' }), {});
@@ -325,11 +325,16 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
       tv('tms_w_bpm', { serif: true, testo: '—', col: '#FF1C1208', sp: basso ? '24sp' : '32sp' }) +
       tv('tms_w_bpm_u', { testo: 'bpm', sp: basso ? '10sp' : '11sp' }) +
       tv('tms_w_bpm_r', { sp: basso ? '10sp' : '11sp' }), { w: 'wrap_content', vert: true, grav: 'center_horizontal' });
-    const anelli = iv('tms_w_anelli', basso ? 70 : 80, { ms: basso ? '10dp' : '8dp' });
+    /* il battito a sinistra e il manubrio a destra; anelli e numeri in mezzo, con due spazi uguali che si dividono quello
+       che avanza (12/12/2026: sul telefono di Marco, largo, fra i numeri e il manubrio restava un buco). Gli anelli
+       prendono la misura vera del widget (TmsWidget.java, Android 12+). Lo spazio è un LinearLayout vuoto: Space non
+       si può usare nei widget */
+    const spazio = '<LinearLayout\n    android:layout_width="0dp"\n    android:layout_height="1dp"\n    android:layout_weight="1"\n    android:orientation="horizontal" />\n';
+    const anelli = iv('tms_w_anelli', basso ? 70 : 80, {});
     const righe = fila(
       riga('tms_w_passi', 'tms_w_passi', basso, '') + riga('tms_w_fiamma', 'tms_w_kcal', basso, basso ? '4dp' : '7dp') +
-      riga('tms_w_luna', 'tms_w_sonno', basso, basso ? '4dp' : '7dp'), { w: '0dp', peso: true, vert: true, ms: basso ? '10dp' : '8dp', grav: 'center_vertical' });
-    const corpo = fila(cuore + anelli + righe + serie, { h: '0dp', peso: true, mt: basso ? '4dp' : '6dp' });
+      riga('tms_w_luna', 'tms_w_sonno', basso, basso ? '4dp' : '7dp'), { w: 'wrap_content', vert: true, ms: basso ? '10dp' : '12dp', grav: 'center_vertical' });
+    const corpo = fila(cuore + spazio + anelli + righe + spazio + serie, { h: '0dp', peso: true, mt: basso ? '4dp' : '6dp' });
     const piede = fila(
       tv('tms_w_agg', { w: '0dp', peso: true, testo: 'TMS Scheda', col: '#FFA08D6E', sp: '10sp' }), { mt: '6dp', vis: basso ? 'gone' : '' });
     return '<?xml version="1.0" encoding="utf-8"?>\n<!-- TMS Scheda: widget della giornata, variante B (battito, anelli di passi, calorie e sonno, manubrio della serie). Generato da scripts/patch-android.js -->\n' +
@@ -350,6 +355,18 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
   testi('values', 'TMS · la giornata', 'Battito, passi, calorie e sonno di oggi, con la serie di costanza', 'Oggi');
   testi('values-en', 'TMS · your day', 'Heart rate, steps, calories and sleep today, with your consistency streak', 'Today');
   console.log('widget della giornata: layout, informazioni, sfondo, icone e testi');
+}
+
+/* 4c) FILE DA CONDIVIDERE (12/12/2026, TmsFilePlugin.condividi): il FileProvider di Capacitor deve servire la cache
+   dell'app, dove si scrive il file prima di passarlo alla finestra «Condividi» */
+{
+  const f = path.join(RES, 'xml', 'file_paths.xml');
+  const s = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n</paths>\n';
+  if (!/<cache-path[^>]*path="\."/.test(s)) {
+    if (s.split('</paths>').length !== 2) { console.error('patch-android: file_paths.xml inatteso'); process.exit(1); }
+    scrivi(f, s.replace('</paths>', '    <cache-path name="tms_condivisi" path="." />\n</paths>'));
+    console.log('file da condividere: cache nel FileProvider');
+  }
 }
 
 /* 5) build.gradle: versione, firma, compilazione fuori da OneDrive */

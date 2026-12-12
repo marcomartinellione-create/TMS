@@ -481,6 +481,36 @@ async function apri(opz = {}) {
        'in zona si vede il battito del bracciale (128), senza il tasto «Collega» per cercare una fascia');
     a.dom.window.close(); }
 
+  /* ── PROVA DEL BATTITO di 10 minuti fuori dalle sedute e file da condividere (provvisoria, 12/12/2026: si toglie col test) ── */
+  { const a = await apri({ seduta: true, ble: true, ls: { 'tms-bracciale-id': 'DD:EE:FF:00:11:22' } }), { w, d, reg } = a;
+    await attendi(60);
+    w.eval("ZP.chiave='0123456789abcdef0123456789abcdef'; ZP.nome='Helio Strap';");
+    const condivisi = []; w.tmsCondividi = async (nome, testo) => { condivisi.push([nome, testo]); return { salvato: 'Download/' + nome, condiviso: true }; };
+    ok(d.getElementById('fct-box').hidden === false && /Avvia la prova/.test(d.getElementById('fct-prova').textContent), 'prova del battito: nell\'APK il riquadro c\'è, col tasto «Avvia la prova (10 minuti)»');
+    d.getElementById('fct-prova').click(); await attendi(60);
+    const av = reg.chiamate.filter(x => x[0] === 'avvia').pop();
+    ok(av && av[1].titolo === 'Prova del battito' && av[1].dispositivo === 'DD:EE:FF:00:11:22' && av[1].gps === false && w.eval('FCP.t0>0 && FCT.prova && !natAttiva()'),
+       'prova del battito: parte il servizio come in una seduta (stesso bracciale), ma senza seduta');
+    ok(/Ferma la prova/.test(d.getElementById('fct-prova').textContent) && /Prova in corso/.test(d.getElementById('fct-stato').textContent) &&
+       JSON.parse(w.localStorage.getItem('fc-prova')).t0 > 0, 'prova del battito: il tasto diventa «Ferma la prova», lo stato conta il tempo, la prova è salvata (per riprenderla)');
+    w.eval('FCP.lettoT=0'); reg.chiamate.length = 0;
+    const t0 = w.eval('FCP.t0'); w.Capacitor.Plugins.TmsSeduta.campioni = async () => ({ campioni: [[t0 + 400, 72], [t0 + 1400, 74]], attivo: true });
+    await w.eval('fcpTick()'); await attendi(20);
+    ok(w.eval('Object.keys(FCP.sec).length') === 2 && w.eval('FCT.min[0].s') === 2, 'prova del battito: i battiti del servizio entrano nel registro, minuto per minuto');
+    d.getElementById('fct-prova').click(); await attendi(80);
+    const testo = w.eval('fctTesto()');
+    ok(!w.eval('FCP.t0') && /INIZIO PROVA del battito/.test(testo) && /FINE della prova \(fermata a mano\)/.test(testo) && /TRACCIA ·/.test(testo) && /FC media 73/.test(testo) &&
+       reg.chiamate.some(x => x[0] === 'ferma') && JSON.stringify(JSON.parse(w.localStorage.getItem('fc-prova'))) === '{}',
+       'prova del battito: «Ferma la prova» chiude il registro col riassunto (FC media 73) e ferma il servizio');
+    const dl = a.dlg(); if (dl) { const b = a.bottoniDlg()[0]; if (b) b.click(); await attendi(20); }
+    ok(d.getElementById('fct-reg').hidden === false, 'prova del battito: il registro si vede, coi tasti per condividerlo');
+    d.getElementById('fct-file').click(); await attendi(40);
+    ok(condivisi.length === 1 && /^TMS-test-battito-\d{4}-\d{2}-\d{2}-\d{4}\.txt$/.test(condivisi[0][0]) && condivisi[0][1] === testo && /Download\//.test(d.getElementById('fct-stato').textContent),
+       'prova del battito: «Condividi il file» passa al telefono un .txt col registro e dice dove l\'ha salvato');
+    w.eval('sedInizia(GIORNI[0])'); await attendi(40); w.eval('fctRender()');
+    ok(d.getElementById('fct-prova').disabled === true, 'prova del battito: durante una seduta non si avvia');
+    a.dom.window.close(); }
+
   /* ── calorie di oggi e widget della giornata (1.10.0) ── */
   { const sc = JSON.parse(JSON.stringify(SCHEDA)); sc.corpo = { altezza: 180, sesso: 'M', eta: 40, fcMax: 0, fcRiposo: 55, peso: 80, massa_grassa: 0.15 };
     const a = await apri({ seduta: true, ble: true, scheda: sc }), { w, d, reg } = a, E = s => w.eval(s);
@@ -1012,6 +1042,7 @@ async function apri(opz = {}) {
     metti('android/app/src/main/AndroidManifest.xml', '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n\n    <application\n        android:allowBackup="true">\n\n        <activity\n            android:name=".MainActivity"\n            android:exported="true">\n        </activity>\n    </application>\n\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>\n');
     metti('android/app/build.gradle', 'android {\n    defaultConfig {\n        versionCode 1\n        versionName "1.0"\n    }\n}\ndependencies {\n}\n');
     metti('android/build.gradle', '');
+    metti('android/app/src/main/res/xml/file_paths.xml', '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n    <external-path name="my_images" path="." />\n</paths>');
     fs.mkdirSync(path.join(T, 'sdk', 'platform-tools'), { recursive: true });
     const lancia = () => execFileSync(process.execPath, [path.join(T, 'scripts', 'patch-android.js')], { cwd: T, env: Object.assign({}, process.env, { ANDROID_HOME: path.join(T, 'sdk') }), stdio: 'pipe' });
     let man1 = '', man2 = '', errore = '';
@@ -1027,6 +1058,9 @@ async function apri(opz = {}) {
        /BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/.test(man1) && /android.hardware.location.gps" android:required="false"/.test(man1),
        'patch-android: GPS delle attività all\'aperto (posizione anche da Android 12, servizio «location»); la ricerca Bluetooth resta senza posizione');
     ok(fs.existsSync(path.join(java, 'TmsAvvioReceiver.java')) && fs.existsSync(path.join(java, 'TmsSedutaService.java')), 'patch-android: copia anche TmsAvvioReceiver.java');
+    { const fp = fs.readFileSync(path.join(T, 'android/app/src/main/res/xml/file_paths.xml'), 'utf8');
+      ok((fp.match(/<cache-path[^>]*path="\."/g) || []).length === 1 && /my_images/.test(fp) && /public void condividi\(PluginCall call\)/.test(fs.readFileSync(path.join(java, 'TmsFilePlugin.java'), 'utf8')),
+         'patch-android: il FileProvider serve la cache dell\'app (una volta sola, rilanciato) per «Condividi il file» di TmsFilePlugin'); }
     { const res = path.join(T, 'android/app/src/main/res'), lay = fs.existsSync(path.join(res, 'layout/tms_widget.xml')) ? fs.readFileSync(path.join(res, 'layout/tms_widget.xml'), 'utf8') : '';
       const ids = [...fs.readFileSync(path.join(QUI, 'nativo/TmsWidget.java'), 'utf8').matchAll(/id\(c, "id", "(tms_w_\w+)"\)/g)].map(m => m[1]);
       ok(/<receiver android:name=".TmsWidget" android:exported="false" android:label="@string\/tms_w_nome">/.test(man1) && /android.appwidget.action.APPWIDGET_UPDATE/.test(man1) &&

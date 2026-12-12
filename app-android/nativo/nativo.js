@@ -110,6 +110,8 @@ let prontoOk; const pronto=new Promise(r=>{ prontoOk=r; });
 /* ── quale Android è (serve alla bilancia: fino ad Android 11 vuole la posizione accesa) ── */
 let INFO={sdk:34};
 if(N){ N.info().then(i=>{ if(i) INFO=i; }).catch(()=>{}); }
+/* un file di testo nei Download e nella finestra «Condividi» di Android (12/12/2026, la prova del battito) */
+if(N) window.tmsCondividi=(nome, testo, titolo)=>(typeof N.condividi==='function')? N.condividi({nome:nome, testo:testo, titolo:titolo||nome}) : Promise.reject(new Error('non disponibile'));
 
 /* ── BLUETOOTH: il TRASPORTO generico per le pagine «⚖ Bilancia» e «Fascia cardio» della PWA (che fa
       tutto il resto: messaggi dei sensori, formule, pesate, sedute). Plugin @capacitor-community/bluetooth-le

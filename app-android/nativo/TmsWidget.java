@@ -115,15 +115,39 @@ public class TmsWidget extends AppWidgetProvider {
     static String durata(int min) { return (min / 60) + " h " + String.format(Locale.ROOT, "%02d", min % 60); }
 
     static RemoteViews vista(Context c, AppWidgetManager m, int wid) {
-        /* misure vere del widget (dp): in verticale l'altezza è la massima */
-        int hDp = 180;
+        /* misure vere del widget (dp): in verticale la larghezza è la minima e l'altezza la massima */
+        int wDp = 320, hDp = 185;
         try {
             Bundle o = m.getAppWidgetOptions(wid);
-            if (o != null) hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp);
+            if (o != null) { wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wDp); hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp); }
         } catch (Exception e) { }
-        boolean basso = hDp > 0 && hDp < 170;
+        if (wDp < 150) wDp = 320;
+        if (hDp < 60) hDp = 185;
+        boolean basso = hDp < 170;
         RemoteViews v = new RemoteViews(c.getPackageName(), id(c, "layout", basso ? "tms_widget_basso" : "tms_widget"));
         float dens = c.getResources().getDisplayMetrics().density;
+        /* A MISURA (12/12/2026, dalla foto del widget sul telefono di Marco, largo: fra i numeri e il manubrio restava un
+           buco). Testi, cuore e manubrio crescono o calano con il widget (sc); gli anelli prendono quello che resta in
+           larghezza, tolti battito, numeri, manubrio e margini (stimati, coi caratteri più grandi se il telefono li ha
+           ingranditi), e non più dell'altezza libera. Nel layout battito e manubrio stanno ai lati e due spazi uguali si
+           dividono quello che avanza. Le misure delle viste si cambiano da Android 12 (setViewLayoutWidth/Height); prima
+           restano quelle del layout, e cambiano solo i testi. Misure provate nell'anteprima (TMS/widget-anteprima.html). */
+        float sc = Math.max(0.85f, Math.min(1.4f, Math.min(wDp / 360f, hDp / (basso ? 110f : 185f))));
+        float fsc = Math.max(1f, c.getResources().getConfiguration().fontScale);
+        float altri = sc * ((basso ? 132 : 147) * fsc + (basso ? 61 : 68)) + (basso ? 28 : 26) + (basso ? 22 : 28);
+        float alto = basso ? hDp - 46 : hDp - (56 + 20 * sc);
+        int anelloDp = Math.round(Math.max(56, Math.min(160, Math.min(alto, wDp - altri))));
+        if (Build.VERSION.SDK_INT < 31) anelloDp = basso ? 70 : 80;
+        misura(v, c, "tms_w_anelli", anelloDp);
+        misura(v, c, "tms_w_man", Math.round((basso ? 38 : 44) * sc));
+        misura(v, c, "tms_w_cuore_i", Math.round((basso ? 15 : 19) * sc));
+        for (String r : new String[]{"tms_w_passi_i", "tms_w_kcal_i", "tms_w_sonno_i"}) misura(v, c, r, Math.round((basso ? 13 : 15) * sc));
+        testo(v, c, "tms_w_titolo", (basso ? 13 : 15) * sc);
+        testo(v, c, "tms_w_bpm", (basso ? 24 : 32) * sc);
+        testo(v, c, "tms_w_bpm_u", (basso ? 10 : 11) * sc);
+        testo(v, c, "tms_w_bpm_r", (basso ? 10 : 11) * sc);
+        for (String r : new String[]{"tms_w_passi", "tms_w_kcal", "tms_w_sonno"}) { testo(v, c, r, (basso ? 14 : 15) * sc); testo(v, c, r + "_u", 10 * sc); }
+        testo(v, c, "tms_w_serie", (basso ? 15 : 18) * sc);
 
         JSONObject d = new JSONObject();
         try { d = new JSONObject(pref(c).getString("dati", "{}")); } catch (Exception e) { }
@@ -185,7 +209,7 @@ public class TmsWidget extends AppWidgetProvider {
         else { fS = min > 0 ? new double[]{(double) min / SONNO_OBI} : new double[0]; colS = new int[]{LEGGERO}; }
 
         /* ── gli ANELLI: passi fuori, calorie in mezzo, sonno dentro ── */
-        int lato = Math.max(60, Math.round((basso ? 70 : 80) * dens));
+        int lato = Math.max(60, Math.round(anelloDp * dens));
         v.setImageViewBitmap(id(c, "id", "tms_w_anelli"), anelli(lato,
             new double[][]{passi >= 0 ? new double[]{fP} : new double[0], fK, fS}, new int[][]{{colP}, colK, colS}));
 
@@ -207,6 +231,15 @@ public class TmsWidget extends AppWidgetProvider {
         int pf = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         v.setOnClickPendingIntent(id(c, "id", "tms_w_radice"), PendingIntent.getActivity(c, 11, apri, pf));
         return v;
+    }
+
+    /* misura di una vista quadrata (dp), da Android 12; e grandezza di un testo (sp) */
+    private static void misura(RemoteViews v, Context c, String nome, int dp) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try { int i = id(c, "id", nome); v.setViewLayoutWidth(i, dp, android.util.TypedValue.COMPLEX_UNIT_DIP); v.setViewLayoutHeight(i, dp, android.util.TypedValue.COMPLEX_UNIT_DIP); } catch (Exception e) { }
+    }
+    private static void testo(RemoteViews v, Context c, String nome, float sp) {
+        try { v.setTextViewTextSize(id(c, "id", nome), android.util.TypedValue.COMPLEX_UNIT_SP, sp); } catch (Exception e) { }
     }
 
     /* i tre anelli concentrici (come la barra di prima, ma in tondo): fondo color carta, poi i pezzi (frazioni del
