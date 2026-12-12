@@ -481,35 +481,11 @@ async function apri(opz = {}) {
        'in zona si vede il battito del bracciale (128), senza il tasto «Collega» per cercare una fascia');
     a.dom.window.close(); }
 
-  /* ── PROVA DEL BATTITO di 10 minuti fuori dalle sedute e file da condividere (provvisoria, 12/12/2026: si toglie col test) ── */
-  { const a = await apri({ seduta: true, ble: true, ls: { 'tms-bracciale-id': 'DD:EE:FF:00:11:22' } }), { w, d, reg } = a;
-    await attendi(60);
-    w.eval("ZP.chiave='0123456789abcdef0123456789abcdef'; ZP.nome='Helio Strap';");
-    const condivisi = []; w.tmsCondividi = async (nome, testo) => { condivisi.push([nome, testo]); return { salvato: 'Download/' + nome, condiviso: true }; };
-    ok(d.getElementById('fct-box').hidden === false && /Avvia la prova/.test(d.getElementById('fct-prova').textContent), 'prova del battito: nell\'APK il riquadro c\'è, col tasto «Avvia la prova (10 minuti)»');
-    d.getElementById('fct-prova').click(); await attendi(60);
-    const av = reg.chiamate.filter(x => x[0] === 'avvia').pop();
-    ok(av && av[1].titolo === 'Prova del battito' && av[1].dispositivo === 'DD:EE:FF:00:11:22' && av[1].gps === false && w.eval('FCP.t0>0 && FCT.prova && !natAttiva()'),
-       'prova del battito: parte il servizio come in una seduta (stesso bracciale), ma senza seduta');
-    ok(/Ferma la prova/.test(d.getElementById('fct-prova').textContent) && /Prova in corso/.test(d.getElementById('fct-stato').textContent) &&
-       JSON.parse(w.localStorage.getItem('fc-prova')).t0 > 0, 'prova del battito: il tasto diventa «Ferma la prova», lo stato conta il tempo, la prova è salvata (per riprenderla)');
-    w.eval('FCP.lettoT=0'); reg.chiamate.length = 0;
-    const t0 = w.eval('FCP.t0'); w.Capacitor.Plugins.TmsSeduta.campioni = async () => ({ campioni: [[t0 + 400, 72], [t0 + 1400, 74]], attivo: true });
-    await w.eval('fcpTick()'); await attendi(20);
-    ok(w.eval('Object.keys(FCP.sec).length') === 2 && w.eval('FCT.min[0].s') === 2, 'prova del battito: i battiti del servizio entrano nel registro, minuto per minuto');
-    d.getElementById('fct-prova').click(); await attendi(80);
-    const testo = w.eval('fctTesto()');
-    ok(!w.eval('FCP.t0') && /INIZIO PROVA del battito/.test(testo) && /FINE della prova \(fermata a mano\)/.test(testo) && /TRACCIA ·/.test(testo) && /FC media 73/.test(testo) &&
-       reg.chiamate.some(x => x[0] === 'ferma') && JSON.stringify(JSON.parse(w.localStorage.getItem('fc-prova'))) === '{}',
-       'prova del battito: «Ferma la prova» chiude il registro col riassunto (FC media 73) e ferma il servizio');
-    const dl = a.dlg(); if (dl) { const b = a.bottoniDlg()[0]; if (b) b.click(); await attendi(20); }
-    ok(d.getElementById('fct-reg').hidden === false, 'prova del battito: il registro si vede, coi tasti per condividerlo');
-    d.getElementById('fct-file').click(); await attendi(40);
-    ok(condivisi.length === 1 && /^TMS-test-battito-\d{4}-\d{2}-\d{2}-\d{4}\.txt$/.test(condivisi[0][0]) && condivisi[0][1] === testo && /Download\//.test(d.getElementById('fct-stato').textContent),
-       'prova del battito: «Condividi il file» passa al telefono un .txt col registro e dice dove l\'ha salvato');
-    w.eval('sedInizia(GIORNI[0])'); await attendi(40); w.eval('fctRender()');
-    ok(d.getElementById('fct-prova').disabled === true, 'prova del battito: durante una seduta non si avvia');
-    a.dom.window.close(); }
+  /* ── nessuna funzione scritta due volte nella pagina (12/12/2026: la prova del battito ne aveva rifatta una, fcpSalva,
+        e quella vera non salvava più le sedute col battito) ── */
+  { const pag = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8'), visti = {}, doppie = [];
+    for (const m of pag.matchAll(/^(?:async )?function ([A-Za-z0-9_$]+)\(/gm)) { if (visti[m[1]]) doppie.push(m[1]); visti[m[1]] = true; }
+    ok(Object.keys(visti).length > 500 && !doppie.length, 'pagina: nessuna funzione scritta due volte (' + Object.keys(visti).length + ' funzioni' + (doppie.length ? '; doppie: ' + doppie.join(', ') : '') + ')'); }
 
   /* ── calorie di oggi e widget della giornata (1.10.0) ── */
   { const sc = JSON.parse(JSON.stringify(SCHEDA)); sc.corpo = { altezza: 180, sesso: 'M', eta: 40, fcMax: 0, fcRiposo: 55, peso: 80, massa_grassa: 0.15 };

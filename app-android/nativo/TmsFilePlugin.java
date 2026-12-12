@@ -6,8 +6,8 @@ package com.trainingmonitorsystem.scheda;
      livello; se la pagina è già al menu, Android fa quello che fa di solito (chiude l'app);
    · info(): la versione di Android e dell'app (la bilancia ne ha bisogno: fino ad Android 11
      Android pretende la posizione accesa per cercare dispositivi Bluetooth);
-   · condividi() (12/12/2026): un file di testo (il registro della prova del battito) da mandare a chi serve: lo
-     salva nei Download del telefono (da Android 10) e apre la finestra «Condividi» di Android.
+   · condividi() (12/12/2026, nato per la prova del battito, poi tolta): un file di testo da mandare a chi serve: lo
+     salva nei Download del telefono (da Android 10) e apre la finestra «Condividi» di Android (window.tmsCondividi).
    Dal 17/11/2026 la scheda non arriva più come file («Apri con», «Condividi») e il rientro per il
    coach non si salva più: PC e telefono si scambiano tutto dalla cartella condivisa (TmsCartella).
    Il sorgente vero sta in app-android/nativo/: scripts/patch-android.js lo copia nel progetto
