@@ -399,7 +399,11 @@ public class TmsSedutaService extends Service {
         try {
             Collegamento l = linkSempre();
             o.put("attivo", sempreAttivo); o.put("seduta", attivo);
-            o.put("collegato", l != null && l.pronto); o.put("id", dispSempre); o.put("nome", nomeSempre); o.put("tipo", tipoSempre);
+            o.put("collegato", l != null && l.pronto); o.put("id", dispSempre); o.put("tipo", tipoSempre);
+            o.put("nome", !nomeSempre.isEmpty() ? nomeSempre : (l != null ? l.nome : ""));
+            /* il nome del dispositivo della seduta, per la seduta che va al PC */
+            Collegamento ls = dispSeduta.isEmpty() ? null : link.get(dispSeduta);
+            o.put("nomeSeduta", ls != null ? ls.nome : "");
             boolean fresco = ultimoBpm > 0 && System.currentTimeMillis() - ultimoT < 60000;
             o.put("bpm", fresco ? ultimoBpm : 0); o.put("batteria", batteria()); o.put("ultimaSinc", ultimaSinc);
             o.put("bluetooth", !bluetoothSpento);
@@ -651,6 +655,9 @@ public class TmsSedutaService extends Service {
         BluetoothGatt gatt = null;
         boolean pronto = false, chiuso = false;
         int tentativi = 0;
+        /* il nome che Android conosce per il dispositivo (12/12/2026: col bracciale tenuto dal servizio la seduta arrivava al
+           PC senza il nome del dispositivo, perché la pagina non lo sapeva) */
+        String nome = "";
         final Set<UUID> ascoltate = new HashSet<>();
         private final ArrayDeque<Op> coda = new ArrayDeque<>();
         private Op corrente = null;
@@ -669,10 +676,16 @@ public class TmsSedutaService extends Service {
                 if (ad == null || !BluetoothAdapter.checkBluetoothAddress(indirizzo)) return;
                 if (!ad.isEnabled()) { bluetoothSpento = true; return; }
                 BluetoothDevice dev = ad.getRemoteDevice(indirizzo);
+                leggiNome(dev);
                 /* autoConnect: Android aspetta il dispositivo con una ricerca passiva a basso consumo e si ricollega da sé */
                 gatt = Build.VERSION.SDK_INT >= 23 ? dev.connectGatt(TmsSedutaService.this, true, cb, BluetoothDevice.TRANSPORT_LE) : dev.connectGatt(TmsSedutaService.this, true, cb);
             } catch (SecurityException e) { gatt = null; }
             catch (Exception e) { gatt = null; riprovaDopo(); }
+        }
+
+        @SuppressLint("MissingPermission")
+        void leggiNome(BluetoothDevice dev) {
+            try { String n = dev != null ? dev.getName() : null; if (n != null && !n.trim().isEmpty()) nome = n.trim(); } catch (Exception e) { }
         }
 
         @SuppressLint("MissingPermission")
@@ -769,7 +782,7 @@ public class TmsSedutaService extends Service {
             @Override public void onConnectionStateChange(BluetoothGatt g, int status, int nuovo) {
                 mano.post(() -> {
                     if (g != gatt) return;
-                    if (nuovo == BluetoothProfile.STATE_CONNECTED) { try { g.discoverServices(); } catch (Exception e) { } }
+                    if (nuovo == BluetoothProfile.STATE_CONNECTED) { leggiNome(g.getDevice()); try { g.discoverServices(); } catch (Exception e) { } }
                     else if (nuovo == BluetoothProfile.STATE_DISCONNECTED) {
                         pronto = false; svuota("staccato"); aggiornaNotifica(); avvisaPagina();
                         /* con autoConnect Android lo riprende da sé quando torna vicino; dopo un errore si riapre da capo, con attese crescenti */

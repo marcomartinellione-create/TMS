@@ -479,6 +479,16 @@ async function apri(opz = {}) {
     const hb = w.eval('sedBattitoHtml()');
     ok(/128/.test(hb) && !/Collega/.test(hb),
        'in zona si vede il battito del bracciale (128), senza il tasto «Collega» per cercare una fascia');
+    /* alla chiusura la seduta va al PC col NOME del bracciale, che il servizio legge da Android (12/12/2026: arrivava vuoto) */
+    const ini = w.eval('SED.s.inizio'), camp = []; for (let k = 0; k < 120; k++) camp.push([ini + 1000 + k * 1000, 110 + (k % 10)]);
+    w.Capacitor.Plugins.TmsSeduta.campioni = async () => ({ campioni: camp, attivo: true });
+    w.eval("ZP.nome=''");
+    reg.ascolti['seduta:sempre']({ attivo: true, seduta: true, collegato: true, id: 'DD:EE:FF:00:11:22', bpm: 118, nome: '', nomeSeduta: 'Amazfit Helio Strap' }); await attendi(20);
+    ok(w.eval('sedutaNome()') === 'Amazfit Helio Strap', 'il nome del dispositivo della seduta arriva dal servizio (nomeSeduta)');
+    w.eval('SED.fineAt=SED.s.inizio+125000'); await w.eval('sedChiudi()'); await attendi(40);
+    const ult = w.eval('JSON.stringify(SEDUTE_PESI_FC[SEDUTE_PESI_FC.length-1]||null)'), uo = JSON.parse(ult || 'null');
+    ok(uo && uo.dispositivo === 'Amazfit Helio Strap' && typeof uo.hr === 'string' && uo.hr.length > 100,
+       'seduta col bracciale del servizio chiusa: la traccia va al PC col nome del bracciale' + (uo && uo.dispositivo === 'Amazfit Helio Strap' ? '' : ' → ' + ult));
     a.dom.window.close(); }
 
   /* ── nessuna funzione scritta due volte nella pagina (12/12/2026: la prova del battito ne aveva rifatta una, fcpSalva,

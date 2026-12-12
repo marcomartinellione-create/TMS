@@ -1653,7 +1653,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.41';
+const CVER='5.42';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4182,7 +4182,7 @@ async function fcFine(){
   await natRecupera();   /* i battiti presi dal servizio a schermo spento entrano prima di chiudere */
   if(r.gps) await gpsLeggi();   /* e le ultime posizioni del GPS */
   if(FC.reg!==r) return;
-  FC.reg=null; FC.chiudi=fcComponi(r, fine, FC.nome); FC.scarta=false; FC.rpe=null; gpsFerma(); fcTicReg(false);
+  FC.reg=null; FC.chiudi=fcComponi(r, fine, FC.nome||sedutaNome()); FC.scarta=false; FC.rpe=null; gpsFerma(); fcTicReg(false);
   fcScriviKv(fcBozzaKey(), {chiudi:FC.chiudi}); fcSchermo(false);
   renderFc(); fcAggiornaMenu(); natAggiorna(); }
 async function fcSalvaSeduta(){
@@ -4791,7 +4791,7 @@ async function sedChiudi(){
   await natRecupera();   /* i battiti presi dal servizio a schermo spento entrano prima di chiudere */
   const fine=SED.fineAt||Date.now(), gi=sedGi(), min=Math.max(1, Math.round((fine-s.inizio)/60000));
   if(gi>=0){ if(useRpeScheda()){ sedCampo('min-'+gi, min); if(SED.rpe!=null) sedCampo('rpe-'+gi, SED.rpe); } else sedCampo('fatto-'+gi, true); }
-  const c=fcComponi({inizio:s.inizio, secchi:s.secchi||{}, picco:s.picco||0, hr:Array.isArray(s.hr)? s.hr : null}, fine, s.nome||'');
+  const c=fcComponi({inizio:s.inizio, secchi:s.secchi||{}, picco:s.picco||0, hr:Array.isArray(s.hr)? s.hr : null}, fine, s.nome||sedutaNome());
   if(c.fcMedia){
     const id='p|'+new Date(s.inizio).toISOString();
     if(!SEDUTE_PESI_FC.some(x=>x.id===id)){
@@ -7283,6 +7283,16 @@ function natInizio(){ return FC.reg? FC.reg.inizio : SED.s? SED.s.inizio : 0; }
    collegato» tiene già (bracciale smart o fascia), poi una fascia salvata. Così il battito del bracciale entra
    nella traccia della seduta senza doverlo ricollegare a mano (Marco, 11/12/2026) */
 function sedutaDispositivo(){ if(FC.id) return FC.id; const d=sempreDispositivo(); return (d && d.dispositivo) || fcIdNoto() || ''; }
+/* e il suo nome, che va al PC con la seduta (12/12/2026: col bracciale tenuto dal servizio la seduta arrivava senza nome):
+   la fascia della pagina, poi il nome che Android dà al dispositivo del servizio, poi quelli salvati */
+function sedutaNome(){
+  if(FC.id && FC.nome) return FC.nome;
+  const id=sedutaDispositivo(), st=SEMPRE.st||{}, d=sempreDispositivo()||{};
+  if(st.nomeSeduta) return String(st.nomeSeduta).slice(0, 60);
+  if(id && d.dispositivo===id && d.nome) return d.nome;
+  if(id && st.id===id && st.nome) return String(st.nome).slice(0, 60);
+  if(id && id===fcIdNoto() && fcNomeNoto()) return fcNomeNoto();
+  return ''; }
 /* a ogni inizio, fine o cambio (anche la fascia che si collega dopo): servizio e finestra mobile come serve */
 function natAggiorna(){
   const ts=window.tmsSeduta; if(!ts) return;
