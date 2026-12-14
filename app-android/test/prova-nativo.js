@@ -553,6 +553,19 @@ async function apri(opz = {}) {
     ok(k2 && Math.abs((k2.mov - k1.mov) - 175) <= 2 && k3 && Math.abs((k3.mov - k1.mov) - 233) <= 2,
        'calorie: un\'ora di pesi vale 3,5 MET anche col battito alto (+175), mezz\'ora di bici senza battito 7 MET del Compendium (+233) → +' + (k2 && (k2.mov - k1.mov)) + ', +' + (k3 && (k3.mov - k1.mov)));
     E('SEDUTE_FC=[]');
+    /* BRACCIALE INDOSSATO (14/12/2026): coi dati di un bracciale, un giorno senza bracciale al polso non ha calorie */
+    E('ZPD.ultima=Date.now()');
+    const kInd = E('kcGiorno("2026-11-20")'), kVuoto = E('kcGiorno("2026-11-21")'), iV = E('kcIndossato("2026-11-21")');
+    ok(kInd && kInd.tot === k1.tot && kVuoto === null && iV.ok === false && iV.min === 0,
+       'calorie: col bracciale sincronizzato il giorno portato 90 minuti conta come prima, quello senza un minuto di dati non ha stima');
+    E(`(function(){ const d0=new Date('2026-11-22T00:00:00').getTime(); for(let k=0;k<59;k++) ZPD.s[1].push([d0+(9*60+k)*60000, 0, 70]);
+      const d1=new Date('2026-11-23T00:00:00').getTime(); for(let k=0;k<60;k++) ZPD.s[1].push([d1+(9*60+k)*60000, 0, 70]); })()`);
+    ok(E('kcGiorno("2026-11-22")') === null && E('kcGiorno("2026-11-23")') !== null, 'calorie: 59 minuti col bracciale non bastano, 60 sì');
+    const oggiNo = E('salHtmlKcal()'), wNo = E('widgetDati()');
+    ok(/non risulta indossato/.test(oggiNo) && wNo.kcal === null && wNo.kcalNo === true && wNo.L.nonInd === 'non indossato',
+       'calorie: oggi senza bracciale la Salute lo dice e il widget riceve «non indossato» al posto delle calorie');
+    E('ZPD.ultima=0');
+    ok(E('kcGiorno("2026-11-21")') !== null && E('widgetDati().kcalNo') === false, 'calorie: senza nessun bracciale mai sincronizzato la stima resta com\'era');
     /* la Salute: il riquadro delle calorie */
     await E('salApri()'); await attendi(80);
     const box = d.getElementById('sal-kcal');

@@ -5221,6 +5221,14 @@ if (scenario('T14', '--- T14: personal (TMS) ↔ cliente (app del telefono) attr
     const kc = JSON.parse(w.eval('JSON.stringify(kcGiorno(' + J(Yd) + '))'));
     ok(kc && kc.completo && kc.tot === kc.bas + kc.vit + kc.mov + kc.dig && kc.mov > 300 && Math.abs(kc.dig - kc.tot * 0.1) <= 1 && kc.pal > 1.3 && kc.pal < 2.2,
        'PC: le calorie di ieri si calcolano dai campioni (metabolismo ' + (kc && kc.bas) + ' + vita quotidiana ' + (kc && kc.vit) + ' + movimento ' + (kc && kc.mov) + ' + digestione ' + (kc && kc.dig) + ' = ' + (kc && kc.tot) + ', livello ' + (kc && kc.pal.toFixed(2)) + ')');
+    /* bracciale indossato (14/12/2026): un giorno senza campioni, o portato meno di un'ora, non ha calorie (come sul telefono) */
+    { const vuoto = w.eval('recPiuGiorni(' + J(Pd) + ', -3)'), kv = w.eval('kcGiorno(' + J(vuoto) + ')');
+      const meno = w.eval(`(function(){ const g=brGiorno(${J(Yd)}), a=brB64(g.att), n=g.n, b=new Uint8Array(3*n).fill(0);
+        for(let k=0;k<n;k++){ b[3*k]=0xFF; b[3*k+1]=0xFF; } for(let k=600;k<659;k++){ b[3*k]=0; b[3*k+1]=0; b[3*k+2]=70; }
+        const salva=g.att; let s=''; b.forEach(function(x){ s+=String.fromCharCode(x); }); g.att=btoa(s); BR_DEC.delete(g);
+        const r=kcGiorno(${J(Yd)}); b[3*659]=0; b[3*659+1]=0; b[3*659+2]=70; s=''; b.forEach(function(x){ s+=String.fromCharCode(x); }); g.att=btoa(s); BR_DEC.delete(g);
+        const r2=kcGiorno(${J(Yd)}); g.att=salva; BR_DEC.delete(g); return JSON.stringify([r===null, r2!==null && r2.copertura<0.05]); })()`);
+      ok(kv === null && meno === '[true,true]', 'PC: nessuna stima delle calorie nei giorni senza bracciale; 59 minuti col bracciale non bastano, 60 sì → ' + meno); }
     /* MET corretti (Marco, 06/12/2026: «ok correggiamo il metabolismo»): MET × il metabolismo a riposo della persona */
     ok(Math.abs(w.eval('kcDaMet(8, {peso:100, rmr:2040})*60') - 680) < 1e-9 && Math.abs(sw.eval('kcDaMet(8, {peso:100, rmr:2040})*60') - 680) < 1e-9 &&
        Math.abs(w.eval('kcDaMet(3, {peso:75, rmr:1902.5})') - 3 * 1902.5 / 1440) < 1e-12 && w.eval('kcDaMet(6, {peso:80, rmr:1800})') === sw.eval('kcDaMet(6, {peso:80, rmr:1800})'),

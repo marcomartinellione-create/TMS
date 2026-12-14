@@ -126,6 +126,7 @@ function kcSonno(d0, n){
   pisoliniScritti(recuperoNorm(DOC.recupero)).forEach(z=>{ const za=new Date(z.inizio).getTime(), zb=new Date(z.fine).getTime(); if(za<zb && zb>d0 && za<d0+n*60000) segna(za, zb, 1); });
   return dorme; }
 /* un giorno (fino ad adesso, se è oggi): kcal divise in metabolismo, vita quotidiana, movimento e digestione */
+const KC_INDOSSATO_MIN=60;
 function kcGiorno(data){
   const mm=brMinuti(data), gv=brGiornoValori(data, (DOC.recupero||{}).notti), P=kcProfiloAl(data, gv && gv.fcRiposo);
   if(!P) return null;
@@ -145,6 +146,9 @@ function kcGiorno(data){
       if(p>0){ const q=Math.min(1, p/100); ee=Math.max(base, q*kcDaMet(kcMetCadenza(p), P)+(1-q)*base); }
       if(hr && P.soglia && hr>=P.soglia){ const k2=kcKeytel(hr, P); if(k2>ee) ee=k2; } }
     bas+=rMin; vit+=Math.max(0, base-rMin); mov+=Math.max(0, ee-base); }
+  /* bracciale indossato (14/12/2026, stessa regola del telefono, kcIndossato): tolto dal polso non registra niente; il giorno
+     conta se è stato portato almeno un'ora o almeno metà del tempo passato, se no nessuna stima */
+  if(!(coperti>=Math.min(KC_INDOSSATO_MIN, nm/2))) return null;
   const di=kcDietaDi(data), dig=di? di.tef*Math.min(1, nm/n) : (bas+vit+mov)*KC_DIGESTIONE/(1-KC_DIGESTIONE), tot=bas+vit+mov+dig;
   return {data:data, tot:Math.round(tot), bas:Math.round(bas), vit:Math.round(vit), mov:Math.round(mov), dig:Math.round(dig), digDa:di? 'dieta' : 'stima',
     rmr:Math.round(P.rmr), da:P.da, peso:P.peso, completo:fine>=d0+n*60000, copertura:mm? coperti/nm : 0, pal:tot/(P.rmr*nm/1440)}; }

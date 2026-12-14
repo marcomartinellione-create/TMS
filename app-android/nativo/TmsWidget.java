@@ -46,12 +46,15 @@ public class TmsWidget extends AppWidgetProvider {
 
     static final String PREF = "tms_widget";
     static final String AZIONE = "com.trainingmonitorsystem.scheda.WIDGET";
-    /* colori dell'app (web/index.html: :root, Salute, zone del battito, parti delle calorie, fasi del sonno) */
+    /* colori del widget (14/12/2026, Marco: «i colori delle varie fasce sono troppo pastello marroni, fai colori vivaci e
+       vividi, ma non troppo sparati»): passi in verde, calorie nei caldi (ambra, arancio, rosso, prugna), sonno nei freddi
+       (indaco, viola, azzurro), zone del battito dal grigio azzurro al rosso. Solo il widget: i colori dell'app restano i suoi;
+       la traccia degli anelli, il fondo e il manubrio d'oro della serie restano quelli dell'app. */
     static final int CARTA_3 = 0xFFEDE4D2;
-    static final int PROFONDO = 0xFF7A3EA8, REM = 0xFF9A6B08, LEGGERO = 0xFF2B7A9A;
-    static final int OK = 0xFF2F7D4F, OCRA = 0xFF9A6B08, ACC = 0xFFB4470D;
-    static final int K_BAS = 0xFFA08D6E, K_VIT = 0xFFB8860B, K_MOV = 0xFFB4470D, K_DIG = 0xFF9A6B08;
-    static final int[] ZONE = {0xFF5B6F86, 0xFF2B7A9A, 0xFF2F7D4F, 0xFFB4470D, 0xFF991B1B};
+    static final int PROFONDO = 0xFF3B4CCA, REM = 0xFF9B4DDB, LEGGERO = 0xFF2F9BEF;
+    static final int PASSI = 0xFF22A45D;
+    static final int K_BAS = 0xFFFFB300, K_VIT = 0xFFFF7A00, K_MOV = 0xFFE8384F, K_DIG = 0xFFB23A8F;
+    static final int[] ZONE = {0xFF1E9BD7, 0xFF1E9BD7, 0xFF22A45D, 0xFFFF7A00, 0xFFE5383B};
     static final double[] SOGLIE = {0.5, 0.6, 0.7, 0.8, 0.9};
     static final int SONNO_OBI = 480;   /* 8 ore */
     /* la serie: numero e pallini in oro scuro (--oro-2 dell'app), a zero nel grigio carta (--ink-4) */
@@ -164,7 +167,7 @@ public class TmsWidget extends AppWidgetProvider {
         v.setTextViewText(id(c, "id", "tms_w_bpm"), bpmOk ? String.valueOf(bpm) : "—");
         v.setTextViewText(id(c, "id", "tms_w_bpm_u"), "bpm");
         v.setTextViewText(id(c, "id", "tms_w_bpm_r"), rip > 0 ? L.optString("riposo", "a riposo") + " " + rip : "");
-        int colB = ACC;
+        int colB = ZONE[0];
         if (bpmOk && max > 0) { double q = (double) bpm / max; int z = -1; for (int i = 0; i < 5; i++) if (q >= SOGLIE[i]) z = i; colB = z >= 0 ? ZONE[z] : ZONE[0]; }
         v.setInt(id(c, "id", "tms_w_cuore_i"), "setColorFilter", colB);
 
@@ -172,7 +175,7 @@ public class TmsWidget extends AppWidgetProvider {
         long passi = diOggi && !d.isNull("passi") ? d.optLong("passi", -1) : -1;
         int obi = d.optInt("obi", 8000); if (obi < 1000) obi = 8000;
         double fP = passi >= 0 ? (double) passi / obi : 0;
-        int colP = fP >= 1 ? OK : fP >= 0.7 ? OCRA : ACC;
+        int colP = PASSI;
         v.setTextViewText(id(c, "id", "tms_w_passi"), passi >= 0 ? numero(passi, en) : "—");
         v.setTextViewText(id(c, "id", "tms_w_passi_u"), "/ " + numero(obi, en));
         v.setInt(id(c, "id", "tms_w_passi_i"), "setColorFilter", colP);
@@ -182,7 +185,9 @@ public class TmsWidget extends AppWidgetProvider {
         long tip = d.optLong("tipica", 0);
         JSONArray kp = diOggi ? d.optJSONArray("kp") : null;
         v.setTextViewText(id(c, "id", "tms_w_kcal"), kcal >= 0 ? numero(kcal, en) : "—");
-        v.setTextViewText(id(c, "id", "tms_w_kcal_u"), tip > 0 ? "/ " + numero(tip, en) : "kcal · " + L.optString("stima", "stima"));
+        /* bracciale non portato oggi (14/12/2026): niente calorie, lo dice al posto della stima */
+        boolean kcalNo = diOggi && kcal < 0 && d.optBoolean("kcalNo", false);
+        v.setTextViewText(id(c, "id", "tms_w_kcal_u"), kcalNo ? L.optString("nonInd", en ? "not worn" : "non indossato") : tip > 0 ? "/ " + numero(tip, en) : "kcal · " + L.optString("stima", "stima"));
         v.setInt(id(c, "id", "tms_w_kcal_i"), "setColorFilter", K_MOV);
         double[] fK = new double[0]; int[] colK = {K_MOV};
         if (kcal > 0) {
