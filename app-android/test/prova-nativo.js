@@ -112,6 +112,10 @@ async function apri(opz = {}) {
           stato: async () => { reg.chiamate.push(['stato']); return Object.assign({ voluto: true, attivo: false, collegato: false }, opz.statoSempre || {}); },
           sincFatta: async o => { reg.chiamate.push(['sincFatta', o]); },
           widget: async o => { reg.chiamate.push(['widget', o]); }, widgetAperto: async () => ({ si: !!opz.daWidget }),
+          /* vibrazioni del bracciale e notifiche delle app scelte (15/12/2026) */
+          vibraAlle: async o => { reg.chiamate.push(['vibraAlle', o]); }, vibraVia: async () => { reg.chiamate.push(['vibraVia']); }, compitiPresi: async () => { reg.chiamate.push(['compitiPresi']); },
+          notificheStato: async () => ({ permesso: true, attivo: false, app: [] }), notificheScegli: async o => { reg.chiamate.push(['notificheScegli', o]); },
+          notificheApri: async () => { reg.chiamate.push(['notificheApri']); }, notificheApp: async () => ({ app: [] }),
           bleStato: async () => Object.assign({ collegato: false }, opz.statoSempre || {}),
           bleNotifiche: async o => { reg.chiamate.push(['bleNotifiche', o]); return { valore: '' }; },
           bleScrivi: async o => { reg.chiamate.push(['bleScrivi', o]); return { valore: '' }; },
@@ -593,6 +597,19 @@ async function apri(opz = {}) {
     ok(reg.chiamate.filter(x => x[0] === 'widget').length === n, 'widget: senza «forza» al massimo una volta al minuto');
     E('mostra("menu")'); reg.ascolti['seduta:widget'](); await attendi(80);
     ok(d.getElementById('sal').hidden === false, 'widget: toccandolo con l\'app aperta si va alla Salute');
+    a.dom.window.close(); }
+  /* vibrazioni del bracciale (15/12/2026): nativo.js passa i metodi nuovi al plugin e l'evento «compiti» alla pagina */
+  { const a = await apri({ seduta: true, ble: true }), { d, reg } = a, E = x => a.dom.window.eval(x);
+    await attendi(150);
+    const ts = a.dom.window.tmsSeduta;
+    await ts.vibraAlle({ quando: 123, modo: 'recupero' }); await ts.vibraVia(); await ts.notificheScegli({ attivo: true, app: ['org.chat'] }); await ts.notificheApri();
+    ok(reg.chiamate.some(x => x[0] === 'vibraAlle' && x[1].quando === 123 && x[1].modo === 'recupero') && reg.chiamate.some(x => x[0] === 'vibraVia') &&
+       reg.chiamate.some(x => x[0] === 'notificheScegli' && x[1].app[0] === 'org.chat') && reg.chiamate.some(x => x[0] === 'notificheApri') && typeof ts.notificheStato === 'function' && typeof ts.notificheApp === 'function',
+       'vibrazioni: window.tmsSeduta passa al plugin vibraAlle, vibraVia, compitiPresi e i metodi delle notifiche');
+    let presi = null; a.dom.window.tmsCompitiServizio = l => { presi = l; };
+    reg.ascolti['seduta:compiti']({ lista: [{ tipo: 'vibra', modo: 'notifica' }] }); await attendi(10);
+    ok(presi && presi.length === 1 && presi[0].modo === 'notifica', 'vibrazioni: l’evento «compiti» del servizio arriva alla pagina (tmsCompitiServizio)');
+    ok(!!d.getElementById('vb-box') && !!d.getElementById('sv-lista') && !!d.getElementById('nt-on') && E('typeof vbCompiti') === 'function', 'vibrazioni: la sezione «Vibrazioni e sveglie» c’è nella pagina dell’APK');
     a.dom.window.close(); }
   { const a = await apri({ seduta: true, ble: true, daWidget: true }), { d } = a;
     await attendi(250);

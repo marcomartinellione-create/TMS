@@ -52,7 +52,7 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
 {
   const dest = path.join(MAIN, 'java', ...PKG.split('.'));
   fs.mkdirSync(dest, { recursive: true });
-  for (const f of ['MainActivity.java', 'TmsFilePlugin.java', 'TmsCartellaPlugin.java', 'TmsSedutaPlugin.java', 'TmsSedutaService.java', 'TmsAvvioReceiver.java', 'TmsWidget.java', 'TmsSalutePlugin.java']) {
+  for (const f of ['MainActivity.java', 'TmsFilePlugin.java', 'TmsCartellaPlugin.java', 'TmsSedutaPlugin.java', 'TmsSedutaService.java', 'TmsAvvioReceiver.java', 'TmsWidget.java', 'TmsSalutePlugin.java', 'TmsNotificheService.java']) {
     fs.copyFileSync(path.join(QUI, 'nativo', f), path.join(dest, f));
   }
   console.log('sorgenti nativi copiati in ' + path.relative(QUI, dest));
@@ -163,6 +163,22 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
       '                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n' +
       '            </intent-filter>\n' +
       '        </receiver>\n    </application>');
+  }
+  /* NOTIFICHE DELLE ALTRE APP SUL BRACCIALE (15/12/2026): il servizio che Android avvisa a ogni notifica, solo se la persona
+     gli dà l'accesso (BIND_NOTIFICATION_LISTENER_SERVICE: può legarsi solo il sistema), e la visibilità delle app che si
+     aprono dal menu, per sceglierle (da Android 11 un'app vede le altre solo se lo dichiara) */
+  if (!s.includes('android:name=".TmsNotificheService"')) {
+    if (s.split('</application>').length !== 2) { console.error('patch-android: AndroidManifest inatteso (</application>)'); process.exit(1); }
+    s = s.replace('</application>', '    <!-- TMS: notifiche delle app scelte, una vibrazione sul bracciale -->\n' +
+      '        <service android:name=".TmsNotificheService" android:exported="true" android:label="TMS Scheda" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">\n' +
+      '            <intent-filter>\n' +
+      '                <action android:name="android.service.notification.NotificationListenerService" />\n' +
+      '            </intent-filter>\n' +
+      '        </service>\n    </application>');
+  }
+  if (!s.includes('<!-- TMS: app che si aprono dal menu -->')) {
+    if (s.split('    <application').length !== 2) { console.error('patch-android: AndroidManifest inatteso (<application>)'); process.exit(1); }
+    s = s.replace('    <application', '    <!-- TMS: app che si aprono dal menu -->\n    <queries>\n        <intent>\n            <action android:name="android.intent.action.MAIN" />\n            <category android:name="android.intent.category.LAUNCHER" />\n        </intent>\n    </queries>\n\n    <application');
   }
   /* WIDGET DELLA GIORNATA (1.10.0): il ricevitore del widget (gli aggiornamenti li manda solo il sistema) */
   if (!s.includes('android:name=".TmsWidget"')) {

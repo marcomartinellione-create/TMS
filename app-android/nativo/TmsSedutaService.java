@@ -109,6 +109,7 @@ public class TmsSedutaService extends Service {
     static final String AZIONE_SEMPRE = "com.trainingmonitorsystem.scheda.SEMPRE";       /* rilegge le preferenze */
     static final String AZIONE_SCOLLEGA = "com.trainingmonitorsystem.scheda.SCOLLEGA";   /* «Scollega» nella notifica */
     static final String AZIONE_SINC = "com.trainingmonitorsystem.scheda.SINC";           /* sveglia dei 30 minuti */
+    static final String AZIONE_VIBRA = "com.trainingmonitorsystem.scheda.VIBRA";         /* vibrazione del bracciale programmata */
     static final int ID_NOTIFICA = 7400;
     static final int ID_AVVISO = 7401;
     static final String CANALE = "seduta";
@@ -157,8 +158,8 @@ public class TmsSedutaService extends Service {
     private long ultimaSinc = 0;
     private boolean bluetoothSpento = false;
     private final Map<String, Collegamento> link = new HashMap<>();
-    private PowerManager.WakeLock wl = null, wlSinc = null;
-    private final Handler mano = new Handler(Looper.getMainLooper());
+    private PowerManager.WakeLock wl = null, wlSinc = null, wlCompiti = null;
+    final Handler mano = new Handler(Looper.getMainLooper());
     private final Runnable giro = new Runnable() {
         @Override public void run() { aggiornaNotifica(); if (attivo || sempreAttivo) mano.postDelayed(this, attivo ? 5000 : 30000); }
     };
@@ -310,6 +311,9 @@ public class TmsSedutaService extends Service {
             TmsSedutaPlugin.sempreCambiato();
         } else if (AZIONE_SINC.equals(azione)) {
             if (sempreAttivo) { programmaSinc(); mano.post(this::sincronizza); }
+        } else if (AZIONE_VIBRA.equals(azione) && intent != null) {
+            final long q = intent.getLongExtra("quando", 0); final String m = intent.getStringExtra("modo");
+            mano.post(() -> { if (q == vibraQuando) { vibraQuando = 0; aggiungiCompito(compito("vibra", m == null ? "recupero" : m, q)); } });
         }
         /* niente da fare: si chiude */
         if (!attivo && !sempreAttivo) { ferma(); return START_NOT_STICKY; }
@@ -520,7 +524,115 @@ public class TmsSedutaService extends Service {
             if (!wlSinc.isHeld()) wlSinc.acquire(PAGINA_MAX + 30000L);
         } catch (Exception e) { }
         if (TmsSedutaPlugin.chiediSinc()) { mano.removeCallbacks(scadeSinc); mano.postDelayed(scadeSinc, PAGINA_MAX); }   /* la pagina dell'app è viva */
-        else apriPagina();                                                                        /* app chiusa */
+        else aggiungiCompito(compito("sinc", "", 0));                                             /* app chiusa: la pagina invisibile */
+    }
+
+    /* ── COMPITI COL BRACCIALE (15/12/2026, Marco: «vibrazione automatica solo fine recupero, poi mettiamo le sveglie…,
+          le notifiche dalle altre app sceglie la persona»). Oltre alla sincronizzazione dei 30 minuti, le VIBRAZIONI del
+          bracciale: fine del recupero (programmata dalla pagina con vibraAlle, una sveglia esatta di Android VIBRA_ANTICIPO
+          prima, perché ci vogliono alcuni secondi per aprire il canale cifrato), notifica di un'app scelta (TmsNotificheService)
+          e prova. La crittografia del bracciale resta quella della pagina: i compiti vanno alla pagina dell'app se è viva
+          (evento «compiti»; se non risponde entro COMPITI_RISPOSTA li fa la pagina invisibile) o alla pagina invisibile,
+          che li legge con TmsServizio.compiti(). Ogni compito ha la sua ora (quando) e la sua nascita (t): la pagina scarta
+          quelli scaduti. Solo col «sempre collegato», la chiave e il bracciale collegato. ── */
+    static final long VIBRA_ANTICIPO = 20000L, COMPITI_RISPOSTA = 8000L;
+    private final ArrayList<JSONObject> compiti = new ArrayList<>(), consegnati = new ArrayList<>();   /* consegnati: alla pagina viva, in attesa del suo «presi» */
+    private long vibraQuando = 0;
+    private boolean attesaPagina = false, paginaMuta = false;
+
+    static JSONObject compito(String tipo, String modo, long quando) {
+        JSONObject o = new JSONObject();
+        try { o.put("tipo", tipo); o.put("modo", modo); o.put("quando", quando); o.put("t", System.currentTimeMillis()); } catch (Exception e) { }
+        return o;
+    }
+
+    private PendingIntent piVibra(long quando, String modo) {
+        Intent i = new Intent(this, TmsSedutaService.class); i.setAction(AZIONE_VIBRA);
+        i.putExtra("quando", quando); i.putExtra("modo", modo);
+        int pf = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return Build.VERSION.SDK_INT >= 26 ? PendingIntent.getForegroundService(this, 4, i, pf) : PendingIntent.getService(this, 4, i, pf);
+    }
+
+    /* la pagina: il recupero finisce a «quando» (ms): il bracciale vibra in quel momento */
+    void vibraAlle(long quando, String modo) {
+        vibraVia();
+        if (quando <= 0) return;
+        vibraQuando = quando;
+        long parti = quando - VIBRA_ANTICIPO;
+        if (parti <= System.currentTimeMillis()) { vibraQuando = 0; aggiungiCompito(compito("vibra", modo, quando)); return; }
+        try {
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            PendingIntent pi = piVibra(quando, modo);
+            boolean esatta = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+            if (esatta && Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, parti, pi);
+            else if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, parti, pi);
+            else am.setExact(AlarmManager.RTC_WAKEUP, parti, pi);
+        } catch (Exception e) { }
+    }
+
+    void vibraVia() {
+        vibraQuando = 0;
+        try { ((AlarmManager) getSystemService(Context.ALARM_SERVICE)).cancel(piVibra(0, "")); } catch (Exception e) { }
+        synchronized (compiti) {
+            for (int i = compiti.size() - 1; i >= 0; i--) if ("recupero".equals(compiti.get(i).optString("modo"))) compiti.remove(i);
+        }
+    }
+
+    /* una notifica di un'app scelta (TmsNotificheService) */
+    void vibraNotifica() { mano.post(() -> aggiungiCompito(compito("vibra", "notifica", 0))); }
+
+    void aggiungiCompito(JSONObject c) {
+        synchronized (compiti) { compiti.add(c); }
+        eseguiCompiti();
+    }
+
+    private boolean soloVibrazioni() {
+        synchronized (compiti) { for (JSONObject c : compiti) if (!"vibra".equals(c.optString("tipo"))) return false; }
+        return true;
+    }
+
+    JSONArray prendiCompiti() {
+        JSONArray a = new JSONArray();
+        synchronized (compiti) { for (JSONObject c : compiti) a.put(c); compiti.clear(); }
+        return a;
+    }
+
+    /* la pagina viva non ha risposto: i compiti tornano in coda e li fa la pagina invisibile */
+    private final Runnable scadePaginaViva = () -> {
+        attesaPagina = false; paginaMuta = true;
+        synchronized (compiti) { compiti.addAll(0, consegnati); consegnati.clear(); }
+        eseguiCompiti(); };
+
+    /* la pagina dell'app ha preso i compiti consegnati (quelli arrivati nel frattempo restano in coda e partono adesso) */
+    void compitiPresi() {
+        if (!attesaPagina) return;
+        attesaPagina = false; mano.removeCallbacks(scadePaginaViva);
+        synchronized (compiti) { consegnati.clear(); }
+        eseguiCompiti(); }
+
+    private void eseguiCompiti() {
+        synchronized (compiti) { if (compiti.isEmpty()) return; }
+        if (!sempreAttivo || !chiave || !sempreCollegato()) { synchronized (compiti) { compiti.clear(); } return; }
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (wlCompiti == null) wlCompiti = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tms:compiti");
+            wlCompiti.acquire(VIBRA_ANTICIPO + 90000L);
+        } catch (Exception e) { }
+        if (pagina != null) return;                                   /* la pagina invisibile è aperta: li prende alla fine */
+        if (!attesaPagina && !paginaMuta && soloVibrazioni() && TmsSedutaPlugin.paginaViva()) {
+            JSONArray a = new JSONArray();
+            synchronized (compiti) { for (JSONObject c : compiti) a.put(c); }
+            attesaPagina = true;
+            if (TmsSedutaPlugin.compitiAllaPagina(a)) {
+                synchronized (compiti) { consegnati.addAll(compiti); compiti.clear(); }
+                mano.removeCallbacks(scadePaginaViva); mano.postDelayed(scadePaginaViva, COMPITI_RISPOSTA);
+                return;
+            }
+            attesaPagina = false;
+        }
+        if (attesaPagina) return;
+        paginaMuta = false;
+        apriPagina();
     }
 
     private final Runnable scadeSinc = () -> sincFatta(false);
@@ -571,6 +683,7 @@ public class TmsSedutaService extends Service {
         Collegamento l = linkSempre(); if (l != null) l.ascoltate.clear();
         if (w != null) { try { w.stopLoading(); w.removeJavascriptInterface("TmsServizio"); w.destroy(); } catch (Exception e) { } }
         if (ok != null) sincFatta(ok);
+        synchronized (compiti) { if (!compiti.isEmpty()) mano.postDelayed(this::eseguiCompiti, 500); }   /* arrivati mentre la pagina lavorava */
     }
 
     /* i file della pagina dagli asset dell'APK (gli stessi che Capacitor serve su https://localhost) */
@@ -597,6 +710,8 @@ public class TmsSedutaService extends Service {
     /* ponte per la pagina invisibile (window.TmsServizio): le chiamate arrivano su un thread di WebView */
     private final class PonteServizio {
         @JavascriptInterface public String stato() { return TmsSedutaService.this.stato().toString(); }
+        /* i compiti per cui è stata aperta (sincronizzazione, vibrazioni): li prende e li toglie dalla coda */
+        @JavascriptInterface public String compiti() { return prendiCompiti().toString(); }
         /* i numeri del widget della giornata, preparati dalla pagina invisibile dopo la sincronizzazione */
         @JavascriptInterface public void widget(final String json) { TmsWidget.salva(TmsSedutaService.this, json); }
         @JavascriptInterface public void richiesta(final int id, final String json) {

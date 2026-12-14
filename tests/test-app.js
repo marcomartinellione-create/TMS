@@ -3997,6 +3997,15 @@ if (scenario('T12d', '--- T12d: bracciale Zepp OS con la chiave (canale cifrato;
       if (ep === 0x16 && p[0] === 0x03) { F.manda(0x16, [0x04, 0x01, 0x0c].concat(u32(o.passiLive || 5000), u32(3500), u32(210)), F.cif(0x16)); return; }
       if (ep === 0x16 && p[0] === 0x05) { F.passiOn = p[1]; F.manda(0x16, [0x06, 0x01, p[1]], F.cif(0x16));
         if (p[1] === 1) setTimeout(() => { if (F.passiOn) F.manda(0x16, [0x07, 0x0c].concat(u32((o.passiLive || 5000) + 12), u32(3510), u32(211)), F.cif(0x16)); }, 30); return; }
+      /* VIBRAZIONI E SVEGLIE (15/12/2026): «trova il bracciale» 0x001A (03 vibra, 06 basta), sveglie 0x000F, vibrazioni 0x0018 */
+      if (ep === 0x1a) { (F.vibra = F.vibra || []).push([p[0], Date.now()]); return; }
+      if (ep === 0x0f) { F.sveglie = F.sveglie || (o.sveglie || []).map(x => Object.assign({}, x));
+        if (o.sveglieMute) return;
+        if (p[0] === 0x09) { F.manda(0x0f, [0x0a, F.sveglie.length].concat(...F.sveglie.map(a => [(a.on ? 4 : 0) | (a.smart ? 1 : 0), a.pos, a.h, a.m, a.rip, 0, 0, 0, 0, 0])), F.cif(0x0f)); return; }
+        if (p[0] === 0x03) { const a = { pos: p[3], on: !!(p[2] & 4), smart: !!(p[2] & 1), h: p[4], m: p[5], rip: p[6] }; F.sveglie = F.sveglie.filter(x => x.pos !== a.pos).concat([a]); F.manda(0x0f, [0x04, 0x01], F.cif(0x0f)); return; }
+        if (p[0] === 0x05) { F.sveglie = F.sveglie.filter(x => x.pos !== p[2]); F.manda(0x0f, [0x06, 0x01], F.cif(0x0f)); return; }
+        return; }
+      if (ep === 0x18 && p[0] === 0x03) { (F.schemi = F.schemi || []).push(p.slice()); F.manda(0x18, [0x04, 0x01], F.cif(0x18)); return; }
     };
     return F; }
   /* la pagina, con un trasporto Bluetooth finto che porta al bracciale finto */
@@ -4277,6 +4286,95 @@ if (scenario('T12d', '--- T12d: bracciale Zepp OS con la chiave (canale cifrato;
          'pagina invisibile: gli eventi per il PC sono pronti (li manda all\'hub col collegamento della pagina, qui senza hub)');
       ok(!/Scarico|Cerco/.test(sw2.localStorage.getItem('tms-zp-lock') || '') && sw2.localStorage.getItem('tms-zp-lock') === null, 'pagina invisibile: alla fine lascia libera la sincronizzazione');
       sw2.close(); }
+    /* VIBRAZIONI, SVEGLIE E NOTIFICHE SUL BRACCIALE (15/12/2026, Marco: «vibrazione automatica solo fine recupero, poi mettiamo le
+       sveglie…, le notifiche dalle altre app sceglie la persona», «si può modificare lo stile di vibrazione per distinguere le sveglie?») */
+    { const b = await apri({ chiave: KF, batteria: 70, sveglie: [{ pos: 0, on: true, smart: false, h: 6, m: 45, rip: 0x1f }, { pos: 3, on: false, smart: true, h: 9, m: 30, rip: 0x60 }] }), { sw, sd } = b;
+      const chiamate = [];
+      sw.tmsSeduta = { vibraAlle: async o => { chiamate.push(['alle', o.quando, o.modo]); }, vibraVia: async () => { chiamate.push(['via']); }, compitiPresi: async () => { chiamate.push(['presi']); },
+        notificheStato: async () => ({ permesso: false, attivo: false, app: [] }), notificheScegli: async o => { chiamate.push(['scegli', o.attivo, o.app.join(',')]); }, notificheApp: async () => ({ app: [{ pkg: 'org.chat', nome: 'Chat' }] }) };
+      sw.eval('colApri()'); await settle(20); sd.getElementById('zp-chiave').value = '00112233445566778899aabbccddeeff'; sd.getElementById('zp-salva').click(); await settle(30);
+      sw.eval('svRender()');
+      ok(sd.getElementById('vb-box').hidden === false && sd.getElementById('vb-recupero').checked === true && /Leggi le sveglie/.test(sd.getElementById('sv-lista').textContent),
+         'Vibrazioni e sveglie: la sezione c’è (APK col servizio e chiave del bracciale), «Vibra a fine recupero» acceso di serie');
+      await sw.eval('svLeggi()');
+      const righe = [...sd.querySelectorAll('#sv-lista .sv-riga')].map(r => r.textContent);
+      ok(righe.length === 2 && /06:45.*dal lunedì al venerdì/.test(righe[0]) && /09:30.*sabato e domenica.*intelligente.*spenta/.test(righe[1]) && sd.querySelector('#sv-lista .sv-riga.spenta'),
+         'Sveglie: lette dal bracciale (09 → 0a) e mostrate in ordine d’ora, coi giorni, «intelligente» e «spenta»');
+      sw.eval('svEditor(null)'); await settle(10); const c = sd.getElementById('foglio-corpo');
+      c.querySelector('#sv-e-ora').value = '07:15'; c.querySelector('[data-g="0"]').click(); c.querySelector('#sv-e-smart').click(); c.querySelector('#sv-e-salva').click();
+      for (let k = 0; k < 80 && sw.eval('SV.stato'); k++) await settle(50);
+      const nuova = (b.F.sveglie || []).find(x => x.pos === 1), sch = (b.F.schemi || [])[0] || [];
+      ok(nuova && nuova.h === 7 && nuova.m === 15 && nuova.rip === 0x1e && nuova.smart === true && nuova.on === true && /Sveglia salvata/.test(sd.getElementById('sv-stato').textContent) && sd.querySelectorAll('#sv-lista .sv-riga').length === 3,
+         'Nuova sveglia: prima posizione libera (1), ora, giorni (lunedì tolto: mar–ven), intelligente; scritta sul bracciale (03 01 …) e riletta');
+      ok(sch[1] === 0x05 && sch[2] === 1 && sch[3] === 0 && sch[4] === 6 && sch[5] === 0xf4 && sch[6] === 0x01 && sch[7] === 0xe8 && sch[8] === 0x03 && sch.length === 5 + 6 * 4 && b.F.ricevuti.some(r => r.ep === 0x18 && r.cif),
+         'Con la sveglia va anche la sua vibrazione (0x0018 cifrato, tipo 05 sveglia): «lunga e insistente» 6 × (500 ms / 1000 ms)');
+      sd.getElementById('sv-stile').value = 'squilli'; sd.getElementById('sv-stile').dispatchEvent(new sw.Event('change'));
+      for (let k = 0; k < 80 && sw.eval('SV.stato'); k++) await settle(50);
+      const sq = b.F.schemi[b.F.schemi.length - 1];
+      ok(JSON.parse(sw.localStorage.getItem('tms-vibra')).stile === 'squilli' && sq[3] === 1 && sq[4] === 6 && sq[5] === 44 && sq[6] === 1 && /cambiata/.test(sd.getElementById('sv-stato').textContent),
+         'Stile delle sveglie «a squilli»: ricordato e provato subito sul bracciale (flag prova = 1)');
+      await sw.eval('svTogli(3)');
+      ok(!(b.F.sveglie || []).some(x => x.pos === 3) && sd.querySelectorAll('#sv-lista .sv-riga').length === 2 && /tolta/.test(sd.getElementById('sv-stato').textContent), 'Togli la sveglia: 05 01 posizione, poi riletta');
+      sw.eval('FC.reg={}'); const n0 = b.F.ricevuti.length; await sw.eval('svLeggi()');
+      ok(b.F.ricevuti.length === n0 && /seduta o una registrazione/.test(sd.getElementById('sv-stato').textContent), 'Durante una seduta le sveglie non si toccano (e lo dice)');
+      sw.eval('FC.reg=null');
+      b.F.o.sveglieMute = true; await sw.eval('svLeggi()'); b.F.o.sveglieMute = false;
+      ok(/non accetta le sveglie/.test(sd.getElementById('sv-stato').textContent) && sd.querySelectorAll('#sv-lista .sv-riga').length === 2, 'Bracciale che non risponde alle sveglie: lo dice chiaro e la lista resta quella di prima');
+      /* la prova della vibrazione dalle Impostazioni: tre colpi (03/06 su 0x001A, cifrati) */
+      b.F.vibra = []; await sw.eval('vbProva()');
+      ok(b.F.vibra.map(x => x[0]).join(',') === '3,6,3,6,3,6' && b.F.ricevuti.some(r => r.ep === 0x1a && r.cif), 'Prova la vibrazione: tre colpi brevi col «trova il bracciale» (0x001A cifrato)');
+      /* il timer del recupero dice al servizio l'ora di fine; chiuso, la toglie */
+      chiamate.length = 0; sw.eval('startTimer("Panca", 90)'); const fine = sw.eval('timerFine'); sw.eval('timerClose()');
+      ok(chiamate[0] && chiamate[0][0] === 'alle' && chiamate[0][1] === fine && chiamate[0][2] === 'recupero' && chiamate[chiamate.length - 1][0] === 'via',
+         'Recupero: il timer passa al servizio l’ora di fine (vibraAlle) e alla chiusura la toglie (vibraVia)');
+      sd.getElementById('vb-recupero').click(); chiamate.length = 0; sw.eval('startTimer("Panca", 90)'); sw.eval('timerClose()');
+      ok(!chiamate.some(x => x[0] === 'alle') && JSON.parse(sw.localStorage.getItem('tms-vibra')).recupero === false, 'Con «Vibra a fine recupero» spento il timer non chiede vibrazioni');
+      sd.getElementById('vb-recupero').click();
+      /* i compiti dal servizio: senza il suo collegamento (ponte) niente, mai un secondo collegamento */
+      const col0 = b.B.collegati.length; b.F.vibra = [];
+      const r1 = await sw.eval('tmsCompitiServizio([{tipo:"vibra", modo:"notifica", quando:0, t:Date.now()}])');
+      ok(r1 === false && b.B.collegati.length === col0 && !b.F.vibra.length && chiamate.some(x => x[0] === 'presi'), 'Compiti del servizio senza il «sempre collegato»: presi, ma nessun collegamento nuovo al bracciale');
+      let ascolto = null;
+      sw.tmsPonte = { stato: async () => ST, ascolta: cb => { ascolto = cb; },
+        notifiche: async (serv, car, on) => { b.F.cb = on ? { onDati: (cc, x) => ascolto && ascolto(cc, x) } : null; },
+        scrivi: async (serv, car, x) => { b.F.scrivi(car, Array.from(x)); }, leggi: async () => Array.from(Buffer.from('3.25.0.3')) };
+      b.F.vibra = []; const t0 = Date.now(); sw.eval('timerFine=Date.now()+400; timerPaused=false;');
+      const r2 = await sw.eval('tmsCompitiServizio([{tipo:"vibra", modo:"recupero", quando:timerFine, t:Date.now()}, {tipo:"vibra", modo:"notifica", quando:0, t:Date.now()-120000}])');
+      const v = b.F.vibra;
+      ok(r2 === true && v.map(x => x[0]).join(',') === '3,6,3,6,3,6' && v[0][1] - t0 >= 380 && v[1][1] - v[0][1] >= 330 && b.B.collegati.length === col0,
+         'Fine recupero col «sempre collegato»: aspetta l’ora giusta e fa tre colpi (350 ms); la notifica di due minuti fa si scarta');
+      b.F.vibra = []; await sw.eval('tmsCompitiServizio([{tipo:"vibra", modo:"recupero", quando:Date.now()-30000, t:Date.now()-60000}])');
+      ok(!b.F.vibra.length, 'Fine recupero passata da più di 20 secondi (telefono addormentato): niente vibrazione in ritardo');
+      b.F.vibra = []; sw.eval('timerFine=Date.now()+300;'); const pr = sw.eval('tmsCompitiServizio([{tipo:"vibra", modo:"recupero", quando:timerFine, t:Date.now()}])'); await settle(50); sw.eval('timerFine=0;'); await pr;
+      ok(!b.F.vibra.length, 'Recupero chiuso mentre il bracciale aspettava la fine: niente vibrazione');
+      b.F.vibra = []; await sw.eval('tmsCompitiServizio([{tipo:"vibra", modo:"notifica", quando:0, t:Date.now()}])');
+      ok(b.F.vibra.map(x => x[0]).join(',') === '3,6' && b.F.vibra[1][1] - b.F.vibra[0][1] >= 550, 'Notifica di un’app scelta: un colpo solo, più lungo (600 ms)');
+      /* notifiche delle altre app: l'interruttore, il permesso, la scelta */
+      await sw.eval('ntStato()'); sd.getElementById('nt-on').click(); await settle(30);
+      ok(chiamate.some(x => x[0] === 'scegli' && x[1] === true), 'Notifiche delle altre app: l’interruttore lo salva nel servizio');
+      sw.tmsSeduta.notificheStato = async () => ({ permesso: false, attivo: true, app: [] }); await sw.eval('ntStato()');
+      ok(sd.getElementById('nt-permesso').hidden === false && /accesso alle notifiche/.test(sd.getElementById('nt-stato').textContent), 'Senza il permesso di Android: lo dice e mostra il bottone per darlo');
+      sw.tmsSeduta.notificheStato = async () => ({ permesso: true, attivo: true, app: [] }); await sw.eval('ntStato()'); await sw.eval('ntApri()'); await settle(10);
+      sd.querySelector('#foglio-corpo [data-pkg="org.chat"]').click(); sd.getElementById('nt-salva').click(); await settle(30);
+      ok(chiamate.some(x => x[0] === 'scegli' && x[1] === true && x[2] === 'org.chat') && sd.getElementById('nt-permesso').hidden === true, 'Scegli le app: l’elenco del telefono, spunta e salva (solo quelle fanno vibrare)');
+      b.chiudi(); }
+    /* la pagina invisibile aperta per una vibrazione: vibra e NON scarica (la sincronizzazione solo col suo compito) */
+    { const reg = [], F = finto({ chiave: KF, batteria: 71, storico: storico });
+      const sub = await JSDOM.fromFile(PWA, { runScripts: 'dangerously', url: 'https://localhost/index.html',
+        beforeParse(win){ conCrypto(win); win.localStorage.setItem('tms-scheda-lang', 'it'); win.scrollTo = () => {};
+          win.localStorage.setItem('bracciale-chiave', JSON.stringify('00112233445566778899aabbccddeeff')); win.localStorage.setItem('tms-bracciale-id', ST.id);
+          win.TmsServizio = { stato: () => JSON.stringify(ST), compiti: () => JSON.stringify([{ tipo: 'vibra', modo: 'notifica', quando: 0, t: Date.now() }]),
+            richiesta: (id, json) => { const o = JSON.parse(json); reg.push(o);
+              const esito = (okk, v) => setTimeout(() => win.tmsPonteEsito(id, okk, v || ''), 1);
+              if (o.op === 'notifiche') { F.cb = o.on ? { onDati: (c, x) => win.tmsPonteDati(c, hexB(x)) } : null; esito(true); }
+              else if (o.op === 'scrivi') { F.scrivi(o.caratteristica, daHex(o.valore)); esito(true); }
+              else if (o.op === 'leggi') esito(true, hexB(Buffer.from('3.25.0.3')));
+              else esito(false, 'sconosciuta'); },
+            fine: j => { reg.fine = j; } }; } });
+      for (let k = 0; k < 200 && reg.fine === undefined; k++) await settle(50);
+      ok(reg.fine !== undefined && (F.vibra || []).map(x => x[0]).join(',') === '3,6' && F.starts.length === 0 && reg.fine === 'null',
+         'pagina invisibile per una notifica: un colpo sul bracciale attraverso il servizio, niente scaricamento, poi fine()');
+      sub.window.close(); }
     /* SALUTE «professionale» (APK 1.9.0): battito adesso, passi con anello e obiettivo (anche in diretta dal bracciale), passi dei 7 giorni,
        recupero a colori col solito, sonno a livelli, «Aggiorna» */
     { const b = await apri({ chiave: KF, batteria: 74, storico: storico, passiLive: 5000 }), { sw, sd } = b;

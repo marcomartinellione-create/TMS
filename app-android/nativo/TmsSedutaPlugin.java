@@ -71,6 +71,12 @@ public class TmsSedutaPlugin extends Plugin {
         try { p.notifyListeners("sempre", JSObject.fromJSONObject(o), true); } catch (Exception e) { }
     }
 
+    /* VIBRAZIONI DEL BRACCIALE (15/12/2026): il servizio passa i compiti alla pagina viva (evento «compiti»); false = nessuna */
+    static boolean compitiAllaPagina(org.json.JSONArray lista) {
+        TmsSedutaPlugin p = istanza; if (p == null || p.getBridge() == null || !p.hasListeners("compiti")) return false;
+        try { JSObject r = new JSObject(); r.put("lista", new com.getcapacitor.JSArray(lista.toString())); p.notifyListeners("compiti", r, true); return true; }
+        catch (Exception e) { return false; }
+    }
     static void sempreCambiato() { TmsSedutaService s = TmsSedutaService.istanza; if (s != null) statoCambiato(s.stato()); }
 
     static void datiPonte(String car, String valore) {
@@ -88,6 +94,60 @@ public class TmsSedutaPlugin extends Plugin {
         else daWidgetInAttesa = true;
     }
 
+    /* il recupero finisce a «quando» (ms): il bracciale vibra in quel momento (solo col servizio del «sempre collegato») */
+    @PluginMethod
+    public void vibraAlle(PluginCall call) {
+        final TmsSedutaService s = TmsSedutaService.istanza;
+        if (s == null) { call.reject("servizio spento"); return; }
+        Double q = call.getDouble("quando", 0.0); final long quando = q == null ? 0L : q.longValue();
+        final String modo = call.getString("modo", "recupero");
+        s.mano.post(() -> s.vibraAlle(quando, modo));
+        call.resolve();
+    }
+    @PluginMethod
+    public void vibraVia(PluginCall call) {
+        final TmsSedutaService s = TmsSedutaService.istanza;
+        if (s != null) s.mano.post(s::vibraVia);
+        call.resolve();
+    }
+    /* la pagina ha preso i compiti dell'evento «compiti» (se no, dopo qualche secondo li fa la pagina invisibile) */
+    @PluginMethod
+    public void compitiPresi(PluginCall call) {
+        final TmsSedutaService s = TmsSedutaService.istanza;
+        if (s != null) s.mano.post(s::compitiPresi);
+        call.resolve();
+    }
+    /* NOTIFICHE DELLE ALTRE APP (TmsNotificheService): permesso, app scelte, elenco delle app del telefono */
+    @PluginMethod
+    public void notificheStato(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("permesso", TmsNotificheService.permesso(getContext()));
+        r.put("attivo", TmsNotificheService.attivo(getContext()));
+        r.put("app", new com.getcapacitor.JSArray(TmsNotificheService.scelte(getContext())));
+        call.resolve(r);
+    }
+    @PluginMethod
+    public void notificheScegli(PluginCall call) {
+        java.util.HashSet<String> app = new java.util.HashSet<>();
+        try { com.getcapacitor.JSArray a = call.getArray("app"); if (a != null) for (int i = 0; i < a.length(); i++) app.add(a.getString(i)); } catch (Exception e) { }
+        TmsNotificheService.salva(getContext(), Boolean.TRUE.equals(call.getBoolean("attivo", false)), app);
+        call.resolve();
+    }
+    @PluginMethod
+    public void notificheApri(PluginCall call) {
+        try {
+            Intent i = new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) { call.reject("impostazioni non aperte"); }
+    }
+    @PluginMethod
+    public void notificheApp(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("app", TmsNotificheService.elencoApp(getContext()));
+        call.resolve(r);
+    }
     @PluginMethod
     public void widget(PluginCall call) {
         TmsWidget.salva(getContext(), call.getData().toString());
