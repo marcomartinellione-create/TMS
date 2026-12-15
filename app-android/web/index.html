@@ -972,11 +972,12 @@
  .sv-ora{font-family:var(--serif);font-weight:700;font-size:22px;min-width:66px;color:var(--ink)}
  .sv-riga.spenta .sv-ora,.sv-riga.spenta .sv-dett{color:var(--ink-4)}
  .sv-dett{flex:1;min-width:0;font-size:13.5px;color:var(--ink-2);line-height:1.35}
- .sv-giorni{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
- .sv-g{width:42px;height:42px;border-radius:50%;border:1px solid var(--filo-2);background:var(--carta);font-size:14px;font-weight:600;color:var(--ink)}
+ .sv-giorni{display:flex;gap:6px;margin:6px 0 10px}
+ .sv-g{flex:1 1 0;min-width:0;max-width:44px;aspect-ratio:1;padding:0;border-radius:50%;border:1px solid var(--filo-2);background:var(--carta);font-size:14px;font-weight:600;color:var(--ink)}
  .sv-g.on{background:var(--ink);border-color:var(--ink);color:var(--carta)}
  .sv-ora-in{font-family:var(--serif);font-size:28px;font-weight:700;padding:6px 10px;border:1px solid var(--filo-2);border-radius:10px;background:var(--carta);color:var(--ink)}
  .nt-cerca{width:100%;box-sizing:border-box;margin:4px 0 8px}
+ .col-in.vb-in{letter-spacing:0;text-transform:none;font-size:16px}
  .nt-elenco{height:52vh;overflow-y:auto;border-top:1px solid var(--filo);border-bottom:1px solid var(--filo)}
  .nt-elenco .col-riga{min-height:46px}
  .col-riga+.col-riga{border-top:1px solid var(--filo)}
@@ -1575,6 +1576,7 @@
   <div class="imp-pag" data-imp="avv" hidden>
   <div class="imp-sez" id="imp-sez-avv" data-i18n>Promemoria</div>
   <div class="box imp-box" id="avv-box" hidden>
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-campana"/></svg></span><span class="imp-tit"><span data-i18n>Promemoria della sera</span><small data-i18n>notifiche sul telefono</small></span></div>
     <label class="col-riga"><input type="checkbox" id="avv-on"><span data-i18n>Ogni sera la pesata, il lunedì anche le foto</span></label>
     <label class="col-riga"><input type="checkbox" id="avv-dieta"><span data-i18n>Ogni sera la domanda sulla dieta</span></label>
     <label class="col-riga"><span data-i18n>Alle ore</span><input type="time" id="avv-ora" value="21:00"></label>
@@ -1590,7 +1592,7 @@
     <div class="sv-lista" id="sv-lista"></div>
     <div class="bil-stato" id="sv-stato"></div>
     <label class="col-lab" for="sv-stile" data-i18n>Vibrazione delle sveglie</label>
-    <select id="sv-stile" class="col-in"></select>
+    <select id="sv-stile" class="col-in vb-in"></select>
     <button type="button" class="btn-lite" id="sv-nuova"><svg class="ic"><use href="#i-piu"/></svg><span data-i18n>Aggiungi una sveglia</span></button>
     <button type="button" class="btn-lite quieto" id="sv-leggi" data-i18n>Leggi le sveglie dal bracciale</button>
     <div class="vb-sez" data-i18n>Notifiche delle altre app</div>
@@ -2228,6 +2230,8 @@ const TT={en:{
   'sveglia':'alarm',
   'sveglie':'alarms',
   'vibrano sul polso':'they buzz on your wrist',
+  'Promemoria della sera':'Evening reminders',
+  'notifiche sul telefono':'notifications on the phone',
   'Vibra a fine recupero':'Vibrate when rest ends',
   'Prova la vibrazione':'Test the vibration',
   'Sveglie':'Alarms',
@@ -6504,7 +6508,7 @@ async function ntApri(){
   if(!NT.elenco){ try{ const r=await ts.notificheApp(); NT.elenco=(r && Array.isArray(r.app))? r.app : []; }catch(e){ NT.elenco=[]; } }
   const scelte=new Set((NT.st && NT.st.app) || []);
   const riga=a=>'<label class="col-riga" data-nome="'+esc(String(a.nome||'').toLowerCase())+'"><input type="checkbox" data-pkg="'+esc(a.pkg)+'"'+(scelte.has(a.pkg)? ' checked' : '')+'><span>'+esc(a.nome||a.pkg)+'</span></label>';
-  foglioApri('<h3>'+esc(tt('App che fanno vibrare il bracciale'))+'</h3><input type="search" class="col-in nt-cerca" id="nt-cerca" placeholder="'+esc(tt('Cerca'))+'">'+
+  foglioApri('<h3>'+esc(tt('App che fanno vibrare il bracciale'))+'</h3><input type="search" class="col-in vb-in nt-cerca" id="nt-cerca" placeholder="'+esc(tt('Cerca'))+'">'+
     '<div class="nt-elenco">'+(NT.elenco.length? NT.elenco.map(riga).join('') : '<div class="fine">'+esc(tt('Nessuna app trovata.'))+'</div>')+'</div>'+
     '<button type="button" class="btn-big" id="nt-salva">'+ico('check')+'<span>'+esc(tt('Salva'))+'</span></button>', c=>{
     c.querySelector('#nt-cerca').oninput=e=>{ const q=String(e.target.value||'').toLowerCase().trim(); c.querySelectorAll('.nt-elenco [data-nome]').forEach(r=>{ r.hidden=!!q && r.dataset.nome.indexOf(q)<0; }); };
