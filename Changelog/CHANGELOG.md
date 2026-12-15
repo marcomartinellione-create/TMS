@@ -4,6 +4,19 @@
 
 ---
 
+### 2026-12-15 — TMS Scheda 1.26.1 (PC invariato, v1.26.0): pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.26.0 (solo il telefono)
+**Descrizione**:
+- Telefono: sveglie e avvisi del bracciale ora stanno in Impostazioni, Promemoria, sotto i promemoria della sera; la voce Promemoria dice quante sveglie sono accese. Menu dello stile delle sveglie piu leggibile e giorni della sveglia su una riga sola.
+- Telefono: titolo «Promemoria della sera», menù dello stile delle sveglie leggibile, giorni della sveglia su una riga
+- Telefono: sveglie e avvisi del bracciale in Impostazioni › Promemoria (prima in Smart band e orologi)
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-15)
+
+---
+
 ### 2026-12-15 — TMS v1.26.0 e TMS Scheda 1.26.0: pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.6 (PC e telefono)

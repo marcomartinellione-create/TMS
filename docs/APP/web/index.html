@@ -972,11 +972,12 @@
  .sv-ora{font-family:var(--serif);font-weight:700;font-size:22px;min-width:66px;color:var(--ink)}
  .sv-riga.spenta .sv-ora,.sv-riga.spenta .sv-dett{color:var(--ink-4)}
  .sv-dett{flex:1;min-width:0;font-size:13.5px;color:var(--ink-2);line-height:1.35}
- .sv-giorni{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
- .sv-g{width:42px;height:42px;border-radius:50%;border:1px solid var(--filo-2);background:var(--carta);font-size:14px;font-weight:600;color:var(--ink)}
+ .sv-giorni{display:flex;gap:6px;margin:6px 0 10px}
+ .sv-g{flex:1 1 0;min-width:0;max-width:44px;aspect-ratio:1;padding:0;border-radius:50%;border:1px solid var(--filo-2);background:var(--carta);font-size:14px;font-weight:600;color:var(--ink)}
  .sv-g.on{background:var(--ink);border-color:var(--ink);color:var(--carta)}
  .sv-ora-in{font-family:var(--serif);font-size:28px;font-weight:700;padding:6px 10px;border:1px solid var(--filo-2);border-radius:10px;background:var(--carta);color:var(--ink)}
  .nt-cerca{width:100%;box-sizing:border-box;margin:4px 0 8px}
+ .col-in.vb-in{letter-spacing:0;text-transform:none;font-size:16px}
  .nt-elenco{height:52vh;overflow-y:auto;border-top:1px solid var(--filo);border-bottom:1px solid var(--filo)}
  .nt-elenco .col-riga{min-height:46px}
  .col-riga+.col-riga{border-top:1px solid var(--filo)}
@@ -1243,7 +1244,7 @@
  .ciao{margin:2px 2px 12px}
  .ciao h2{font-size:22px}
 </style>
-<script>window.TMS_WEB_VERSIONE="1.26.0";</script>
+<script>window.TMS_WEB_VERSIONE="1.26.1";</script>
 </head>
 <body data-schermo="menu">
 <!-- ── icone: disegnate a tratto, tutte sulla stessa griglia (24) e con lo stesso spessore; si usano
@@ -1564,25 +1565,6 @@
     <div class="bil-stato" id="sempre-stato"></div>
     <p class="col-spieg" data-i18n-html>Il telefono resta collegato al bracciale (o alla fascia) anche con l’app chiusa e dopo il riavvio; con la chiave del bracciale scarica sonno e dati del giorno <b>ogni 30 minuti</b> e li manda al tuo personal. Consuma un po’ di batteria in più: poca sul telefono (Bluetooth a basso consumo e uno scarico ogni mezz’ora), qualcosa sul bracciale, che resta collegato. <b>Finché è acceso, Zepp non può collegarsi al bracciale</b>: per usare Zepp spegnilo qui, o tocca «Scollega» nella notifica.</p>
   </div>
-  <div class="box imp-box" id="vb-box" hidden>
-    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-timer"/></svg></span><span class="imp-tit"><span data-i18n>Vibrazioni e sveglie</span><small data-i18n>sul bracciale, dal TMS</small></span><span class="imp-pill" id="vb-pill"></span></div>
-    <label class="col-riga"><input type="checkbox" id="vb-recupero"><span data-i18n>Vibra a fine recupero</span></label>
-    <div class="bil-stato" id="vb-stato"></div>
-    <button type="button" class="btn-lite" id="vb-prova"><svg class="ic"><use href="#i-timer"/></svg><span data-i18n>Prova la vibrazione</span></button>
-    <div class="vb-sez" data-i18n>Sveglie</div>
-    <div class="sv-lista" id="sv-lista"></div>
-    <div class="bil-stato" id="sv-stato"></div>
-    <label class="col-lab" for="sv-stile" data-i18n>Vibrazione delle sveglie</label>
-    <select id="sv-stile" class="col-in"></select>
-    <button type="button" class="btn-lite" id="sv-nuova"><svg class="ic"><use href="#i-piu"/></svg><span data-i18n>Aggiungi una sveglia</span></button>
-    <button type="button" class="btn-lite quieto" id="sv-leggi" data-i18n>Leggi le sveglie dal bracciale</button>
-    <div class="vb-sez" data-i18n>Notifiche delle altre app</div>
-    <label class="col-riga"><input type="checkbox" id="nt-on"><span data-i18n>Vibra per le notifiche delle app che scegli</span></label>
-    <div class="bil-stato" id="nt-stato"></div>
-    <button type="button" class="btn-lite" id="nt-permesso" hidden><svg class="ic"><use href="#i-lucchetto"/></svg><span data-i18n>Consenti l’accesso alle notifiche</span></button>
-    <button type="button" class="btn-lite" id="nt-scegli" hidden><svg class="ic"><use href="#i-check"/></svg><span id="nt-scegli-t">Scegli le app</span></button>
-    <p class="col-spieg" data-i18n-html>Le vibrazioni partono dal <b>Sempre collegato</b>, anche con lo schermo spento. A fine recupero il bracciale fa <b>tre colpi brevi</b>, per una notifica <b>uno solo</b>; le sveglie hanno la loro vibrazione. Delle notifiche il TMS guarda solo da quale app arrivano: non le legge e non le salva.</p>
-  </div>
   </div>
   <div class="imp-pag" data-imp="pal" hidden>
   <div class="imp-sez" id="imp-sez-pal" data-i18n>La mia palestra</div>
@@ -1595,11 +1577,31 @@
   <div class="imp-pag" data-imp="avv" hidden>
   <div class="imp-sez" id="imp-sez-avv" data-i18n>Promemoria</div>
   <div class="box imp-box" id="avv-box" hidden>
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-campana"/></svg></span><span class="imp-tit"><span data-i18n>Promemoria della sera</span><small data-i18n>notifiche sul telefono</small></span></div>
     <label class="col-riga"><input type="checkbox" id="avv-on"><span data-i18n>Ogni sera la pesata, il lunedì anche le foto</span></label>
     <label class="col-riga"><input type="checkbox" id="avv-dieta"><span data-i18n>Ogni sera la domanda sulla dieta</span></label>
     <label class="col-riga"><span data-i18n>Alle ore</span><input type="time" id="avv-ora" value="21:00"></label>
     <div class="fine" id="avv-stato"></div>
     <div class="fine notif-leg" data-i18n-html>Nell’app, accanto alle voci: <span class="notif-pt rosso"></span>importante (possibile malattia) · <span class="notif-pt blu"></span>da fare (pesata, foto, seduta da chiudere) · <span class="notif-pt giallo"></span>da sapere (sonno sotto il bisogno, pisolino appena finito). Si spengono da soli.</div>
+  </div>
+  <div class="box imp-box" id="vb-box" hidden>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-timer"/></svg></span><span class="imp-tit"><span data-i18n>Sveglie e avvisi del bracciale</span><small data-i18n>vibrano sul polso</small></span><span class="imp-pill" id="vb-pill"></span></div>
+    <label class="col-riga"><input type="checkbox" id="vb-recupero"><span data-i18n>Vibra a fine recupero</span></label>
+    <div class="bil-stato" id="vb-stato"></div>
+    <button type="button" class="btn-lite" id="vb-prova"><svg class="ic"><use href="#i-timer"/></svg><span data-i18n>Prova la vibrazione</span></button>
+    <div class="vb-sez" data-i18n>Sveglie</div>
+    <div class="sv-lista" id="sv-lista"></div>
+    <div class="bil-stato" id="sv-stato"></div>
+    <label class="col-lab" for="sv-stile" data-i18n>Vibrazione delle sveglie</label>
+    <select id="sv-stile" class="col-in vb-in"></select>
+    <button type="button" class="btn-lite" id="sv-nuova"><svg class="ic"><use href="#i-piu"/></svg><span data-i18n>Aggiungi una sveglia</span></button>
+    <button type="button" class="btn-lite quieto" id="sv-leggi" data-i18n>Leggi le sveglie dal bracciale</button>
+    <div class="vb-sez" data-i18n>Notifiche delle altre app</div>
+    <label class="col-riga"><input type="checkbox" id="nt-on"><span data-i18n>Vibra per le notifiche delle app che scegli</span></label>
+    <div class="bil-stato" id="nt-stato"></div>
+    <button type="button" class="btn-lite" id="nt-permesso" hidden><svg class="ic"><use href="#i-lucchetto"/></svg><span data-i18n>Consenti l’accesso alle notifiche</span></button>
+    <button type="button" class="btn-lite" id="nt-scegli" hidden><svg class="ic"><use href="#i-check"/></svg><span id="nt-scegli-t">Scegli le app</span></button>
+    <p class="col-spieg" data-i18n-html>Le vibrazioni partono dal <b>Sempre collegato</b>, anche con lo schermo spento. A fine recupero il bracciale fa <b>tre colpi brevi</b>, per una notifica <b>uno solo</b>; le sveglie hanno la loro vibrazione. Delle notifiche il TMS guarda solo da quale app arrivano: non le legge e non le salva.</p>
   </div>
   </div>
   <div class="imp-pag" data-imp="vista" hidden>
@@ -1688,7 +1690,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.44';
+const CVER='5.45';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2225,8 +2227,12 @@ const TT={en:{
   'Gestisci':'Manage', 'Sincronizza':'Sync', 'Scarico sonno e dati del giorno…':'Downloading sleep and daily data…', 'Sincronizzato':'Synced',
   'Ultima sincronizzazione:':'Last sync:', 'oggi':'today', 'notte':'night', 'notti':'nights',
   /* sempre collegato (1.8.1) */
-  'Vibrazioni e sveglie':'Vibrations and alarms',
-  'sul bracciale, dal TMS':'on the band, from TMS',
+  'Sveglie e avvisi del bracciale':'Band alarms and alerts',
+  'sveglia':'alarm',
+  'sveglie':'alarms',
+  'vibrano sul polso':'they buzz on your wrist',
+  'Promemoria della sera':'Evening reminders',
+  'notifiche sul telefono':'notifications on the phone',
   'Vibra a fine recupero':'Vibrate when rest ends',
   'Prova la vibrazione':'Test the vibration',
   'Sveglie':'Alarms',
@@ -2257,7 +2263,7 @@ const TT={en:{
   'Il bracciale ha risposto in un modo che il TMS non conosce.':'The band answered in a way TMS doesn’t know.',
   'Il bracciale tiene al massimo 10 sveglie: togline una.':'The band holds at most 10 alarms: remove one.',
   'Serve il «Sempre collegato».':'“Always connected” is needed.',
-  'Accendi «Tieni sempre collegato»: le vibrazioni automatiche passano da lì.':'Turn on “Keep always connected”: automatic vibrations go through it.',
+  'Accendi «Tieni sempre collegato» (in Smart band e orologi): le vibrazioni automatiche passano da lì.':'Turn on “Keep always connected” (in Smart bands and watches): automatic vibrations go through it.',
   'Fatto: il bracciale ha vibrato?':'Done: did the band vibrate?',
   'attive':'on',
   'spente':'off',
@@ -6471,7 +6477,7 @@ function svRender(){
   if(box.hidden) return;
   const c=vbConf(), sempre=sempreVoluto(), lav=SV.stato==='lavoro';
   const rc=$('vb-recupero'); if(rc) rc.checked=c.recupero;
-  const st=$('vb-stato'); if(st) st.textContent=!sempre? tt('Accendi «Tieni sempre collegato»: le vibrazioni automatiche passano da lì.') : (SV.nota==='prova'? tt('Fatto: il bracciale ha vibrato?') : '');
+  const st=$('vb-stato'); if(st) st.textContent=!sempre? tt('Accendi «Tieni sempre collegato» (in Smart band e orologi): le vibrazioni automatiche passano da lì.') : (SV.nota==='prova'? tt('Fatto: il bracciale ha vibrato?') : '');
   const pill=$('vb-pill'); if(pill){ pill.textContent=sempre? tt('attive') : tt('spente'); pill.classList.toggle('si', sempre); }
   const sl=$('sv-stile'); if(sl){ if(!sl.options.length) sl.innerHTML=Object.keys(SV_STILI).map(k=>'<option value="'+k+'">'+esc(SV_STILI[k][LANGP==='en'? 'en' : 'it'])+'</option>').join(''); sl.value=c.stile; sl.disabled=lav; }
   const L=svLette(), ls=$('sv-lista');
@@ -6503,7 +6509,7 @@ async function ntApri(){
   if(!NT.elenco){ try{ const r=await ts.notificheApp(); NT.elenco=(r && Array.isArray(r.app))? r.app : []; }catch(e){ NT.elenco=[]; } }
   const scelte=new Set((NT.st && NT.st.app) || []);
   const riga=a=>'<label class="col-riga" data-nome="'+esc(String(a.nome||'').toLowerCase())+'"><input type="checkbox" data-pkg="'+esc(a.pkg)+'"'+(scelte.has(a.pkg)? ' checked' : '')+'><span>'+esc(a.nome||a.pkg)+'</span></label>';
-  foglioApri('<h3>'+esc(tt('App che fanno vibrare il bracciale'))+'</h3><input type="search" class="col-in nt-cerca" id="nt-cerca" placeholder="'+esc(tt('Cerca'))+'">'+
+  foglioApri('<h3>'+esc(tt('App che fanno vibrare il bracciale'))+'</h3><input type="search" class="col-in vb-in nt-cerca" id="nt-cerca" placeholder="'+esc(tt('Cerca'))+'">'+
     '<div class="nt-elenco">'+(NT.elenco.length? NT.elenco.map(riga).join('') : '<div class="fine">'+esc(tt('Nessuna app trovata.'))+'</div>')+'</div>'+
     '<button type="button" class="btn-big" id="nt-salva">'+ico('check')+'<span>'+esc(tt('Salva'))+'</span></button>', c=>{
     c.querySelector('#nt-cerca').oninput=e=>{ const q=String(e.target.value||'').toLowerCase().trim(); c.querySelectorAll('.nt-elenco [data-nome]').forEach(r=>{ r.hidden=!!q && r.dataset.nome.indexOf(q)<0; }); };
@@ -9015,7 +9021,8 @@ function impMeta(k){
     if(k==='pc') return colAttivo()? tt('collegato al PC')+(COL.ultimo? ' · '+tt('controllato alle')+' '+colOraBreve(COL.ultimo) : '') : tt('non collegato');
     if(k==='sens'){ if(apPuo()) return tt('Salute di Apple'); const d=dispScelto(); return d? dispNome(d) : tt('nessun dispositivo'); }
     if(k==='pal'){ const p=palDalCoach(); return p? (p.nome||tt('dal tuo coach')) : tt('valori di serie'); }
-    if(k==='avv'){ const c=avvConf(); return (c.on || c.dieta)? tt('ogni sera alle')+' '+c.ora : tt('spenti'); }
+    if(k==='avv'){ const c=avvConf(), L=svLette(), n=L? L.lista.filter(a=>a.on).length : 0;
+      return ((c.on || c.dieta)? tt('ogni sera alle')+' '+c.ora : tt('spenti'))+(n? ' · '+n+' '+tt(n===1? 'sveglia' : 'sveglie') : ''); }
     if(k==='vista'){ const n=VISTA_VOCI.filter(v=>!vistaOn(v[0])).length; return n? n+' '+tt(n===1? 'spento' : 'spenti') : tt('tutto acceso'); }
   }catch(e){}
   return '';
@@ -9033,7 +9040,7 @@ function impMostra(k){
   document.querySelectorAll('#col .imp-pag').forEach(p=>{ p.hidden=(p.getAttribute('data-imp')!==IMP_SEZ); });
   const v=$('imp-voci'), a=$('imp-app'); if(v) v.hidden=!!IMP_SEZ; if(a) a.hidden=!!IMP_SEZ;
   if(!IMP_SEZ) impVoci(); else if(IMP_SEZ==='pal') palRender(); else if(IMP_SEZ==='vista') vistaRender();
-  if(IMP_SEZ==='sens'){ svRender(); ntStato(); }   /* vibrazioni e sveglie: lo stato del permesso delle notifiche */
+  if(IMP_SEZ==='avv'){ svRender(); ntStato(); }   /* sveglie e avvisi del bracciale (in Promemoria dal 15/12/2026): lo stato del permesso delle notifiche */
   try{ barraAggiorna(); window.scrollTo(0,0); }catch(e){}
 }
 /* ── COSA VEDI (07/12/2026, Marco: «voglio che il controllo sia dalla parte del cliente e non del coach; unico controllo
