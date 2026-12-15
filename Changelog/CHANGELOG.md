@@ -4,6 +4,19 @@
 
 ---
 
+### 2026-12-15 — TMS v1.26.0 e TMS Scheda 1.26.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.6 (PC e telefono)
+**Descrizione**:
+- Bracciale: vibrazioni, sveglie e notifiche. A fine recupero il bracciale vibra tre colpi brevi, anche a schermo spento (serve Tieni sempre collegato). Le sveglie del bracciale si leggono, aggiungono, cambiano e tolgono dal telefono, con giorni e sveglia intelligente, e con una vibrazione a scelta per riconoscerle. Le notifiche delle app che scegli fanno vibrare il bracciale una volta (il TMS non le legge e non le salva). Tutto in Impostazioni, Smart band e orologi, Vibrazioni e sveglie. Calorie: nei giorni in cui il bracciale non risulta indossato (meno di un ora) non si stimano più, su telefono, widget e PC. Widget: colori vivaci per sonno, passi, battito e calorie.
+- Bracciale: vibrazione a fine recupero, sveglie con la loro vibrazione e notifiche delle app scelte (APK)
+- Calorie: nessuna stima nei giorni senza bracciale (portato meno di un'ora), su telefono, widget e PC; widget con colori vivaci
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-15)
+
+---
+
 ### 2026-12-12 — TMS Scheda 1.25.6 (PC invariato, v1.25.5): pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.25.5 (solo il telefono)

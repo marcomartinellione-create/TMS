@@ -13,8 +13,8 @@ function giornoNumero(g){ const m=GIORNO_RE.exec(String(g==null?'':g).trim()); r
 function giornoNome(g){ const n=giornoNumero(g); return n? t('Giorno')+' '+n : t(g); }
 function giornoOrdine(g){ const n=giornoNumero(g); if(n) return n; const i=GIORNI.indexOf(g); return i>=0? 100+i : 999; }
 const GRUPPI = ['Gambe','Pettorali','Schiena','Spalle','Braccia','Core','Cardio'];
-const APP_VERSION='1.25.5', APP_DATE='2026-12-12';
-const RELEASE_NOTE='PC: di nuovo ricevuto il battito delle sedute coi pesi registrato dal telefono (dal 27/11 restava in attesa sull hub); le tracce rimaste in attesa arrivano da sole al prossimo collegamento.'; /* mini-changelog della versione; aggiornala a ogni release */
+const APP_VERSION='1.26.0', APP_DATE='2026-12-15';
+const RELEASE_NOTE='Bracciale: vibrazioni, sveglie e notifiche. A fine recupero il bracciale vibra tre colpi brevi, anche a schermo spento (serve Tieni sempre collegato). Le sveglie del bracciale si leggono, aggiungono, cambiano e tolgono dal telefono, con giorni e sveglia intelligente, e con una vibrazione a scelta per riconoscerle. Le notifiche delle app che scegli fanno vibrare il bracciale una volta (il TMS non le legge e non le salva). Tutto in Impostazioni, Smart band e orologi, Vibrazioni e sveglie. Calorie: nei giorni in cui il bracciale non risulta indossato (meno di un ora) non si stimano più, su telefono, widget e PC. Widget: colori vivaci per sonno, passi, battito e calorie.'; /* mini-changelog della versione; aggiornala a ogni release */
 const GH_REPO_URL='https://github.com/marcomartinellione-create/TMS';
 /* L'app del cliente «TMS Scheda» è SOLO l'APK Android (Marco, 16/11/2026): niente più link alla PWA.
    Il sorgente sta in app-android/web/ e lo impacchetta app-android (vedi app-android/LEGGIMI.md). */
