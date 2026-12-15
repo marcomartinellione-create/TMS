@@ -4295,9 +4295,11 @@ if (scenario('T12d', '--- T12d: bracciale Zepp OS con la chiave (canale cifrato;
       sw.eval('colApri()'); await settle(20); sd.getElementById('zp-chiave').value = '00112233445566778899aabbccddeeff'; sd.getElementById('zp-salva').click(); await settle(30);
       sw.eval('svRender()');
       ok(sd.getElementById('vb-box').hidden === false && sd.getElementById('vb-recupero').checked === true && /Leggi le sveglie/.test(sd.getElementById('sv-lista').textContent),
-         'Vibrazioni e sveglie: la sezione c’è (APK col servizio e chiave del bracciale), «Vibra a fine recupero» acceso di serie');
+         'Sveglie e avvisi del bracciale: la sezione c’è (APK col servizio e chiave del bracciale), «Vibra a fine recupero» acceso di serie');
       await sw.eval('svLeggi()');
       const righe = [...sd.querySelectorAll('#sv-lista .sv-riga')].map(r => r.textContent);
+      ok(sd.getElementById('vb-box').closest('.imp-pag').getAttribute('data-imp') === 'avv' && sw.eval('impMeta("avv")').indexOf('1 sveglia') >= 0,
+         'Sveglie e avvisi del bracciale stanno in Impostazioni › Promemoria (Marco, 15/12/2026), e la voce dice quante sveglie sono accese');
       ok(righe.length === 2 && /06:45.*dal lunedì al venerdì/.test(righe[0]) && /09:30.*sabato e domenica.*intelligente.*spenta/.test(righe[1]) && sd.querySelector('#sv-lista .sv-riga.spenta'),
          'Sveglie: lette dal bracciale (09 → 0a) e mostrate in ordine d’ora, coi giorni, «intelligente» e «spenta»');
       sw.eval('svEditor(null)'); await settle(10); const c = sd.getElementById('foglio-corpo');
