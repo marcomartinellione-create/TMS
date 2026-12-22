@@ -366,6 +366,11 @@ Serve solo ciò che c'è già sul PC (Node, Java 17, Android SDK in `D:\Android-
 compilazione avviene in `D:\Android-build\TMS-Scheda`, fuori da OneDrive (dentro OneDrive i
 file bloccati dalla sincronizzazione la fanno fallire).
 
+La pagina si modifica in **`web/parti/`** (22 file, nell'ordine di `web/parti/manifest.json`); `web/index.html` è
+**generato** da `scripts/pagina.js`, che `npm run build` lancia da solo, ed è identico alla somma delle parti. Se
+qualcuno cambia `index.html` a mano la build si ferma e lo dice: `node app-android/scripts/pagina.js --dividi`
+riporta quelle modifiche nelle parti.
+
 L'APK prende la pagina **com'è in quel momento** in `web/`: se la PWA cambia, basta rifare l'APK.
 
 ## Installarlo sul telefono

@@ -1,0 +1,437 @@
+</style>
+</head>
+<body data-schermo="menu">
+<!-- ── icone: disegnate a tratto, tutte sulla stessa griglia (24) e con lo stesso spessore; si usano
+       con ico('nome') nel codice o <svg class="ic"><use href="#i-nome"/></svg> qui sotto ── -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-sigillo" viewBox="0 0 24 24"><path d="M12 1.8l2.3 7.9 7.9 2.3-7.9 2.3-2.3 7.9-2.3-7.9L1.8 12l7.9-2.3z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-indietro" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-avanti" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-manubrio" viewBox="0 0 24 24"><rect x="4.6" y="6.5" width="3.4" height="11" rx="1.2"/><rect x="16" y="6.5" width="3.4" height="11" rx="1.2"/><path d="M2.2 9.8v4.4M21.8 9.8v4.4M8 12h8"/></symbol>
+  <symbol id="i-pasto" viewBox="0 0 24 24"><path d="M5 3v6.2a2.5 2.5 0 0 0 5 0V3M7.5 3v18M17.5 21V3c-2.4 1.3-3.5 4-3.5 7.6V14h3.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8.6c0-.9.7-1.6 1.6-1.6h2.4l1.5-2.2h6l1.5 2.2h2.4c.9 0 1.6.7 1.6 1.6v9.3c0 .9-.7 1.6-1.6 1.6H5.1c-.9 0-1.6-.7-1.6-1.6z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-bilancia" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8 10.2a5.6 5.6 0 0 1 8 0"/><path d="M12 10.6l1.4-2"/></symbol>
+  <symbol id="i-ingranaggio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14.2a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.1 1.1"/><path d="M14 9.8a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.1-1.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10.1-6.4a.8.8 0 0 0 0-1.4L9.2 4.9A.8.8 0 0 0 8 5.6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1.1" fill="currentColor" stroke="none"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.6M9.8 2.8h4.4M18.4 7l1.2-1.2"/></symbol>
+  <symbol id="i-coppa" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.6a2.4 2.4 0 0 0 2.7 3.5M16 6h2.4a2.4 2.4 0 0 1-2.7 3.5M12 13v3.5M8.5 20h7M9.8 16.5h4.4l.6 3.5H9.2z"/></symbol>
+  <symbol id="i-stella" viewBox="0 0 24 24"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  <symbol id="i-matita" viewBox="0 0 24 24"><path d="M4.5 19.5l.9-4L15.8 5.1a2 2 0 0 1 2.9 0l.2.2a2 2 0 0 1 0 2.9L8.5 18.6z"/><path d="M13.8 7.1l3.1 3.1"/></symbol>
+  <symbol id="i-cestino" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2c.1.7.6 1.3 1.4 1.3h6.4c.8 0 1.3-.6 1.4-1.3L17.5 7M10.2 11v5.5M13.8 11v5.5"/></symbol>
+  <symbol id="i-piu" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-sposta" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.6 5.4L12 3l2.4 2.4M9.6 18.6L12 21l2.4-2.4M5.4 9.6L3 12l2.4 2.4M18.6 9.6L21 12l-2.4 2.4"/></symbol>
+  <symbol id="i-ricarica" viewBox="0 0 24 24"><path d="M19.5 11a7.6 7.6 0 0 0-13.6-4.2L4.5 8.3M4.5 4v4.3h4.3M4.5 13a7.6 7.6 0 0 0 13.6 4.2l1.4-1.5M19.5 20v-4.3h-4.3"/></symbol>
+  <symbol id="i-annulla" viewBox="0 0 24 24"><path d="M4.5 4.5v5h5"/><path d="M5.2 14.3A7.5 7.5 0 1 0 6.8 6.7L4.5 9.5"/></symbol>
+  <symbol id="i-cartella" viewBox="0 0 24 24"><path d="M3.5 7.2c0-1 .8-1.7 1.7-1.7h4l2 2.4h7.6c1 0 1.7.8 1.7 1.7v8.2c0 1-.8 1.7-1.7 1.7H5.2c-1 0-1.7-.8-1.7-1.7z"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6.2 16.5v-5.3a5.8 5.8 0 0 1 11.6 0v5.3l1.6 1.8H4.6z"/><path d="M10 20.6a2.1 2.1 0 0 0 4 0"/></symbol>
+  <symbol id="i-immagine" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.6"/><circle cx="9" cy="9.8" r="1.7"/><path d="M20.5 15.6l-4.6-4.6-9.4 8.5"/></symbol>
+  <symbol id="i-lucchetto" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.5 10.5V7.6a3.5 3.5 0 0 1 7 0v2.9"/></symbol>
+  <symbol id="i-attenzione" viewBox="0 0 24 24"><path d="M10.4 4.6L2.9 17.8A1.8 1.8 0 0 0 4.5 20.5h15a1.8 1.8 0 0 0 1.6-2.7L13.6 4.6a1.8 1.8 0 0 0-3.2 0z"/><path d="M12 9.5v4.2M12 16.9v.1"/></symbol>
+  <symbol id="i-freccia-su" viewBox="0 0 24 24"><path d="M12 19.5v-15M6 10.5l6-6 6 6"/></symbol>
+  <symbol id="i-esterno" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 14v4.3c0 .7-.6 1.2-1.2 1.2H5.7c-.7 0-1.2-.5-1.2-1.2V7.7c0-.7.5-1.2 1.2-1.2H10"/></symbol>
+  <symbol id="i-strati" viewBox="0 0 24 24"><path d="M12 4l8.5 4.3L12 12.6 3.5 8.3z"/><path d="M3.5 12.4L12 16.7l8.5-4.3M3.5 16.4L12 20.7l8.5-4.3"/></symbol>
+  <symbol id="i-gira" viewBox="0 0 24 24"><path d="M3.5 8.6c0-.9.7-1.6 1.6-1.6h2.4l1.5-2.2h6l1.5 2.2h2.4c.9 0 1.6.7 1.6 1.6v9.3c0 .9-.7 1.6-1.6 1.6H5.1c-.9 0-1.6-.7-1.6-1.6z"/><path d="M14.8 11.2a3.2 3.2 0 0 0-5.6 0M9.2 14.8a3.2 3.2 0 0 0 5.6 0M14.8 9.4v1.8H13M9.2 16.6v-1.8H11"/></symbol>
+  <symbol id="i-appunti" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.2"/><path d="M9 4.5V3.4h6v1.1M8.6 10h6.8M8.6 13.5h6.8M8.6 17h4"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.8" y="5.2" width="16.4" height="15" rx="2.2"/><path d="M3.8 9.8h16.4M8.2 3.4v3.4M15.8 3.4v3.4"/></symbol>
+  <symbol id="i-fiamma" viewBox="0 0 24 24"><path d="M12 21c3.5 0 6-2.5 6-5.8 0-3.6-2.6-5.5-3.6-8.6-.7 1.6-1.6 2.6-2.6 3.1-.1-2.8-1.3-5.2-3.2-6.7.2 3.2-3.1 6.2-3.1 10.2C5.5 18.5 8.3 21 12 21z"/></symbol>
+  <symbol id="i-nuvola" viewBox="0 0 24 24"><path d="M7.4 18.6h9.9a3.8 3.8 0 0 0 .6-7.55A5.6 5.6 0 0 0 7.2 9.6a4.5 4.5 0 0 0 .2 9z"/></symbol>
+  <symbol id="i-cuore" viewBox="0 0 24 24"><path d="M12 20.2s-7.6-4.6-7.6-10.4A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.6 2.6c0 5.8-7.6 10.4-7.6 10.4z"/><path d="M6 12.4h3.2l1.6-2.8 2.4 5.2 1.6-2.4H18"/></symbol>
+  <symbol id="i-posizione" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/></symbol>
+  <symbol id="i-passi" viewBox="0 0 24 24"><path d="M8.2 13.6c-1.7.2-2.9-1.6-3-4.1-.1-2.6.8-4.6 2.4-4.7 1.6-.1 2.6 1.9 2.7 4.4.1 1.6-.4 4.2-2.1 4.4zM6.4 16.2l3.4-.4c.4 1.6-.1 3.2-1.5 3.4-1.4.1-1.9-1.4-1.9-3z"/><path d="M15.8 10.6c1.7.2 2.9-1.6 3-4.1.1-2.6-.8-4.6-2.4-4.7-1.6-.1-2.6 1.9-2.7 4.4-.1 1.6.4 4.2 2.1 4.4zM17.6 13.2l-3.4-.4c-.4 1.6.1 3.2 1.5 3.4 1.4.1 1.9-1.4 1.9-3z"/></symbol>
+</defs></svg>
+
+<header class="barra" id="barra">
+  <button type="button" class="barra-ind" id="barra-ind" hidden><svg class="ic"><use href="#i-indietro"/></svg><span id="barra-ind-t"></span></button>
+  <h1 id="barra-marchio"><svg class="ic"><use href="#i-sigillo"/></svg>TMS Scheda</h1>
+  <div class="barra-titolo" id="barra-titolo" hidden></div>
+  <button type="button" class="fc-chip" id="fc-chip" hidden title="Fascia cardio"><svg class="ic"><use href="#i-cuore"/></svg><span id="fc-chip-v">—</span></button>
+  <div class="sed-zona" id="sed-zona" hidden></div>
+</header>
+<div id="pip-vista" hidden></div>
+
+<div id="dispov" role="dialog" aria-modal="true"><div class="qr-panel disp-panel">
+  <button type="button" id="dispclose" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+  <h3 id="disp-tit"></h3>
+  <div id="disp-corpo"></div>
+  <div class="disp-nav"><button type="button" class="btn-lite quieto" id="disp-ind" hidden><svg class="ic"><use href="#i-indietro"/></svg><span data-i18n>Indietro</span></button>
+    <button type="button" class="btn-big" id="disp-av" hidden><span data-i18n>Avanti</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+</div></div>
+<div id="infov" role="dialog" aria-modal="true"><div class="qr-panel info-panel">
+  <button type="button" id="infoclose" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+  <div id="info-corpo"></div>
+</div></div>
+<div id="fogliov" role="dialog" aria-modal="true"><div class="qr-panel info-panel">
+  <button type="button" id="fogliochiudi" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+  <div id="foglio-corpo"></div>
+</div></div>
+<div id="qrov"><div class="qr-panel">
+  <button type="button" id="qrclose" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+  <h2>By Wander</h2>
+  <div class="qr-grid">
+    <div class="qr-item"><div class="qr-lab">Instagram</div><img src="qr-ig.png" alt="QR Instagram"><br><a href="https://instagram.com/marco_the_wander" target="_blank" rel="noopener"><span data-i18n>Apri</span><svg class="ic"><use href="#i-esterno"/></svg></a></div>
+    <div class="qr-item"><div class="qr-lab">Tutorial · YouTube</div><img src="qr-yt.png" alt="QR YouTube"><br><a href="https://www.youtube.com/@TrainingMonitorSystem" target="_blank" rel="noopener"><span data-i18n>Apri</span><svg class="ic"><use href="#i-esterno"/></svg></a></div>
+    <div class="qr-item"><div class="qr-lab">TMS · GitHub</div><img src="qr-gh.png" alt="QR GitHub"><br><a href="https://github.com/marcomartinellione-create/TMS" target="_blank" rel="noopener"><span data-i18n>Apri</span><svg class="ic"><use href="#i-esterno"/></svg></a></div>
+  </div>
+</div></div>
+
+<main>
+<div class="ciao" id="ciao"><h2 id="ciao-t" hidden></h2><p class="sub" id="sub" data-i18n>Il taccuino digitale del Training Monitor System: qui annoti l'allenamento in palestra.</p></div>
+
+<!-- ── schermata BENVENUTO: nessuna scheda caricata ── -->
+<div id="benvenuto" hidden>
+  <div class="box">
+    <div class="pick-title" data-i18n>Benvenuto</div>
+    <p data-i18n-html>Questa app è il <b>taccuino digitale</b> del <b>Training Monitor System</b>: la scheda e la dieta <b>si creano nel TMS sul PC</b> e arrivano qui da sole; in palestra annoti quello che fai, e torna al PC da solo.</p>
+    <p data-i18n-html>Per cominciare <b>collega l’app al TMS del tuo personal</b>: basta il <b>codice</b> che ti dà lui (nel suo TMS, ⚙ Impostazioni › Telefono collegato).</p>
+    <button type="button" class="btn-big" id="col-da-ben" hidden><svg class="ic"><use href="#i-link"/></svg><span data-i18n>Collega al TMS sul PC</span></button>
+    <div class="fine" id="ben-solo-apk" data-i18n>Il collegamento c’è nell’app Android «TMS Scheda».</div>
+    <button type="button" class="btn-lite quieto" id="ben-imp"><svg class="ic"><use href="#i-ingranaggio"/></svg><span data-i18n>Impostazioni</span></button>
+  </div>
+  <div id="col-avvisi-ben"></div>
+  <div class="privacy"><svg class="ic"><use href="#i-lucchetto"/></svg><span data-i18n-html>Scheda, allenamenti, pesate e foto passano dall’hub del TMS solo <b>cifrati</b> col tuo codice: l’hub non li può leggere e non li tiene, lo storico sta sul PC del tuo personal. L’app chiede a GitHub soltanto se c’è una versione nuova e, quando guardi un percorso all’aperto, scarica da OpenStreetMap la mappa di quella zona. Funziona anche offline.</span></div>
+  <div class="install" id="install-hint" hidden></div>
+</div>
+
+<!-- ── schermata MENU: la scheda in evidenza, poi alimentazione, foto, bilancia; in fondo il collegamento ── -->
+<div id="menu" hidden>
+  <div id="col-avvisi"></div>
+  <div id="sed-avviso"></div>
+  <div id="sal-avviso-menu"></div>
+  <div id="privacy-avviso"></div>
+  <div id="repcli-avviso"></div>
+  <div class="info-riga" id="scheda-info"></div>
+  <div class="days">
+    <button type="button" class="macro-card eroe" id="vai-scheda">
+      <span class="macro-ico"><svg class="ic"><use href="#i-manubrio"/></svg></span>
+      <span class="macro-l"><span class="macro-name" data-i18n>Allenamento</span><span class="macro-meta" id="meta-scheda"></span></span>
+      <span class="serie-cost" id="serie-cost" hidden><img class="serie-img" id="serie-img" alt="" draggable="false"><b id="serie-n">0</b></span>
+      <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button>
+    <div class="gruppo">
+      <button type="button" class="macro-card" id="vai-alim">
+        <span class="macro-ico"><svg class="ic"><use href="#i-pasto"/></svg></span>
+        <span class="macro-l"><span class="macro-name" data-i18n>Alimentazione</span><span class="macro-meta" id="meta-alim"></span></span>
+        <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button>
+      <button type="button" class="macro-card" id="vai-foto">
+        <span class="macro-ico"><svg class="ic"><use href="#i-camera"/></svg></span>
+        <span class="macro-l"><span class="macro-name" data-i18n>Foto progressi</span><span class="macro-meta" id="meta-foto"></span></span>
+        <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button>
+      <button type="button" class="macro-card" id="vai-bil" hidden>
+        <span class="macro-ico"><svg class="ic"><use href="#i-bilancia"/></svg></span>
+        <span class="macro-l"><span class="macro-name" data-i18n>Bilancia</span><span class="macro-meta" id="meta-bil"></span></span>
+        <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button>
+      <button type="button" class="macro-card" id="vai-sal" hidden>
+        <span class="macro-ico"><svg class="ic"><use href="#i-cuore"/></svg></span>
+        <span class="macro-l"><span class="macro-name" data-i18n>Salute</span><span class="macro-meta" id="meta-sal"></span></span>
+        <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button>
+    </div>
+    <div class="gruppo">
+      <button type="button" class="macro-card" id="vai-col">
+        <span class="macro-ico"><svg class="ic"><use href="#i-ingranaggio"/></svg></span>
+        <span class="macro-l"><span class="macro-name" data-i18n>Impostazioni</span><span class="macro-meta" id="meta-col"></span></span>
+        <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button>
+    </div>
+  </div>
+  <div class="install" id="install-hint-2" hidden></div>
+</div>
+
+<!-- ── schermata SCHEDA: lista giorni ── -->
+<div id="home" hidden>
+  <div class="fasi" id="home-fasi"><button type="button" data-hf="p" class="on" data-i18n>Palestra</button><button type="button" data-hf="c" data-i18n>Cardio</button></div>
+  <div id="home-p">
+    <p class="sez-nota" data-i18n>Seleziona il giorno da compilare</p>
+    <div class="days" id="days"></div>
+    <div class="gruppo" id="rec-gruppo"><button type="button" class="macro-card" id="vai-rec">
+      <span class="macro-ico"><svg class="ic"><use href="#i-coppa"/></svg></span>
+      <span class="macro-l"><span class="macro-name" data-i18n>I miei record</span><span class="macro-meta" id="meta-rec"></span></span>
+      <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button></div>
+    <div class="serie-riga" id="serie-riga" hidden></div>
+    <div id="bozza-stato"></div>
+  </div>
+  <div id="home-c" hidden>
+    <p class="sez-nota" data-i18n>Scegli la disciplina: poi il tipo, e avvii la registrazione.</p>
+    <div class="days" id="home-sport"></div>
+  </div>
+</div>
+
+<!-- ── schermata FOTO PROGRESSI: tre viste (fronte/lato/retro), da fotocamera o galleria.
+       Restano sul telefono e vanno da sole al TMS collegato, nel tab Corpo. ── -->
+<div id="foto" hidden>
+  <p class="sez-nota" data-i18n-html>Scatta o scegli una foto per ogni vista: arrivano da sole sul PC, nel <b>tuo storico foto</b> (tab Corpo).</p>
+  <div class="foto-grid" id="foto-grid"></div>
+</div>
+
+<!-- ── schermata BILANCIA (solo nell'APK: serve il Bluetooth del telefono). Le pesate restano
+       sul telefono e vanno da sole al TMS collegato; lì la media di ogni settimana va da sola
+       nello Storico misure. ── -->
+<div id="bil" hidden>
+  <p class="sez-nota" id="bil-chi"></p>
+  <div class="box bil-live"><div class="bil-stato" id="bil-stato"></div><div class="bil-peso" id="bil-peso">—</div><div class="bil-stato" id="bil-sotto"></div>
+    <button type="button" class="btn-lite" id="bil-riprova" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Riprova</span></button></div>
+  <div id="bil-ris"></div>
+  <div class="box" id="bil-mano"></div>
+  <div id="bil-and"></div>
+  <div class="box"><div class="pick-title"><span id="bil-tit" data-i18n>Le tue pesate</span></div><div id="bil-lista"></div></div>
+  <div class="fine" data-i18n-html>Le pesate restano su <b>questo telefono</b> e arrivano da sole sul PC: nel TMS la media di ogni settimana va da sola nello Storico misure.</div>
+  <button type="button" class="btn-lite quieto" id="bil-dimentica" hidden data-i18n>Usa un’altra bilancia</button>
+</div>
+
+<!-- ── schermata CARDIO (27/11/2026, Marco: «una sezione a parte per il cardio sotto allenamento in palestra con lo
+       stesso stile, dove prima si sceglie lo sport e poi si fa partire la registrazione»). Battito in diretta dalla
+       fascia collegata (si sceglie in Impostazioni); la seduta resta sul telefono e va da sola al TMS, nel tab Cardio. ── -->
+<div id="fc" hidden>
+  <!-- 27/11/2026, Marco: «unifica visivamente la sezione cardio alla sezione palestra»: come un giorno della scheda,
+       la fascia scura in alto (tempo, Avvia/Fine, fatica) e le linguette; la disciplina è una scheda a riquadri -->
+  <div class="fasi" id="fc-fasi"><button type="button" data-ff="a" class="on" data-i18n>Attività</button><button type="button" data-ff="s" data-i18n>Le tue sedute</button></div>
+  <div id="fc-att">
+    <div class="ex-row fc-card" id="fc-card"></div>
+    <div id="fc-gps"></div>
+    <div id="fc-reg"></div>
+    <div id="fc-and"></div>
+    <p class="sez-nota" id="fc-chi"></p>
+    <div class="fine" data-i18n-html>Le sedute restano su <b>questo telefono</b> e arrivano da sole sul PC, nel tab Cardio. Il battito c’è se colleghi una <b>fascia cardio</b> (Impostazioni); il percorso c’è nelle attività <b>all’aperto</b>, col GPS del telefono, sulla mappa di OpenStreetMap (serve internet).</div>
+  </div>
+  <div id="fc-sed" hidden>
+    <div class="box"><div class="pick-title" data-i18n>Le tue sedute</div><div id="fc-lista"></div></div>
+  </div>
+</div>
+
+<!-- ── schermata SALUTE (APK 1.8.1, 27/11/2026, Marco: «i dati in tempo reale presi dalla band, e il sonno solo del
+       giorno stesso, ultimo riposo»): battito adesso, passi di oggi, batteria e ultime misure del bracciale; l'ultimo
+       riposo. I dati restano sul telefono; lo storico sta sul PC (Corpo › Recupero). ── -->
+<div id="sal" hidden>
+  <div id="sal-avviso"></div>
+  <!-- 27/11/2026, Marco: «migliora la sezione salute, più simile a quelle professionali, con grafici e visualizzazioni
+       cromatiche degli stati e della qualità delle varie misure; aggiungi il contatore dei passi e il target giornaliero» -->
+  <div class="box sal-ora">
+    <div class="sal-ora-r"><span class="sal-pill" id="sal-conn"></span><span class="sal-batt" id="sal-batt"></span><button type="button" class="info-b" data-info="br-battito" aria-label="Spiegazione">i</button></div>
+    <div class="sal-ora-g">
+      <div class="sal-hr"><div class="fc-bpm" id="sal-bpm">—</div><div class="fc-zona" id="sal-zona"></div><div class="fc-zone" id="sal-zone"></div></div>
+      <div class="sal-passi" id="sal-tre"></div>
+    </div>
+    <div id="sal-obi"></div>
+  </div>
+  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-passi"/></svg><span data-i18n>Passi, ultimi 7 giorni</span><button type="button" class="info-b" data-info="br-passi" aria-label="Spiegazione">i</button></div><div id="sal-sett"></div></div>
+  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Calorie di oggi</span><small data-i18n>stima</small><button type="button" class="info-b" data-info="br-calorie" aria-label="Spiegazione">i</button></div><div id="sal-kcal"></div></div>
+  <div class="box" id="sal-misure-box"><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Stato</span><small id="sal-rec-n"></small></div><div id="sal-misure"></div></div>
+  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-calendario"/></svg><span id="sal-sonno-tit" data-i18n>Ultimo riposo</span><button type="button" class="info-b" data-info="br-sonno" aria-label="Spiegazione">i</button></div><div id="sal-sonno"></div></div>
+  <div class="box"><div class="pick-title"><svg class="ic"><use href="#i-timer"/></svg><span id="sal-pis-tit" data-i18n>Pisolini</span><button type="button" class="info-b" data-info="br-pisolini" aria-label="Spiegazione">i</button></div><div id="sal-pis"></div></div>
+  <div class="box" id="sal-fc-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-cuore"/></svg><span data-i18n>Battito di oggi</span><small id="sal-fc-n"></small><button type="button" class="info-b" data-info="br-battito" aria-label="Spiegazione">i</button></div><div id="sal-fc"></div></div>
+  <div class="box" id="sal-st-box" hidden><div class="pick-title"><svg class="ic"><use href="#i-fiamma"/></svg><span data-i18n>Stress di oggi</span><small id="sal-st-n"></small><button type="button" class="info-b" data-info="br-stress" aria-label="Spiegazione">i</button></div><div id="sal-st"></div></div>
+  <button type="button" class="btn-big" id="sal-aggiorna" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Aggiorna</span></button>
+  <div id="sal-ap"></div>
+  <div class="bil-stato" id="sal-stato"></div>
+  <div class="fine" data-i18n-html>I colori confrontano ogni misura col <b>tuo solito</b> (le ultime due settimane): <b>verde</b> nella norma, <b>ocra</b> da tenere d’occhio, <b>rosso</b> lontano dal solito. I dati restano su <b>questo telefono</b>; al PC del tuo personal vanno il sonno e il riassunto di ogni giorno (Corpo › Recupero).</div>
+</div>
+
+<!-- ── schermata COLLEGAMENTO E PROMEMORIA (solo nell'APK): codice che dà il personal (l'hub del TMS
+       fa il resto), promemoria della sera. ── -->
+<div id="col" hidden>
+  <div class="days" id="imp-voci"></div>
+  <div class="imp-pag" data-imp="pc" hidden>
+  <div class="imp-sez" id="imp-sez-pc" data-i18n>TMS sul PC</div>
+  <div class="box imp-box" id="col-box">
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-link"/></svg></span><span class="imp-tit"><span data-i18n>Collegamento</span><small data-i18n>col TMS del tuo personal</small></span><span class="imp-pill" id="col-pill"></span><button type="button" class="imp-apri" data-apri="col-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+    <p class="col-spieg" data-i18n-html>La scheda arriva dal tuo personal; allenamenti, pesate e foto gli tornano da soli. Tutto viaggia <b>cifrato</b> col tuo codice.</p>
+    <div class="col-personal" id="col-personal" hidden></div>
+    <div class="col-catena" id="col-catena" role="img" hidden></div>
+    <div class="col-stato" id="col-stato"></div>
+    <div class="col-stato" id="rip-stato" hidden></div>
+    <div class="imp-azioni">
+    <div id="col-codice-box"><button type="button" class="btn-big" id="col-qr" hidden><svg class="ic"><use href="#i-camera"/></svg><span data-i18n>Inquadra il QR</span></button>
+      <div class="col-oppure" id="col-oppure" hidden data-i18n>oppure scrivi il codice</div>
+      <label class="col-lab" for="col-hub" data-i18n>Hub del tuo personal</label>
+      <input id="col-hub" class="col-in" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="nome-cognome">
+      <label class="col-lab" for="col-codice" data-i18n>Codice di collegamento</label>
+      <input id="col-codice" class="col-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+      <button type="button" class="btn-big" id="col-collega"><svg class="ic"><use href="#i-link"/></svg><span data-i18n>Collega</span></button></div>
+    <button type="button" class="btn-lite" id="col-ora" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Controlla adesso</span></button>
+    <button type="button" class="btn-lite" id="col-cambio" hidden><svg class="ic"><use href="#i-sposta"/></svg><span data-i18n>Cambio di telefono</span></button>
+    <button type="button" class="btn-lite quieto" id="col-stacca" hidden data-i18n>Scollega</button>
+    </div>
+  </div>
+  </div>
+  <div class="imp-pag" data-imp="sens" hidden>
+  <div class="imp-sez" id="imp-sez-sens" data-i18n>Smart band e orologi</div>
+  <div class="box imp-box disp-box" id="disp-box" hidden>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-cuore"/></svg></span><span class="imp-tit"><span id="disp-nome"></span><small id="disp-sotto"></small></span></div>
+    <div id="disp-cosa"></div>
+    <div class="disp-bottoni">
+      <button type="button" class="btn-big" id="disp-scegli"><svg class="ic"><use href="#i-avanti"/></svg><span data-i18n>Scegli il tuo dispositivo</span></button>
+      <button type="button" class="btn-lite" id="disp-tutorial" hidden><svg class="ic"><use href="#i-appunti"/></svg><span data-i18n>Rivedi il tutorial</span></button>
+    </div>
+  </div>
+  <div class="box imp-box" id="fc-imp" hidden>
+    <div class="imp-testa"><span class="imp-ico rosso"><svg class="ic"><use href="#i-cuore"/></svg></span><span class="imp-tit"><span data-i18n>Fascia cardio</span><small data-i18n>il battito in diretta</small></span><span class="imp-pill" id="fc-pill"></span><button type="button" class="imp-apri" data-apri="fc-imp" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+    <p class="col-spieg" data-i18n-html>Fasce cardio Bluetooth (Polar, Garmin, Wahoo…) e bracciali che condividono il battito, come l’Amazfit Helio Strap con «Heart Rate Push» acceso in Zepp.</p>
+    <div class="bil-stato" id="fc-stato"></div><div class="bil-stato" id="fc-sotto"></div>
+    <div class="imp-azioni">
+    <div id="fc-trovati"></div>
+    <button type="button" class="btn-lite" id="fc-riprova" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span id="fc-riprova-t">Collega</span></button>
+    <button type="button" class="btn-lite quieto" id="fc-scollega" hidden data-i18n>Scollega</button>
+    <button type="button" class="btn-lite quieto" id="fc-dimentica" hidden data-i18n>Usa un’altra fascia</button>
+    </div>
+  </div>
+  <div class="box imp-box" id="zp-box" hidden>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-lucchetto"/></svg></span><span class="imp-tit"><span data-i18n>Bracciale</span><small data-i18n>Amazfit e Zepp OS, con la chiave</small></span><span class="imp-pill" id="zp-pill"></span><button type="button" class="imp-apri" data-apri="zp-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+    <p class="col-spieg" data-i18n-html>Con la <b>chiave del bracciale</b> l’app apre un collegamento cifrato, come Zepp. La chiave resta <b>solo su questo telefono</b>. Chiudi Zepp mentre l’app usa il bracciale.</p>
+    <div class="bil-stato" id="zp-stato"></div><div class="bil-stato" id="zp-sotto"></div><div class="bil-stato" id="zp-sinc-stato"></div>
+    <div class="imp-azioni">
+    <div class="bil-stato" id="zp-chiave-stato"></div>
+    <div id="zp-chiave-box">
+    <label class="col-lab" for="zp-chiave" data-i18n>Chiave del bracciale</label>
+    <input id="zp-chiave" class="col-in" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="0x…">
+    <button type="button" class="btn-lite" id="zp-salva"><svg class="ic"><use href="#i-check"/></svg><span data-i18n>Salva la chiave</span></button>
+    </div>
+    <button type="button" class="btn-big" id="zp-sinc" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Sincronizza</span></button>
+    <button type="button" class="btn-lite" id="zp-prova"><svg class="ic"><use href="#i-link"/></svg><span data-i18n>Prova collegamento</span></button>
+    <button type="button" class="btn-lite quieto" id="zp-togli" hidden data-i18n>Togli la chiave</button>
+    <details class="zp-diag" id="zp-diag" hidden><summary data-i18n>Dettagli tecnici dell’ultimo collegamento</summary><pre id="zp-diag-testo"></pre><button type="button" class="btn-lite quieto" id="zp-diag-copia" data-i18n>Copia i dettagli</button></details>
+    </div>
+  </div>
+  <div class="box imp-box" id="hc-box" hidden>
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-strati"/></svg></span><span class="imp-tit"><span>Health Connect</span><small data-i18n>sonno e dati del giorno dall’app del dispositivo</small></span><span class="imp-pill" id="hc-pill"></span><button type="button" class="imp-apri" data-apri="hc-box" aria-expanded="false"><span data-i18n>Gestisci</span><svg class="ic"><use href="#i-avanti"/></svg></button></div>
+    <p class="col-spieg" data-i18n-html>L’app del tuo dispositivo scrive sonno, passi e battito in <b>Health Connect</b> (Android); il TMS li legge da lì, sul telefono, e li manda al tuo personal come quelli del bracciale.</p>
+    <div class="bil-stato" id="hc-stato"></div>
+    <div class="imp-azioni">
+    <button type="button" class="btn-big" id="hc-consenti"><svg class="ic"><use href="#i-lucchetto"/></svg><span data-i18n>Consenti in Health Connect</span></button>
+    <button type="button" class="btn-lite" id="hc-leggi" hidden><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Leggi adesso</span></button>
+    <button type="button" class="btn-lite quieto" id="hc-apri" hidden data-i18n>Apri Health Connect</button>
+    </div>
+  </div>
+  <div class="box imp-box" id="ap-box" hidden>
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-strati"/></svg></span><span class="imp-tit"><span data-i18n>Salute di Apple</span><small data-i18n>sonno, battito, passi e peso da iPhone e Apple Watch</small></span><span class="imp-pill" id="ap-pill"></span></div>
+    <p class="col-spieg" data-i18n-html>L’Apple Watch e le app dei tuoi dispositivi scrivono in <b>Salute</b>; il comando <b>«TMS Salute»</b> dell’app Comandi li legge e li passa al TMS, qui sul telefono, che li manda al tuo personal cifrati.</p>
+    <div class="bil-stato" id="ap-stato"></div>
+    <div class="imp-azioni">
+    <button type="button" class="btn-lite" id="ap-comando" hidden><svg class="ic"><use href="#i-link"/></svg><span data-i18n>Aggiungi il comando «TMS Salute»</span></button>
+    <div class="fine" id="ap-senza-link" data-i18n>Il link del comando «TMS Salute» te lo dà il tuo personal: aprilo una volta e tocca «Aggiungi comando».</div>
+    <button type="button" class="btn-big" id="ap-leggi"><svg class="ic"><use href="#i-ricarica"/></svg><span data-i18n>Aggiorna da Salute</span></button>
+    <div id="ap-incolla-box"></div>
+    </div>
+  </div>
+  <div class="box imp-box" id="sempre-box" hidden>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-link"/></svg></span><span class="imp-tit"><span data-i18n>Sempre collegato</span><small data-i18n>bracciale o fascia, anche ad app chiusa</small></span><span class="imp-pill" id="sempre-pill"></span></div>
+    <label class="col-riga"><input type="checkbox" id="sempre-on"><span data-i18n>Tieni sempre collegato</span></label>
+    <div class="bil-stato" id="sempre-stato"></div>
+    <p class="col-spieg" data-i18n-html>Il telefono resta collegato al bracciale (o alla fascia) anche con l’app chiusa e dopo il riavvio; con la chiave del bracciale scarica sonno e dati del giorno <b>ogni 30 minuti</b> e li manda al tuo personal. Consuma un po’ di batteria in più: poca sul telefono (Bluetooth a basso consumo e uno scarico ogni mezz’ora), qualcosa sul bracciale, che resta collegato. <b>Finché è acceso, Zepp non può collegarsi al bracciale</b>: per usare Zepp spegnilo qui, o tocca «Scollega» nella notifica.</p>
+  </div>
+  </div>
+  <div class="imp-pag" data-imp="pal" hidden>
+  <div class="imp-sez" id="imp-sez-pal" data-i18n>La mia palestra</div>
+  <div class="box imp-box" id="pal-box">
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-manubrio"/></svg></span><span class="imp-tit"><span id="pal-nome"></span><small data-i18n>la sceglie il tuo coach</small></span><span class="imp-pill" id="pal-pill"></span></div>
+    <p class="col-spieg" data-i18n-html>La palestra la scrive il tuo coach nel TMS: bilancieri, dischi, manubri e attrezzi. Sotto ogni esercizio l’app ti dice <b>cosa caricare</b> con quello che c’è. Se in palestra trovi qualcosa di diverso, diglielo.</p>
+    <div id="pal-elenco"></div>
+  </div>
+  </div>
+  <div class="imp-pag" data-imp="avv" hidden>
+  <div class="imp-sez" id="imp-sez-avv" data-i18n>Promemoria</div>
+  <div class="box imp-box" id="avv-box" hidden>
+    <div class="imp-testa"><span class="imp-ico blu"><svg class="ic"><use href="#i-campana"/></svg></span><span class="imp-tit"><span data-i18n>Promemoria della sera</span><small data-i18n>notifiche sul telefono</small></span></div>
+    <label class="col-riga"><input type="checkbox" id="avv-on"><span data-i18n>Ogni sera la pesata, il lunedì anche le foto</span></label>
+    <label class="col-riga"><input type="checkbox" id="avv-dieta"><span data-i18n>Ogni sera la domanda sulla dieta</span></label>
+    <label class="col-riga"><span data-i18n>Alle ore</span><input type="time" id="avv-ora" value="21:00"></label>
+    <div class="fine" id="avv-stato"></div>
+    <div class="fine notif-leg" data-i18n-html>Nell’app, accanto alle voci: <span class="notif-pt rosso"></span>importante (possibile malattia) · <span class="notif-pt blu"></span>da fare (pesata, foto, seduta da chiudere) · <span class="notif-pt giallo"></span>da sapere (sonno sotto il bisogno, pisolino appena finito). Si spengono da soli.</div>
+  </div>
+  <div class="box imp-box" id="vb-box" hidden>
+    <div class="imp-testa"><span class="imp-ico ocra"><svg class="ic"><use href="#i-timer"/></svg></span><span class="imp-tit"><span data-i18n>Sveglie e avvisi del bracciale</span><small data-i18n>vibrano sul polso</small></span><span class="imp-pill" id="vb-pill"></span></div>
+    <label class="col-riga"><input type="checkbox" id="vb-recupero"><span data-i18n>Vibra a fine recupero</span></label>
+    <div class="bil-stato" id="vb-stato"></div>
+    <button type="button" class="btn-lite" id="vb-prova"><svg class="ic"><use href="#i-timer"/></svg><span data-i18n>Prova la vibrazione</span></button>
+    <div class="vb-sez" data-i18n>Sveglie</div>
+    <div class="sv-lista" id="sv-lista"></div>
+    <div class="bil-stato" id="sv-stato"></div>
+    <label class="col-lab" for="sv-stile" data-i18n>Vibrazione delle sveglie</label>
+    <select id="sv-stile" class="col-in vb-in"></select>
+    <button type="button" class="btn-lite" id="sv-nuova"><svg class="ic"><use href="#i-piu"/></svg><span data-i18n>Aggiungi una sveglia</span></button>
+    <button type="button" class="btn-lite quieto" id="sv-leggi" data-i18n>Leggi le sveglie dal bracciale</button>
+    <div class="vb-sez" data-i18n>Notifiche delle altre app</div>
+    <label class="col-riga"><input type="checkbox" id="nt-on"><span data-i18n>Vibra per le notifiche delle app che scegli</span></label>
+    <div class="bil-stato" id="nt-stato"></div>
+    <button type="button" class="btn-lite" id="nt-permesso" hidden><svg class="ic"><use href="#i-lucchetto"/></svg><span data-i18n>Consenti l’accesso alle notifiche</span></button>
+    <button type="button" class="btn-lite" id="nt-scegli" hidden><svg class="ic"><use href="#i-check"/></svg><span id="nt-scegli-t">Scegli le app</span></button>
+    <p class="col-spieg" data-i18n-html>Le vibrazioni partono dal <b>Sempre collegato</b>, anche con lo schermo spento. A fine recupero il bracciale fa <b>tre colpi brevi</b>, per una notifica <b>uno solo</b>; le sveglie hanno la loro vibrazione. Delle notifiche il TMS guarda solo da quale app arrivano: non le legge e non le salva.</p>
+  </div>
+  </div>
+  <div class="imp-pag" data-imp="vista" hidden>
+  <div class="imp-sez" id="imp-sez-vista" data-i18n>Cosa vedi</div>
+  <div class="box imp-box" id="vista-box"></div>
+  <div class="fine" id="vista-nota"></div>
+  </div>
+  <div id="imp-app">
+  <div class="imp-sez" data-i18n>App</div>
+  <div class="gruppo imp-gruppo">
+    <div class="imp-riga"><span class="imp-ico"><svg class="ic"><use href="#i-sigillo"/></svg></span><span class="imp-tit"><span data-i18n>Lingua</span><small>Language</small></span>
+      <span class="fasi imp-lingua" id="imp-lingua"><button type="button" id="lang-btn" title="Language / Lingua">English</button></span></div>
+    <button type="button" class="macro-card imp-qr" id="qr-btn" title="Seguici · Instagram, YouTube, GitHub"><span class="macro-ico"><img src="qr-ig.png" alt="QR"></span>
+      <span class="macro-l"><span class="macro-name" data-i18n>Seguici</span><span class="macro-meta" data-i18n>Instagram, YouTube e GitHub coi loro QR</span></span>
+      <span class="chev"><svg class="ic"><use href="#i-avanti"/></svg></span></button>
+  </div>
+  </div>
+</div>
+
+<!-- ── schermata I MIEI RECORD (G34): record, leghe, andamento ── -->
+<div id="rec" hidden><div id="rec-body"></div></div>
+<!-- ── schermata ALIMENTAZIONE: piano del coach, sola lettura ── -->
+<div id="alim" hidden>
+  <div id="alim-body"></div>
+</div>
+
+<!-- ── pagine-giorno generate dal JS ── -->
+<div id="pagine"></div>
+<footer>TMS Scheda · <span data-i18n>app del</span> <a href="../index.html">Training Monitor System</a> · <span id="cver"></span></footer>
+</main>
+
+<!-- ── barra del timer di recupero (parte dal bottone del timer, legge il Rest della scheda) ── -->
+<div id="tbar">
+  <div class="t-l"><div class="t-ex" id="t-ex"></div><div class="t-time" id="t-time">0:00</div></div>
+  <button type="button" id="t-m15" title="−15 s">−15</button>
+  <button type="button" id="t-pause" title="pausa / riprendi" aria-label="pausa / riprendi"><svg class="ic"><use href="#i-pausa"/></svg></button>
+  <button type="button" id="t-p15" title="+15 s">+15</button>
+  <button type="button" id="t-x" class="t-x" title="chiudi" aria-label="chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+</div>
+
+<!-- ── lettore del QR del collegamento (il PC lo mostra in ⚙ Impostazioni › Telefono collegato › QR) ── -->
+<div id="qrscan" hidden>
+  <div class="cam-titolo" data-i18n>Inquadra il QR che vedi sul PC</div>
+  <div class="cam-quadro qrscan-quadro"><video playsinline muted></video><div class="qrscan-mirino"></div></div>
+  <div class="cam-aiuto" data-i18n>Sul PC del tuo personal: ⚙ Impostazioni › Telefono collegato › QR.</div>
+  <div class="cam-barra"><button type="button" id="qrscan-x"><svg class="ic"><use href="#i-x"/></svg><span data-i18n>Annulla</span></button></div>
+</div>
+
+<!-- ── schermata d'analisi della pesata (stile videogioco): la costruisce scanApri() ── -->
+<div id="scan" hidden></div>
+
+<input id="foto-file" type="file" accept="image/*" style="display:none">
+<!-- ── SPOSTA E RITAGLIA una foto sulla sagoma (anche dopo lo scatto, e per quelle della galleria) ── -->
+<div id="rit" hidden>
+  <div class="cam-titolo" id="rit-titolo"></div>
+  <div class="cam-quadro" id="rit-quadro"><img id="rit-img" alt="" draggable="false"><div id="rit-sagoma"></div></div>
+  <input type="range" id="rit-zoom" min="50" max="400" value="100" aria-label="Ingrandimento">
+  <div class="cam-aiuto" data-i18n>Trascina col dito per spostare la foto, allarga con due dita (o con la barra) per ingrandire: mettiti dentro la sagoma.</div>
+  <div class="cam-barra">
+    <button type="button" id="rit-annulla" aria-label="Annulla"><svg class="ic"><use href="#i-x"/></svg></button>
+    <button type="button" id="rit-reset" aria-label="Rimetti al centro"><svg class="ic"><use href="#i-annulla"/></svg></button>
+    <button type="button" class="cam-scatta" id="rit-ok" aria-label="Salva"><svg class="ic"><use href="#i-check"/></svg></button>
+  </div>
+</div>
+<!-- ── FOTOCAMERA con la sagoma (foto progressi): sempre la stessa inquadratura ── -->
+<div id="cam" hidden>
+  <div class="cam-titolo" id="cam-titolo"></div>
+  <div class="cam-quadro"><video id="cam-video" autoplay playsinline muted></video><img id="cam-prima" alt="" hidden><div id="cam-sagoma"></div><div id="cam-conto" hidden></div></div>
+  <div class="cam-aiuto" data-i18n>Mettiti dentro la sagoma: la testa sulla riga in alto, metà coscia sulla riga in basso.</div>
+  <div class="cam-barra">
+    <button type="button" id="cam-chiudi" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+    <button type="button" id="cam-prima-btn" aria-label="Foto di prima"><svg class="ic"><use href="#i-strati"/></svg></button>
+    <button type="button" class="cam-scatta" id="cam-scatta" aria-label="Scatta"></button>
+    <button type="button" id="cam-timer" aria-label="Autoscatto"><svg class="ic"><use href="#i-timer"/></svg><span id="cam-timer-t">0</span></button>
+    <button type="button" id="cam-gira" aria-label="Cambia fotocamera"><svg class="ic"><use href="#i-gira"/></svg></button>
+  </div>
+</div>
+<div id="vov"><button id="vclose" type="button" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button><video controls playsinline></video></div>
+<script>

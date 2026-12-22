@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /* Copia le spiegazioni dei valori del bracciale e del suggerimento della dieta dal PC all'app del telefono.
    Fonte: src/app/05d-spiegazioni-bracciale.js (italiano) e 05e-spiegazioni-bracciale-en.js (inglese).
-   Destinazione: SAL_INFO in app-android/web/index.html, fra i segni «/* SAL_INFO:inizio *\/» e «/* SAL_INFO:fine *\/».
+   Destinazione: SAL_INFO nella parte della pagina che lo contiene (app-android/web/parti/), fra i segni «/* SAL_INFO:inizio *\/» e «/* SAL_INFO:fine *\/».
    (28/11/2026, Marco: «inseriamo dettagli che spiegano, sia nel pc che nel apk, i valori ricevuti dalla fascia».)
    Uso: node tools/copia-spiegazioni-telefono.js            → scrive
         node tools/copia-spiegazioni-telefono.js --verifica → esce con 1 se il telefono non è allineato (non scrive)
-   Dopo una copia: bump di CVER in web/index.html e di CACHE in web/sw.js, e un APK nuovo. */
+   Dopo una copia: `npm run build` (rifà web/index.html dalle parti), bump di CVER e di CACHE in web/sw.js, e un APK nuovo. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const F_TEL = path.join(ROOT, 'app-android', 'web', 'index.html');
 const INIZIO = '/* SAL_INFO:inizio */', FINE = '/* SAL_INFO:fine */';
+const PARTI = path.join(ROOT, 'app-android', 'web', 'parti');
+const F_TEL = path.join(PARTI, fs.readdirSync(PARTI).find(f => fs.readFileSync(path.join(PARTI, f), 'utf8').includes(INIZIO)) || 'assente');
 
 function leggiSpiegazioni() {
   const ctx = { SPIEG: {}, SPIEG_EN: {} };

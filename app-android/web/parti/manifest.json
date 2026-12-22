@@ -1,0 +1,90 @@
+[
+ {
+  "file": "01-testa.html",
+  "inizio": "<!doctype html>"
+ },
+ {
+  "file": "02-stili.css",
+  "inizio": " /* ── TMS Scheda (app del telefono) — della stessa famiglia del TMS sul PC: carta chiara,"
+ },
+ {
+  "file": "03-corpo.html",
+  "inizio": "</style>"
+ },
+ {
+  "file": "04-lingue.js",
+  "inizio": "'use strict';"
+ },
+ {
+  "file": "05-scheda.js",
+  "inizio": "/* ── storage della scheda: IndexedDB → fallback localStorage → memoria ── */"
+ },
+ {
+  "file": "06-foto.js",
+  "inizio": "/* ── FOTO PROGRESSI: tre viste (fronte/lato/retro), da fotocamera o galleria. Restano nel"
+ },
+ {
+  "file": "07-record-leghe.js",
+  "inizio": "/* ══ G34 · SERIE DI COSTANZA e I MIEI RECORD (02/12/2026, Marco) ═══════════════════════════════════════════════════════"
+ },
+ {
+  "file": "08-bilancia.js",
+  "inizio": "/* ── tasto INDIETRO del telefono: risale di un livello DENTRO l'app invece di chiuderla."
+ },
+ {
+  "file": "09-fascia-cardio.js",
+  "inizio": "/* ── FASCIA CARDIO Bluetooth (solo nell'APK: il trasporto è window.tmsBLE, in nativo.js). Fase 1a dello"
+ },
+ {
+  "file": "10-attivita.js",
+  "inizio": "/* ── GPS DELLE ATTIVITÀ ALL'APERTO (APK 1.9.0, 27/11/2026, Marco: «per le attività di cardio all'aperto inserire il"
+ },
+ {
+  "file": "11-bracciale.js",
+  "inizio": "/* ── BRACCIALE ZEPP OS CON LA CHIAVE (fase 1b dello studio del bracciale, Doc/bracciale/PROPOSTA.md, 27/11/2026)."
+ },
+ {
+  "file": "12-dispositivi.js",
+  "inizio": "/* ════ ⌚ SMART BAND E OROLOGI (APK 1.12.0, 30/11/2026) ════"
+ },
+ {
+  "file": "13-servizio-notifiche.js",
+  "inizio": "/* ── SEMPRE COLLEGATO (APK 1.8.1, 27/11/2026; Marco: «quando chiudo l'app si scollega, deve rimanere SEMPRE"
+ },
+ {
+  "file": "14-salute.js",
+  "inizio": "/* ── ❤ SALUTE (APK 1.8.1, 27/11/2026; Marco: «una sezione salute dove posso vedere i dati in tempo reale presi dalla"
+ },
+ {
+  "file": "15-pisolini.js",
+  "inizio": "/* ════ PISOLINI (S1, 06/12/2026; studio, fonti e decisioni di Marco in Doc/coordinamento/PISOLINI.md) ════"
+ },
+ {
+  "file": "16-calorie-widget.js",
+  "inizio": "/* ── CALORIE BRUCIATE OGGI (27/11/2026, Marco: «ragioniamo insieme su come inserire una stima delle calorie bruciate»,"
+ },
+ {
+  "file": "17-pesata.js",
+  "inizio": "/* ── 🎮 SCHERMATA D'ANALISI della pesata (richiesta di Marco, 25/11/2026): «una schermata di caricamento, la"
+ },
+ {
+  "file": "18-esercizi.js",
+  "inizio": "/* ── aggiungi / elimina / test 1RM / modifica un esercizio (agiscono su WROWS) ── */"
+ },
+ {
+  "file": "19-collegamento.js",
+  "inizio": "/* ════ 🔗 SCHEDA COLLEGATA COL TMS DEL PERSONAL, 🔔 PROMEMORIA, ⬆ AGGIORNAMENTO DELL'APK (solo nell'APK) ════"
+ },
+ {
+  "file": "20-palestra-impostazioni.js",
+  "inizio": "/* ── LA MIA PALESTRA (B6 e P1, 01/12/2026, elenco di Marco; posto deciso in Doc/coordinamento/PIANO_MIGLIORIE_UI.md)."
+ },
+ {
+  "file": "21-promemoria-avvio.js",
+  "inizio": "/* ── 🔔 PROMEMORIA della sera (il trasporto window.tmsAvvisi sta in nativo.js): ogni sera la"
+ },
+ {
+  "file": "22-chiusura.html",
+  "inizio": "</script>"
+ }
+]
