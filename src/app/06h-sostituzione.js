@@ -209,8 +209,8 @@ function altModal(i){
 function altCellaHTML(r, i, primo){
   const n=altDi(r).length, s=sostDi(r);
   const btn=primo? `<button class="btn btn--sm no-print" data-alt="${i}" title="${esc(n? t('Alternative per il cliente:')+' '+altDi(r).map(a=>exName(a)+(altVal(r,a)? ' ('+altValTesto(altVal(r,a))+')' : '')).join(', ') :t('Dai al cliente delle alternative a questo esercizio: sul telefono potrà cambiarlo solo con una di queste'))}"${n?' style="color:var(--ember-2);border-color:var(--ember-2)"':''}>⇄${n?' '+n:''}</button>` : '';
-  const pill=s? `<span class="pill" style="font-size:9.5px;padding:1px 7px;white-space:nowrap" title="${esc(t('Questa settimana il cliente fa')+' '+exName(s)+' '+t('al posto di')+' '+exName(r.esercizio)+'. '+t('Nello Storico si salva quello fatto; dopo il salvataggio la riga torna com’era.'))}">⇄ ${t('sostituito con')} ${esc(exName(s))}</span>` : '';
+  const pill=s? `<span class="pill" style="font-size:11px;padding:1px 7px;white-space:nowrap" title="${esc(t('Questa settimana il cliente fa')+' '+exName(s)+' '+t('al posto di')+' '+exName(r.esercizio)+'. '+t('Nello Storico si salva quello fatto; dopo il salvataggio la riga torna com’era.'))}">⇄ ${t('sostituito con')} ${esc(exName(s))}</span>` : '';
   return btn+pill; }
 /* nello Storico: la pill della riga fatta al posto di un altro esercizio */
 function alPostoPill(r){ const a=String((r && r.alPosto)||'').trim(); if(!a) return '';
-  return ` <span class="pill" style="padding:0 6px;font-size:10px;white-space:nowrap" title="${esc(t('Il cliente ha fatto questo esercizio al posto di quello della scheda.'))}">⇄ ${t('al posto di')} ${esc(exName(a))}</span>`; }
+  return ` <span class="pill" style="padding:0 6px;font-size:11px;white-space:nowrap" title="${esc(t('Il cliente ha fatto questo esercizio al posto di quello della scheda.'))}">⇄ ${t('al posto di')} ${esc(exName(a))}</span>`; }

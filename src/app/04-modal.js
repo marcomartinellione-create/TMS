@@ -293,7 +293,8 @@ function tendinaApri(btn, cfg){
   pop.addEventListener('focusout', e=>{ if(_tnd && _tnd.pop===pop && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget!==btn) tendinaChiudi(false); });
   const inp=pop.querySelector('.tnd-cerca input');
   if(inp) inp.oninput=()=>{ if(!_tnd) return; _tnd.cerca=inp.value; _tnd.att=-1; _tndDisegna(); };
-  try{ (inp||pop.querySelector('[data-tnd-v]')||pop).focus({preventScroll:true}); }catch(e){}
+  try{ const sel=pop.querySelector('.tnd-voce.is-sel'); (inp||(cfg.stretta&&sel)||pop.querySelector('[data-tnd-v]')||pop).focus({preventScroll:true});
+    if(sel){ sel.scrollIntoView({block:'nearest'}); if(cfg.stretta) _tnd.att=[...pop.querySelectorAll('[data-tnd-v]')].indexOf(sel); } }catch(e){}
   document.addEventListener('mousedown', _tndFuori, true);
   document.addEventListener('scroll', _tndScorre, true);
   window.addEventListener('resize', _tndRidim);
@@ -310,10 +311,35 @@ function tendinaChiudi(fuoco){
 function _tndFuori(e){ const T=_tnd; if(!T || T.pop.contains(e.target) || T.btn.contains(e.target)) return; tendinaChiudi(false); }
 function _tndScorre(e){ const T=_tnd; if(T && !(e.target && e.target.nodeType===1 && T.pop.contains(e.target))) tendinaChiudi(false); }
 function _tndRidim(){ tendinaChiudi(false); }
+/* ── TUTTI I <select> CON LO STESSO MENÙ (22/12/2026): il campo resta un <select> vero (valore, eventi, etichette, moduli),
+      ma al clic si apre il riquadro dell'app invece dell'elenco di Windows. Frecce e lettere cambiano la voce come
+      sempre; spazio, F4 e Alt+freccia aprono il riquadro. Con molte voci c'è la ricerca. ── */
+const SELECT_CERCA=12;
+function selectApri(sel){
+  const voce=o=>({v:String(o.index), lab:(o.label||o.textContent||'').trim()||'—'}), buona=o=>!o.hidden && !o.disabled;
+  const gruppi=[]; let sciolte=null;
+  [...sel.children].forEach(c=>{
+    if(c.tagName==='OPTGROUP'){ sciolte=null; gruppi.push({titolo:c.label, voci:[...c.children].filter(buona).map(voce)}); }
+    else if(c.tagName==='OPTION' && buona(c)){ if(!sciolte){ sciolte={titolo:null, voci:[]}; gruppi.push(sciolte); } sciolte.voci.push(voce(c)); } });
+  const quante=gruppi.reduce((a,g)=>a+g.voci.length,0);
+  tendinaApri(sel, {scelto:String(sel.selectedIndex), stretta:true, cerca:quante>SELECT_CERCA? {ph:t('Cerca…')} : null,
+    blocchi:c=>{ const q=String(c||'').trim().toLowerCase(); return q? gruppi.map(g=>({titolo:g.titolo, voci:g.voci.filter(x=>x.lab.toLowerCase().includes(q))})) : gruppi; },
+    vuoto:()=>t('Nessun risultato'),
+    onScegli:v=>{ if(+v===sel.selectedIndex) return; sel.selectedIndex=+v;
+      sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true})); }}); }
+function selectNostro(s){ return !!s && !s.multiple && !(s.size>1) && !s.disabled; }
+document.addEventListener('mousedown', e=>{
+  const s=e.target && e.target.closest && e.target.closest('select'); if(e.button!==0 || !selectNostro(s)) return;
+  e.preventDefault(); const aperto=_tnd && _tnd.btn===s; try{ s.focus({preventScroll:true}); }catch(_){}
+  if(aperto) tendinaChiudi(true); else selectApri(s); });
+document.addEventListener('keydown', e=>{
+  const s=e.target; if(!s || s.tagName!=='SELECT' || !selectNostro(s)) return;
+  if(e.key===' ' || e.key==='F4' || (e.altKey && (e.key==='ArrowDown' || e.key==='ArrowUp'))){ e.preventDefault(); selectApri(s); } });
 function _tndPosiziona(){
   const T=_tnd; if(!T) return; const r=T.btn.getBoundingClientRect(), p=T.pop, H=window.innerHeight, W=window.innerWidth;
-  p.style.minWidth=Math.max(r.width, 280)+'px';
-  const w=p.offsetWidth||Math.max(r.width,280);
+  const minimo=Math.max(r.width, T.cfg.stretta? 120 : 280);   /* sotto un campo corto (M/F) il riquadro resta corto */
+  p.style.minWidth=minimo+'px'; if(T.btn.closest('.overlay,.dlg-bk')) p.style.zIndex='10003';
+  const w=p.offsetWidth||minimo;
   p.style.left=Math.max(8, Math.min(r.left, W-w-8))+'px';
   const sotto=H-r.bottom-14, sopra=r.top-14;
   if(sotto>=280 || sotto>=sopra){ p.style.top=(r.bottom+4)+'px'; p.style.bottom=''; p.style.maxHeight=Math.max(180,sotto)+'px'; }
@@ -359,7 +385,7 @@ function _tndTasti(e){
   if(e.key==='ArrowDown' || e.key==='ArrowUp'){ e.preventDefault(); if(!voci.length) return;
     T.att=e.key==='ArrowDown'? (T.att+1)%voci.length : (T.att<=0? voci.length-1 : T.att-1);
     voci.forEach((b,i)=>b.classList.toggle('is-att', i===T.att));
-    try{ voci[T.att].scrollIntoView({block:'nearest'}); }catch(_){} return; }
+    try{ if(!T.pop.querySelector('.tnd-cerca')) voci[T.att].focus({preventScroll:true}); voci[T.att].scrollIntoView({block:'nearest'}); }catch(_){} return; }
   if(e.key==='Enter' && e.target && e.target.matches && e.target.matches('.tnd-cerca input')){ e.preventDefault();
     const b=voci[T.att] || (T.cerca.trim()? T.pop.querySelector('.tnd-lista [data-tnd-v]:not(.tnd-testa)') : null);
     if(b) _tndScegli(b.dataset.tndV); }

@@ -403,7 +403,7 @@ function renderProgressi(){
   const altNota=p=>(p.alPosto&&p.alPosto.length)? '⇄ '+t('al posto di')+' '+p.alPosto.map(exName).join(', ') : undefined;
   const exSeries=[{name:t('1RM stimato'),color:'var(--orange-b)',data:prog.map((p,i)=>({x:plab[i],y:p.rm||null,nota:altNota(p)}))},{name:t('Peso max'),color:'var(--violet)',data:prog.map((p,i)=>({x:plab[i],y:p.peso||null}))}];
   const altSett=prog.filter(p=>p.alPosto&&p.alPosto.length);
-  const altRiga=altSett.length? `<div class="graf-nota"><span class="pill" style="padding:0 6px;font-size:10px">⇄ ${t('al posto di')} ${esc([...new Set([].concat(...altSett.map(p=>p.alPosto)))].map(exName).join(', '))}</span> ${altSett.length} ${altSett.length===1? t('settimana in cui il cliente l’ha fatto al posto dell’esercizio della scheda.') : t('settimane in cui il cliente l’ha fatto al posto dell’esercizio della scheda.')}</div>` : '';
+  const altRiga=altSett.length? `<div class="graf-nota"><span class="pill" style="padding:0 6px;font-size:11px">⇄ ${t('al posto di')} ${esc([...new Set([].concat(...altSett.map(p=>p.alPosto)))].map(exName).join(', '))}</span> ${altSett.length} ${altSett.length===1? t('settimana in cui il cliente l’ha fatto al posto dell’esercizio della scheda.') : t('settimane in cui il cliente l’ha fatto al posto dell’esercizio della scheda.')}</div>` : '';
   const plats=plateauList(sf);
   /* Foster — carico interno settimanale, allineato ai codici-settimana dello storico esterno */
   const rpw=rpeByWeek(sf);

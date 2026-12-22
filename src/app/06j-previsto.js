@@ -45,9 +45,9 @@ function previstoPerTelefono(rows){ const o={};
 /* Pesi: il previsto sotto il campo cambiato dal cliente */
 function prevCellaHtml(r, c){ if(!r || !r.prev || typeof r.prev!=='object' || !(c in r.prev) || sostDi(r)) return '';
   const v=prevNorm(c, r.prev[c]); if(v===prevNorm(c, r[c])) return '';
-  return `<div class="muted prev-val" style="font-size:10px;line-height:1.2;margin-top:1px" title="${esc(t('Previsto da te; il cliente ha scritto il valore sopra'))}">${v==null? '–' : c==='peso'? prevKg(v) : nf(v,0)}</div>`; }
+  return `<div class="muted prev-val" style="font-size:11px;line-height:1.2;margin-top:1px" title="${esc(t('Previsto da te; il cliente ha scritto il valore sopra'))}">${v==null? '–' : c==='peso'? prevKg(v) : nf(v,0)}</div>`; }
 /* Pesi: la riga segnata fatta dal cliente */
-function fattoPillHtml(r){ return (r && r.fatto)? ` <span class="pill" style="padding:0 6px;font-size:10px;white-space:nowrap;border-color:var(--ok);color:var(--ok)" title="${esc(t('Segnato fatto dal cliente sul telefono'))}">✓ ${t('fatto')}</span>` : ''; }
+function fattoPillHtml(r){ return (r && r.fatto)? ` <span class="pill" style="padding:0 6px;font-size:11px;white-space:nowrap;border-color:var(--ok);color:var(--ok)" title="${esc(t('Segnato fatto dal cliente sul telefono'))}">✓ ${t('fatto')}</span>` : ''; }
 /* il telefono collegato manda il segno «fatto»: solo allora «Salva nello Storico» chiede degli esercizi non segnati */
 function fattoAttivo(){ if(schedaMode!=='settimanale') return false; let p=null; try{ p=(typeof telProf==='function')? telProf() : null; }catch(e){ p=null; }
   return !!(p && telCollegato(p) && p.fattoRighe); }

@@ -200,12 +200,12 @@ function taccRigaNota(n){
     </div></div>`;
 }
 function taccRigaIssue(i){
-  const et=(i.etichette||[]).map(e=>`<span class="pill" style="font-size:10px">${esc(e)}</span>`).join(' ');
+  const et=(i.etichette||[]).map(e=>`<span class="pill" style="font-size:11px">${esc(e)}</span>`).join(' ');
   return `<div class="box" style="padding:9px 11px;margin-bottom:7px">
     <div style="display:flex;gap:8px;align-items:center">
       <span class="mono muted" style="flex:0 0 auto">#${i.n}</span>
       <a href="${esc(i.url)}" target="_blank" rel="noopener" style="flex:1;min-width:0">${esc(i.titolo)}</a>
-      ${et}<span class="muted mono" style="font-size:10.5px">${esc(i.aperta||'')}</span>
+      ${et}<span class="muted mono" style="font-size:11px">${esc(i.aperta||'')}</span>
     </div></div>`;
 }
 /* interfaccia in italiano soltanto: è uno strumento personale dell'autore, non una
