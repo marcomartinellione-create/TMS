@@ -252,11 +252,11 @@ function renderAlimentazione(){
   /* periodi alimentari registrati (per il tab Analisi) */
   const periodi=A.periodi||[];
   const perRows=periodi.map((p,i)=>`<tr${periodoInCorso(p)?' class="per-riga-live"':''}><td><span class="pill">${esc(t(FASE_LAB[p.fase]||p.fase))}</span></td>
-     <td>${esc(p.dal||'')}</td><td>${periodoInCorso(p)? `<span class="pill per-live">● ${t('in corso')}</span> <span class="muted">${esc(periodoDurata(p))}</span>` : esc(p.al||'')}</td><td class="num">${nf(kcalPiano(p.righe,p.ricette),0)}</td><td class="num">${(p.righe||[]).length}</td>
+     <td>${esc(dataBreve(p.dal))}</td><td>${periodoInCorso(p)? `<span class="pill per-live">● ${t('in corso')}</span> <span class="muted">${esc(periodoDurata(p))}</span>` : esc(dataBreve(p.al))}</td><td class="num">${nf(kcalPiano(p.righe,p.ricette),0)}</td><td class="num">${(p.righe||[]).length}</td>
      <td class="no-print">${periodoInCorso(p)?`<button class="btn btn--sm btn--ember" data-perstop="${i}" title="${t('Metti la data di fine al periodo in corso')}">${ico('stop','p')}${t('Termina')}</button> `:''}<button class="btn btn--sm btn--danger" data-perdel="${i}" title="${t('elimina periodo')}">${ico('x','p')}</button></td></tr>`).join('');
   const aperto=periodoAperto();
   const perSection=`
-   <div class="sec" style="margin-top:18px">${t('Periodi')} <span class="pill">${periodi.length}</span>${aperto?` <span class="pill per-live">● ${esc(t(FASE_LAB[aperto.fase]||aperto.fase))} ${t('in corso dal')} ${esc(aperto.dal)}</span>`:''}</div>
+   <div class="sec" style="margin-top:18px">${t('Periodi')} <span class="pill">${periodi.length}</span>${aperto?` <span class="pill per-live">● ${esc(t(FASE_LAB[aperto.fase]||aperto.fase))} ${t('in corso dal')} ${esc(dataBreve(aperto.dal))}</span>`:''}</div>
    <div class="callout callout--info no-print"><div>${t('Un periodo è il piano seguito per un certo tempo. Con <b>▶ Avvia un periodo</b> parte (da oggi o da una data passata) e resta <b>in corso</b> finché non premi <b>Termina</b>: non serve sapere prima quanto durerà. Se conosci già le date, registralo con <b>dal → al</b>. I periodi alimentano i grafici del tab <b>Analisi</b> (timeline, bilancio calorico, confronto fasi); quello in corso arriva fino a oggi. Ogni periodo salva una <b>fotografia</b> del piano: modificare il piano dopo non cambia i periodi già registrati (terminando un periodo in corso puoi aggiornarla).')}</div></div>
    <div class="tbl-wrap"><table><thead><tr><th>${t('Fase')}</th><th>${t('Dal')}</th><th>${t('Al')}</th><th>${t('kcal/giorno')}</th><th>${t('alimenti')}</th><th class="no-print"></th></tr></thead>
      <tbody>${perRows||`<tr><td colspan="6" class="empty">${t('Nessun periodo registrato.')}</td></tr>`}</tbody></table></div>
@@ -511,7 +511,7 @@ function avviaPeriodo(){
   const faseAtt=(DOC.dati_utente&&DOC.dati_utente.faseAlim)||'bulk', oggi=dataOggi(), ap=periodoAperto();
   modal(`<h3>${t('Avvia un periodo')}</h3>
    <div class="callout callout--info"><div>${t('Il periodo parte e resta <b>in corso</b> finché non premi <b>Termina</b>: non serve sapere oggi quanto durerà. All’avvio si salva una <b>fotografia</b> del piano della fase scelta; nei grafici del tab <b>Analisi</b> il periodo arriva fino a oggi.')}</div></div>
-   ${ap?`<div class="callout">${ico('attenzione','avv')}<div>${t('C’è già un periodo in corso:')} <b>${esc(t(FASE_LAB[ap.fase]||ap.fase))}</b> ${t('dal')} ${esc(ap.dal)}. ${t('Avviando il nuovo, quello si chiude il giorno prima della data di inizio.')}</div></div>`:''}
+   ${ap?`<div class="callout">${ico('attenzione','avv')}<div>${t('C’è già un periodo in corso:')} <b>${esc(t(FASE_LAB[ap.fase]||ap.fase))}</b> ${t('dal')} ${esc(dataBreve(ap.dal))}. ${t('Avviando il nuovo, quello si chiude il giorno prima della data di inizio.')}</div></div>`:''}
    <div class="row">
     <div class="field"><label>${t('Fase')}</label><select id="per-fase">${opzioniFase(faseAtt)}</select></div>
     <div class="field"><label>${t('Dal')}</label><input type="date" id="per-dal" value="${oggi}" max="${oggi}"></div></div>
@@ -524,7 +524,7 @@ function avviaPeriodo(){
     if(!foto.righe.length){ avviso(t('Il piano della fase')+' '+t(FASE_LAB[fase]||fase)+' '+t('è vuoto: niente da registrare.')); return; }
     if(!Array.isArray(DOC.alimentazione.periodi)) DOC.alimentazione.periodi=[];
     const P=DOC.alimentazione.periodi, aperto=periodoAperto();
-    if(aperto && giornoPrima(dal)<aperto.dal){ avviso(t('Il periodo in corso è iniziato il')+' '+aperto.dal+': '+t('scegli una data di inizio successiva, oppure terminalo o eliminalo prima.')); return; }
+    if(aperto && giornoPrima(dal)<aperto.dal){ avviso(t('Il periodo in corso è iniziato il')+' '+dataBreve(aperto.dal)+': '+t('scegli una data di inizio successiva, oppure terminalo o eliminalo prima.')); return; }
     /* periodi chiusi che finiscono dopo l'inizio del nuovo: vale l'ultimo, ma lo si dice */
     const overlap=P.filter(p=>p!==aperto && periodoFine(p)>=dal);
     if(overlap.length && !await conferma(t('Le date si sovrappongono a')+' '+overlap.length+' '+t('periodo/i già registrati (nelle settimane in comune vale l\'ultimo registrato). Continuo?'))) return;
@@ -542,7 +542,7 @@ function terminaPeriodo(i){
   const oggi=dataOggi(), foto=fotografiaPiano(p.fase);
   const cambiato=foto.righe.length>0 && JSON.stringify(foto.righe)!==JSON.stringify(p.righe||[]);
   modal(`<h3>${t('Termina il periodo')}</h3>
-   <div class="muted" style="margin-bottom:8px"><b>${esc(t(FASE_LAB[p.fase]||p.fase))}</b> ${t('dal')} ${esc(p.dal)} · ${t('in corso')} · ${esc(periodoDurata(p))}</div>
+   <div class="muted" style="margin-bottom:8px"><b>${esc(t(FASE_LAB[p.fase]||p.fase))}</b> ${t('dal')} ${esc(dataBreve(p.dal))} · ${t('in corso')} · ${esc(periodoDurata(p))}</div>
    <div class="row"><div class="field"><label>${t('Al')}</label><input type="date" id="per-al" value="${oggi}" min="${esc(p.dal)}" max="${oggi}"></div></div>
    ${cambiato?`<label class="optchk"><input type="checkbox" id="per-foto"> <span>${t('Il piano di questa fase è cambiato dall’avvio: aggiorna la fotografia del periodo con il piano di oggi')} (${nf(kcalPiano(p.righe,p.ricette),0)} → ${nf(kcalPiano(foto.righe,foto.ricette),0)} ${t('kcal/giorno')})</span></label>`:''}
    <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Annulla')}</button><button class="btn btn--ember" id="per-stop">${ico('stop','p')}${t('Termina')}</button></div>`);

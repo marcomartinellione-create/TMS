@@ -3206,7 +3206,7 @@ if (scenario('T10', '--- T10: avvisi e conferme in stile app, pannelli laterali 
     w.localStorage.setItem('tms-notte', 'boh'); w.localStorage.setItem('tms-theme', 'erdtree');
     ok(w.eval('notteGet()') === 'calda' && w.eval('temaGet()') === 'giorno', 'Impostazioni: valori sconosciuti o vecchi ricadono su giorno e «Notte calda»');
     const css = [...d.querySelectorAll('style')].map(x => x.textContent).join('');
-    ok(/\[data-theme="notte"\]\[data-notte="grafite"\]\{/.test(css) && /\[data-theme="notte"\]\[data-notte="blu"\]\{/.test(css) && /\[data-theme="notte"\] \.ex-pick\{/.test(css),
+    ok(/\[data-theme="notte"\]\[data-notte="grafite"\]\{/.test(css) && /\[data-theme="notte"\]\[data-notte="blu"\]\{/.test(css) && /\n\.cell-in\.ex-pick\{[^}]*border:1px solid var\(--border-2\)/.test(css),
        'Tema notte: ci sono le palette Grafite e Blu notte e la nuova casella dell\'esercizio');
     ok(/\.rep-pagine \.pg\{[^}]*--c-rosso:#991b1b[^}]*--n-testa:/.test(css), 'Tema notte: i fogli del Report restano carta, anche coi colori dei grafici e le intestazioni delle tabelle');
     w.eval('temaSalva("giorno","calda")');
@@ -10228,6 +10228,68 @@ if (scenario('T35', "--- T35: il tuo profilo (coach o solo per te, titoli, foto 
   { const s = await telefono({ coach: { nome: 'Laura', titoli: [{ tipo: 'biologo-nutrizionista', numero: '9' }] } }, 'en');
     const h = s.window.eval('coachTelHtml()');
     ok(!iDieta(s) && /Your coach/.test(h) && /no\. 9/.test(h) && !/Biologo/.test(h), 'telefono in inglese: il personal e il titolo tradotti'); s.window.close(); }
+}
+
+if (scenario('T36', '--- T36: revisione 22/12/2026 — salvataggi che non riescono, date, fascia dei grafici, massa grassa in %, finestre da tastiera ---'))
+{
+  const J = o => JSON.stringify(o);
+  const fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'anna', nome: 'Anna', creato: '2026-11-08' }, { slug: 'bruno', nome: 'Bruno', creato: '2026-01-02' }], active: 'anna' }));
+  for (const sl of ['anna', 'bruno']) {
+    await fsmem.writeFile('TMS_Dati/' + sl + '/scheda.json', J({ settimanale: [{ uid: 'u1', giorno: 'Giorno 1', esercizio: 'Squat con bilanciere', note: '', serie: 3, rip: 5, peso: 80, rir: null, rest: '2:00' }], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + sl + '/storico.json', '[]');
+    await fsmem.writeFile('TMS_Dati/' + sl + '/corpo.json', J({ dati_utente: { nome: sl, sesso: 'F', altezza: 170, nascita: '1990-01-01', peso: 60, massa_grassa: 0.161 }, storico_io: [] }));
+    await fsmem.writeFile('TMS_Dati/' + sl + '/alimentazione.json', J({ bulk: [], mant: [], cut: [], periodi: [{ id: 'p1', fase: 'bulk', dal: '2026-10-05', al: '2026-11-01', righe: [] }] }));
+  }
+  const pc = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(pc.dom, fsmem); await settle(300);
+  const w = pc.dom.window, d = w.document, E = x => w.eval(x), disco = f => JSON.parse(fsmem._files.get('TMS_Dati/' + f));
+  /* un file tenuto fermo da un altro programma: la scrittura fallisce finché è nell'insieme */
+  const fermi = new Set(), scrivi = fsmem.writeFile;
+  fsmem.writeFile = async (p, x) => { if ([...fermi].some(f => p.endsWith(f))) throw new Error('EBUSY ' + p); return scrivi(p, x); };
+  E('RIPROVA_MS.splice(0, RIPROVA_MS.length, 700)');
+  fermi.add('anna/scheda.json');
+  E('DOC.scheda.settimanale[0].peso=95; persist("scheda"); DOC.dati_utente.peso=61; persist("corpo")'); await settle(500);
+  ok(disco('anna/scheda.json').settimanale[0].peso === 80 && disco('anna/corpo.json').dati_utente.peso === 61, 'salvataggio: un file fermo non impedisce di scrivere gli altri');
+  ok(E('pendingSaves.has("scheda")') && /is-err/.test(d.getElementById('conn').className), 'salvataggio non riuscito: la parte resta in coda e l\'avviso si vede');
+  fermi.clear(); await settle(1100);
+  ok(disco('anna/scheda.json').settimanale[0].peso === 95 && !E('pendingSaves.size') && /is-on/.test(d.getElementById('conn').className), 'salvataggio: appena il file si libera la modifica arriva sul disco da sola e l\'avviso sparisce');
+  /* cambio di profilo mentre un file è fermo: si resta sul profilo, niente va perso */
+  fermi.add('anna/scheda.json');
+  E('DOC.scheda.settimanale[0].peso=101; persist("scheda")');
+  await E('switchProfile("bruno")'); await settle(50);
+  ok(E('activeProfile') === 'anna' && E('DOC.scheda.settimanale[0].peso') === 101 && /Profilo non salvato/.test(d.getElementById('modal').textContent), 'cambio profilo con un file fermo: resta sul profilo aperto e lo dice');
+  ok(disco('bruno/scheda.json').settimanale[0].peso === 80, 'cambio profilo con un file fermo: i dati dell\'altro profilo non si toccano');
+  fermi.clear(); await settle(1100); E('closeModal()');
+  await E('switchProfile("bruno")'); await settle(200);
+  ok(E('activeProfile') === 'bruno' && E('DOC.scheda.settimanale[0].peso') === 80 && disco('anna/scheda.json').settimanale[0].peso === 101, 'cambio profilo: col file libero si passa all\'altro, e la modifica di prima è sul disco');
+  /* date come nel resto dell'app */
+  ok(E('dataBreve("2026-11-08")') === '08/11/26' && E('dataBreve("")') === '' && E('dataBreve(null)') === '' && E('dataBreve("collegata")') === 'collegata', 'dataBreve: gg/mm/aa, quello che non è una data resta com\'è');
+  E('showTab("profilo")'); await settle(30);
+  ok(/creato il 08\/11\/26/.test(d.getElementById('panel-profilo').textContent), 'profilo: «creato il» in gg/mm/aa');
+  E('showTab("alimentazione")'); await settle(30);
+  ok(!/\d{4}-\d{2}-\d{2}/.test(d.getElementById('panel-alimentazione').textContent), 'alimentazione: nessuna data grezza (aaaa-mm-gg) a video');
+  /* la fascia colorata resta dentro il disegno anche quando i dati stanno più in alto */
+  { const r = E('lineChart([{data:[{x:"a",y:5},{x:"b",y:6}],color:"red"}],{band:[0,2]})').match(/<rect x="42"[^>]*y="([\d.]+)"[^>]*height="([\d.]+)"/);
+    ok(r && +r[1] + +r[2] <= 176.1 && +r[2] < 0.2, 'grafico a linee: la fascia non scende sotto l\'asse'); }
+  /* massa grassa: a video in %, nel file come frazione */
+  E('showTab("corpo")'); await settle(30);
+  const mg = () => d.querySelector('#panel-corpo [data-u="massa_grassa"]');
+  const metti = v => { const i = mg(); i.value = v; i.dispatchEvent(new w.Event('input', { bubbles: true })); return E('DOC.dati_utente.massa_grassa'); };
+  ok(mg().value === '16.1' && /%/.test(mg().parentElement.textContent), 'corpo: la massa grassa si legge in % (16,1)');
+  ok(metti('18.4') === 0.184 && metti('0.145') === 0.145 && metti('1') === 0.01, 'corpo: 18,4 → 0,184; 0,145 resta una frazione; 1 vale l\'1 %');
+  /* legenda della tabella Pesi: i simboli ci sono, in italiano e in inglese */
+  E('showTab("allenamento")'); await settle(30);
+  { const h = d.getElementById('panel-allenamento').innerHTML, k = E('Object.keys(EN).find(function(x){ return x.indexOf("=test 1RM (escluso")>0; })');
+    ok(!/<b><\/b>|<span style="color:var\(--(ok|warn|danger)\)"><\/span>/.test(h + k + E('EN[' + J(k) + ']')) && /<b>★<\/b>=1RM test/.test(E('EN[' + J(k) + ']')), 'pesi: la legenda ha i suoi simboli (★ e pallini)'); }
+  ok([...d.querySelectorAll('#panel-allenamento tr[data-i] input, #panel-allenamento tr[data-i] textarea')].every(i => i.getAttribute('aria-label')), 'pesi: ogni campo della riga ha un nome per i lettori di schermo');
+  ok(d.querySelectorAll('.tab[aria-current="page"]').length === 1 && d.querySelector('.tab[aria-current="page"]').dataset.tab === 'allenamento', 'schede in alto: quella aperta è segnata anche per i lettori di schermo');
+  /* finestre da tastiera: il fuoco entra e poi torna al pulsante */
+  { const b = d.getElementById('btn-addrow'); b.focus(); E('modal("<h3>Prova</h3><button id=\\"pr-x\\">ok</button>")');
+    const m = d.getElementById('modal'); ok(m.contains(d.activeElement) && m.getAttribute('role') === 'dialog' && m.getAttribute('aria-label') === 'Prova', 'finestre: aprendosi prendono il fuoco e dicono il loro titolo');
+    E('closeModal()'); ok(d.activeElement === b, 'finestre: alla chiusura il fuoco torna al pulsante di partenza'); }
+  ok(pc.errors.length === 0, 'revisione: nessun errore runtime' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
+  pc.dom.window.close();
 }
 
 console.log('');

@@ -108,7 +108,7 @@ function renderCardio(){
   const list=cardioList().slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
   const rows=list.map(s=>{ const idx=cardioList().indexOf(s); const au=srpeCardio(s), tr=trimpCardio(s);
     return `<tr>
-      <td class="l mono" style="font-size:12px">${esc(s.data||'—')}</td>
+      <td class="l mono" style="font-size:12px">${esc(dataBreve(s.data)||'—')}</td>
       <td class="l">${esc(t(s.tipo)||'—')}${s.variante?` <span class="muted" style="font-size:11px">· ${esc(t(s.variante))}</span>`:''}${cardioHaPercorso(s)?` <button class="btn btn--sm" data-cfc="${idx}" title="${t('Percorso')}">${ico('posizione','p')}</button>`:''}</td>
       <td class="num">${nf(s.durata,0)}</td>
       <td class="num">${s.rpe===''||s.rpe==null?'—':nf(s.rpe,1)}</td>
@@ -145,7 +145,7 @@ function renderCardio(){
   document.querySelectorAll('#panel-cardio [data-ced]').forEach(b=>b.onclick=()=>cardioModal(+b.dataset.ced));
   document.querySelectorAll('#panel-cardio [data-cfc]').forEach(b=>b.onclick=()=>cardioModal(+b.dataset.cfc));
   document.querySelectorAll('#panel-cardio [data-cdel]').forEach(b=>b.onclick=async()=>{ const i=+b.dataset.cdel, s=cardioList()[i];
-    if(!await conferma(t('Eliminare l\'attività «')+t((s&&s.tipo)||'')+t('» del')+' '+((s&&s.data)||'')+'?')) return;
+    if(!await conferma(t('Eliminare l\'attività «')+t((s&&s.tipo)||'')+t('» del')+' '+dataBreve((s&&s.data)||'')+'?')) return;
     cardioList().splice(i,1); persist('corpo'); renderCardio(); });
 }
 function cardioModal(idx, preset){
@@ -320,7 +320,7 @@ function cardioProgressBlock(f){
   if(!progCardioSport || !sports.some(x=>x.toLowerCase()===progCardioSport.toLowerCase())) progCardioSport=sports[0];
   const sel=progCardioSport, inf=sportInfo(sel);
   const ses=list.filter(s=>String(s.tipo).toLowerCase()===sel.toLowerCase()).slice().sort((a,b)=>String(a.data).localeCompare(String(b.data)));
-  const lab=ses.map(s=>s.data);
+  const lab=ses.map(s=>dataBreve(s.data));
   const stacchi=(typeof progStacchi==='function')? progStacchi(f, ses.map(s=>cardioSettimana(s.data))) : [];
   const grafC=o=>Object.assign({},GRAF_C,{stacchi},o||{});   /* come quello dei Progressi, con gli stacchi */
   const charts=[];
@@ -347,10 +347,10 @@ function cardioReportBlock(){
   const nSed=list.length, auTot=list.reduce((t,s)=>t+srpeCardio(s),0), minTot=list.reduce((t,s)=>t+(+s.durata||0),0);
   const cnt={}; list.forEach(s=>{ const t=String(s.tipo||'').trim(); if(t) cnt[t]=(cnt[t]||0)+1; });
   const sportPrinc=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'—';
-  const lab=sorted.map(s=>s.data);
+  const lab=sorted.map(s=>dataBreve(s.data));
   const auChart=lineChart([{name:'sRPE',color:'var(--gold-2)',data:sorted.map(s=>({x:s.data,y:srpeCardio(s)||null}))}],{labels:lab,h:160,fmt:nfk});
   const recent=list.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,10);
-  const rows=recent.map(s=>{ const tr=trimpCardio(s); return `<tr><td class="l">${esc(s.data)}</td><td class="l">${esc(t(s.tipo)||'')}</td><td class="num">${nf(s.durata,0)}</td><td class="num">${s.distanza?nf(s.distanza,1):'—'}</td><td class="num">${cardioRitmo(s)}</td><td class="num">${s.fcMedia?nf(s.fcMedia,0):'—'}</td><td class="num cell-out">${srpeCardio(s)||'—'}</td><td class="num">${tr==null?'—':tr}</td></tr>`; }).join('');
+  const rows=recent.map(s=>{ const tr=trimpCardio(s); return `<tr><td class="l">${esc(dataBreve(s.data))}</td><td class="l">${esc(t(s.tipo)||'')}</td><td class="num">${nf(s.durata,0)}</td><td class="num">${s.distanza?nf(s.distanza,1):'—'}</td><td class="num">${cardioRitmo(s)}</td><td class="num">${s.fcMedia?nf(s.fcMedia,0):'—'}</td><td class="num cell-out">${srpeCardio(s)||'—'}</td><td class="num">${tr==null?'—':tr}</td></tr>`; }).join('');
   return `<div class="rep-sec"><div class="sec">${t('Cardio · attività e carico interno')}</div>
      <div class="cards">
        <div class="card k--ember"><div class="card__k">${t('Sedute')}</div><div class="card__v">${nSed}</div></div>
@@ -551,7 +551,7 @@ function sedutaFcModal(s, titolo){
   if(!s) return;
   const min=Math.round((+s.durataSec||0)/60);
   modal(`${croceModal()}<h3>${t('Battito della seduta')} · ${esc(titolo||'')}</h3>
-    <p class="muted" style="margin:0 0 8px">${esc(s.data||'')}${s.ora? ' '+esc(String(s.ora).slice(0,5)) : ''} · ${min} min · ${t('FC media')} ${nf(s.fcMedia,0)} · ${t('picco')} ${nf(+s.fcPicco||0,0)} bpm${s.dispositivo? ' · '+esc(s.dispositivo) : ''}</p>
+    <p class="muted" style="margin:0 0 8px">${esc(dataBreve(s.data))}${s.ora? ' '+esc(String(s.ora).slice(0,5)) : ''} · ${min} min · ${t('FC media')} ${nf(s.fcMedia,0)} · ${t('picco')} ${nf(+s.fcPicco||0,0)} bpm${s.dispositivo? ' · '+esc(s.dispositivo) : ''}</p>
     ${cardioHaTraccia(s)? graficoFcSeduta(s) : ''}
     <div class="lat-nota">${t('Il battito della seduta coi pesi si vede qui e nello Storico: non entra nel carico (TL, ACWR) né nel tab Cardio.')}</div>
     <div class="modal__actions"><button class="btn" onclick="closeModal()">${t('Chiudi')}</button></div>`);

@@ -276,7 +276,7 @@ function f27Riordina(dati){
   ordine.forEach(s=>{ const r=righe.find(x=>x.dataset.slug===s); if(r) box.appendChild(r); }); }
 async function f27Vai(slug, dove){
   if(dove==='report') return repcliElenco(slug);   /* l'elenco dei report si apre senza cambiare cliente */
-  if(slug!==activeProfile) await switchProfile(slug);
+  if(slug!==activeProfile){ await switchProfile(slug); if(slug!==activeProfile) return; }   /* il cambio non è riuscito: non si apre la pagina di un altro cliente */
   if(dove==='misure' || dove==='recupero'){ corpoVistaImposta(dove==='recupero'? 'recupero' : 'misure'); showTab('corpo'); }
   else showTab(dove==='alimentazione'? 'alimentazione' : 'allenamento'); }
 /* un ascoltatore solo, in cattura: la voce cliccata non apre né chiude la tendina della riga */

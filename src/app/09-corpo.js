@@ -39,7 +39,9 @@ function renderCorpo(){
      nella colonna stretta, così i 7 campi stanno in 4 righe invece di 7 (2026-11-13, richiesta
      di Marco: più respiro ai grafici, dati corporei compatti e in orizzontale) */
   const bil=corpoBilanciaAttiva(), blocco=!!bil && corpoSblocco!==activeProfile;
-  const F=(k,lab,step,suf)=>`<div class="field corpo-campo"><label>${t(lab)}</label><div class="corpo-campo__in"><input class="cell-in" type="number" step="${step||'any'}" data-u="${k}" value="${u[k]??''}"${blocco&&CORPO_DA_BILANCIA.includes(k)?` disabled title="${esc(t('Arriva dalla bilancia'))}"`:''}><span class="muted">${suf?t(suf):''}</span></div></div>`;
+  /* la massa grassa si conserva come frazione (0,145) e si mostra in %, come nel resto dell'app */
+  const valMostrato=k=>k==='massa_grassa' && +u[k]>0? +(u[k]*100).toFixed(2) : (u[k]??'');
+  const F=(k,lab,step,suf)=>`<div class="field corpo-campo"><label>${t(lab)}</label><div class="corpo-campo__in"><input class="cell-in" type="number" step="${step||'any'}" data-u="${k}" value="${valMostrato(k)}"${blocco&&CORPO_DA_BILANCIA.includes(k)?` disabled title="${esc(t('Arriva dalla bilancia'))}"`:''}><span class="muted">${suf?t(suf):''}</span></div></div>`;
   document.getElementById('panel-corpo').innerHTML=`
    ${statusBanner(DOC.storico_io,'Storico misure')}
    <div class="cards">
@@ -53,7 +55,7 @@ function renderCorpo(){
        <div class="sec">${t('Dati corporei')}${bil?(blocco?`<button class="btn btn--sm no-print corpo-bil-btn" id="btn-sblocca-io">${ico('matita')}${t('Modifica a mano')}</button>`
                       :`<button class="btn btn--sm no-print corpo-bil-btn" id="btn-blocca-io">${ico('lucchetto')}${t('Usa i dati della bilancia')}</button>`):''}</div>
        <div class="corpo-form">
-         ${F('peso','Peso','0.1','kg')}${F('massa_grassa','Massa grassa','0.001','frazione (es. 0.145)')}
+         ${F('peso','Peso','0.1','kg')}${F('massa_grassa','Massa grassa','0.1','%')}
          ${F('massa_muscolare','Massa muscolare','0.1','kg')}${F('massa_ossea','Massa ossea','0.1','kg')}
          ${F('metab_basale','Metabolismo basale','1','kcal')}${F('livello_attivita','Livello attività (PAL)','0.05','1.2–2.5')}
          ${F('grasso_viscerale','Grasso viscerale','0.1','indice')}${F('acqua','Acqua','0.1','%')}
@@ -76,10 +78,10 @@ function renderCorpo(){
       <div class="corpo-graf"${vista==='recupero'?' hidden':''}>
        <div class="chart-grid chart-grid--corpo">
          ${composizioneLat(u,c)}
-         <div class="chart-box"><h4>${t('Peso')}${spiegaBtn('peso')}</h4>${lineChart(wSeries,{labels:lbl,h:130})}
+         <div class="chart-box"><h4>${t('Peso')}${spiegaBtn('peso')}</h4>${lineChart(wSeries,{labels:lbl,w:300,h:130,fs:10})}
            ${rigaTend?`<div class="lat-nota peso-tend">${esc(rigaTend)}${spiegaBtn('peso-tendenza','',true)}</div>`:''}</div>
-         <div class="chart-box"><h4>BMI${spiegaBtn('bmi')}</h4>${lineChart(bmiSeries,{labels:lbl,h:130})}</div>
-         <div class="chart-box"><h4>${t('Massa magra / muscolare')}${spiegaBtn('massa')}</h4>${lineChart(massSeries,{labels:lbl,h:130})}</div>
+         <div class="chart-box"><h4>BMI${spiegaBtn('bmi')}</h4>${lineChart(bmiSeries,{labels:lbl,w:300,h:130,fs:10})}</div>
+         <div class="chart-box"><h4>${t('Massa magra / muscolare')}${spiegaBtn('massa')}</h4>${lineChart(massSeries,{labels:lbl,w:300,h:130,fs:10})}</div>
        </div>
        ${tipoCorpoLat(u)}
       </div>
@@ -88,8 +90,8 @@ function renderCorpo(){
    </div>`;
   document.querySelectorAll('#panel-corpo [data-u]').forEach(inp=>inp.addEventListener('input',e=>{
     let v=e.target.value===''?'':+e.target.value;
-    /* la massa grassa si salva come frazione (0,145): chi scrive «14.5» intende il 14,5 % */
-    if(e.target.dataset.u==='massa_grassa' && v!=='' && v>1) v=v/100;
+    /* la massa grassa si salva come frazione (0,145): il campo è in %; chi scrive 0,145 intende già la frazione */
+    if(e.target.dataset.u==='massa_grassa' && v!=='' && v>=1) v=+(v/100).toFixed(5);
     /* scritto a mano = una misura: si salva (via il valore calcolato dalla bilancia attaccato in memoria, se c'era) */
     delete DOC.dati_utente[e.target.dataset.u]; DOC.dati_utente[e.target.dataset.u]=v; persist('corpo');
     clearTimeout(rerenderT); rerenderT=setTimeout(()=>ridisegnaConFuoco('panel-corpo', renderCorpo),600);

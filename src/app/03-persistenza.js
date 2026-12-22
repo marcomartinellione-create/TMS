@@ -307,23 +307,46 @@ async function persistAll(){
   await writeJson(dataDir,FILES.coach,coach());
   await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
 }
+/* Se una scrittura non riesce (file tenuto fermo da OneDrive o dall'antivirus) quello che non è arrivato sul disco
+   torna in coda e si riprova da solo, sempre più di rado: prima la coda era già vuota e la modifica restava solo in
+   memoria, mentre il salvataggio riuscito di un'altra parte faceva sparire l'avviso (22/12/2026). */
+const RIPROVA_MS=[2000,5000,15000,60000];
+let salvaFalliti=0;
+function rimettiInCoda(keys, pd){
+  if(profileDir!==pd) keys=keys.filter(k=>PARTI_PROFILO.indexOf(k)<0 && k!=='*');   /* il profilo è cambiato: quelle parti sono del profilo di prima */
+  if(!keys.length || scrittureBloccate) return;
+  keys.forEach(k=>pendingSaves.add(k));
+  programmaSalvataggio(RIPROVA_MS[Math.min(salvaFalliti,RIPROVA_MS.length-1)]); salvaFalliti++;
+}
+const PARTI_PROFILO=['scheda','storico','corpo','alimentazione'];
+function programmaSalvataggio(ms){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    try{ await flushSaves(); setConn('on', ''); }
+    catch(e){ setConn('err',t('errore scrittura')); if(salvaFalliti<=1) logErrore('salvataggio', e); }
+  },ms);
+}
 async function flushSaves(){
-  const keys=[...pendingSaves]; pendingSaves.clear();
+  const keys=[...pendingSaves], pd=profileDir; pendingSaves.clear();
   if(scrittureBloccate) return;
-  if(keys.includes('*')) { await persistAll(); return; }
-  for(const which of keys){
-    if(which==='scheda'&&profileDir) await writeJson(profileDir,FILES.scheda,DOC.scheda);
-    else if(which==='storico'&&profileDir) await writeJson(profileDir,FILES.storico,DOC.storico);
-    else if(which==='corpo'&&profileDir) await writeJson(profileDir,FILES.corpo,corpoFile(DOC));
-    else if(which==='alimentazione'&&profileDir) await writeJson(profileDir,FILES.alimentazione,DOC.alimentazione);
-    else if(which==='esercizi') await writeJson(dataDir,FILES.esercizi,DOC.esercizi);
-    else if(which==='ricette') await writeJson(dataDir,FILES.ricette,DOC.ricette||[]);
-    else if(which==='palestre') await writeJson(dataDir,FILES.palestre,DOC.palestre||[]);
-    else if(which==='modelli') await writeJson(dataDir,FILES.modelli,DOC.modelli||[]);
-    else if(which==='coach') await writeJson(dataDir,FILES.coach,coach());
-    else if(which==='profili') await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
-    else await persistAll();
-  }
+  if(keys.includes('*')){ try{ await persistAll(); salvaFalliti=0; return; }catch(e){ rimettiInCoda(['*'], pd); throw e; } }
+  const mancate=[]; let errore=null;   /* una parte che non si scrive non ferma le altre */
+  for(const which of keys){ try{ await salvaParte(which); }catch(e){ mancate.push(which); errore=errore||e; } }
+  if(errore){ rimettiInCoda(mancate, pd); throw errore; }
+  salvaFalliti=0;
+}
+async function salvaParte(which){
+  if(which==='scheda'&&profileDir) await writeJson(profileDir,FILES.scheda,DOC.scheda);
+  else if(which==='storico'&&profileDir) await writeJson(profileDir,FILES.storico,DOC.storico);
+  else if(which==='corpo'&&profileDir) await writeJson(profileDir,FILES.corpo,corpoFile(DOC));
+  else if(which==='alimentazione'&&profileDir) await writeJson(profileDir,FILES.alimentazione,DOC.alimentazione);
+  else if(which==='esercizi') await writeJson(dataDir,FILES.esercizi,DOC.esercizi);
+  else if(which==='ricette') await writeJson(dataDir,FILES.ricette,DOC.ricette||[]);
+  else if(which==='palestre') await writeJson(dataDir,FILES.palestre,DOC.palestre||[]);
+  else if(which==='modelli') await writeJson(dataDir,FILES.modelli,DOC.modelli||[]);
+  else if(which==='coach') await writeJson(dataDir,FILES.coach,coach());
+  else if(which==='profili') await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile});
+  else await persistAll();
 }
 /* ── CHIUSURA DELLA FINESTRA (desktop) ───────────────────────────────────────────
    Il salvataggio aspetta 350 ms dall'ultimo tasto: chiudendo l'app in quell'istante
@@ -364,14 +387,11 @@ function persist(which){
   if(suppressSave) return;
   if(!dataDir) return;
   pendingSaves.add(which);
-  clearTimeout(saveTimer);
-  saveTimer=setTimeout(async()=>{
-    try{ await flushSaves(); setConn('on', ''); }
-    catch(e){ setConn('err',t('errore scrittura')); logErrore('salvataggio', e); }
-  },350);
+  programmaSalvataggio(350);
 }
 
 /* ── PROFILI (ops) ── */
+let cambioProfilo=false;   /* vero mentre la cartella è già quella nuova ma i dati in memoria non ancora: in quell'istante non si scrive */
 let profiloCambi=0;   /* sale a ogni cambio di profilo: il giro sui telefoni dei profili non aperti (15c) lo guarda */
 async function switchProfile(slug){
   if(!profili.some(p=>p.slug===slug)) return;
@@ -383,7 +403,15 @@ async function switchProfile(slug){
        cartella è già quella nuova ma i dati in memoria sono ancora del profilo vecchio:
        si chiude tutto prima, con una scrittura completa, e si azzera la coda */
     clearTimeout(saveTimer); pendingSaves.clear();
-    if(dataDir&&profileDir){ try{ await persistAll(); }catch(e){ logErrore('switchProfile/salva', e); } }
+    if(dataDir&&profileDir){
+      try{ try{ await persistAll(); }catch(e){ await new Promise(r=>setTimeout(r,500)); await persistAll(); }   /* un file fermo per un attimo: si riprova subito una volta */
+        salvaFalliti=0; }
+      catch(e){
+        /* non salvato: si resta qui. Cambiando lo stesso, le ultime modifiche di questo profilo andrebbero perse */
+        logErrore('switchProfile/salva', e); rimettiInCoda(['*'], profileDir); setConn('err',t('errore scrittura'));
+        avvisa(t('Profilo non salvato'), t('Non riesco a scrivere i dati del profilo aperto, forse un altro programma (OneDrive, antivirus) tiene fermo un file. Resto su questo profilo per non perdere le ultime modifiche e riprovo da solo: aspetta qualche secondo e cambia di nuovo.'));
+        return; }
+    }
     saveCache();
     if(dataDir){
       /* si legge il profilo di arrivo PRIMA di toccare lo stato: se un suo file non si
@@ -395,8 +423,11 @@ async function switchProfile(slug){
           avvisa(t('Profilo non apribile'), t('Non riesco a leggere')+' <b class="mono">'+esc(e.file)+'</b>. '+t('Resto sul profilo attuale e non tocco nulla. Riprova fra poco; se continua, ripristina un backup automatico dal tab Profilo.'));
           return; }
         throw e; }
-      activeProfile=slug; profileDir=nuovaDir;
-      if(L.assenti<4){ await loadProfile(); } else { applyProfileData(blankDOC()); await persistAll(); }
+      clearTimeout(saveTimer);
+      cambioProfilo=true;
+      try{ activeProfile=slug; profileDir=nuovaDir;
+        if(L.assenti<4){ await loadProfile(); } else { applyProfileData(blankDOC()); await persistAll(); }
+      } finally { cambioProfilo=false; }
       try{ await writeJson(dataDir,FILES.profili,{list:profili,active:activeProfile}); }catch(e){}
     } else {
       activeProfile=slug;

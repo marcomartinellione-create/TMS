@@ -534,8 +534,8 @@ const SPIEG={
    ['Metodo e formule',`<div class="spf">x<sub>t</sub> = kcal<sub>piano,t</sub> − metabolismo<sub>t</sub> · y<sub>t</sub> = peso<sub>t+1</sub> − peso<sub>t</sub><span class="spn">(1)</span></div>
      <div class="spf">b = <span class="fr"><i>Σ (x − x̄)(y − ȳ)</i><i>Σ (x − x̄)²</i></span> · a = ȳ − b·x̄<span class="spn">(2)</span></div>
      <div class="spf">r = <span class="fr"><i>Σ (x − x̄)(y − ȳ)</i><i>√( Σ (x − x̄)² · Σ (y − ȳ)² )</i></span><span class="spn">(3)</span></div>
-     Sotto il grafico: «ogni 100 kcal/g di surplus ≈ 100·b kg/settimana»; se |r| &lt; 0,3 la correlazione è segnalata come debole.`],
-   ['Esempio svolto',`Cinque settimane con bilancio −400, −200, 0, +200, +400 kcal/g e Δpeso −0,35, −0,20, +0,05, +0,15, +0,40 kg: b = 0,000925 → <b>0,09 kg/settimana ogni 100 kcal/g</b>; r = 0,99. È coerente con la stima teorica: 700 kcal a settimana ≈ 0,09 kg di tessuto.`],
+     Sotto il grafico: «ogni 100 kcal/giorno di surplus ≈ 100·b kg/settimana»; se |r| &lt; 0,3 la correlazione è segnalata come debole.`],
+   ['Esempio svolto',`Cinque settimane con bilancio −400, −200, 0, +200, +400 kcal/giorno e Δpeso −0,35, −0,20, +0,05, +0,15, +0,40 kg: b = 0,000925 → <b>0,09 kg/settimana ogni 100 kcal/giorno</b>; r = 0,99. È coerente con la stima teorica: 700 kcal a settimana ≈ 0,09 kg di tessuto.`],
    ['Come leggerlo',`Una pendenza vicina a quella teorica conferma che metabolismo e piano sono stimati bene; una pendenza piatta o r basso indicano stime da rivedere o pochi dati.`],
    ['Limiti',`Il peso varia molto per acqua e glicogeno; la relazione fra bilancio e peso non è lineare nel lungo periodo (adattamento metabolico). Correlazione non è causalità.`]],
   b:['Hall KD et al. (2011). Quantification of the effect of energy imbalance on bodyweight. <i>Lancet</i> 378(9793):826–837.',

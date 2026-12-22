@@ -5,6 +5,7 @@ function showTab(t){
   curTab=t;
   /* Storico e Misure si aprono dal Profilo: mentre li guardi resta acceso quel tab */
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('is-active',b.dataset.tab===t||(b.dataset.tab==='profilo'&&(t==='storico'||t==='storicocorpo'))));
+  document.querySelectorAll('.tab').forEach(b=>{ if(b.classList.contains('is-active')) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('is-active',p.id==='panel-'+t));
   RENDERERS[t](); updateStatusDots();
 }
@@ -120,7 +121,8 @@ async function init(){
     setConn('','non connesso'); gateShow('first');
   }
 }
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&dataDir){ clearTimeout(saveTimer); persistAll().catch(()=>{}); }});
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&dataDir&&!cambioProfilo){ clearTimeout(saveTimer); const pd=profileDir;
+  persistAll().then(()=>{ if(pendingSaves.size) programmaSalvataggio(350); }).catch(()=>rimettiInCoda(['*'], pd)); }});
 window.addEventListener('beforeunload',e=>{ if(!scrittureBloccate) saveCache(); scaricaSubito();
   if(typeof telChiusura==='function') telChiusura(e); });   /* telefono collegato: ultimo giro con l'hub prima di chiudere */
 init();

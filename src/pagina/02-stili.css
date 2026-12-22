@@ -124,14 +124,15 @@
 /* i pulsanti arancioni, di notte, senza l'ombra che li faceva brillare */
 [data-theme="notte"] .btn--ember{ box-shadow:none }
 /* casella dell'esercizio nella scheda Pesi: è un pulsante, e senza un bordo suo prendeva quello «a
-   rilievo» del sistema — di notte un riquadro nero smussato, diverso da tutti gli altri campi.
+   rilievo» del sistema, diverso da tutti gli altri campi (di giorno e di notte).
    Ora è un campo come gli altri: bordo sottile e arrotondato, fondo appena rialzato, freccia a destra. */
-[data-theme="notte"] .ex-pick{ display:flex; align-items:center; justify-content:space-between; gap:6px;
-  border:1px solid var(--border-2); border-radius:var(--r-xs); background:var(--paper-3); color:var(--ink);
+.cell-in.ex-pick{ display:flex; align-items:center; justify-content:space-between; gap:6px;
+  border:1px solid var(--border-2); border-radius:var(--r-xs); background:var(--campo); color:var(--ink);
   padding:5px 9px; font-family:var(--font-body); font-size:13px; line-height:1.3; box-shadow:none;
   transition:border-color var(--rapida), background var(--rapida) }
-[data-theme="notte"] .ex-pick:hover{ background:var(--paper-4); border-color:var(--gold-2) }
-[data-theme="notte"] .ex-pick:focus-visible{ border-color:var(--orange) }
+.cell-in.ex-pick:hover{ border-color:var(--gold-2) }
+[data-theme="notte"] .cell-in.ex-pick:hover{ background:var(--paper-4) }
+.cell-in.ex-pick:focus-visible{ border-color:var(--orange); outline:none; box-shadow:0 0 0 3px rgba(194,80,10,.14) }
 
 [data-theme="notte"] .f-forza{ background:rgba(211,98,95,.14); color:#d99290; border-color:rgba(211,98,95,.36) }
 [data-theme="notte"] .f-ipf{ background:rgba(212,116,31,.14); color:#dda169; border-color:rgba(212,116,31,.36) }
@@ -405,6 +406,14 @@ html.barra-finestra .modal{max-height:calc(100vh - var(--barra-h) - 40px)}
 html{scrollbar-width:none}
 html::-webkit-scrollbar, body::-webkit-scrollbar{display:none}
 @media (min-width:1320px) and (max-width:1500px){ .pag--stretta{grid-template-columns:minmax(0,1fr) 330px} }
+/* Pesi: su finestre fino a 1600 px la tabella usciva a destra (tagliati i pulsanti +set, ★ e ✕). Colonna laterale
+   al minimo, celle più strette e la fascia sopra i suoi pulsanti: la riga è già alta due righe, non cresce. */
+@media (min-width:1320px) and (max-width:1600px){ #panel-allenamento .pag{grid-template-columns:minmax(0,1fr) 330px} }
+@media (min-width:761px) and (max-width:1600px){
+  #panel-allenamento .tbl-wrap th, #panel-allenamento .tbl-wrap td{padding-left:4px; padding-right:4px}
+  #panel-allenamento td > .fascia{display:block; width:fit-content; margin:0 auto 4px}
+  #panel-allenamento td > .btn--sm{padding:3px 6px}
+}
 .lat{background:var(--sup); border:1px solid var(--border); border-radius:var(--r-md); box-shadow:var(--shadow); padding:13px 15px 12px; margin-bottom:12px}
 .lat h4{font-size:14px; font-weight:700; color:var(--ember-2); margin:0 0 8px; display:flex; align-items:center; gap:8px}
 .lat h4 .muted{font-weight:400; font-size:11px}
@@ -1365,6 +1374,7 @@ svg.graf-lin.g-entra .g-clip{animation:grafEntra .95s cubic-bezier(.3,.75,.25,1)
 .dlg-bk{z-index:130; background:rgba(22,11,3,.45)}
 .dlg{max-width:470px}
 .dlg .dlg-testo{font-size:14px; line-height:1.55; color:var(--ink-2); overflow-wrap:anywhere; max-height:56vh; overflow:auto}
+#modal:focus{outline:none}   /* riceve il fuoco solo per farci entrare la tastiera */
 .modal{background:var(--sup); border:1px solid var(--border-2); border-radius:var(--r-lg); padding:24px 26px; max-width:430px; width:92%; box-shadow:0 16px 60px rgba(0,0,0,.42)}
 .modal h3{font-size:19px; font-weight:700; color:var(--ember-2); margin-bottom:12px}
 .modal .row{display:flex; gap:10px; margin:9px 0}

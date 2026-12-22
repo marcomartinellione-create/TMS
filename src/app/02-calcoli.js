@@ -77,6 +77,8 @@ function isoWeek(d){
 function schedaCode(anno,sett){ return anno*100+sett; }
 function isoWeekMonday(anno,sett){ const jan4=new Date(Date.UTC(anno,0,4)); const dow=(jan4.getUTCDay()+6)%7; const mon=new Date(jan4); mon.setUTCDate(jan4.getUTCDate()-dow+(sett-1)*7); return mon; }
 function schedaLabel(code){ code=+code||0; const anno=Math.floor(code/100), sett=code%100; if(!anno||sett<1||sett>53) return String(code).slice(2); const d=isoWeekMonday(anno,sett), p=n=>String(n).padStart(2,'0'); return p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+'/'+String(d.getUTCFullYear()).slice(2); }
+/* data come la mostra l'app: '2026-11-08' → '08/11/26' (stesso formato di schedaLabel); quello che non è una data resta com'è */
+function dataBreve(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso==null?'':iso)); return m? m[3]+'/'+m[2]+'/'+m[1].slice(2) : String(iso==null?'':iso); }
 function nf(v,dec){ if(v===''||v==null||isNaN(v))return'—'; return (+v).toLocaleString('it-IT',{minimumFractionDigits:dec||0,maximumFractionDigits:dec||0}); }
 function nfk(v){ if(v===''||v==null||isNaN(v))return'—'; v=+v; if(Math.abs(v)>=1000) return (v/1000).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1})+'k'; return nf(v,0); }
 /* ════ NUMERI ONESTI (06/12/2026, soluzione B scelta da Marco) ════

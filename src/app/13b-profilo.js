@@ -58,7 +58,7 @@ function renderProfilo(){
           <div style="font-family:var(--font-disp);font-size:17px;display:flex;align-items:center;gap:7px">${ico('utente')}${esc(p.nome)}${isAct?` <span class="pill">${t('attivo')}</span>`:''}</div>
           <div class="muted" id="cr-sum-${esc(p.slug)}" style="font-size:11.5px;margin-top:2px">…</div>
           <div class="muted" id="cr-f27-${esc(p.slug)}" style="font-size:11.5px;margin-top:1px" hidden></div>
-          ${p.creato?`<div class="muted mono" style="font-size:10.5px;margin-top:1px">${t('creato il')} ${esc(p.creato)}</div>`:''}
+          ${p.creato?`<div class="muted mono" style="font-size:10.5px;margin-top:1px">${t('creato il')} ${esc(dataBreve(p.creato))}</div>`:''}
         </div>
         <span class="gruppo no-print" title="${t('Archivi del profilo')}">
           <button class="btn" data-parch="storico" data-pslug="${esc(p.slug)}" ${isAct?'id="lnk-storico"':''} title="${t('Tutte le settimane di allenamento salvate')}">${isAct?'<span id="dot-storico" class="prof-dot">●</span> ':''}${ico('rotolo','p')}${t('Storico')}</button>
@@ -86,7 +86,7 @@ function renderProfilo(){
    </aside></div>`;
   /* Storico e Misure nella riga di ogni profilo: se non è quello attivo, prima lo si attiva */
   document.querySelectorAll('#panel-profilo [data-parch]').forEach(b=>b.onclick=async ev=>{ if(ev) ev.stopPropagation();
-    const slug=b.dataset.pslug, dove=b.dataset.parch; if(slug!==activeProfile){ await switchProfile(slug); } showTab(dove); });
+    const slug=b.dataset.pslug, dove=b.dataset.parch; if(slug!==activeProfile){ await switchProfile(slug); if(slug!==activeProfile) return; } showTab(dove); });
   updateStatusDots();   /* i pallini verde/rosso accanto a Storico e Misure */
   { const pn=document.getElementById('prof-new'); if(pn) pn.onclick=()=>chiediTesto(t('Nuovo profilo (atleta/cliente)'),'',v=>{ const n=(v||'').trim(); if(!n)return; createProfile(n); }); }
   { const bk=document.getElementById('prof-backup'); if(bk) bk.onclick=()=>backupScarica(); }
@@ -125,7 +125,7 @@ function renderProfilo(){
   /* F27: l'ordine dell'elenco (preferenza dell'app su questo PC, non un dato dei clienti) */
   document.querySelectorAll('#panel-profilo [data-prof-ordine]').forEach(b=>b.onclick=()=>{
     try{ localStorage.setItem(F27_ORDINE_KEY, b.dataset.profOrdine==='priorita'? 'priorita' : 'nome'); }catch(e){} renderProfilo(); });
-  document.querySelectorAll('#panel-profilo [data-pedit]').forEach(b=>b.onclick=async()=>{ const slug=b.dataset.pedit; if(slug!==activeProfile){ await switchProfile(slug); } anagraficaModal(); });
+  document.querySelectorAll('#panel-profilo [data-pedit]').forEach(b=>b.onclick=async()=>{ const slug=b.dataset.pedit; if(slug!==activeProfile){ await switchProfile(slug); if(slug!==activeProfile) return; } anagraficaModal(); });
   document.querySelectorAll('#panel-profilo [data-pren]').forEach(b=>b.onclick=()=>renameProfile(b.dataset.pren));
   document.querySelectorAll('#panel-profilo [data-pcons]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kitConsensoApri(a.dataset.pcons); });
   document.querySelectorAll('#panel-profilo [data-repcli-vedi]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); repcliElenco(a.dataset.repcliVedi).catch(e=>logErrore('profilo/report', e)); });

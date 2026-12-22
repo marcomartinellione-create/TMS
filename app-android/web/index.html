@@ -1689,7 +1689,7 @@
    ✅ fine (RPE, durata). Persistenza: scheda in IndexedDB (i video base64 possono pesare) con
    fallback localStorage; i campi in localStorage. I dati passano solo dall'hub del TMS, cifrati col codice del cliente
    (a GitHub si chiede solo se c'è un APK nuovo). */
-const CVER='5.45';
+const CVER='5.46';
 document.getElementById('cver').textContent='v'+CVER;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2585,7 +2585,7 @@ function avvia(){
   WROWS.forEach(r=>{ if(r.giorno && GIORNI.indexOf(r.giorno)<0) GIORNI.push(r.giorno); });
   { const ct=$('ciao-t'), nome=((SCHEDA.profilo||{}).nome)||''; if(ct){ ct.textContent=tt('Ciao')+(nome?' '+nome:''); ct.hidden=false; } }
   $('sub').hidden=true;   /* con la scheda, in alto c'è solo «Ciao Nome» */
-  $('scheda-info').innerHTML=ico('appunti')+'<span>'+tt('Scheda del')+' <b>'+esc((SCHEDA.profilo||{}).nome||'')+'</b> · '+tt('esportata il')+' <b>'+esc(SCHEDA.esportata||'?')+'</b>'+(SCHEDA.app?' · TMS v'+esc(SCHEDA.app):'')+'</span>'+pillScarico();
+  $('scheda-info').innerHTML=ico('appunti')+'<span>'+tt('Scheda del')+' <b>'+esc((SCHEDA.profilo||{}).nome||'')+'</b> · '+tt('esportata il')+' <b>'+esc(corsaDataTel(SCHEDA.esportata||'?'))+'</b>'+(SCHEDA.app?' · TMS v'+esc(SCHEDA.app):'')+'</span>'+pillScarico();
   colIntestazione();
   $('vai-alim').disabled=!haDietaScheda();
   alimMeta();

@@ -167,7 +167,7 @@ function lineChart(series,opts){
   for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);
     g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/>`+
        `<text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end">${(opts.fmt||(x=>nf(x,grafDec(mn,mx,Math.abs(mx)<10?1:0))))(v)}</text>`;}
-  if(opts.band){ const yl=Y(opts.band[0]), yh=Y(opts.band[1]); g+=`<rect x="${P.l}" y="${Math.min(yl,yh).toFixed(1)}" width="${(W-P.l-P.r).toFixed(1)}" height="${Math.abs(yl-yh).toFixed(1)}" fill="${opts.band[2]||'rgba(47,125,79,.12)'}"/>`; }
+  if(opts.band){ const inS=v=>Math.max(mn,Math.min(mx,v)), yl=Y(inS(opts.band[0])), yh=Y(inS(opts.band[1]));   /* la fascia non esce dal disegno */ g+=`<rect x="${P.l}" y="${Math.min(yl,yh).toFixed(1)}" width="${(W-P.l-P.r).toFixed(1)}" height="${Math.abs(yl-yh).toFixed(1)}" fill="${opts.band[2]||'rgba(47,125,79,.12)'}"/>`; }
   /* SETTIMANE DI SCARICO (A3, 30/11/2026): opts.scarichi = indici dei punti da segnare con una fascia chiara
      verticale, larga quasi una settimana, così il calo di quelle settimane si capisce a colpo d'occhio */
   if(opts.scarichi && opts.scarichi.length && n>0){

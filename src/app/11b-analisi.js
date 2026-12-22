@@ -65,7 +65,7 @@ function timelineChart(sett,opts){
     let j=i; while(j+1<n && sett[j+1].fase===f) j++;
     const x1=Math.max(P.l,X(i)-half), x2=Math.min(W-P.r,X(j)+half);
     g+=`<rect x="${x1.toFixed(1)}" y="${P.t}" width="${(x2-x1).toFixed(1)}" height="${H-P.t-P.b}" fill="${FASE_COL[f]||'rgba(120,120,120,.12)'}"/>`;
-    const kc=sett[i].kcal, nome=t(FASE_LAB[f]||f), pieno=nome+(kc?` · ${nf(kc,0)} kcal/g`:'');
+    const kc=sett[i].kcal, nome=t(FASE_LAB[f]||f), pieno=nome+(kc?` · ${nf(kc,0)} ${t('kcal/giorno')}`:'');
     /* il nome del periodo con le kcal non sempre ci sta nella sua fascia (periodo breve, grafico
        stretto): allora resta il solo nome e le kcal si leggono passandoci col mouse */
     const sta=pieno.length*FS*0.6<=x2-x1-6;
@@ -86,7 +86,7 @@ function timelineChart(sett,opts){
   if(stl) serieInt.push({n:t('Training Load'), c:'var(--orange-b)', y:sett.map(s=>s.tl!=null? Ytl(s.tl) : null), v:sett.map(s=>s.tl!=null? nfk(s.tl) : null)});
   if(sp) serieInt.push({n:t('Peso'), c:'var(--violet)', y:sett.map(s=>s.peso!=null? Yp(s.peso) : null), v:sett.map(s=>s.peso!=null? nf(s.peso,1)+' kg' : null)});
   const gi=grafInterattivo({W,H,P, xs:sett.map((s,k)=>X(k)), labels, serie:serieInt,
-    extra:sett.map(s=>s.fase? t(FASE_LAB[s.fase]||s.fase)+(s.kcal?` · ${nf(s.kcal,0)} kcal/g`:'') : '')});
+    extra:sett.map(s=>s.fase? t(FASE_LAB[s.fase]||s.fase)+(s.kcal?` · ${nf(s.kcal,0)} ${t('kcal/giorno')}`:'') : '')});
   const linea=(get,Yf,col)=>{ let p='',dots=''; sett.forEach((s,k)=>{ const v=get(s); if(v==null)return; const x=X(k),y=Yf(v);
       p+=(p?' L':'M')+x.toFixed(1)+' '+y.toFixed(1); dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${col}"/>`; });
     return `<path class="ln" d="${p}" stroke="${col}"/>${dots}`; };
@@ -144,7 +144,7 @@ function aderenzaChart(D, opts){
       g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end" style="fill:var(--violet)">${nf(v,1)}</text>`; }
     let p='', dots='';
     D.pesi.forEach(q=>{ const i=D.date.indexOf(q.data); if(i<0) return; const x=X(i), y=Y(q.peso);
-      p+=(p?' L':'M')+x.toFixed(1)+' '+y.toFixed(1); dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--violet)"><title>${esc(q.data)} · ${nf(q.peso,1)} kg</title></circle>`; });
+      p+=(p?' L':'M')+x.toFixed(1)+' '+y.toFixed(1); dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--violet)"><title>${esc(dataBreve(q.data))} · ${nf(q.peso,1)} kg</title></circle>`; });
     g+=`<path class="ln" d="${p}" stroke="var(--violet)"/>${dots}`;
   } else g+=`<text class="lbl" x="${(W/2).toFixed(1)}" y="${((yb+P.t)/2).toFixed(1)}" text-anchor="middle">${esc(t('Nessuna pesata in queste settimane'))}</text>`;
   /* la striscia dei giorni: verde sì, rosso no, chiaro non segnato */
@@ -213,7 +213,7 @@ function renderAnalisi(){
   const boxTL=Object.keys(perFaseTL).map(f=>({x:t(FASE_LAB[f]||f), values:perFaseTL[f], color:FASE_DOT[f]}));
   const boxPeso=Object.keys(perFasePeso).map(f=>({x:t(FASE_LAB[f]||f), values:perFasePeso[f], color:FASE_DOT[f]}));
 
-  const perLat=`<div class="lat"><h4>${t('Periodi')} <span class="muted">${periodi.length}</span></h4>${periodi.slice().reverse().map(p=>`<div class="lat-num"><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${FASE_DOT[p.fase]||'var(--orange)'};margin-right:5px"></i>${esc(t(FASE_LAB[p.fase]||p.fase))} <span class="muted">${esc(p.dal)} → ${esc(p.al||t('in corso'))}</span></span><b>${nf(kcalPiano(p.righe),0)} kcal</b></div>`).join('')}
+  const perLat=`<div class="lat"><h4>${t('Periodi')} <span class="muted">${periodi.length}</span></h4>${periodi.slice().reverse().map(p=>`<div class="lat-num"><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${FASE_DOT[p.fase]||'var(--orange)'};margin-right:5px"></i>${esc(t(FASE_LAB[p.fase]||p.fase))} <span class="muted">${esc(dataBreve(p.dal))} → ${esc(p.al? dataBreve(p.al) : t('in corso'))}</span></span><b>${nf(kcalPiano(p.righe),0)} kcal</b></div>`).join('')}
       <div class="lat-num" style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px"><span>${t('Settimane con dati')}</span><b>${sett.length}</b></div>
       <div class="lat-num"><span>${t('Settimane utili per il bilancio')}</span><b>${punti.length}</b></div></div>`;
   /* VISTA COMPATTA (2026-11-16): tre sezioni per argomento su una griglia fitta — il quadro nel
@@ -229,7 +229,7 @@ function renderAnalisi(){
    <div class="chart-grid chart-grid--compatta">
      <div class="chart-box"><h4>${t('Δpeso vs bilancio calorico')} ${rPB!=null?`<span class="pill" title="${t('correlazione di Pearson')}">r = ${nf(rPB,2)}</span>`:''}${spiegaBtn('bilancio-peso')}</h4>
        ${scatterChart(punti,Object.assign({trend:true,xl:t('bilancio kcal/giorno (piano − metabolismo)'),yl:t('Δpeso kg →sett. dopo')},GA))}
-       ${regr?`<div class="graf-nota">${t('Retta: ogni 100 kcal/g di surplus ≈')} ${nf(regr.b*100,2)} ${t('kg/settimana')}${rPB!=null&&Math.abs(rPB)<0.3?' · '+t('correlazione debole: servono più settimane'):''}</div>`:''}</div>
+       ${regr?`<div class="graf-nota">${t('Retta: ogni 100 kcal/giorno di surplus ≈')} ${nf(regr.b*100,2)} ${t('kg/settimana')}${rPB!=null&&Math.abs(rPB)<0.3?' · '+t('correlazione debole: servono più settimane'):''}</div>`:''}</div>
      <div class="chart-box"><h4>${t('Confronto fasi — Δ peso kg a settimana')}${spiegaBtn('confronto-fasi')}</h4>${boxChart(boxPeso,Object.assign({fmt:x=>nf(x,2)},GA))}</div>
    </div>
    ${ader}

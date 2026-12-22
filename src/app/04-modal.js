@@ -2,14 +2,38 @@
 /* opz (facoltativo): {chiave} = le viste di una stessa finestra (per esempio i modelli: elenco e anteprima hanno titoli
    diversi ma sono la stessa finestra); {fissa:true} = misura fissa, scorre solo l'elenco (.modal--fissa) */
 function modal(html, opz){ const bk=document.getElementById('modal-bk'); const m=document.getElementById('modal');
-  const prima=bk.classList.contains('hidden')? '' : modalChiave(m);
+  const chiusa=bk.classList.contains('hidden'), prima=chiusa? '' : modalChiave(m);
+  if(chiusa) _modalDa=document.activeElement;
   if(m.dataset.allargata!=null){ m.style.maxWidth=m.dataset.allargata; m.style.width=''; delete m.dataset.allargata; }
   m.innerHTML=html; delete m.dataset.esc;
   if(opz && opz.chiave) m.dataset.chiave=opz.chiave; else delete m.dataset.chiave;
   m.classList.toggle('modal--fissa', !!(opz && opz.fissa));
   if(!prima || prima!==modalChiave(m)){ _modalAlt=0; m.style.paddingBottom=''; }   /* un'altra finestra: misura sua */
-  bk.classList.remove('hidden'); modalControllaLarghezza(); }
-function closeModal(){ const m=document.getElementById('modal'); if(m){ const vid=m.querySelector('video'); if(vid){ vid.pause(); vid.currentTime=0; } m.style.maxWidth=''; m.style.width=''; m.style.paddingBottom=''; m.classList.remove('modal--fissa'); delete m.dataset.allargata; delete m.dataset.esc; delete m.dataset.chiave; } _modalAlt=0; document.getElementById('modal-bk').classList.add('hidden'); }
+  bk.classList.remove('hidden'); modalControllaLarghezza(); modalFuocoDentro(m, chiusa); }
+/* IL FUOCO DELLA TASTIERA (22/12/2026): aperta la finestra passa dentro (chi apre può poi metterlo in un campo suo), Tab
+   gira fra i comandi della finestra senza finire nella pagina coperta, e alla chiusura torna al pulsante di partenza. */
+let _modalDa=null;
+function modalFuocoDentro(m, chiusa){
+  const h=m.querySelector('h3'); if(h) m.setAttribute('aria-label', h.textContent.trim()); else m.removeAttribute('aria-label');
+  const a=document.activeElement;
+  if(chiusa || !a || a===document.body){ try{ m.focus({preventScroll:true}); }catch(e){} } }
+function modalFuocoFuori(m){
+  const da=_modalDa, a=document.activeElement; _modalDa=null;
+  if(!da || !document.contains(da) || !/^(BUTTON|A|SUMMARY)$/.test(da.tagName)) return;   /* non nei campi: tornandoci si riaprirebbero le loro tendine */
+  if(a && a!==document.body && !m.contains(a)) return;
+  try{ da.focus({preventScroll:true}); }catch(e){} }
+function modalFermi(m){ return [...m.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')]
+  .filter(x=>!x.disabled && x.tabIndex>=0 && x.type!=='hidden' && (x.offsetWidth || x.offsetHeight || x.getClientRects().length)); }
+document.addEventListener('keydown', e=>{
+  if(e.key!=='Tab' || e.defaultPrevented) return;
+  const dlg=document.getElementById('dlg-bk'), sopra=dlg && !dlg.classList.contains('hidden');
+  const bk=sopra? dlg : document.getElementById('modal-bk'); if(!bk || bk.classList.contains('hidden')) return;
+  const m=document.getElementById(sopra? 'dlg' : 'modal'), l=modalFermi(m), a=document.activeElement; if(!l.length) return;
+  if(!m.contains(a)){ if(a && a!==document.body && !bk.contains(a) && a.closest('[role="listbox"],[role="menu"],.tnd-pop')) return;   /* una tendina aperta sopra la finestra */
+    e.preventDefault(); l[e.shiftKey? l.length-1 : 0].focus(); return; }
+  if(e.shiftKey && (a===l[0] || a===m)){ e.preventDefault(); l[l.length-1].focus(); }
+  else if(!e.shiftKey && a===l[l.length-1]){ e.preventDefault(); l[0].focus(); } });
+function closeModal(){ const m=document.getElementById('modal'); if(m){ const vid=m.querySelector('video'); if(vid){ vid.pause(); vid.currentTime=0; } m.style.maxWidth=''; m.style.width=''; m.style.paddingBottom=''; m.classList.remove('modal--fissa'); delete m.dataset.allargata; delete m.dataset.esc; delete m.dataset.chiave; } _modalAlt=0; document.getElementById('modal-bk').classList.add('hidden'); if(m) modalFuocoFuori(m); }
 /* nessuna finestra si accorcia mentre resta aperta (Marco, 07/12/2026: «il menù resta sempre grande uguale al massimo, al
    massimo mostra il vuoto ad indicare che non c'è nulla, ma l'effetto fisarmonica è molto fastidioso», da nessuna parte).
    Finché è aperta la stessa finestra (stesso titolo, o la stessa chiave data a modal) tiene l'altezza più grande che ha
