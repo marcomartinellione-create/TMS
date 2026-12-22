@@ -45,7 +45,7 @@ function renderCorpo(){
   document.getElementById('panel-corpo').innerHTML=`
    ${statusBanner(DOC.storico_io,'Storico misure')}
    <div class="cards">
-     <div class="card k--ember"><div class="card__k">${t('Peso')}</div><div class="card__v">${nf(u.peso,1)}<small> kg</small></div></div>
+     <div class="card k--ember"><div class="card__k">${t('Peso')}</div><div class="card__v">${nf(u.peso,1)}<small> kg</small></div><div class="card__sub">${+u.peso>0? t(bil && blocco? 'ultima pesata' : 'scritto a mano') : ''}</div></div>
      <div class="card"><div class="card__k">BMI</div><div class="card__v">${nf(c.bmi,1)}</div><div class="card__sub">${!c.bmi?'':c.bmi<18.5?t('sottopeso'):c.bmi<25?t('normopeso'):c.bmi<30?t('sovrappeso'):t('obesità')}</div></div>
      <div class="card k--ok"><div class="card__k">${t('Massa magra')}</div><div class="card__v">${nf(c.magraKg,0)}<small> kg</small></div><div class="card__sub">${u.massa_grassa>0? t('stima della bilancia') : ''}</div></div>
      <div class="card k--danger"><div class="card__k">${t('Massa grassa')}</div><div class="card__v">${nf(c.grassaKg,0)}<small> kg</small></div><div class="card__sub">${nf(grassoIntero((u.massa_grassa||0)*100),0)} %${u.massa_grassa>0? ' · '+t('stima')+' '+forbiceGrasso(u.massa_grassa*100) : ''}</div></div>

@@ -3,40 +3,45 @@ let exFilt='';
 /* ── Sottocategoria: famiglia di movimento (Panca, Affondi, Squat…) per raggruppare il
       catalogo DENTRO il macro gruppo. Derivata dal nome con le regole sotto (prima che
       combacia vince); override manuale per esercizio col campo `sotto` (✎ → Sottocategoria). ── */
+/* [categoria, parole nel nome, gruppi muscolari in cui vale]: senza i gruppi «Curl femorale» finiva fra i Curl bicipiti,
+   «Crunch incrociato» fra le Croci e «Contrazioni isometriche del petto» fra le Trazioni (22/12/2026). */
 const SOTTO_REGOLE=[
   ['Allungamento',          /allungament|stretch/],
-  ['Affondi',               /affond|lunge|split squat|step.?up/],
-  ['Squat',                 /squat|accosciat|pistol/],
-  ['Stacco',                /stacco|deadlift|good morning/],
-  ['Leg curl / extension',  /leg curl|leg extension/],
-  ['Pressa',                /pressa|leg press/],
-  ['Polpacci',              /\bcalf\b|polpacc/],
-  ['Hip thrust / Glutei',   /hip thrust|hip lift|glute|\bponte\b/],
-  ['Curl bicipiti',         /\bcurl\b/],
-  ['Tricipiti',             /tricipit|french press|pushdown|push.?down|skull/],
-  ['Panca / Distensioni',   /panca piana|panca inclinata|panca declinata|panca stretta|distension|chest press|floor press|\bbench\b/],
-  ['Croci / Fly',           /croci|crossover|\bfly\b|pec deck/],
-  ['Piegamenti / Dip',      /piegament|push.?up|\bdip\b/],
-  ['Lento avanti / Military',/military|lento avanti|overhead|sopra la testa|arnold|shoulder press/],
-  ['Alzate',                /alzat/],
-  ['Trazioni',              /trazion|pull.?up|chin.?up/],
-  ['Lat machine / Pulldown',/pulldown|lat machine|pull.?over|lat pull/],
-  ['Rematore',              /rematore|\browing\b|\brow\b/],
-  ['Shrug / Trapezi',       /shrug|scrollat/],
-  ['Core / Addome',         /crunch|plank|sit.?up|twist|dragon|hollow|rollout|leg raise|addominal|russian|v.?up|bird dog|mountain climber|hyperextension/],
+  ['Affondi',               /affond|lunge|split squat|step.?up/, ['Gambe']],
+  ['Squat',                 /squat|accosciat|pistol/, ['Gambe']],
+  ['Stacco',                /stacco|deadlift|good morning/, ['Gambe','Schiena']],
+  ['Leg curl / extension',  /leg curl|leg extension|curl femoral/, ['Gambe']],
+  ['Polpacci',              /\bcalf\b|polpacc/, ['Gambe']],
+  ['Pressa',                /pressa|leg press/, ['Gambe']],
+  ['Hip thrust / Glutei',   /hip thrust|hip lift|glute|\bponte\b/, ['Gambe']],
+  ['Curl bicipiti',         /\bcurl\b/, ['Braccia']],
+  ['Tricipiti',             /tricipit|french press|pushdown|push.?down|skull/, ['Braccia']],
+  ['Rematore',              /rematore|\browing\b|\brow\b/, ['Schiena','Spalle']],
+  ['Alzate',                /\balzat/, ['Spalle','Pettorali']],
+  ['Croci / Fly',           /\bcroci\b|crossover|\bfly\b|pec deck/, ['Pettorali','Spalle','Schiena']],
+  ['Panca / Distensioni',   /panca piana|panca inclinata|panca declinata|panca stretta|distension|chest press|floor press|\bbench\b/, ['Pettorali','Braccia']],
+  ['Piegamenti / Dip',      /piegament|push.?up|\bdip\b/, ['Pettorali','Braccia','Spalle']],
+  ['Lento avanti / Military',/military|lento avanti|overhead|sopra la testa|arnold|shoulder press|distension/, ['Spalle']],
+  ['Trazioni',              /\btrazion|pull.?up|chin.?up/, ['Schiena']],
+  ['Lat machine / Pulldown',/pulldown|lat machine|pull.?over|lat pull/, ['Schiena','Pettorali']],
+  ['Shrug / Trapezi',       /shrug|scrollat/, ['Schiena','Spalle']],
+  ['Core / Addome',         /crunch|plank|sit.?up|twist|dragon|hollow|rollout|leg raise|addominal|russian|v.?up|bird dog|mountain climber|hyperextension/, ['Core','Schiena']],
   ['Olimpici / Esplosivi',  /\bclean\b|snatch|jerk|swing|\bjump\b|\bbox\b|burpee|slam|sprint|sled/],
 ];
 function sottoOf(e){
   if(!e) return 'Varie';
   const man=(e.sotto||'').trim(); if(man) return man;
   const n=String(e.nome||'').toLowerCase();
-  for(const [lab,re] of SOTTO_REGOLE){ if(re.test(n)) return lab; }
+  const g=String(e.macro||e.gruppo||''), noto=GRUPPI.indexOf(g)>=0;   /* un gruppo che non è fra quelli dell'app: valgono tutte le regole */
+  if(g==='Braccia' && !/allungament|stretch/.test(n) && !isStretching(e) && (e.muscoli_primari||[]).indexOf('avambracci')>=0) return 'Avambracci / Presa';
+  for(const [lab,re,gruppi] of SOTTO_REGOLE){ if((!gruppi || !noto || gruppi.indexOf(g)>=0) && re.test(n)) return lab; }
   /* fallback: la natura dell'esercizio (campo `categoria` del database) */
   const cat=String(e.categoria||'').toLowerCase();
   if(cat==='stretching') return 'Allungamento';
   if(cat==='pliometria'||cat==='sollevamento pesi olimpico') return 'Olimpici / Esplosivi';
   if(cat==='strongman') return 'Strongman';
   if(cat==='cardio') return 'Cardio';
+  if(g==='Core') return 'Core / Addome';
   return 'Varie';
 }
 /* ── EDITOR ESERCIZIO (nuovo / modifica / duplica) ─────────────────────────────
@@ -286,7 +291,7 @@ function pannelloEsercizio(nome){
       ${nSett? `<div class="lat-num"><span>${t('Settimane in cui l’hai fatto')}</span><b>${nSett}</b></div>
         ${lp?`<div class="lat-num"><span>${t('Ultima volta')} <span class="muted">(${esc(schedaLabel(lp.scheda))})</span></span><b>${nf(lp.peso,1)} kg × ${nf(lp.rip,0)}</b></div>`:''}
         ${rec?`<div class="lat-num"><span>${t('Record')} <span class="muted">(${esc(schedaLabel(rec.scheda))})</span></span><b>${nf(rec.peso,1)} kg × ${nf(rec.rip,0)}</b></div>`:''}
-        ${prog.length>1? lineChart([{name:t('1RM stimato'),color:'var(--orange-b)',data:prog.map(p=>({x:schedaLabel(p.scheda),y:p.rm||null}))}],{labels:prog.map(p=>schedaLabel(p.scheda)),h:150,w:400}) : ''}`
+        ${prog.length>1? lineChart([{name:t('1RM stimato'),color:'var(--orange-b)',data:prog.map(p=>({x:schedaLabel(p.scheda),y:p.rm||null}))}],{labels:prog.map(p=>schedaLabel(p.scheda)),h:150,w:400,fs:11}) : ''}`
         : `<div class="lat-nota" style="margin:0">${t('Mai registrato in questo profilo.')}</div>`}
       <div class="lat-num"><span>${t('Righe nelle schede e nei Training Set')}</span><b>${inScheda}</b></div></div>
     ${istr.length?`<div class="lat"><h4>${t('Come si esegue')}</h4><ol class="lat-istr">${istr.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}`;

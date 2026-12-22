@@ -96,7 +96,7 @@ function renderReport(){
      <div class="cards">
        <div class="card"><div class="card__k">${t('Età')}</div><div class="card__v">${nf(etaOf(u),0)}<small> ${t('anni')}</small></div></div>
        <div class="card"><div class="card__k">${t('Altezza')}</div><div class="card__v">${nf(u.altezza,0)}<small> cm</small></div></div>
-       <div class="card k--ember"><div class="card__k">${t('Peso')}</div><div class="card__v">${io.length?nf(io[io.length-1].peso,1):nf(u.peso,1)}<small> kg</small></div></div>
+       <div class="card k--ember"><div class="card__k">${t('Peso')}</div><div class="card__v">${io.length?nf(io[io.length-1].peso,1):nf(u.peso,1)}<small> kg</small></div><div class="card__sub">${io.length && +io[io.length-1].n_pesate>1? t('media della settimana') : ''}</div></div>
        <div class="card"><div class="card__k">BMI</div><div class="card__v">${nf(c.bmi,1)}</div><div class="card__sub">${c.bmi<18.5?t('sottopeso'):c.bmi<25?t('normopeso'):c.bmi<30?t('sovrappeso'):t('obesità')}</div></div>
        <div class="card k--ok"><div class="card__k">${t('Massa magra')}</div><div class="card__v">${nf(c.magraKg,0)}<small> kg</small></div><div class="card__sub">${u.massa_grassa>0? t('stima della bilancia') : ''}</div></div>
        <div class="card k--danger"><div class="card__k">${t('Massa grassa')}</div><div class="card__v">${nf(c.grassaKg,0)}<small> kg</small></div><div class="card__sub">${nf(grassoIntero((u.massa_grassa||0)*100),0)} %${u.massa_grassa>0? ' · '+t('stima')+' '+forbiceGrasso(u.massa_grassa*100) : ''}</div></div>
@@ -189,7 +189,7 @@ function repStrumenti(R, ordine, B){
     return `<div class="rep-li${sel}${fisso?' rep-li--fisso':''}${!fisso&&!R[b]?' rep-li--spento':''}"${fisso?'':` draggable="true" data-trascina="${b}"`} data-selblocco="${b}">
       <span class="rep-li__man" title="${fisso?t('Questo blocco resta al suo posto'):t('Trascina per spostare')}">${fisso?'·':'⠿'}</span>
       ${fisso?'':`<input type="checkbox" data-rep="${b}" ${R[b]?'checked':''} title="${t('Mostra o nascondi il blocco')}">`}
-      <span class="rep-li__nome">${esc(repNomi[b]||b)}${vuoto?` <span class="muted" style="font-size:10.5px">${t('(senza dati)')}</span>`:''}</span>
+      <span class="rep-li__nome">${esc(repNomi[b]||b)}${vuoto?` <span class="muted" style="font-size:11px">${t('(senza dati)')}</span>`:''}</span>
       ${ed[b]?`<span class="pill pill--avviso" title="${t('Ritoccato a mano in questo documento')}">${ico('matita','p')}</span>`:''}
       ${fisso?'':`<button class="rep-li__mv" data-repmove="${b}" data-dir="-1" title="${t('Sposta su')}">${ico('su','p')}</button><button class="rep-li__mv" data-repmove="${b}" data-dir="1" title="${t('Sposta giù')}">${ico('giu','p')}</button>`}</div>`; };
   const lista=`<div class="lat"><h4>${t('Blocchi')} <span class="muted">${t('trascina per riordinare')}</span></h4>
