@@ -451,7 +451,7 @@ async function deleteProfile(slug, opt){
   if(profili.length<=1){ avviso(t('Deve restare almeno un profilo.')); return; }
   const p=profili.find(x=>x.slug===slug); if(!p) return;
   /* opt.confermato: la domanda l'ha già fatta chi chiama (archiviazione in un file .tms, 14b-pacchetto.js) */
-  if(!(opt&&opt.confermato) && !await conferma(t('Eliminare il profilo «')+p.nome+t('» e TUTTI i suoi dati? Operazione irreversibile.'))) return;
+  if(!(opt&&opt.confermato) && !await conferma(t('Eliminare il profilo «')+p.nome+(cestinoSvuotabile()? t('» e tutti i suoi dati? La cartella va nel cestino dei profili: da lì la puoi eliminare per sempre.') : t('» e TUTTI i suoi dati? Operazione irreversibile.')))) return;
   if(scrittureBloccate){ mostraBloccoScritture(); return; }
   const elencoPrima=profili.slice();
   profili=profili.filter(x=>x.slug!==slug);

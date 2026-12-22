@@ -163,6 +163,12 @@ Sito: https://marcomartinellione-create.github.io/TMS/ · Tutorial: canale YouTu
 - **Profili fuori elenco**: se nella cartella dei dati c'è una cartella con i file di un profilo
   (scheda/storico/corpo/alimentazione.json) che profili.json non elenca, il tab Profilo lo segnala col
   nome del cliente: «Rimettili in elenco» oppure «Mettili nel cestino» (cestino dei profili).
+- **Cestino dei profili** (tab Profilo, sotto i backup; solo nell'app per PC e solo se non è vuoto): Elimina,
+  Archivia, «sostituisci» e «Ripristina tutto» spostano la cartella del profilo (dati, foto, documenti) in
+  TMS_Dati/_eliminati/. La finestra elenca chi c'è e da quando: «Elimina per sempre» per uno, «Svuota il cestino»
+  per tutti, sempre con conferma; da lì non si torna indietro. È la risposta a un cliente che chiede la
+  cancellazione dei dati. Restano le copie nei backup già fatti: gli automatici si rinnovano in un anno al
+  massimo, i file .tms/.tmsb salvati altrove li toglie il personal.
 - **Copia dei backup fuori dal PC** (⚙ Impostazioni › Copia dei backup, solo nell'app per PC): si sceglie
   una cartella col selettore di Windows (dentro OneDrive, Google Drive, MEGA o una chiavetta; non la
   cartella dei dati né un disco intero) e ogni settimana ci va il backup completo
@@ -375,8 +381,8 @@ nuovo tab «Cardio». Le attività cardio NON sono selezionabili qui (restano ne
 - **Training Set** (dal v1.1.2): selettore accanto a «Scheda» per tenere più versioni
   alternative dell'intera scheda Pesi (settimanale + mensile) — es. «Palestra» e «Casa» —
   e passare dall'una all'altra. Il set su cui si stava lavorando si salva da solo al
-  cambio. Il selettore è un menù a tendina disegnato dall'app (pulsante + riquadro, non un
-  select di sistema; lo stesso menù serve «Dati da analizzare» nei Progressi): casella di ricerca
+  cambio. Il selettore è un menù a tendina disegnato dall'app (pulsante + riquadro; tutti i menù a
+  tendina dell'app si aprono così, con la ricerca quando le voci sono più di 12): casella di ricerca
   per nome, i set con la spunta su quello aperto e il tipo di allenamento accanto, e in fondo,
   separate, le azioni: «Nuovo Training Set…» (chiede il nome, se partire da zero o copiare un set
   esistente e il gruppo, facoltativo), «Gestisci i gruppi…», «Rinomina», «Elimina» (solo se resta
@@ -1614,7 +1620,7 @@ la Bilancia, le Foto o l'Alimentazione.
 ## 9 · Esercizi e video (tab Esercizi)
 
 - Catalogo di 883 esercizi per gruppo muscolare e sottocategoria (tendine chiuse di
-  default, click per aprirle). «＋ Nuovo» aggiunge un esercizio personalizzato; «matita»
+  default, click per aprirle; la sottocategoria si ricava dal nome e dal gruppo muscolare, se non è scritta a mano). «＋ Nuovo» aggiunge un esercizio personalizzato; «matita»
   modifica. L'editor (exEdit in 12-esercizi.js) ha questi vincoli:
   - **Gruppo** e **Tipo** da elenco (Tipo: Multi-articolare, Isolamento, Stretching,
     Pliometria, Cardio, Accessorio; un valore non standard già presente resta selezionabile).

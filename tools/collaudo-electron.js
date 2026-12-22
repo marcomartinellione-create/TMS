@@ -147,6 +147,26 @@ app.whenReady().then(async () => {
     const voce = cestino.find(n => n.startsWith('prova-collaudo-'));
     ok(!!voce && fs.existsSync(path.join(DATI, '_eliminati', voce, 'storico.json')) && fs.existsSync(path.join(DATI, '_eliminati', voce, 'foto', 'f1.jpg')), 'elimina profilo: dati e foto conservati in TMS_Dati/_eliminati/');
     ok(!((leggi('profili.json') || '').includes('prova-collaudo')), 'elimina profilo: tolto dall\'elenco dei profili');
+    /* cestino dei profili: si svuota davvero, ma solo lui */
+    ok(await rifiutato('window.tmsFS.svuotaCestino("..")') && await rifiutato('window.tmsFS.svuotaCestino("a/b")') && await rifiutato('window.tmsFS.svuotaCestino("")') && fs.existsSync(path.join(DATI, 'profili.json')),
+       'cestino: niente nomi che escono dalla cartella _eliminati');
+    fs.mkdirSync(path.join(DATI, '_eliminati', 'altro-2026-01-01T00-00-00-000Z'), { recursive: true });
+    ok(await js('window.tmsFS.svuotaCestino(' + JSON.stringify(voce) + ')') === true && !fs.existsSync(path.join(DATI, '_eliminati', voce)) && fs.existsSync(path.join(DATI, '_eliminati', 'altro-2026-01-01T00-00-00-000Z')),
+       'cestino: elimina per sempre un solo profilo, con foto e sottocartelle');
+    ok(await js('window.tmsFS.svuotaCestino()') === true && !fs.existsSync(path.join(DATI, '_eliminati')) && fs.existsSync(path.join(DATI, 'profili.json')), 'cestino: «svuota» toglie tutto il cestino e nient\'altro');
+    /* regole della pagina: il codice arrivato da fuori non parte, quello dell'app sì */
+    { const r = await js(`new Promise(function(fine){ window.__intruso=0; var viol=[]; document.addEventListener('securitypolicyviolation', function(e){ viol.push(e.effectiveDirective); });
+        var d=document.createElement('div'); d.innerHTML='<img src="x" onerror="window.__intruso=1"><button id="csp-si" onclick="closeModal()">a</button>'; document.body.appendChild(d);
+        var s=document.createElement('script'); s.textContent='window.__intruso=2'; document.body.appendChild(s);
+        var chiusa=0, vera=window.closeModal; window.closeModal=function(){ chiusa++; }; document.getElementById('csp-si').click(); window.closeModal=vera;
+        setTimeout(function(){ d.remove(); s.remove(); fine({intruso:window.__intruso, chiusa:chiusa, viol:viol.length}); }, 400); })`);
+      ok(r && r.intruso === 0 && r.viol >= 2 && r.chiusa === 1, 'regole della pagina: codice aggiunto da fuori bloccato, pulsanti dell\'app funzionanti ' + JSON.stringify(r)); }
+    { const r = await js(`(async function(){ var viol=[]; document.addEventListener('securitypolicyviolation', function(e){ viol.push(e.effectiveDirective+' '+e.blockedURI+' '+(e.sample||'')); });
+        var prima=curTab, viste=[...document.querySelectorAll('.tab[data-tab]')].map(function(b){ return b.dataset.tab; });
+        for(const x of viste){ showTab(x); await new Promise(function(k){ setTimeout(k,120); }); }
+        showTab(prima); return {n:viste.length, viol:viol}; })()`);
+      ok(r && r.n >= 9 && r.viol.length === 0, 'regole della pagina: tutte le schede si aprono senza blocchi ' + JSON.stringify(r)); }
+    ok(await js(`html2canvas(document.querySelector('.topbar')||document.body,{scale:.3,logging:false}).then(function(c){ return c.width>0 && c.toDataURL('image/jpeg').length>100; }).catch(function(e){ return String(e); })`) === true, 'regole della pagina: la cattura per i PDF funziona');
     await js('createProfile("Prova Collaudo")');
     ok(await js('activeProfile==="prova-collaudo" && DOC.storico.length===0'), 'profilo ricreato con lo stesso nome: parte vuoto');
     ok((leggi('prova-collaudo/storico.json') || '').trim() === '[]', 'profilo ricreato: storico vuoto anche su disco');
@@ -187,7 +207,7 @@ app.whenReady().then(async () => {
        'Ripristina tutto: i dati tornano quelli del backup (anche su disco)');
     ok(fs.readFileSync(path.join(DATI, 'prova-collaudo', 'foto', 'f2.jpg')).equals(FOTO) && fs.readFileSync(path.join(DATI, 'video', 'collaudo.mp4')).equals(VIDEO),
        'Ripristina tutto: foto e video riscritti identici, byte per byte (scrittura binaria attraverso il ponte)');
-    ok(fs.readdirSync(path.join(DATI, '_eliminati')).filter(n => n.startsWith('prova-collaudo-')).length >= 2, 'Ripristina tutto: i profili di prima sono nel cestino dei profili');
+    ok(fs.readdirSync(path.join(DATI, '_eliminati')).filter(n => n.startsWith('prova-collaudo-')).length >= 1, 'Ripristina tutto: i profili di prima sono nel cestino dei profili');
     ok(fs.readdirSync(path.join(DATI, 'backup_automatici')).some(n => /^TMS-prima-del-ripristino-.+\.tmsb$/.test(n)), 'Ripristina tutto: prima c\'è la copia di sicurezza completa (.tmsb)');
 
     /* ── modifica e chiusura immediata (dentro i 350 ms di attesa del salvataggio) ── */

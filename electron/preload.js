@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('tmsFS', {
   mkdir:     (rel)       => ipcRenderer.invoke('tmsfs:mkdir', rel),
   remove:    (rel)       => ipcRenderer.invoke('tmsfs:remove', rel),
   cestina:   (rel)       => ipcRenderer.invoke('tmsfs:cestina', rel),
+  svuotaCestino: (nome)  => ipcRenderer.invoke('tmsfs:svuotaCestino', nome == null ? null : String(nome)),
   dataRoot:  ()          => ipcRenderer.invoke('tmsfs:dataRoot'),
   elenca:    (rel)       => ipcRenderer.invoke('tmsfs:elenca', rel),
   apri:      (rel)       => ipcRenderer.invoke('tmsfs:apri', rel)   // un documento del cliente col programma del PC

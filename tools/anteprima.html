@@ -20,6 +20,7 @@
     mkdir: async rel => { dirs.add(rel); },
     remove: async rel => { mem.delete(rel); tolti.add(rel); },
     cestina: async rel => { tolti.add(rel); for (const k of [...mem.keys()]) if (k.startsWith(rel + '/')) mem.delete(k); return '_eliminati/' + rel; },
+    elenca: async () => [], svuotaCestino: async () => true,
     dataRoot: async () => '(anteprima: memoria)'
   };
   const html = await (await fetch('/Training%20Monitor%20System.html?' + Date.now())).text();

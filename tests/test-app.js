@@ -124,6 +124,12 @@ function makeTmsFS(){
       dirs.add((madre ? madre + '/' : '') + '_eliminati'); dirs.add(dest);
       return n || true ? dest : null;
     },
+    svuotaCestino: async nome => {
+      const p = 'TMS_Dati/_eliminati' + (nome == null ? '' : '/' + nome);
+      for (const k of [...files.keys()]) if (k.startsWith(p + '/')) files.delete(k);
+      for (const k of [...dirs]) if (k === p || k.startsWith(p + '/')) dirs.delete(k);
+      return true;
+    },
     /* elenco di una cartella (come tmsfs:elenca del processo principale): [{nome, cartella}] */
     elenca: async p => {
       const pre = p ? p + '/' : '', vis = new Map();
@@ -3163,7 +3169,7 @@ if (scenario('T10', '--- T10: avvisi e conferme in stile app, pannelli laterali 
     ok(ys.length === 7 && ys[0] !== ys[1] && ys[0] === ys[2] && ys[1] === ys[3], 'grafici compatti: i nomi lunghi sotto le barre strette si sfalsano su due righe invece di accavallarsi'); }
   { const svg = w.eval('lineChart([{name:"M",color:"red",data:[1.38,1.53,1.41,1.5,1.45].map(function(v,i){ return {x:"s"+i,y:v}; })}])');
     const tacche = [...svg.matchAll(/text-anchor="end">([^<]+)<\/text>/g)].map(m => m[1]);
-    ok(tacche.length === 5 && new Set(tacche).size === 5, 'grafici: la scala verticale non ripete lo stesso numero (Monotonia: ' + tacche.join(' ') + ')'); }
+    ok(tacche.length >= 3 && new Set(tacche).size === tacche.length, 'grafici: la scala verticale non ripete lo stesso numero (Monotonia: ' + tacche.join(' ') + ')'); }
   /* il Report non usa la vista compatta: i suoi grafici restano alle loro misure */
   w.eval('showTab("report")'); await settle(30);
   { const svgR = [...d.querySelectorAll('#rep-sorgente svg')];
@@ -6355,8 +6361,9 @@ if (scenario('T17', '--- T17: Corpo › Recupero (sonno e dati del giorno dal br
       ' lineChart([{name:"D",color:"violet",data:[{x:"a",y:5},{x:"b",y:5}]}],{fmt:function(v){return v.toFixed(2);}}),' +
       ' lineChart([{name:"E",color:"gold",data:[]}],{})];' +
       ' return casi.join("\\n").replace(/gclip\\d+/g,"gclip#"); })()';
-    const impronta = require('crypto').createHash('md5').update(w.eval(casi)).digest('hex');
-    ok(impronta === '62e16cf218e98b2a09434940861c6811', 'lineChart: senza «scala» i grafici sono identici a prima (impronta di cinque grafici di prova: ' + impronta + ')');
+    /* le righe orizzontali coi loro numeri (22/12/2026: valori tondi, T37) non contano: tutto il resto del disegno sì */
+    const impronta = require('crypto').createHash('md5').update(w.eval(casi).replace(/<line class="grid"[^>]*\/>(<text class="lbl"[^>]*text-anchor="end">[^<]*<\/text>)?/g, '')).digest('hex');
+    ok(impronta === '25d9cf7549164e5b0bf476737f45190c', 'lineChart: senza «scala» i grafici sono identici a prima (impronta di cinque grafici di prova: ' + impronta + ')');
     const N = s => s.replace(/gclip\d+/g, 'gclip#');
     const base = '[{name:"A",color:"red",data:[{x:"a",y:50},{x:"b",y:58},{x:"c",y:54}]}]';
     ok(N(E('lineChart(' + base + ',{})')) === N(E('lineChart(' + base + ',{scala:[52,56]})')) && N(E('lineChart(' + base + ',{})')) === N(E('lineChart(' + base + ',{scala:[null,""]})')),
@@ -10289,6 +10296,82 @@ if (scenario('T36', '--- T36: revisione 22/12/2026 — salvataggi che non riesco
     const m = d.getElementById('modal'); ok(m.contains(d.activeElement) && m.getAttribute('role') === 'dialog' && m.getAttribute('aria-label') === 'Prova', 'finestre: aprendosi prendono il fuoco e dicono il loro titolo');
     E('closeModal()'); ok(d.activeElement === b, 'finestre: alla chiusura il fuoco torna al pulsante di partenza'); }
   ok(pc.errors.length === 0, 'revisione: nessun errore runtime' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
+  pc.dom.window.close();
+}
+
+if (scenario('T37', '--- T37: cestino dei profili, menu a tendina unico, numeri tondi sugli assi, categorie, contrasto, regole della pagina ---'))
+{
+  const J = o => JSON.stringify(o), fsmem = makeTmsFS();
+  await fsmem.writeFile('TMS_Dati/profili.json', J({ list: [{ slug: 'anna', nome: 'Anna' }, { slug: 'bruno', nome: 'Bruno' }, { slug: 'carla', nome: 'Carla' }], active: 'anna' }));
+  for (const sl of ['anna', 'bruno', 'carla']) {
+    await fsmem.writeFile('TMS_Dati/' + sl + '/scheda.json', J({ settimanale: [], mensile: [] }));
+    await fsmem.writeFile('TMS_Dati/' + sl + '/storico.json', '[]');
+    await fsmem.writeFile('TMS_Dati/' + sl + '/corpo.json', J({ dati_utente: { nome: sl.toUpperCase(), sesso: 'F', altezza: 170, nascita: '1990-01-01', peso: 60 }, storico_io: [] }));
+    await fsmem.writeFile('TMS_Dati/' + sl + '/alimentazione.json', J({ bulk: [], mant: [], cut: [] }));
+  }
+  const pc = await load({ idb: makeIDB(), tmsFS: fsmem, fsa: true });
+  await settleConnect(pc.dom, fsmem); await settle(300);
+  const w = pc.dom.window, d = w.document, E = x => w.eval(x), inCestino = () => [...fsmem._files.keys()].filter(k => k.includes('/_eliminati/'));
+  /* cestino dei profili: chi si elimina ci va, da lì si elimina per sempre */
+  for (const sl of ['bruno', 'carla']) {
+    E('window.__m=null; window.__conf=conferma; conferma=function(m){ window.__m=m; return Promise.resolve(true); }'); await E('deleteProfile("' + sl + '")'); await settle(60);
+    if (sl === 'bruno') ok(/cestino dei profili/.test(E('window.__m')) && !/irreversibile/i.test(E('window.__m')), 'elimina profilo: la domanda dice che i dati vanno nel cestino');
+  }
+  ok(inCestino().length === 8, 'elimina profilo: i file sono nel cestino');
+  E('showTab("profilo")'); await settle(80);
+  { const b = d.getElementById('prof-cestino-btn'); ok(b && /2/.test(b.textContent), 'profilo: il pulsante del cestino dice quanti profili ci sono');
+    b.click(); await settle(60); }
+  ok(/BRUNO/.test(d.getElementById('modal').textContent) && /CARLA/.test(d.getElementById('modal').textContent) && /backup/.test(d.getElementById('modal').textContent), 'cestino: elenco coi nomi, e dice dei backup');
+  [...d.querySelectorAll('[data-cest]')].find(b => /bruno/.test(b.dataset.cest)).click(); await settle(80);
+  ok(!inCestino().some(k => /bruno/.test(k)) && inCestino().length === 4 && /per sempre/i.test(E('window.__m')), 'cestino: elimina per sempre un profilo solo');
+  E('conferma=function(){ return Promise.resolve(false); }'); d.getElementById('cest-tutto').click(); await settle(60);
+  ok(inCestino().length === 4, 'cestino: senza conferma non si cancella nulla');
+  E('conferma=function(){ return Promise.resolve(true); }'); d.getElementById('cest-tutto').click(); await settle(100);
+  ok(inCestino().length === 0 && !d.getElementById('prof-cestino-btn') && fsmem._files.has('TMS_Dati/anna/scheda.json') && fsmem._files.has('TMS_Dati/profili.json'), 'cestino: «svuota» toglie tutto il cestino e nient\'altro');
+  E('conferma=window.__conf; closeModal()');
+  /* un solo tipo di menu: i <select> aprono il riquadro dell'app */
+  E('modal(\'<h3>P</h3><select id="s1"><option value="a">Uno</option><optgroup label="Gruppo"><option value="b">Due</option><option value="c" disabled>Tre</option></optgroup></select><select id="s2"></select>\')');
+  const s1 = d.getElementById('s1'), s2 = d.getElementById('s2'); let cambi = 0; s1.onchange = () => { cambi++; };
+  s2.innerHTML = Array.from({ length: 20 }, (x, i) => '<option>Voce ' + i + '</option>').join('');
+  const giu = el => { const e = new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }); el.dispatchEvent(e); return e; }, pop = () => d.getElementById('tnd-pop');
+  ok(giu(s1).defaultPrevented && pop() && /Uno/.test(pop().textContent) && /Gruppo/.test(pop().textContent) && !/Tre/.test(pop().textContent) && !pop().querySelector('.tnd-cerca'), 'menu: il clic su un <select> apre il riquadro dell\'app, coi gruppi e senza le voci spente');
+  [...pop().querySelectorAll('[data-tnd-v]')].find(b => /Due/.test(b.textContent)).click();
+  ok(s1.value === 'b' && cambi === 1 && !pop(), 'menu: la scelta cambia il campo e avvisa chi ascolta, una volta sola');
+  giu(s1); [...pop().querySelectorAll('[data-tnd-v]')].find(b => /Due/.test(b.textContent)).click();
+  ok(cambi === 1, 'menu: riscegliere la stessa voce non fa niente');
+  giu(s1); giu(s1); ok(!pop(), 'menu: un secondo clic lo chiude');
+  { const e = new w.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }); s2.dispatchEvent(e);
+    ok(e.defaultPrevented && pop() && pop().querySelector('.tnd-cerca'), 'menu: si apre anche da tastiera; con molte voci c\'è la ricerca');
+    const c = pop().querySelector('.tnd-cerca input'); c.value = 'voce 17'; c.dispatchEvent(new w.Event('input', { bubbles: true }));
+    pop().querySelector('.tnd-lista [data-tnd-v]').click(); ok(s2.value === 'Voce 17', 'menu: la ricerca trova la voce giusta'); }
+  s1.disabled = true; ok(!giu(s1).defaultPrevented && !pop(), 'menu: un campo spento non si apre'); E('closeModal()');
+  /* assi: numeri tondi, dentro la scala, mai ripetuti */
+  { const T = (a, b, f) => JSON.parse(E('JSON.stringify(grafTacche(' + a + ',' + b + (f ? ',' + f : '') + ').map(function(x){ return x.v; }))'));
+    const casi = [[0, 1], [73.2, 74.6], [0.05, 1.67], [1200, 48000], [-3.4, 2.2], [59.9, 60.1], [0, 7]];
+    ok(casi.every(([a, b]) => { const v = T(a, b), p = v[1] - v[0], m = p / Math.pow(10, Math.floor(Math.log10(p) + 1e-9)); return v.length >= 2 && v.length <= 6 && v[0] >= a - 1e-9 && v[v.length - 1] <= b + 1e-9 && [1, 2, 5, 10].some(x => Math.abs(m - x) < 1e-6); }),
+      'assi: passi di 1, 2 o 5, da 2 a 6 righe, tutte dentro la scala');
+    const s = JSON.parse(E('JSON.stringify(grafTacche(1040,1190,nfk).map(function(x){ return x.s; }))')); ok(new Set(s).size === s.length, 'assi: nessun numero ripetuto anche quando si arrotonda (' + s.join(' ') + ')');
+    ok(T(5, 5).length === 0 && E('grafTacche(4.1,4.6,fmtPasso,[1/12,1/6,1/4,1/2,1]).map(function(x){ return x.s; }).join(" ")') === '4:10 4:15 4:20 4:25 4:30 4:35', 'assi: il passo della corsa va a secondi tondi; scala vuota, nessuna riga'); }
+  /* categorie: contano anche i muscoli del gruppo */
+  { const S = o => E('sottoOf(' + J(o) + ')');
+    ok(S({ nome: 'Curl femorale con fitball', macro: 'Gambe' }) === 'Leg curl / extension' && S({ nome: 'Crunch incrociato', macro: 'Core' }) === 'Core / Addome' && S({ nome: 'Croci su panca inclinata', macro: 'Pettorali' }) === 'Croci / Fly' &&
+      S({ nome: 'Rematore su panca inclinata', macro: 'Schiena' }) === 'Rematore' && S({ nome: 'Contrazioni isometriche del petto', macro: 'Pettorali' }) === 'Varie' && S({ nome: 'Curl polsi', macro: 'Braccia', muscoli_primari: ['avambracci'] }) === 'Avambracci / Presa',
+      'categorie: ogni esercizio in una famiglia del suo gruppo muscolare'); }
+  /* contrasto dei testi secondari nei quattro temi, contro il fondo dei riquadri */
+  { const css = fs.readFileSync(path.join(ROOT, 'src', 'pagina', '02-stili.css'), 'utf8');
+    const L = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const K = (a, b) => { const x = [L(a), L(b)].sort((m, n) => n - m); return (x[0] + 0.05) / (x[1] + 0.05); };
+    const temi = [...css.matchAll(/--ink-4:(#[0-9a-f]{6})/g)].slice(0, 4).map(m => m[1]), fondi = ['#fdfaf5', '#201c17', '#1c1d1f', '#18202a'];
+    const v = temi.map((c, i) => K(c, fondi[i])); ok(v.length === 4 && v.every(x => x >= 4.5), 'leggibilità: testo secondario con contrasto almeno 4,5 in ogni tema (' + v.map(x => x.toFixed(1)).join(' ') + ')'); }
+  /* le regole della pagina (electron/main.js) passano per impronta: i gestori in riga devono essere testo fisso */
+  { const html = fs.readFileSync(path.join(ROOT, 'Training Monitor System.html'), 'utf8'), app = html.slice(html.lastIndexOf('<script>'));
+    const strani = [...app.matchAll(/<[a-z][^<>`]*\son(?!click=)[a-z]+="[^"]*"/g)].map(m => m[0]).concat([...app.matchAll(/\sonclick="([^"]*)"/g)].map(m => m[1]).filter(x => /\$\{|&|\\/.test(x)));
+    ok(strani.length === 0, 'pagina: solo onclick con testo fisso' + (strani.length ? ' -> ' + strani.slice(0, 3).join(' | ') : '')); }
+  /* peso: si dice quale numero è */
+  E('DOC.storico_io=[{data:"2026-12-14",peso:60.4,n_pesate:3}]; showTab("corpo")'); await settle(40);
+  ok(/scritto a mano|ultima pesata/.test(d.querySelector('#panel-corpo .cards').textContent), 'corpo: sotto il peso si legge da dove viene');
+  { const senza = ['Cestino dei profili', 'Elimina per sempre', 'Svuota il cestino', 'media della settimana', 'ultima pesata', 'scritto a mano', 'Avambracci / Presa', 'Nessun risultato'].filter(k => E('typeof EN[' + J(k) + ']') !== 'string'); ok(!senza.length, 'scritte nuove in inglese' + senza.join()); }
+  ok(pc.errors.length === 0, 'T37: nessun errore runtime' + (pc.errors.length ? ' -> ' + pc.errors.join(' | ') : ''));
   pc.dom.window.close();
 }
 

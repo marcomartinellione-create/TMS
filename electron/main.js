@@ -6,6 +6,7 @@ const { app, BrowserWindow, protocol, net, session, dialog, ipcMain, shell, scre
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
+const { createHash } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { autoUpdater } = require('electron-updater');
 
@@ -20,6 +21,19 @@ function safeJoin(root, rel){
   const p = path.normalize(path.join(root, String(rel||'')));
   if (p !== root && !p.startsWith(root + path.sep)) throw new Error('percorso non consentito: ' + rel);
   return p;
+}
+// ── Regole di sicurezza della pagina (CSP, 22/12/2026) ──
+// Si esegue SOLO il codice che sta in index.html: i suoi <script> e i suoi onclick="…" passano per impronta SHA-256,
+// calcolata qui dal file stesso (nessun elenco da tenere a mano). Un testo arrivato da fuori (scheda, evento dell'hub,
+// pacchetto .tms) che finisse nella pagina come HTML non può eseguire nulla, né caricare da altri siti.
+// Rete: solo https (hub dei personal, anche con dominio proprio, e GitHub).
+function regolePagina (html) {
+  const sha = t => "'sha256-" + createHash('sha256').update(t.replace(/\r\n?/g, '\n'), 'utf8').digest('base64') + "'";
+  const blocchi = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => sha(m[1]));
+  const gestori = [...new Set([...html.matchAll(/\sonclick="([^"$]+)"/g)].map(m => m[1]))].map(sha);
+  return ["default-src 'none'", "script-src 'unsafe-hashes' " + [...blocchi, ...gestori].join(' '), "style-src 'unsafe-inline'",
+    "img-src 'self' data: blob:", "media-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self' https: data: blob:",
+    "frame-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"].join('; ');
 }
 const fileExists = (p) => fs.access(p).then(() => true, () => false);
 // Scritture ancora in corso: alla chiusura dell'ultima finestra si aspettano PRIMA di
@@ -234,6 +248,19 @@ app.whenReady().then(() => {
     const a = safeJoin(root, path.relative(root, path.join(cestino, path.basename(da) + '-' + marca)));
     await fs.rename(da, a);
     return path.relative(root, a).split(path.sep).join('/');
+  });
+  // Svuota il cestino dei profili (22/12/2026, diritto alla cancellazione dei clienti): qui sì che si distrugge, quindi
+  // il percorso NON arriva dalla pagina. Solo TMS_Dati/_eliminati, tutto (nome null) o una sua cartella (nome semplice).
+  ipcMain.handle('tmsfs:svuotaCestino', async (e, nome) => {
+    const cestino = path.join(WRITE_ROOT(), 'TMS_Dati', '_eliminati');
+    let dove = cestino;
+    if (nome != null) {
+      const n = String(nome);
+      if (!n || n === '.' || n === '..' || /[\\/:]/.test(n)) throw new Error('nome non consentito: ' + n);
+      dove = path.join(cestino, n);
+    }
+    await fs.rm(dove, { recursive: true, force: true, maxRetries: 4, retryDelay: 200 });
+    return !(await fileExists(dove));
   });
   ipcMain.handle('tmsfs:dataRoot', () => WRITE_ROOT());
   // Cloudflare (06/12/2026, un hub per ogni personal: Doc/coordinamento/HUB_PER_PERSONAL.md): il TMS crea e aggiorna l'hub
@@ -491,7 +518,7 @@ app.whenReady().then(() => {
   }
 
   // serve i file della cartella renderer/ sotto app://tms/...
-  protocol.handle('app', (request) => {
+  protocol.handle('app', async (request) => {
     const url = new URL(request.url);            // es. app://tms/index.html
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
     const rendererDir = path.join(__dirname, 'renderer');
@@ -501,6 +528,10 @@ app.whenReady().then(() => {
     const fuori = path.relative(rendererDir, file);
     if (fuori.startsWith('..') || path.isAbsolute(fuori)) {
       return new Response('Forbidden', { status: 403 });
+    }
+    if (fuori === 'index.html') {
+      const html = await fs.readFile(file, 'utf8');
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': regolePagina(html) } });
     }
     return net.fetch(pathToFileURL(file).toString());
   });

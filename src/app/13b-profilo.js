@@ -58,7 +58,7 @@ function renderProfilo(){
           <div style="font-family:var(--font-disp);font-size:17px;display:flex;align-items:center;gap:7px">${ico('utente')}${esc(p.nome)}${isAct?` <span class="pill">${t('attivo')}</span>`:''}</div>
           <div class="muted" id="cr-sum-${esc(p.slug)}" style="font-size:11.5px;margin-top:2px">…</div>
           <div class="muted" id="cr-f27-${esc(p.slug)}" style="font-size:11.5px;margin-top:1px" hidden></div>
-          ${p.creato?`<div class="muted mono" style="font-size:10.5px;margin-top:1px">${t('creato il')} ${esc(dataBreve(p.creato))}</div>`:''}
+          ${p.creato?`<div class="muted mono" style="font-size:11px;margin-top:1px">${t('creato il')} ${esc(dataBreve(p.creato))}</div>`:''}
         </div>
         <span class="gruppo no-print" title="${t('Archivi del profilo')}">
           <button class="btn" data-parch="storico" data-pslug="${esc(p.slug)}" ${isAct?'id="lnk-storico"':''} title="${t('Tutte le settimane di allenamento salvate')}">${isAct?'<span id="dot-storico" class="prof-dot">●</span> ':''}${ico('rotolo','p')}${t('Storico')}</button>
@@ -83,6 +83,7 @@ function renderProfilo(){
    ${copiaFuoriRiquadro()}
    <div class="no-print" id="prof-orfani"></div>
    <div class="no-print" id="prof-autobk" style="margin-top:8px"></div>
+   <div class="no-print" id="prof-cestino"></div>
    </aside></div>`;
   /* Storico e Misure nella riga di ogni profilo: se non è quello attivo, prima lo si attiva */
   document.querySelectorAll('#panel-profilo [data-parch]').forEach(b=>b.onclick=async ev=>{ if(ev) ev.stopPropagation();
@@ -92,6 +93,7 @@ function renderProfilo(){
   { const bk=document.getElementById('prof-backup'); if(bk) bk.onclick=()=>backupScarica(); }
   { const cf=document.getElementById('prof-copia-scegli'); if(cf) cf.onclick=()=>copiaFuoriScegli(); }
   { const ca=document.getElementById('prof-copia-ora'); if(ca) ca.onclick=()=>copiaFuoriAdesso(ca); }
+  cestinoRiquadro(document.getElementById('prof-cestino')).catch(e=>logErrore('cestino', e));
   orfaniRiquadro(document.getElementById('prof-orfani')).catch(e=>logErrore('orfani', e));
   { const rs=document.getElementById('prof-restore'); if(rs) rs.onchange=e=>{ if(e.target.files&&e.target.files[0]){ restoreData(e.target.files[0]); e.target.value=''; } }; }
   { const pi=document.getElementById('prof-importa'); if(pi) pi.onchange=async e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(f) await pacchettoImporta(new Uint8Array(await f.arrayBuffer())); }; }

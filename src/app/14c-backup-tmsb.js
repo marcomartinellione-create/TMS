@@ -310,6 +310,38 @@ async function orfaniRiquadro(box){
     <div class="bar" style="margin-top:8px"><button class="btn btn--sm btn--ember" id="orf-rimetti">${t('Rimettili in elenco')}</button><button class="btn btn--sm" id="orf-cestina">${t('Mettili nel cestino')}</button></div></div></div>`;
   document.getElementById('orf-rimetti').onclick=()=>orfaniRimetti(l);
   document.getElementById('orf-cestina').onclick=async()=>{ if(await conferma(t('Metto nel cestino dei profili')+' '+l.map(o=>'«'+o.nome+'»').join(', ')+'? '+t('Da lì si possono ancora recuperare a mano.'))) orfaniCestina(l); }; }
+/* ── CESTINO DEI PROFILI (22/12/2026). I profili eliminati, archiviati o sostituiti passano in TMS_Dati/_eliminati/<slug>-<data>.
+      Qui si vede chi c'è e lo si elimina per sempre, uno alla volta o tutti (un cliente può chiederlo: GDPR, art. 17). ── */
+function cestinoSvuotabile(){ return !!(window.tmsFS && typeof window.tmsFS.svuotaCestino==='function' && dataDir && dataDir._local); }
+async function cestinoElenco(){
+  if(!cestinoSvuotabile()) return [];
+  let dir; try{ dir=await dataDir.getDirectoryHandle('_eliminati',{create:false}); }catch(e){ return []; }
+  const out=[];
+  for(const d of (await dir.elenca())||[]){ if(!d.cartella || d.seme) continue;
+    const m=/^(.*?)-(\d{4}-\d{2}-\d{2})T[\dZ-]+$/.exec(d.nome); let nome=m? m[1] : d.nome;
+    try{ const co=await readJson(await dir.getDirectoryHandle(d.nome,{create:false}), FILES.corpo); if(co && co.dati_utente && co.dati_utente.nome) nome=String(co.dati_utente.nome); }catch(e){}
+    out.push({cartella:d.nome, nome, data:m? m[2] : ''}); }
+  return out.sort((a,b)=>b.data.localeCompare(a.data) || a.nome.localeCompare(b.nome)); }
+async function cestinoRiquadro(box){
+  const l=await cestinoElenco(); if(!box || !box.isConnected) return;
+  box.innerHTML=l.length? `<button class="btn" id="prof-cestino-btn" style="margin-top:8px">${ico('cestino','p')}${t('Cestino dei profili')} <span class="pill">${l.length}</span></button>` : '';
+  const b=document.getElementById('prof-cestino-btn'); if(b) b.onclick=()=>cestinoModal().catch(e=>logErrore('cestino', e)); }
+async function cestinoModal(){
+  const l=await cestinoElenco(); if(!l.length){ closeModal(); renderProfilo(); return; }
+  modal(`${croceModal()}<h3>${t('Cestino dei profili')}</h3>
+   <p class="muted" style="font-size:12.5px;margin:0 0 8px">${t('I profili eliminati o archiviati restano qui, con foto e documenti, finché non li elimini per sempre.')}</p>
+   ${l.map(x=>`<div class="lat-num" style="align-items:center"><span><b>${esc(x.nome)}</b>${x.data? ` <span class="muted">${t('nel cestino dal')} ${esc(dataBreve(x.data))}</span>` : ''}</span>
+     <button class="btn btn--sm btn--danger" data-cest="${esc(x.cartella)}">${t('Elimina per sempre')}</button></div>`).join('')}
+   <div class="lat-nota" style="margin-top:10px">${t('Nei backup già fatti il cliente c’è ancora: quelli automatici si rinnovano da soli nel giro di un anno, gli altri file li gestisci tu.')}</div>
+   <div class="modal__actions"><button class="btn btn--danger" id="cest-tutto">${t('Svuota il cestino')}</button></div>`, {chiave:'cestino'});
+  modalChiudibile();
+  document.querySelectorAll('#modal [data-cest]').forEach(b=>b.onclick=()=>{ const x=l.find(v=>v.cartella===b.dataset.cest); if(x) cestinoElimina([x], x.cartella); });
+  document.getElementById('cest-tutto').onclick=()=>cestinoElimina(l, null); }
+async function cestinoElimina(lista, cartella){
+  if(!await conferma(t('Elimino per sempre')+' '+lista.map(x=>'«'+x.nome+'»').join(', ')+'? '+t('Dati, foto e documenti si cancellano da questo PC e non si possono più recuperare da qui.'), {pericolo:true, testoOk:t('Elimina per sempre')})) return;
+  let ok=false; try{ ok=await window.tmsFS.svuotaCestino(cartella); }catch(e){ logErrore('cestino/svuota', e); }
+  if(!ok) await avviso(t('Non sono riuscito a eliminare tutto: forse un file è aperto in un altro programma. Chiudilo e riprova.'));
+  await cestinoModal(); if(!document.getElementById('modal-bk').classList.contains('hidden')) cestinoRiquadro(document.getElementById('prof-cestino')).catch(()=>{}); }
 /* ── PROMEMORIA della copia fuori dal PC (E): una riga, non una notifica. Senza cartella lo ricorda; con la
       cartella, avvisa se da più di BKEST_AVVISO_GIORNI giorni la copia non riesce (OneDrive scollegato,
       chiavetta tolta…): da quando, il motivo se è noto, «Copia adesso» e «Scegli un'altra cartella…». ── */
