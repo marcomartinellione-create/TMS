@@ -4,6 +4,24 @@
 
 ---
 
+### 2026-12-22 — TMS v1.27.0 e TMS Scheda 1.27.0: pubblicata con PUBBLICA.bat
+
+**Tipo**: pubblicazione delle modifiche accumulate dopo la v1.26.1 (PC e telefono)
+**Descrizione**:
+- APK: la chiave di firma si cerca sempre nella cartella attuale del progetto
+- Telefono: pagina divisa in parti (nessun cambiamento per chi la usa)
+- PC: testi secondari più scuri e scritte piccole ingrandite, menù a tendina tutti uguali
+- PC: catalogo degli esercizi con le categorie giuste, e sotto il peso si legge se è l'ultima pesata o la media della settimana
+- PC: grafici con numeri tondi sugli assi
+- PC: Cestino dei profili, per eliminare davvero i dati di un cliente; la domanda di Elimina dice il vero
+- PC: il programma usa Electron 45 (di nuovo coperto dalle correzioni di sicurezza)
+- Revisione: salvataggi che riprovano da soli se un file è bloccato, tabella Pesi intera anche su schermi piccoli, grafici del Corpo leggibili, date uniformi, massa grassa in %
+
+**Test**: suite completa passata prima della pubblicazione.
+**Approvato da**: Marco (PUBBLICA.bat — 2026-12-22)
+
+---
+
 ### 2026-12-15 — TMS Scheda 1.26.1 (PC invariato, v1.26.0): pubblicata con PUBBLICA.bat
 
 **Tipo**: pubblicazione delle modifiche accumulate dopo la v1.26.0 (solo il telefono)
