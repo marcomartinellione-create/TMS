@@ -72,10 +72,11 @@ function timelineChart(sett,opts){
     g+=`<text class="lbl" x="${((x1+x2)/2).toFixed(1)}" y="${P.t+FS+2}" text-anchor="middle" style="font-weight:700">${esc(sta?pieno:nome)}<title>${esc(pieno)}</title></text>`;
     i=j+1; }
   /* griglia + assi sinistro (TL) e destro (peso) */
-  for(let k=0;k<=4;k++){ const y=P.t+(H-P.t-P.b)*k/4;
-    g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/>`;
-    if(stl) g+=`<text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end" style="fill:var(--orange-b)">${nfk(stl.mx-(stl.mx-stl.mn)*k/4)}</text>`;
-    if(sp) g+=`<text class="lbl" x="${W-P.r+5}" y="${(y+3).toFixed(1)}" style="fill:var(--violet)">${nf(sp.mx-(sp.mx-sp.mn)*k/4,1)}</text>`; }
+  /* numeri tondi su tutti e due gli assi: le righe sono quelle del carico, il peso ha le sue tacche corte a destra */
+  if(stl) grafTacche(stl.mn,stl.mx,nfk).forEach(q=>{ const y=Ytl(q.v);
+    g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end" style="fill:var(--orange-b)">${q.s}</text>`; });
+  if(sp) grafTacche(sp.mn,sp.mx).forEach(q=>{ const y=Yp(q.v);
+    g+=`<line class="grid" x1="${stl? W-P.r : P.l}" y1="${y.toFixed(1)}" x2="${W-P.r+(stl? 3 : 0)}" y2="${y.toFixed(1)}"/><text class="lbl" x="${W-P.r+5}" y="${(y+3).toFixed(1)}" style="fill:var(--violet)">${q.s}</text>`; });
   /* come in lineChart: l'ultima data si mostra sempre, ma se cadrebbe addosso alla
      precedente quella precedente si salta (le due date finali si sovrapponevano) */
   const labels=sett.map(s=>schedaLabel(s.scheda));
@@ -140,8 +141,8 @@ function aderenzaChart(D, opts){
   if(vs.length){
     let mn=Math.min(...vs), mx=Math.max(...vs); if(mx-mn<1){ const c=(mx+mn)/2; mn=c-.5; mx=c+.5; } const pad=(mx-mn)*.12; mn-=pad; mx+=pad;
     const Y=v=>P.t+(yb-14-P.t)*(1-(v-mn)/(mx-mn));
-    for(let k=0;k<=3;k++){ const v=mx-(mx-mn)*k/3, y=Y(v);
-      g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end" style="fill:var(--violet)">${nf(v,1)}</text>`; }
+    grafTacche(mn,mx).forEach(q=>{ const y=Y(q.v);
+      g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end" style="fill:var(--violet)">${q.s}</text>`; });
     let p='', dots='';
     D.pesi.forEach(q=>{ const i=D.date.indexOf(q.data); if(i<0) return; const x=X(i), y=Y(q.peso);
       p+=(p?' L':'M')+x.toFixed(1)+' '+y.toFixed(1); dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--violet)"><title>${esc(dataBreve(q.data))} · ${nf(q.peso,1)} kg</title></circle>`; });

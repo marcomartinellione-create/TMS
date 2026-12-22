@@ -249,7 +249,7 @@ function recAndamento(date,M,k,nome,col,unita,dec,sol,extra){
   if(vals.length<2) return `<div class="empty">${t('Servono almeno 2 giorni con questo dato.')}</div>`;
   const fmt=v=>nf(v,dec)+(unita?' '+unita:'');
   const serie=[{name:nome, color:col, data:dati}].concat((extra||[]).filter(s=>s.data.some(p=>p.y!=null)));
-  const o={labels:lab, h:150, fmtTip:fmt};
+  const o={labels:lab, w:420, h:150, fs:11, fmtTip:fmt};
   if(sol){
     /* la media del suo solito è una linea tratteggiata (si legge anche passandoci col mouse); la fascia
        sta tutta nel disegno: la scala arriva almeno ai suoi bordi (opts.scala di lineChart) */

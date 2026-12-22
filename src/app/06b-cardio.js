@@ -327,7 +327,7 @@ function cardioProgressBlock(f){
   charts.push(`<div class="chart-box"><h4>${t('Carico sRPE (AU)')}${spiegaBtn('cardio-carico')}</h4>${lineChart([{name:'sRPE',color:'var(--gold-2)',data:ses.map(s=>({x:s.data,y:srpeCardio(s)||null}))}],grafC({labels:lab,fmt:nfk}))}</div>`);
   if(ses.some(s=>+s.fcMedia>0)) charts.push(`<div class="chart-box"><h4>${t('FC media (bpm)')}${spiegaBtn('cardio-fc')}</h4>${lineChart([{name:t('FC media'),color:'var(--danger-b)',data:ses.map(s=>({x:s.data,y:+s.fcMedia||null}))}],grafC({labels:lab}))}</div>`);
   if(inf.dist && ses.some(s=>+s.distanza>0)) charts.push(`<div class="chart-box"><h4>${t('Distanza (km)')}${spiegaBtn('cardio-distanza')}</h4>${lineChart([{name:'km',color:'var(--orange-b)',data:ses.map(s=>({x:s.data,y:+s.distanza||null}))}],grafC({labels:lab}))}</div>`);
-  if(inf.ritmo==='passo' && ses.some(s=>passoMinKm(s)!=null)) charts.push(`<div class="chart-box"><h4>${t('Passo (min/km)')} <span class="muted" style="font-size:11px">${t('più basso = meglio')}</span>${spiegaBtn('cardio-passo')}</h4>${lineChart([{name:t('passo'),color:'var(--violet)',data:ses.map(s=>({x:s.data,y:passoMinKm(s)}))}],grafC({labels:lab,fmt:fmtPasso}))}</div>`);
+  if(inf.ritmo==='passo' && ses.some(s=>passoMinKm(s)!=null)) charts.push(`<div class="chart-box"><h4>${t('Passo (min/km)')} <span class="muted" style="font-size:11px">${t('più basso = meglio')}</span>${spiegaBtn('cardio-passo')}</h4>${lineChart([{name:t('passo'),color:'var(--violet)',data:ses.map(s=>({x:s.data,y:passoMinKm(s)}))}],grafC({labels:lab,fmt:fmtPasso,passi:[1/12,1/6,1/4,1/2,1,2,5,10]}))}</div>`);
   else if(inf.ritmo==='velocita' && ses.some(s=>velocitaKmh(s)!=null)) charts.push(`<div class="chart-box"><h4>${t('Velocità media (km/h)')}${spiegaBtn('cardio-velocita')}</h4>${lineChart([{name:'km/h',color:'var(--violet)',data:ses.map(s=>({x:s.data,y:velocitaKmh(s)}))}],grafC({labels:lab}))}</div>`);
   if(inf.quota && ses.some(s=>+s.quota>0)) charts.push(`<div class="chart-box"><h4>${t('Dislivello D+ (m)')}${spiegaBtn('cardio-dislivello')}</h4>${lineChart([{name:'D+',color:'var(--ink-3)',data:ses.map(s=>({x:s.data,y:+s.quota||null}))}],grafC({labels:lab}))}</div>`);
   const grid= charts.length? `<div class="chart-grid chart-grid--compatta">${charts.join('')}</div>` : '';
@@ -474,7 +474,7 @@ function graficoFcSeduta(s){
   const dati=fc.map((v,i)=>({x:i, y:(v==null? null : +v)}));
   const lab=fc.map((v,i)=>{ const sec=i*passo; return Math.floor(sec/60)+'′'; });
   return lineChart([{name:t('Battito'), color:'var(--danger-b)', punti:false, data:dati}],
-    {labels:lab, h:170, rif:(+s.fcMedia>0? +s.fcMedia : null), fmt:v=>nf(v,0), fmtTip:v=>nf(v,0)+' bpm'});
+    {labels:lab, h:170, fs:11, rif:(+s.fcMedia>0? +s.fcMedia : null), fmt:v=>nf(v,0), fmtTip:v=>nf(v,0)+' bpm'});
 }
 
 /* ── BATTITO DELLE SEDUTE COI PESI (26/11/2026, richiesta di Marco). Nell'app del telefono aprire un giorno della

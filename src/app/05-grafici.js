@@ -5,7 +5,7 @@
    dell'asse orizzontale si diradano finché ci stanno, la legenda si stringe, le barre sfalsano i nomi
    lunghi. Senza opts.fs i grafici restano come prima (Report, Corpo, Cardio…). */
 function grafFs(opts){ return (opts&&opts.fs)? ` style="--graf-fs:${opts.fs}px"` : ''; }
-function grafLeg(opts){ return (opts&&opts.fs)? 'display:flex;gap:1px 10px;flex-wrap:wrap;font-size:10px;line-height:1.35;margin-top:2px' : 'display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin-top:6px'; }
+function grafLeg(opts){ return (opts&&opts.fs)? 'display:flex;gap:1px 10px;flex-wrap:wrap;font-size:11px;line-height:1.35;margin-top:2px' : 'display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin-top:6px'; }
 /* un grafico largo (Timeline, Progressione per esercizio) disegnato in due misure: quella larga
    per la griglia a più colonne, quella stretta per la colonna unica. Il CSS mostra quella giusta
    secondo la larghezza della pagina (.graf-v, @container): un disegno largo ristretto in una
@@ -35,7 +35,26 @@ function grafEtichX(labels,X,W,FS,step,y){
 }
 /* decimali della scala verticale: abbastanza da non ripetere lo stesso numero su due righe
    (la Monotonia, fra 1,38 e 1,53, scriveva «1,5» cinque volte) */
-function grafDec(mn,mx,base){ const passo=(mx-mn)/4; return passo>0? Math.min(2,Math.max(base,Math.ceil(-Math.log10(passo)))) : base; }
+function grafTacche(mn,mx,fmt,passi){
+  /* valori TONDI della scala verticale (22/12/2026: gli assi scrivevano 1,67 · 0,86 · 0,05): passi di 1, 2 o 5 per una
+     potenza di dieci, da 3 a 6 righe dentro [mn,mx]; il disegno non cambia, cambiano solo le righe e i loro numeri.
+     fmt = come si scrive il numero; se due righe verrebbero uguali («1,1k» due volte) si passa al passo più largo.
+     passi = passi propri (minuti: 5, 10, 15, 30 secondi…). Rende [{v, s}] dal basso in alto. */
+  const r=mx-mn; if(!(r>0) || !isFinite(r)) return [];
+  const p10=Math.floor(Math.log10(r/6)); let lista=passi;
+  if(!lista){ lista=[]; for(let e=p10;e<p10+4;e++) [1,2,5].forEach(k=>lista.push(k*Math.pow(10,e))); }
+  let ultima=[];
+  for(const p of lista){
+    const dec=Math.min(4,Math.max(0,Math.ceil(-Math.log10(p)-1e-9))), da=Math.ceil(mn/p-1e-9), a=Math.floor(mx/p+1e-9);
+    if(a-da+1>6) continue;
+    const v=[]; for(let k=da;k<=a;k++){ const x=+(k*p).toFixed(10)||0; v.push({v:x, s:(fmt||(z=>nf(z,dec)))(x)}); }
+    if(v.length<2 && ultima.length) break;
+    ultima=v; if(new Set(v.map(x=>x.s)).size===v.length) return v;
+  }
+  return ultima.filter((x,i,l)=>!i || l[i-1].s!==x.s); }
+/* le righe orizzontali coi loro numeri a sinistra, uguali per tutti i grafici */
+function grafGriglia(tacche,Y,P,W){ return tacche.map(q=>{ const y=Y(q.v);
+  return `<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end">${q.s}</text>`; }).join(''); }
 /* ── GRAFICI A LINEE INTERATTIVI (2026-11-16) ──────────────────────────────────────────────────
    Marco: «tutti i grafici cartesiani con più linee con la stessa interattività di quello su Claude:
    a seconda di dove vado col mouse mi dà i dati puntuali, con animazioni belle e curate». Come il
@@ -164,9 +183,7 @@ function lineChart(series,opts){
         `<line x1="${xb.toFixed(1)}" y1="${P.t}" x2="${xb.toFixed(1)}" y2="${H-P.b}" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="4 4"/>`+
         (ci(s.testo)? `<text class="lbl" x="${xm.toFixed(1)}" y="${(ym-2).toFixed(1)}" text-anchor="middle" style="font-weight:700">${esc(s.testo)}</text>` : '')+
         (ci(s.sotto)? `<text class="lbl" x="${xm.toFixed(1)}" y="${(ym+FS+1).toFixed(1)}" text-anchor="middle">${esc(s.sotto)}</text>` : '')+`</g>`; }); }
-  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);
-    g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/>`+
-       `<text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end">${(opts.fmt||(x=>nf(x,grafDec(mn,mx,Math.abs(mx)<10?1:0))))(v)}</text>`;}
+  g+=grafGriglia(grafTacche(mn,mx,opts.fmt,opts.passi),Y,P,W);
   if(opts.band){ const inS=v=>Math.max(mn,Math.min(mx,v)), yl=Y(inS(opts.band[0])), yh=Y(inS(opts.band[1]));   /* la fascia non esce dal disegno */ g+=`<rect x="${P.l}" y="${Math.min(yl,yh).toFixed(1)}" width="${(W-P.l-P.r).toFixed(1)}" height="${Math.abs(yl-yh).toFixed(1)}" fill="${opts.band[2]||'rgba(47,125,79,.12)'}"/>`; }
   /* SETTIMANE DI SCARICO (A3, 30/11/2026): opts.scarichi = indici dei punti da segnare con una fascia chiara
      verticale, larga quasi una settimana, così il calo di quelle settimane si capisce a colpo d'occhio */
@@ -220,10 +237,9 @@ function scatterChart(pts,opts){ /* pts: [{x,y,color,label}] · opts: xl/yl etic
   const padx=(xmx-xmn)*.08,pady=(ymx-ymn)*.1; xmn-=padx;xmx+=padx;ymn-=pady;ymx+=pady;
   const X=v=>P.l+(W-P.l-P.r)*(v-xmn)/(xmx-xmn), Y=v=>P.t+(H-P.t-P.b)*(1-(v-ymn)/(ymx-ymn));
   let g='';
-  for(let k=0;k<=4;k++){ const v=ymn+(ymx-ymn)*k/4,y=Y(v);
-    g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end">${nf(v,Math.abs(ymx)<10?2:1)}</text>`; }
-  for(let k=0;k<=4;k++){ const v=xmn+(xmx-xmn)*k/4,x=X(v);
-    g+=`<text class="lbl" x="${x.toFixed(1)}" y="${FS>9?(H-P.b+FS+5).toFixed(1):H-18}" text-anchor="middle">${nf(v,Math.abs(xmx)<10?1:0)}</text>`; }
+  g+=grafGriglia(grafTacche(ymn,ymx),Y,P,W);
+  grafTacche(xmn,xmx).forEach(q=>{
+    g+=`<text class="lbl" x="${X(q.v).toFixed(1)}" y="${FS>9?(H-P.b+FS+5).toFixed(1):H-18}" text-anchor="middle">${q.s}</text>`; });
   /* zero-assi se nel range */
   if(0>xmn&&0<xmx) g+=`<line x1="${X(0).toFixed(1)}" y1="${P.t}" x2="${X(0).toFixed(1)}" y2="${H-P.b}" stroke="var(--ink-4)" stroke-width="1" stroke-dasharray="3 3"/>`;
   if(0>ymn&&0<ymx) g+=`<line x1="${P.l}" y1="${Y(0).toFixed(1)}" x2="${W-P.r}" y2="${Y(0).toFixed(1)}" stroke="var(--ink-4)" stroke-width="1" stroke-dasharray="3 3"/>`;
@@ -243,8 +259,7 @@ function boxChart(groups,opts){ /* groups: [{x,values:[..],color}] — box min/Q
   let mn=Math.min(...all),mx=Math.max(...all); if(mn===mx){mx+=1;mn-=1;} const pad=(mx-mn)*.1; mn-=pad;mx+=pad;
   const Y=v=>P.t+(H-P.t-P.b)*(1-(v-mn)/(mx-mn));
   let g='';
-  for(let k=0;k<=4;k++){ const v=mn+(mx-mn)*k/4,y=Y(v);
-    g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end">${(opts.fmt||(x=>nf(x,1)))(v)}</text>`; }
+  g+=grafGriglia(grafTacche(mn,mx,opts.fmt),Y,P,W);
   if(0>mn&&0<mx) g+=`<line x1="${P.l}" y1="${Y(0).toFixed(1)}" x2="${W-P.r}" y2="${Y(0).toFixed(1)}" stroke="var(--ink-4)" stroke-width="1" stroke-dasharray="3 3"/>`;
   const slot=(W-P.l-P.r)/gs.length, bw=Math.min(slot*.42,56);
   gs.forEach((b,i)=>{
@@ -283,8 +298,7 @@ function barChart(data,opts){
   const yNome=i=>opts.fs? H-P.b+FS+4+(sfalsa&&i%2? FS+2 : 0) : H-20;
   const Y=v=>P.t+(H-P.t-P.b)*(1-(v-mn)/((mx-mn)||1));
   let g='';
-  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);
-    g+=`<line class="grid" x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}"/><text class="lbl" x="${P.l-5}" y="${(y+3).toFixed(1)}" text-anchor="end">${(opts.fmt||(x=>nf(x,0)))(v)}</text>`;}
+  g+=grafGriglia(grafTacche(mn,mx,opts.fmt||(x=>nf(x,0))),Y,P,W);
   (opts.refs||[]).forEach(rf=>{ const yy=Y(rf.y); g+=`<line x1="${P.l}" y1="${yy.toFixed(1)}" x2="${W-P.r}" y2="${yy.toFixed(1)}" stroke="${rf.color||'var(--ok)'}" stroke-width="1.3" stroke-dasharray="4 3"/><text class="lbl" x="${W-P.r}" y="${(yy-2).toFixed(1)}" text-anchor="end" style="fill:${rf.color||'var(--ok)'}">${esc(rf.label!=null?rf.label:rf.y)}</text>`; });
   data.forEach((d,i)=>{ const x=P.l+gap*i+gap*.19, y0=Y(0), y=Y(d.y);
     g+=`<rect x="${x.toFixed(1)}" y="${Math.min(y,y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(y-y0).toFixed(1)}" fill="${d.color||'var(--orange)'}" rx="2"><title>${esc(d.x+' · '+(opts.fmt||(x=>nf(x,1)))(d.y))}</title></rect>`+
