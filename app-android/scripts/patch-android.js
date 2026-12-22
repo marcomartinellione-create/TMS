@@ -412,6 +412,10 @@ if (cap.appId !== PKG) { console.error('patch-android: appId diverso da ' + PKG 
     if (!/android \{\n/.test(s)) { console.error('patch-android: app/build.gradle inatteso'); process.exit(1); }
     s = s.replace(/android \{\n/, 'android {\n' + firma);
   }
+  /* il percorso della chiave segue la cartella del progetto: android/ resta com'era quando il progetto si sposta
+     (22/12/2026: passato da C: a D:, Gradle cercava ancora la chiave nel posto vecchio) */
+  if (!/storeFile file\("[^"]*"\)/.test(s)) { console.error('patch-android: app/build.gradle senza storeFile'); process.exit(1); }
+  s = s.replace(/storeFile file\("[^"]*"\)/, () => 'storeFile file("' + avanti(FIRMA) + '")');
   scrivi(f, s);
   const r = path.join(AND, 'build.gradle');
   let t = leggi(r);
